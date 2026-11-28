@@ -1,0 +1,1 @@
+• Audio comes back by itself when the phone's audio system drops Kitbag's output stream, instead of staying silent until the app restarts.
