@@ -1,0 +1,1 @@
+• Play no longer shows a playing state while silent when the phone's audio system can't start Kitbag's audio.
