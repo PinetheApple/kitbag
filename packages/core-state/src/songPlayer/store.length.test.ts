@@ -14,14 +14,16 @@ import { SECONDS_PER_MINUTE } from '../text.ts';
 import {
   BARS,
   fakeSongRuntime,
+  settle,
   SONG_ID,
   songRecord,
   songStore,
 } from './store.test-helper.ts';
-import { STORED_LENGTH_TOLERANCE_SEC } from './store.ts';
+import { STORED_LENGTH_TOLERANCE_SEC } from './songLength.ts';
 
 const STORED_SEC = 56;
 const DECODED_SEC = 287;
+const DECODED_SHORT_OF_STORED_SEC = 41;
 const GRID_BPM = 120;
 const BEAT_SEC = SECONDS_PER_MINUTE / GRID_BPM;
 const MANUAL_SONG = songRecord({
@@ -99,9 +101,9 @@ describe('the stored song length', () => {
   });
 });
 
-async function clicking(song: SongRecord) {
+async function clicking(song: SongRecord, decodedSec: number) {
   const fake = fakeSongRuntime(song);
-  fake.commands.mixerTrackFrames.mockResolvedValue(DECODED_SEC * RATE);
+  fake.commands.mixerTrackFrames.mockResolvedValue(decodedSec * RATE);
   const library = createStore(() => ({
     rows: [songRow({ id: SONG_ID })] as readonly LibraryRow[],
     ready: true,
@@ -119,19 +121,24 @@ function lastGridBeat({ commands }: Awaited<ReturnType<typeof clicking>>) {
 }
 
 describe.each([
-  ['a manual tempo', MANUAL_SONG],
-  ['a constant analysed tempo', CONSTANT_SONG],
-])('the click grid of a song with %s', (_, song) => {
+  ['a manual tempo stored short', MANUAL_SONG, DECODED_SEC],
+  ['a constant analysed tempo stored short', CONSTANT_SONG, DECODED_SEC],
+  ['a manual tempo stored long', MANUAL_SONG, DECODED_SHORT_OF_STORED_SEC],
+])('the click grid of a song with %s', (_, song, decodedSec) => {
   it('runs to the decoded length, not the stored one', async () => {
-    const opened = await clicking(song);
-    expect(lastGridBeat(opened)).toBeGreaterThan(DECODED_SEC - BEAT_SEC);
-    expect(lastGridBeat(opened)).toBeLessThanOrEqual(DECODED_SEC);
+    const opened = await clicking(song, decodedSec);
+    expect(lastGridBeat(opened)).toBeGreaterThan(decodedSec - BEAT_SEC);
+    expect(lastGridBeat(opened)).toBeLessThanOrEqual(decodedSec);
   });
 
   it('keeps the decoded length when the library rereads the stored one', async () => {
-    const opened = await clicking(song);
-    opened.library.setState({ rows: [songRow({ id: SONG_ID, title: 'x' })] });
-    await opened.player.getState().open(SONG_ID, BARS).loaded;
-    expect(lastGridBeat(opened)).toBeGreaterThan(DECODED_SEC - BEAT_SEC);
+    const opened = await clicking(song, decodedSec);
+    opened.library.setState({ rows: [songRow({ id: SONG_ID })] });
+    await vi.waitFor(() => {
+      expect(opened.records.readSong).toHaveBeenCalledTimes(2);
+    });
+    await settle();
+    expect(lastGridBeat(opened)).toBeGreaterThan(decodedSec - BEAT_SEC);
+    expect(lastGridBeat(opened)).toBeLessThanOrEqual(decodedSec);
   });
 });

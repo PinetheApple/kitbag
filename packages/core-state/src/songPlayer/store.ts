@@ -43,6 +43,7 @@ import { songCard } from './songCard.ts';
 import { countingNow, songCount } from './songCount.ts';
 import { songSpeed } from './songSpeed.ts';
 import { songWaveform } from './songWaveform.ts';
+import { songLength } from './songLength.ts';
 import {
   linkedPreset,
   readyState,
@@ -80,8 +81,6 @@ import {
 } from './state.ts';
 
 const SONG_TRACK = 0;
-// Sub-frame rounding from a rate change must never rewrite the stored length.
-export const STORED_LENGTH_TOLERANCE_SEC = 0.01;
 
 export type SongPlayerStore = SongPlayerState & SongPlayerActions;
 
@@ -115,7 +114,7 @@ export function createSongPlayerStore(
   let masterToRestore: number | null = null;
   let loading: Promise<void> = Promise.resolve();
   let analysed: AnalysedSong = NO_ANALYSIS;
-  let playedLengthSec: number | null = null;
+  const length = songLength(runtimeOf);
   const heldCorrection = heldWhileSaving<TempoCorrection>();
 
   const teardownTracks = () => {
@@ -184,12 +183,6 @@ export function createSongPlayerStore(
 
     const waveform = songWaveform({ set, runtimeOf, live });
 
-    const correctStoredLength = (record: SongRecord, decodedSec: number) => {
-      const driftSec = Math.abs(decodedSec - record.durationSec);
-      if (driftSec <= STORED_LENGTH_TOLERANCE_SEC) return;
-      void runtimeOf().library.correctDuration(record.id, decodedSec);
-    };
-
     const unshiftKey = async (opened: number) => {
       const { commands } = runtimeOf();
       const key = await commands.mixerTrackPitch(SONG_TRACK);
@@ -200,11 +193,6 @@ export function createSongPlayerStore(
         commands.mixerSetTrackPitch(SONG_TRACK, UNSHIFTED_KEY),
       );
     };
-
-    const withPlayedLength = (record: SongRecord): SongRecord =>
-      playedLengthSec === null
-        ? record
-        : { ...record, durationSec: playedLengthSec };
 
     const becomeReady = async (opened: number, loaded: LoadedSong) => {
       analysed = loaded.record;
@@ -253,12 +241,10 @@ export function createSongPlayerStore(
         set({ status: 'failed' });
         return;
       }
-      if (decoded > 0) {
-        playedLengthSec = framesToSeconds(decoded, engineRate);
-        correctStoredLength(record, playedLengthSec);
-      }
+      if (decoded > 0)
+        length.decoded(record, framesToSeconds(decoded, engineRate));
       await becomeReady(opened, {
-        record: withPlayedLength(record),
+        record: length.played(record),
         preset,
         engineRate,
         durationFrames,
@@ -317,7 +303,7 @@ export function createSongPlayerStore(
 
     const followAnalysis = (opened: number, stored: SongRecord) => {
       const correction = heldCorrection.current();
-      const played = withPlayedLength(stored);
+      const played = length.played(stored);
       const record =
         correction === null
           ? played
@@ -384,7 +370,7 @@ export function createSongPlayerStore(
     const begin = (songId: number, bars: number) => {
       const opened = mixer.begin();
       analysed = NO_ANALYSIS;
-      playedLengthSec = null;
+      length.reset();
       heldCorrection.reset();
       modes.reset();
       manual.reset();
