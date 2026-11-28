@@ -109,10 +109,9 @@ function fakeCommands(
       return Promise.resolve<number>(KB_RESULT.KB_OK);
     };
   return {
-    engineHold: vi.fn(() => {
-      calls.push('engineHold()');
-      return Promise.resolve<number>(KB_RESULT.KB_OK);
-    }),
+    engineHold: vi.fn<PlayAlongRuntime['commands']['engineHold']>(
+      started('engineHold'),
+    ),
     engineRelease: vi.fn(logged('engineRelease')),
     metronomeSelectSlot: vi.fn<
       PlayAlongRuntime['commands']['metronomeSelectSlot']
@@ -135,10 +134,9 @@ function fakeCommands(
     }),
     clearGrid: vi.fn(logged('clearGrid')),
     metronomePause: vi.fn(logged('metronomePause')),
-    metronomeStart: vi.fn((frame: number) => {
-      logged('metronomeStart')(frame);
-      return Promise.resolve<number>(KB_RESULT.KB_OK);
-    }),
+    metronomeStart: vi.fn<PlayAlongRuntime['commands']['metronomeStart']>(
+      started('metronomeStart'),
+    ),
     setTempo: vi.fn(logged('setTempo')),
     metronomeStop: vi.fn(logged('metronomeStop')),
     setBeats: vi.fn(logged('setBeats')),

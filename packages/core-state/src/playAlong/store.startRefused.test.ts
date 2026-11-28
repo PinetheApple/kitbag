@@ -49,17 +49,29 @@ describe('a play-along start the engine cannot make', () => {
     expectUnlocked(fake);
   });
 
-  it('unlocks when the engine refuses the slot select', async () => {
+  it('unlocks when the engine refuses the slot select and no anchor follows', async () => {
     const fake = fakePlayAlong();
+    fake.unmap();
     fake.commands.metronomeSelectSlot.mockResolvedValueOnce(FAILED);
     locked(fake);
+    expect(fake.store.getState().lock).toBeDefined();
+    expect(fake.anchors()).toEqual([]);
     await settle();
     expectUnlocked(fake);
   });
 
-  it('stops the click alone when the engine refuses the slot select', async () => {
-    const fake = fakePlayAlong({ sessions: [] });
+  it('keeps the lock when an anchor started after a refused slot select', async () => {
+    const fake = fakePlayAlong();
     fake.commands.metronomeSelectSlot.mockResolvedValueOnce(FAILED);
+    locked(fake);
+    expect(fake.anchors()).toHaveLength(1);
+    await settle();
+    expect(fake.store.getState().lock).toBeDefined();
+  });
+
+  it('stops the click alone when the engine refuses its start', async () => {
+    const fake = fakePlayAlong({ sessions: [] });
+    fake.commands.metronomeStart.mockResolvedValueOnce(FAILED);
     fake.store.getState().setBpm(BPM);
     fake.store.getState().startClick();
     expect(fake.store.getState().clickPlaying).toBe(true);

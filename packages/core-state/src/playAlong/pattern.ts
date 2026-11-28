@@ -4,7 +4,6 @@ import {
   type KB_ACCENT,
 } from '@kitbag/core-native';
 
-import { onStartRefused } from '../startOutcome.ts';
 import {
   isBuiltInSoundId,
   mergeSounds,
@@ -90,15 +89,14 @@ export function enterPlayAlongSlot(
   pattern: PlayAlongPattern,
   latencyOffsetMs: number,
   yieldStandalone: () => () => void,
-  selectRefused: () => void,
+  selected: (started: Promise<number>) => void,
 ): () => void {
   const standaloneReturns = yieldStandalone();
   const release = acquireEngineHold(commands);
-  onStartRefused(
+  selected(
     commands.metronomeSelectSlot(
       KB_METRONOME_SLOT.KB_METRONOME_SLOT_PLAY_ALONG,
     ),
-    selectRefused,
   );
   sendPattern(commands, pattern);
   commands.setLatencyOffset(latencyOffsetMs);

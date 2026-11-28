@@ -18,7 +18,7 @@ constexpr uint64_t kRenderedFrames = 96000;
 constexpr double kSongPos = 83.25;
 constexpr double kSongBpm = 121.5;
 constexpr double kSongRate = 1.25;
-constexpr double kUnwholeFrame = kAnchorFrame + 0.5;
+constexpr double kFractionalFrame = kAnchorFrame + 0.5;
 
 void expectStart(int32_t (*command)(), const char* what, int32_t want,
                  const std::string& wantCalls) {
@@ -36,8 +36,8 @@ int32_t anchorExternal() {
   return kitbag::commandMetronomeAnchorExternal(kSongPos, kAnchorFrame, kSongBpm);
 }
 int32_t anchorGrid() { return kitbag::commandMetronomeAnchorGrid(kSongPos, kAnchorFrame, kSongRate); }
-int32_t anchorUnwholeFrame() {
-  return kitbag::commandMetronomeAnchorExternal(kSongPos, kUnwholeFrame, kSongBpm);
+int32_t anchorFractionalFrame() {
+  return kitbag::commandMetronomeAnchorExternal(kSongPos, kFractionalFrame, kSongBpm);
 }
 
 void expectPlayAlongStarts(int32_t want, const std::string& undo) {
@@ -59,7 +59,7 @@ void expectStartsReported() {
   }
   expectStart(kitbag::commandMixerPlay, "mixer play", KB_OK, "mixer-play start ");
   expectPlayAlongStarts(KB_OK, "");
-  expectStart(anchorUnwholeFrame, "dropped anchor", KB_ERROR_INVALID_ARGUMENT, "");
+  expectStart(anchorFractionalFrame, "rejected anchor", KB_ERROR_INVALID_ARGUMENT, "");
 }
 
 void expectRefusedStartsUndone() {

@@ -7,7 +7,6 @@ import {
 } from '@kitbag/core-native';
 
 import type { StoreAccess } from '../configuredStore.ts';
-import { startWatch } from '../startOutcome.ts';
 import { engineGrid } from './engineGrid.ts';
 import {
   LOCK_REFUSAL,
@@ -109,7 +108,6 @@ export function follower(
   let follow: Follow | undefined;
 
   const grids = engineGrid(runtime.commands);
-  const starts = startWatch();
 
   let acceptedShift = pick(UNSHIFTED_PHASE);
 
@@ -183,7 +181,7 @@ export function follower(
     }
     const placed = placeClick(lock, songMs, frame, seen.speed);
     if (placed === undefined) return;
-    starts.started(placed, () => {
+    slot.starts.started(placed, () => {
       if (follow === current) unlock();
     });
     const songAheadOfClickMs = correctionMs(current.lastAnchor, now, songMs);
