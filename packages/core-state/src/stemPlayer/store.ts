@@ -27,7 +27,7 @@ import {
 import type { SongFacts } from './facts.ts';
 import type { LoopEdge, LoopSeconds } from './loop.ts';
 import { applyHeldStart, sectionLoopActions } from './loopActions.ts';
-import type { RetimeTap, SongLyrics } from './lyrics.ts';
+import type { SongLyrics } from './lyrics.ts';
 import { createMixerClaim, mixerClaim, type MixerClaim } from './mixerClaim.ts';
 import { createMixerClick, mixerClick, type MixerClick } from './mixerClick.ts';
 import { mixerSession, type MixerHold } from './mixerSession.ts';
@@ -52,6 +52,14 @@ import {
   type TakeOverById,
 } from './songEnd.ts';
 import { countPending, songStart } from './songStart.ts';
+import type {
+  LoopFailure,
+  LoopState,
+  RetimeFailure,
+  RetimeState,
+  StemPlayerStatus,
+  StemRow,
+} from './stateTypes.ts';
 import { startRetryActions } from './startRetry.ts';
 import { showStartRefused } from './songTransport.ts';
 import {
@@ -72,46 +80,14 @@ import { framesToSeconds } from './time.ts';
 export const MIX_SAVE_DELAY_MS = 600;
 export const SCRUB_SEEK_DELAY_MS = 120;
 
-export interface StemRow {
-  readonly id: number;
-  readonly name: string;
-  readonly role: string;
-  readonly transposable: boolean;
-  readonly key: number;
-  readonly volume: number;
-  readonly muted: boolean;
-  readonly soloed: boolean;
-  readonly loaded: boolean;
-  readonly envelope: readonly number[] | null;
-  readonly extent: number;
-}
-
-export type LoopState =
-  | { readonly kind: 'off' }
-  | { readonly kind: 'armed'; readonly startSec: number }
-  | {
-      readonly kind: 'on';
-      readonly startSec: number;
-      readonly endSec: number;
-    };
-
-export type RetimeState =
-  | { readonly kind: 'off' }
-  | {
-      readonly kind: 'recording';
-      readonly taps: readonly RetimeTap[];
-      readonly nextLine: number;
-      readonly shiftSteps: number;
-      readonly playbackRate: number | null;
-    };
-
-export type StemPlayerStatus =
-  'idle' | 'loading' | 'ready' | 'missing' | 'failed';
-
-export type LoopFailure = 'tooShort' | 'pastEnd' | 'engine';
-
-export type RetimeFailure = 'notStored';
-
+export type {
+  LoopFailure,
+  LoopState,
+  RetimeFailure,
+  RetimeState,
+  StemPlayerStatus,
+  StemRow,
+} from './stateTypes.ts';
 export interface StemPlayerState {
   readonly status: StemPlayerStatus;
   readonly setId: number | null;
@@ -177,6 +153,7 @@ export interface StemPlayerActions
   readonly setStemKey: (index: number, key: number) => Promise<void>;
   readonly resetSpeedKey: () => Promise<void>;
   readonly togglePlay: () => void;
+  readonly playFromCard: () => void;
   readonly retryStart: () => void;
   readonly dismissStartFailed: () => void;
   readonly playFrom: (frame: number) => void;

@@ -1,6 +1,6 @@
 // react-test-renderer is deprecated, but it alone exposes host props with no DOM.
 /* eslint-disable @typescript-eslint/no-deprecated */
-import { act } from 'react';
+import { act, type ReactElement } from 'react';
 import { create, type ReactTestRenderer } from 'react-test-renderer';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -11,7 +11,8 @@ const timer = vi.hoisted(() => ({ started: vi.fn(() => () => undefined) }));
 
 vi.mock('../snackbarTimer.ts', () => ({ startSnackbarTimer: timer.started }));
 
-const { StartFailedSnackbar } = await import('./StartFailedSnackbar.tsx');
+const { StartFailedSnackbar, useDropWhileAway } =
+  await import('./StartFailedSnackbar.tsx');
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -20,30 +21,40 @@ const { StartFailedSnackbar } = await import('./StartFailedSnackbar.tsx');
 const FAILED_AT = 5_040;
 const BOTTOM = 96;
 
-function draw(failedAt: number | null) {
-  const onTryAgain = vi.fn();
-  const onDismiss = vi.fn();
+function failure(failedAt: number | null) {
+  return { failedAt, retry: vi.fn(), dismiss: vi.fn() };
+}
+
+function mount(element: ReactElement) {
   let tree: ReactTestRenderer | undefined;
   act(() => {
-    tree = create(
-      <ThemeProvider mode="dark">
-        <StartFailedSnackbar
-          failedAt={failedAt}
-          bottom={BOTTOM}
-          onTryAgain={onTryAgain}
-          onDismiss={onDismiss}
-        />
-      </ThemeProvider>,
-    );
+    tree = create(<ThemeProvider mode="dark">{element}</ThemeProvider>);
   });
   if (tree === undefined) throw new Error('not mounted');
-  return { tree, onTryAgain, onDismiss };
+  return tree;
+}
+
+function draw(failedAt: number | null) {
+  const shown = failure(failedAt);
+  const tree = mount(<StartFailedSnackbar failure={shown} bottom={BOTTOM} />);
+  return { tree, ...shown };
 }
 
 function texts(tree: ReactTestRenderer): string[] {
   return tree.root
     .findAll((node) => typeof node.props.children === 'string')
     .map((node) => node.props.children as string);
+}
+
+function Screen({
+  focused,
+  dismiss,
+}: {
+  readonly focused: boolean;
+  readonly dismiss: () => void;
+}) {
+  useDropWhileAway(focused, dismiss);
+  return null;
 }
 
 describe('the start-failed snackbar', () => {
@@ -66,7 +77,7 @@ describe('the start-failed snackbar', () => {
   });
 
   it('repeats the Play on Try again', () => {
-    const { tree, onTryAgain } = draw(FAILED_AT);
+    const { tree, retry } = draw(FAILED_AT);
     const action = tree.root.find(
       (node) =>
         node.props.accessibilityLabel === TRY_AGAIN_LABEL &&
@@ -75,15 +86,42 @@ describe('the start-failed snackbar', () => {
     act(() => {
       (action.props.onPress as () => void)();
     });
-    expect(onTryAgain).toHaveBeenCalledOnce();
+    expect(retry).toHaveBeenCalledOnce();
   });
 
   it('is dismissed when the screen is left', () => {
-    const { tree, onDismiss } = draw(FAILED_AT);
-    expect(onDismiss).not.toHaveBeenCalled();
+    const { tree, dismiss } = draw(FAILED_AT);
+    expect(dismiss).not.toHaveBeenCalled();
     act(() => {
       tree.unmount();
     });
-    expect(onDismiss).toHaveBeenCalledOnce();
+    expect(dismiss).toHaveBeenCalledOnce();
+  });
+});
+
+describe('a screen with focus', () => {
+  it('drops a failure recorded elsewhere when it opens', () => {
+    const dismiss = vi.fn();
+    mount(<Screen focused dismiss={dismiss} />);
+    expect(dismiss).toHaveBeenCalledOnce();
+  });
+
+  it('drops the failure when another screen covers it', () => {
+    const dismiss = vi.fn();
+    const tree = mount(<Screen focused dismiss={dismiss} />);
+    act(() => {
+      tree.update(
+        <ThemeProvider mode="dark">
+          <Screen focused={false} dismiss={dismiss} />
+        </ThemeProvider>,
+      );
+    });
+    expect(dismiss).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps a failure recorded while it is covered for no one', () => {
+    const dismiss = vi.fn();
+    mount(<Screen focused={false} dismiss={dismiss} />);
+    expect(dismiss).not.toHaveBeenCalled();
   });
 });

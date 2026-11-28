@@ -1,3 +1,4 @@
+import { clearStartFailed } from '../startOutcome.ts';
 import type { MixerRuntime } from './runtime.ts';
 import type { StemPlayerActions, StemPlayerState } from './store.ts';
 
@@ -19,7 +20,7 @@ export function startRetryActions({
   'retryStart' | 'dismissStartFailed'
 > {
   const dismissStartFailed = () => {
-    if (get().startFailedAt !== null) set({ startFailedAt: null });
+    clearStartFailed(set, get);
   };
   return {
     dismissStartFailed,

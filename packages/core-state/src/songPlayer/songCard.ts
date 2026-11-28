@@ -22,9 +22,9 @@ export function songCard(context: SongCardContext) {
   const shownStart: Pick<SongStart, 'play' | 'cancel' | 'supersede'> = {
     cancel: start.cancel,
     supersede: start.supersede,
-    play: (head) => {
+    play: (head, origin) => {
       shownIn = session();
-      start.play(head);
+      start.play(head, origin);
     },
   };
   return {

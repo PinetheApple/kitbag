@@ -403,7 +403,7 @@ function SongPlayerContent({
       />
       <ManualTempoNotices notices={tempoNotices} />
       <EndedSetlistSnackbar notice={notice} />
-      <SongStartFailed />
+      <SongStartFailed focused={focused} />
     </View>
   );
 }

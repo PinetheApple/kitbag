@@ -16,7 +16,13 @@ import {
 import { createStore, type StoreApi } from 'zustand/vanilla';
 
 import { mixerClick, type MixerClick } from '../stemPlayer/mixerClick.ts';
-import { startWatch, type StartWatch } from '../startOutcome.ts';
+import {
+  clearStartFailed,
+  START_ORIGIN,
+  startWatch,
+  type StartOrigin,
+  type StartWatch,
+} from '../startOutcome.ts';
 import {
   defaultCommands,
   defaultEngineBpm,
@@ -118,6 +124,7 @@ export interface MetronomeActions {
   owePattern: () => void;
   onStarting: (listener: () => void) => () => void;
   start: () => void;
+  startFromCard: () => void;
   stop: () => void;
   pause: () => void;
   dismissStartFailed: () => void;
@@ -177,7 +184,7 @@ type Set = StoreApi<MetronomeStore>['setState'];
 type SongClick = Pick<MixerClick, 'active' | 'release'>;
 type Get = StoreApi<MetronomeStore>['getState'];
 
-type PressStart = () => (result: Promise<number>) => void;
+type PressStart = (origin: StartOrigin) => (result: Promise<number>) => void;
 
 // The practice stretch it opened closes at the press, so it counts nothing.
 function refusedStarts(
@@ -185,13 +192,13 @@ function refusedStarts(
   now: () => number,
   watch: StartWatch,
 ): PressStart {
-  return () => {
+  return (origin) => {
     const pressedAt = now();
     return (result) => {
       watch.started(result, () => {
         set((s) => ({
           running: false,
-          startFailedAt: now(),
+          startFailedAt: origin === START_ORIGIN.app ? now() : s.startFailedAt,
           practice: practiceAfterRunning(s.practice, false, pressedAt),
         }));
       });
@@ -337,7 +344,17 @@ function transportActions(
   tempo: EngineTempo,
   pressStart: PressStart,
   beforeStart: () => void,
-): Pick<MetronomeActions, 'setBarMute' | 'start' | 'stop' | 'pause'> {
+): Pick<
+  MetronomeActions,
+  'setBarMute' | 'start' | 'startFromCard' | 'stop' | 'pause'
+> {
+  const start = (origin: StartOrigin) => {
+    beforeStart();
+    const refusable = pressStart(origin);
+    const started = commands.metronomeStart(nowFrame());
+    set({ running: true });
+    refusable(started);
+  };
   return {
     setBarMute: (config) => {
       const barMute = {
@@ -358,11 +375,11 @@ function transportActions(
     },
 
     start: () => {
-      beforeStart();
-      const refusable = pressStart();
-      const started = commands.metronomeStart(nowFrame());
-      set({ running: true });
-      refusable(started);
+      start(START_ORIGIN.app);
+    },
+
+    startFromCard: () => {
+      start(START_ORIGIN.card);
     },
 
     stop: () => {
@@ -443,7 +460,7 @@ export function createMetronomeStore(
         set((s) => ({ practice: resetPracticeClock(s.practice, now()) }));
       },
       dismissStartFailed: () => {
-        set({ startFailedAt: null });
+        clearStartFailed(set, get);
       },
     };
   });

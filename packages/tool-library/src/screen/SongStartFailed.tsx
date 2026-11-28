@@ -1,16 +1,12 @@
-import { snackbar, StartFailedSnackbar } from '@kitbag/core-design';
-import { useLiveSongPlayer } from '@kitbag/core-state';
+import {
+  snackbar,
+  StartFailedSnackbar,
+  useDropWhileAway,
+} from '@kitbag/core-design';
+import { useSongStartFailure } from '@kitbag/core-state';
 
-export function SongStartFailed() {
-  const failedAt = useLiveSongPlayer((s) => s.startFailedAt);
-  const retry = useLiveSongPlayer((s) => s.retryStart);
-  const dismiss = useLiveSongPlayer((s) => s.dismissStartFailed);
-  return (
-    <StartFailedSnackbar
-      failedAt={failedAt}
-      bottom={snackbar.aboveDock}
-      onTryAgain={retry}
-      onDismiss={dismiss}
-    />
-  );
+export function SongStartFailed({ focused }: { readonly focused: boolean }) {
+  const failure = useSongStartFailure();
+  useDropWhileAway(focused, failure.dismiss);
+  return <StartFailedSnackbar failure={failure} bottom={snackbar.aboveDock} />;
 }

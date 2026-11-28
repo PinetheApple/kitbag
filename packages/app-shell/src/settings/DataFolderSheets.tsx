@@ -1,4 +1,9 @@
-import { Sheet, SheetHint, type IconName } from '@kitbag/core-design';
+import {
+  Sheet,
+  SheetHint,
+  TRY_AGAIN_LABEL,
+  type IconName,
+} from '@kitbag/core-design';
 import type {
   DataFolderCodes,
   DataFolderVolumes,
@@ -44,7 +49,6 @@ import {
   RESUME,
   STOP_MOVING,
   STOP_TITLE,
-  TRY_AGAIN,
   UNDO,
   type MediaSize,
 } from './dataFolderText.ts';
@@ -67,7 +71,7 @@ const LABELS: Readonly<Record<DataFolderAction, string>> = {
 
 function actionLabel(id: DataFolderAction, sheet: DataFolderSheet): string {
   const retry = id === 'resume' && sheet.kind !== 'paused';
-  return retry ? TRY_AGAIN : LABELS[id];
+  return retry ? TRY_AGAIN_LABEL : LABELS[id];
 }
 
 function sheetChoices(

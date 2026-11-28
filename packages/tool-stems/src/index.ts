@@ -3,7 +3,6 @@ export {
   type StemPlayerScreenProps,
 } from './screen/StemPlayerScreen.tsx';
 export { useMixerFrame } from './screen/useMixerFrame.ts';
-export { useDockHeight } from './screen/PlayerLayouts.tsx';
 export { QueueSheet, type QueueSheetProps } from './screen/QueueSheet.tsx';
 export { UpNextRow, type UpNextRowProps } from './screen/UpNextRow.tsx';
 export {

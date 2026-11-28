@@ -61,9 +61,14 @@ export function useDockHeight() {
 interface PlayerOverlaysProps {
   readonly notice: Notice;
   readonly dockHeight: number;
+  readonly focused: boolean;
 }
 
-export function PlayerOverlays({ notice, dockHeight }: PlayerOverlaysProps) {
+export function PlayerOverlays({
+  notice,
+  dockHeight,
+  focused,
+}: PlayerOverlaysProps) {
   const styles = useStyles();
   const aboveDock = useMemo(() => ({ bottom: dockHeight }), [dockHeight]);
   const viewing = useStemViewing();
@@ -82,7 +87,7 @@ export function PlayerOverlays({ notice, dockHeight }: PlayerOverlaysProps) {
         </>
       )}
       <NoticeSnackbar notice={notice} bottom={snackbar.aboveDock} />
-      <StemStartFailed />
+      <StemStartFailed focused={focused} />
     </View>
   );
 }

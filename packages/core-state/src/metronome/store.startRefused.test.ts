@@ -109,6 +109,15 @@ describe('a start the engine cannot make', () => {
     expect(store.getState().startFailedAt).toBeNull();
   });
 
+  it('stops but records nothing when a card start is refused', async () => {
+    answerStart(Promise.resolve(FAILED));
+    store.getState().startFromCard();
+    await vi.waitFor(() => {
+      expect(store.getState().running).toBe(false);
+    });
+    expect(store.getState().startFailedAt).toBeNull();
+  });
+
   it('clears the failure when dismissed', async () => {
     answerStart(Promise.resolve(FAILED));
     store.getState().start();

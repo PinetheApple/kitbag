@@ -1,16 +1,12 @@
-import { snackbar, StartFailedSnackbar } from '@kitbag/core-design';
-import { useLiveStemPlayer } from '@kitbag/core-state';
+import {
+  snackbar,
+  StartFailedSnackbar,
+  useDropWhileAway,
+} from '@kitbag/core-design';
+import { useStemStartFailure } from '@kitbag/core-state';
 
-export function StemStartFailed() {
-  const failedAt = useLiveStemPlayer((s) => s.startFailedAt);
-  const retry = useLiveStemPlayer((s) => s.retryStart);
-  const dismiss = useLiveStemPlayer((s) => s.dismissStartFailed);
-  return (
-    <StartFailedSnackbar
-      failedAt={failedAt}
-      bottom={snackbar.aboveDock}
-      onTryAgain={retry}
-      onDismiss={dismiss}
-    />
-  );
+export function StemStartFailed({ focused }: { readonly focused: boolean }) {
+  const failure = useStemStartFailure();
+  useDropWhileAway(focused, failure.dismiss);
+  return <StartFailedSnackbar failure={failure} bottom={snackbar.aboveDock} />;
 }

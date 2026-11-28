@@ -54,6 +54,16 @@ describe('a song the engine cannot start', () => {
     expect(song.commands.mixerPlay).toHaveBeenCalledTimes(2);
   });
 
+  it('records nothing for a card Play the engine refuses', async () => {
+    const song = await songWithCountIn();
+    song.commands.songCountIn.mockResolvedValueOnce(REFUSED);
+    song.requestFromNotification({ action: 'play', frame: null });
+    await vi.runAllTimersAsync();
+    expect(song.commands.songCountIn).toHaveBeenCalledOnce();
+    expect(cardPlaying(song)).toBe(false);
+    expect(song.store.getState().startFailedAt).toBeNull();
+  });
+
   it('puts the card back to paused when a resume is refused', async () => {
     const song = await songWithCountIn();
     song.engine.position = MID_SONG;

@@ -3,24 +3,35 @@ import { useEffect } from 'react';
 import { START_FAILED_MESSAGE, TRY_AGAIN_LABEL } from '../startFailedText.ts';
 import { Snackbar } from './Snackbar.tsx';
 
-export interface StartFailedSnackbarProps {
+export interface StartFailure {
   readonly failedAt: number | null;
-  readonly bottom: number;
-  readonly onTryAgain: () => void;
-  readonly onDismiss: () => void;
+  readonly retry: () => void;
+  readonly dismiss: () => void;
 }
 
-function useDismissOnLeave(onDismiss: () => void) {
-  useEffect(() => onDismiss, [onDismiss]);
+export interface StartFailedSnackbarProps {
+  readonly failure: StartFailure;
+  readonly bottom: number;
+}
+
+export function useDropWhileAway(focused: boolean, dismiss: () => void) {
+  useEffect(() => {
+    if (!focused) return undefined;
+    dismiss();
+    return dismiss;
+  }, [focused, dismiss]);
+}
+
+function useDismissOnLeave(dismiss: () => void) {
+  useEffect(() => dismiss, [dismiss]);
 }
 
 export function StartFailedSnackbar({
-  failedAt,
+  failure,
   bottom,
-  onTryAgain,
-  onDismiss,
 }: StartFailedSnackbarProps) {
-  useDismissOnLeave(onDismiss);
+  const { failedAt, retry, dismiss } = failure;
+  useDismissOnLeave(dismiss);
   if (failedAt === null) return null;
   return (
     <Snackbar
@@ -29,7 +40,7 @@ export function StartFailedSnackbar({
       message={START_FAILED_MESSAGE}
       actionLabel={TRY_AGAIN_LABEL}
       bottom={bottom}
-      onAction={onTryAgain}
+      onAction={retry}
     />
   );
 }

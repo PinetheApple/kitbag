@@ -109,7 +109,7 @@ vi.mock('../miniPlayer/useMiniPlayerDocked.ts', () => ({
   useAnyMiniPlayerDocked: () => dock.docked,
 }));
 
-vi.mock('./HomeDock.tsx', () => ({
+vi.mock('../miniPlayer/HomeDock.tsx', () => ({
   HomeDock: (props: {
     readonly bottomInset: number;
     readonly onOpenQueue: unknown;
