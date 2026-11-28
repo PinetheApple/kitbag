@@ -1,25 +1,13 @@
 #include "engine.h"
 
 #include <algorithm>
-#include <chrono>
 #include <cstdint>
 
 #include "rt/monotonic_clock.h"
-#include "rt/stall_detector.h"
-
-#ifdef MA_SUPPORT_AAUDIO
-#include <dlfcn.h>
-#endif
 
 namespace kitbag {
 
 namespace {
-
-// A started stream renders every few ms; 1.5 s of nothing is a dead stream,
-// and outlasts miniaudio's own reroute so the two do not race.
-constexpr std::chrono::milliseconds kStallAfter{1500};
-constexpr std::chrono::milliseconds kWatchEvery{250};
-constexpr uint64_t kNotIdle = UINT64_MAX;
 
 #ifdef KITBAG_TSAN_CONTROL_RELAXED_TICK
 #ifndef __SANITIZE_THREAD__
@@ -31,15 +19,6 @@ constexpr std::memory_order kTickOrder = std::memory_order_relaxed;
 constexpr std::memory_order kTickOrder = std::memory_order_seq_cst;
 #endif
 
-uint64_t NowMs() {
-  return static_cast<uint64_t>(
-      std::chrono::duration_cast<std::chrono::milliseconds>(
-          std::chrono::steady_clock::now().time_since_epoch()
-      )
-          .count()
-  );
-}
-
 }  // namespace
 
 Engine::~Engine() {
@@ -50,23 +29,12 @@ Engine::~Engine() {
 }
 
 bool Engine::Init() {
-  ma_device_config config = ma_device_config_init(ma_device_type_playback);
-  config.playback.format = ma_format_f32;
-  config.playback.channels = kChannelCount;
-  config.sampleRate = kSampleRate;
-  config.dataCallback = DataCallback;
-  config.notificationCallback = OnNotification;
-  config.pUserData = this;
-
-  if (ma_device_init(nullptr, &config, &device_) != MA_SUCCESS) {
+  if (!OpenDevice()) {
     return false;
   }
-  device_ready_ = true;
-  ResolveDeviceIdReader();
-  RefreshOutputDeviceId();
-  // Fixed-size callbacks (the miniaudio default) are exactly this wide; a later
-  // reroute keeps this width but may widen the backend period (decisions.md).
-  ReserveCallbackFrames(device_.playback.intermediaryBufferCap);
+  callback_frames_ = device_.playback.intermediaryBufferCap;
+  ReserveCallbackFrames(callback_frames_);
+  initialized_ = true;
   return true;
 }
 
@@ -76,7 +44,7 @@ bool Engine::Start() {
 }
 
 bool Engine::StartLocked() {
-  if (!device_ready_) {
+  if (!initialized_) {
     return false;
   }
   if (device_running_.load(std::memory_order_relaxed)) {
@@ -86,10 +54,7 @@ bool Engine::StartLocked() {
   ReleaseRetired();
   for (Metronome& metronome : metronomes_) metronome.DropQueuedPreviews();
   stopped_unexpectedly_.store(false, std::memory_order_relaxed);
-  const bool started = ma_device_start(&device_) == MA_SUCCESS;
-  // Set only after the device is live, so a publisher that reads this can never
-  // conclude "no reader" while the callback is already running.
-  device_running_.store(started, std::memory_order_release);
+  const bool started = StartOrReopen();
   if (started) {
     StartWatchdog();
   }
@@ -131,19 +96,6 @@ int32_t Engine::holders() const {
   return holders_;
 }
 
-void Engine::StopDevice() {
-  if (device_ready_) {
-    restarting_.store(true, std::memory_order_relaxed);
-    ma_device_stop(&device_);
-  }
-  // ma_device_stop blocks until the callback has returned, so from here on
-  // there is no reader.
-  device_running_.store(false, std::memory_order_release);
-  output_device_id_.store(KB_NO_OUTPUT_DEVICE_ID, std::memory_order_relaxed);
-  restarting_.store(false, std::memory_order_relaxed);
-  render_clock_.Clear();
-}
-
 // Control thread only, device stopped: the retire lists belong to the
 // publishing thread, so the watchdog leaves them for the next Start or Stop.
 void Engine::ReleaseRetired() {
@@ -181,133 +133,6 @@ int64_t Engine::Suspended() const {
 int32_t Engine::OutputDeviceId() const {
   if (!is_running()) return KB_NO_OUTPUT_DEVICE_ID;
   return output_device_id_.load(std::memory_order_relaxed);
-}
-
-// Not in miniaudio's AAudio table, and linking it would stop API 24-26 loading.
-void Engine::ResolveDeviceIdReader() {
-#ifdef MA_SUPPORT_AAUDIO
-  ma_context* context = device_.pContext;
-  if (context->backend != ma_backend_aaudio) {
-    return;
-  }
-  aaudio_device_id_ = reinterpret_cast<AAudioDeviceIdFn>(
-      dlsym(context->aaudio.hAAudio, "AAudioStream_getDeviceId")
-  );
-#endif
-}
-
-// Only from miniaudio's started and rerouted notifications or Init, when the
-// stream is open: a reroute replaces it on miniaudio's thread, outside our locks.
-void Engine::RefreshOutputDeviceId() {
-#ifdef MA_SUPPORT_AAUDIO
-  auto* stream =
-      static_cast<struct AAudioStreamStruct*>(device_.aaudio.pStreamPlayback);
-  if (aaudio_device_id_ != nullptr && stream != nullptr) {
-    output_device_id_.store(
-        aaudio_device_id_(stream),
-        std::memory_order_relaxed
-    );
-  }
-#endif
-}
-
-void Engine::OnNotification(const ma_device_notification* notification) {
-  auto* engine = static_cast<Engine*>(notification->pDevice->pUserData);
-  if (notification->type == ma_device_notification_type_started ||
-      notification->type == ma_device_notification_type_rerouted) {
-    engine->RefreshOutputDeviceId();
-    return;
-  }
-  if (notification->type != ma_device_notification_type_stopped ||
-      engine->restarting_.load(std::memory_order_relaxed)) {
-    return;
-  }
-  // The device cannot be restarted from inside its own notification.
-  engine->stopped_unexpectedly_.store(true, std::memory_order_relaxed);
-  engine->watchdog_wake_.notify_one();
-}
-
-void Engine::StartWatchdog() {
-  if (watchdog_.joinable()) {
-    return;
-  }
-  {
-    const std::lock_guard<std::mutex> lock(watchdog_mutex_);
-    watchdog_exit_ = false;
-  }
-  watchdog_ = std::thread([this] { WatchOutput(); });
-}
-
-void Engine::StopWatchdog() {
-  if (!watchdog_.joinable()) {
-    return;
-  }
-  {
-    const std::lock_guard<std::mutex> lock(watchdog_mutex_);
-    watchdog_exit_ = true;
-  }
-  watchdog_wake_.notify_one();
-  watchdog_.join();
-}
-
-void Engine::WatchOutput() {
-  StallDetector stall(static_cast<uint64_t>(kStallAfter.count()));
-  stall.Reset(frames_rendered(), NowMs());
-  uint64_t idle_since_ms = kNotIdle;
-  std::unique_lock<std::mutex> lock(watchdog_mutex_);
-  while (!watchdog_exit_) {
-    watchdog_wake_.wait_for(lock, kWatchEvery);
-    if (watchdog_exit_) {
-      break;
-    }
-    lock.unlock();
-    const bool stopped_idle = WatchTick(stall, &idle_since_ms);
-    lock.lock();
-    if (stopped_idle) {
-      break;
-    }
-  }
-}
-
-bool Engine::WatchTick(StallDetector& stall, uint64_t* idle_since_ms) {
-  const std::unique_lock<std::mutex> lifecycle(
-      lifecycle_mutex_,
-      std::try_to_lock
-  );
-  if (!lifecycle.owns_lock()) {
-    return false;
-  }
-  const uint64_t now = NowMs();
-  const bool stopped =
-      stopped_unexpectedly_.exchange(false, std::memory_order_relaxed);
-  if (stopped || stall.Observe(frames_rendered(), now)) {
-    RestartDevice();
-    stall.Reset(frames_rendered(), NowMs());
-    *idle_since_ms = kNotIdle;
-    return false;
-  }
-  if (!IsIdle()) {
-    *idle_since_ms = kNotIdle;
-    return false;
-  }
-  if (*idle_since_ms == kNotIdle) {
-    *idle_since_ms = now;
-  }
-  if (now - *idle_since_ms < idle_grace_ms_.load(std::memory_order_relaxed)) {
-    return false;
-  }
-  StopDevice();
-  return true;
-}
-
-// Same clock: frames_rendered_ carries on, so the metronome's schedule and
-// anchors stay valid and the click resumes where the song is.
-void Engine::RestartDevice() {
-  restarting_.store(true, std::memory_order_relaxed);
-  ma_device_stop(&device_);
-  restarting_.store(false, std::memory_order_relaxed);
-  const bool started = ma_device_start(&device_) == MA_SUCCESS;
-  device_running_.store(started, std::memory_order_release);
 }
 
 void Engine::DataCallback(
