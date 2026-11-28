@@ -211,6 +211,7 @@ class Engine {
   bool OpenDevice();
   bool ReopenDevice();
   bool StartOrReopen();
+  bool StartDevice();
   void ResolveDeviceIdReader();
   void RefreshOutputDeviceId();
   int64_t Suspended() const;
@@ -219,6 +220,7 @@ class Engine {
   ma_device device_{};
   bool device_ready_ = false;
   uint32_t callback_frames_ = 0;
+  bool initialized_ = false;
 
   using AAudioDeviceIdFn = int32_t (*)(struct AAudioStreamStruct*);
   AAudioDeviceIdFn aaudio_device_id_ = nullptr;

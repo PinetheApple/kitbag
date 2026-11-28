@@ -29,7 +29,8 @@ class FakeAudioServer {
   ma_context* context() {
     return &context_;
   }
-  void Kill(bool silently = false);
+  void Kill();
+  void Freeze();
   void DropStream() {
     drop_.store(true);
   }
@@ -50,6 +51,9 @@ class FakeAudioServer {
   }
   uint64_t largest_skip() const {
     return largest_skip_.load();
+  }
+  int reader_absent_pulls() const {
+    return reader_absent_pulls_.load();
   }
   size_t callback_allocations() const {
     return callback_allocations_.load();
@@ -91,6 +95,7 @@ class FakeAudioServer {
   std::atomic<bool> went_backwards_{false};
   std::atomic<uint64_t> largest_skip_{0};
   std::atomic<size_t> callback_allocations_{0};
+  std::atomic<int> reader_absent_pulls_{0};
   std::vector<float> block_;
   std::vector<float> capture_;
 };

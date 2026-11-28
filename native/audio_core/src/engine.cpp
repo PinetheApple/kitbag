@@ -34,6 +34,7 @@ bool Engine::Init() {
   }
   callback_frames_ = device_.playback.intermediaryBufferCap;
   ReserveCallbackFrames(callback_frames_);
+  initialized_ = true;
   return true;
 }
 
@@ -43,8 +44,7 @@ bool Engine::Start() {
 }
 
 bool Engine::StartLocked() {
-  const bool never_opened = callback_frames_ == 0;
-  if (never_opened) {
+  if (!initialized_) {
     return false;
   }
   if (device_running_.load(std::memory_order_relaxed)) {
@@ -94,19 +94,6 @@ bool Engine::idle() const {
 int32_t Engine::holders() const {
   const std::lock_guard<std::mutex> lock(lifecycle_mutex_);
   return holders_;
-}
-
-void Engine::StopDevice() {
-  if (device_ready_) {
-    restarting_.store(true, std::memory_order_relaxed);
-    ma_device_stop(&device_);
-  }
-  // ma_device_stop blocks until the callback has returned, so from here on
-  // there is no reader.
-  device_running_.store(false, std::memory_order_release);
-  output_device_id_.store(KB_NO_OUTPUT_DEVICE_ID, std::memory_order_relaxed);
-  restarting_.store(false, std::memory_order_relaxed);
-  render_clock_.Clear();
 }
 
 // Control thread only, device stopped: the retire lists belong to the

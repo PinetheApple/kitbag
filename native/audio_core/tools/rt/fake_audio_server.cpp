@@ -4,49 +4,22 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdlib>
-#include <new>
 #include <thread>
 
 #include "engine.h"
+#include "heap_probe.h"
 
 namespace {
 
-thread_local size_t t_allocations = 0;
-
-constexpr uint32_t kChannels = 2;
-constexpr uint32_t kRate = 48000;
+constexpr uint32_t kChannels = kitbag::Engine::kChannelCount;
+constexpr uint32_t kRate = kitbag::Engine::kSampleRate;
 constexpr uint32_t kPeriods = 2;
 constexpr int64_t kSpeedup = 5;
 constexpr int64_t kNsPerSecond = 1000000000;
 constexpr std::chrono::milliseconds kFrozenPoll{1};
-
-void* CountedNew(size_t size) {
-  ++t_allocations;
-  void* block = std::malloc(size == 0 ? 1 : size);
-  if (block == nullptr) throw std::bad_alloc();
-  return block;
-}
+constexpr int kPullsBeforeStartReturns = 4;
 
 }  // namespace
-
-void* operator new(size_t size) {
-  return CountedNew(size);
-}
-void* operator new[](size_t size) {
-  return CountedNew(size);
-}
-void operator delete(void* ptr) noexcept {
-  std::free(ptr);
-}
-void operator delete[](void* ptr) noexcept {
-  std::free(ptr);
-}
-void operator delete(void* ptr, size_t) noexcept {
-  std::free(ptr);
-}
-void operator delete[](void* ptr, size_t) noexcept {
-  std::free(ptr);
-}
 
 namespace fake_server {
 
@@ -64,8 +37,13 @@ FakeAudioServer::~FakeAudioServer() {
   if (ok_) ma_context_uninit(&context_);
 }
 
-void FakeAudioServer::Kill(bool silently) {
-  freeze_dead_.store(silently);
+void FakeAudioServer::Kill() {
+  freeze_dead_.store(false);
+  generation_.fetch_add(1);
+}
+
+void FakeAudioServer::Freeze() {
+  freeze_dead_.store(true);
   generation_.fetch_add(1);
 }
 
@@ -124,6 +102,10 @@ ma_result FakeAudioServer::OnDeviceStart(ma_device* device) {
   FakeAudioServer* self = Self(device);
   self->starts_.fetch_add(1);
   if (self->down_.load() || self->StreamDead()) return MA_ERROR;
+  // AAudio's requestStart can call back before it returns, and so does this.
+  for (int i = 0; i < kPullsBeforeStartReturns; ++i) {
+    self->Pull(device, device->playback.internalPeriodSizeInFrames);
+  }
   return MA_SUCCESS;
 }
 
@@ -166,19 +148,20 @@ void FakeAudioServer::Pull(ma_device* device, uint32_t frames) {
   const auto* engine = static_cast<const kitbag::Engine*>(device->pUserData);
   const uint64_t first =
       engine->frames_rendered() - device->playback.intermediaryBufferLen;
+  if (!engine->is_running()) reader_absent_pulls_.fetch_add(1);
   const uint64_t expected = next_frame_.load();
   if (first < expected) went_backwards_.store(true);
   if (first > expected) {
     largest_skip_.store(std::max(largest_skip_.load(), first - expected));
   }
-  const size_t before = t_allocations;
+  const size_t before = kitbag_test::t_allocations;
   ma_device_handle_backend_data_callback(
       device,
       block_.data(),
       nullptr,
       frames
   );
-  callback_allocations_.fetch_add(t_allocations - before);
+  callback_allocations_.fetch_add(kitbag_test::t_allocations - before);
   for (uint64_t i = 0; i < frames && first + i < capture_.size(); ++i) {
     capture_[first + i] = block_[i * kChannels];
   }

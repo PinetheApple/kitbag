@@ -50,26 +50,27 @@ bool Engine::OpenDevice() {
 }
 
 // A stream the system killed cannot start again; only a new one can. Uninit
-// joins miniaudio's threads, so this never runs from a notification.
+// joins miniaudio's threads, so this must not run from a notification.
 bool Engine::ReopenDevice() {
-  device_running_.store(false, std::memory_order_release);
   if (device_ready_) {
     ma_device_uninit(&device_);
     device_ready_ = false;
   }
-  const bool started = OpenDevice() && ma_device_start(&device_) == MA_SUCCESS;
-  device_running_.store(started, std::memory_order_release);
+  device_running_.store(false, std::memory_order_release);
+  return OpenDevice() && StartDevice();
+}
+
+// The callback can run before ma_device_start returns. True is the safe side,
+// since it only defers frees, so it leads the start and trails a failed one.
+bool Engine::StartDevice() {
+  device_running_.store(true, std::memory_order_release);
+  const bool started = ma_device_start(&device_) == MA_SUCCESS;
+  if (!started) device_running_.store(false, std::memory_order_release);
   return started;
 }
 
 bool Engine::StartOrReopen() {
-  if (device_ready_ && ma_device_start(&device_) == MA_SUCCESS) {
-    // Set only after the device is live, so a publisher that reads this can
-    // never conclude "no reader" while the callback is already running.
-    device_running_.store(true, std::memory_order_release);
-    return true;
-  }
-  return ReopenDevice();
+  return (device_ready_ && StartDevice()) || ReopenDevice();
 }
 
 // Same clock: frames_rendered_ carries on, so the metronome's schedule and
@@ -81,6 +82,19 @@ void Engine::RestartDevice() {
     restarting_.store(false, std::memory_order_relaxed);
   }
   StartOrReopen();
+}
+
+void Engine::StopDevice() {
+  if (device_ready_) {
+    restarting_.store(true, std::memory_order_relaxed);
+    ma_device_stop(&device_);
+  }
+  // ma_device_stop blocks until the callback has returned, so from here on
+  // there is no reader.
+  device_running_.store(false, std::memory_order_release);
+  output_device_id_.store(KB_NO_OUTPUT_DEVICE_ID, std::memory_order_relaxed);
+  restarting_.store(false, std::memory_order_relaxed);
+  render_clock_.Clear();
 }
 
 // Not in miniaudio's AAudio table, and linking it would stop API 24-26 loading.
