@@ -102,16 +102,24 @@ function fakeCommands(
     (...args: unknown[]) => {
       calls.push(`${name}(${args.join(',')})`);
     };
+  const started =
+    (name: string) =>
+    (...args: unknown[]) => {
+      logged(name)(...args);
+      return Promise.resolve<number>(KB_RESULT.KB_OK);
+    };
   return {
     engineHold: vi.fn(() => {
       calls.push('engineHold()');
       return Promise.resolve<number>(KB_RESULT.KB_OK);
     }),
     engineRelease: vi.fn(logged('engineRelease')),
-    metronomeSelectSlot: vi.fn(logged('metronomeSelectSlot')),
+    metronomeSelectSlot: vi.fn<
+      PlayAlongRuntime['commands']['metronomeSelectSlot']
+    >(started('metronomeSelectSlot')),
     metronomeAnchorExternal: vi.fn<
       PlayAlongRuntime['commands']['metronomeAnchorExternal']
-    >(logged('metronomeAnchorExternal')),
+    >(started('metronomeAnchorExternal')),
     metronomeSetGridDownbeats: vi.fn<
       PlayAlongRuntime['commands']['metronomeSetGridDownbeats']
     >((downbeats) => {
@@ -120,7 +128,7 @@ function fakeCommands(
     }),
     metronomeAnchorGrid: vi.fn<
       PlayAlongRuntime['commands']['metronomeAnchorGrid']
-    >(logged('metronomeAnchorGrid')),
+    >(started('metronomeAnchorGrid')),
     setGrid: vi.fn<PlayAlongRuntime['commands']['setGrid']>((beats) => {
       calls.push(`setGrid(${String(beats.length)})`);
       return Promise.resolve(gridResult);

@@ -104,20 +104,23 @@ export interface Spec extends TurboModule {
   metronomeStart(anchorFrame: CodegenTypes.Double): Promise<number>;
   metronomeStop(): void;
   metronomePause(): void;
-  /** A KB_METRONOME_SLOT; every later metronome command and read addresses it. */
-  metronomeSelectSlot(slot: CodegenTypes.Int32): void;
-  /** kb_metronome_anchor_external, then the device; a bad atFrame or a non-finite value is dropped. */
+  /** A KB_METRONOME_SLOT; every later metronome command and read addresses it. Starts the device
+   * for a slot that intends to play, pausing that slot if the start fails; resolves the kb_result. */
+  metronomeSelectSlot(slot: CodegenTypes.Int32): Promise<number>;
+  /** kb_metronome_anchor_external, then the device, pausing the click if it fails; resolves the
+   * kb_result. A bad atFrame or a non-finite value is dropped as KB_ERROR_INVALID_ARGUMENT. */
   metronomeAnchorExternal(
     songPosSec: CodegenTypes.Double,
     atFrame: CodegenTypes.Double,
     bpm: CodegenTypes.Double,
-  ): void;
-  /** kb_metronome_anchor_grid, then the device; a bad atFrame, a non-finite value or a rate not above 0 is dropped. */
+  ): Promise<number>;
+  /** kb_metronome_anchor_grid, then the device, pausing the click if it fails; resolves the kb_result.
+   * A bad atFrame, a non-finite value or a rate not above 0 is dropped as KB_ERROR_INVALID_ARGUMENT. */
   metronomeAnchorGrid(
     songPosSec: CodegenTypes.Double,
     atFrame: CodegenTypes.Double,
     rate: CodegenTypes.Double,
-  ): void;
+  ): Promise<number>;
 
   rigClickStart(
     bpm: CodegenTypes.Double,

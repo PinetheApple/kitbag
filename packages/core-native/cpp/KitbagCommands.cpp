@@ -56,6 +56,12 @@ int32_t queueSongCountIn(uint64_t end, double beatFrames, int32_t beatsPerBar, b
   if (queued != KB_OK) kb_metronome_slot_stop(engine, KB_METRONOME_SLOT_STANDALONE);
   return queued;
 }
+
+int32_t startSelectedClick(const LockedEngine& engine) {
+  const int32_t started = kb_engine_start(engine);
+  if (started != KB_OK) kb_metronome_pause(engine);
+  return started;
+}
 }  // namespace
 
 int32_t commandStart() { return kb_engine_start(commandEngine()); }
@@ -74,26 +80,26 @@ int32_t commandMetronomeStart(double anchorFrame) {
 void commandMetronomeStop() { kb_metronome_stop(commandEngine()); }
 void commandMetronomePause() { kb_metronome_pause(commandEngine()); }
 
-void commandMetronomeSelectSlot(int32_t slot) {
-  bool wantsDevice = false;
-  {
-    const LockedEngine engine = commandEngine();
-    kb_metronome_select_slot(engine, slot);
-    wantsDevice = kb_metronome_intends_to_play(engine) != 0;
-  }
-  if (wantsDevice) commandStart();
+int32_t commandMetronomeSelectSlot(int32_t slot) {
+  const LockedEngine engine = commandEngine();
+  kb_metronome_select_slot(engine, slot);
+  if (kb_metronome_intends_to_play(engine) == 0) return KB_OK;
+  return startSelectedClick(engine);
 }
-void commandMetronomeAnchorExternal(double songPosSec, double atFrame, double bpm) {
+int32_t commandMetronomeAnchorExternal(double songPosSec, double atFrame, double bpm) {
   const auto frame = wholeFrame(atFrame);
-  if (!frame || !std::isfinite(songPosSec) || !std::isfinite(bpm)) return;
-  kb_metronome_anchor_external(commandEngine(), songPosSec, *frame, bpm);
-  commandStart();
+  if (!frame || !std::isfinite(songPosSec) || !std::isfinite(bpm)) return KB_ERROR_INVALID_ARGUMENT;
+  const LockedEngine engine = commandEngine();
+  kb_metronome_anchor_external(engine, songPosSec, *frame, bpm);
+  return startSelectedClick(engine);
 }
-void commandMetronomeAnchorGrid(double songPosSec, double atFrame, double rate) {
+int32_t commandMetronomeAnchorGrid(double songPosSec, double atFrame, double rate) {
   const auto frame = wholeFrame(atFrame);
-  if (!frame || !std::isfinite(songPosSec) || !std::isfinite(rate) || rate <= 0.0) return;
-  kb_metronome_anchor_grid(commandEngine(), songPosSec, *frame, rate);
-  commandStart();
+  if (!frame || !std::isfinite(songPosSec) || !std::isfinite(rate) || rate <= 0.0)
+    return KB_ERROR_INVALID_ARGUMENT;
+  const LockedEngine engine = commandEngine();
+  kb_metronome_anchor_grid(engine, songPosSec, *frame, rate);
+  return startSelectedClick(engine);
 }
 
 // start_at only takes effect while stopped, so a stale Resume cannot restart a running

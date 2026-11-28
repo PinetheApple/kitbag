@@ -13,15 +13,20 @@ export function playAlongSlot(
   latencyApplied: (latencyOffsetMs: number) => void,
 ): PlayAlongSlot {
   let leaving: (() => void) | undefined;
+  let entries = 0;
   return {
     enter: (otherClickStarting) => {
       if (leaving !== undefined) return;
+      const entry = ++entries;
       const latencyOffsetMs = runtime.latencyOffsetMs();
       const leaveSlot = enterPlayAlongSlot(
         runtime.commands,
         pattern(),
         latencyOffsetMs,
         runtime.yieldStandalone,
+        () => {
+          if (entry === entries && leaving !== undefined) otherClickStarting();
+        },
       );
       latencyApplied(latencyOffsetMs);
       const stopStarts = runtime.onClickStarting(otherClickStarting);

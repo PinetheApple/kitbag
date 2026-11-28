@@ -334,6 +334,7 @@ extern "C" void kb_metronome_slot_pause(kb_engine*, int32_t slot) {
   songCalls += onSlot(slot, "click-pause ");
 }
 extern "C" void kb_mixer_pause(kb_engine*) { songCalls += "pause "; }
+extern "C" void kb_metronome_pause(kb_engine*) { songCalls += "selected-pause "; }
 extern "C" void kb_mixer_stop(kb_engine*) { songCalls += "mixer-stop "; }
 
 extern "C" kb_result kb_engine_start(kb_engine*) {
