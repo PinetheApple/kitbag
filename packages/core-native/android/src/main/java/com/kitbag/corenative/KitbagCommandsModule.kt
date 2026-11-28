@@ -238,8 +238,8 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
     nativeRelease()
   }
 
-  override fun metronomeStart(anchorFrame: Double) {
-    nativeMetronomeStart(anchorFrame)
+  override fun metronomeStart(anchorFrame: Double, promise: Promise) {
+    promise.resolve(nativeMetronomeStart(anchorFrame))
   }
 
   override fun metronomeStop() {
@@ -420,8 +420,8 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
     promise.resolve(nativeMixerMasterGain())
   }
 
-  override fun mixerPlay() {
-    nativeMixerPlay()
+  override fun mixerPlay(promise: Promise) {
+    promise.resolve(nativeMixerPlay())
   }
 
   override fun songCountIn(
@@ -556,7 +556,7 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
     nativeOutputDeviceId().takeIf { it != NO_OUTPUT_DEVICE_ID }
 
   private external fun nativeOutputDeviceId(): Int
-  private external fun nativeMetronomeStart(anchorFrame: Double)
+  private external fun nativeMetronomeStart(anchorFrame: Double): Int
   private external fun nativeMetronomeStop()
   private external fun nativeRigClickStart(bpm: Double, subdivision: Int, startFrame: Double): Int
   private external fun nativeRigClickStop()
@@ -603,7 +603,7 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
   private external fun nativeMixerSetSolo(track: Int, soloed: Boolean)
   private external fun nativeMixerSetMasterGain(gain: Double)
   private external fun nativeMixerMasterGain(): Double
-  private external fun nativeMixerPlay()
+  private external fun nativeMixerPlay(): Int
   private external fun nativeSongCountIn(
     endFrame: Double,
     beatFrames: Double,

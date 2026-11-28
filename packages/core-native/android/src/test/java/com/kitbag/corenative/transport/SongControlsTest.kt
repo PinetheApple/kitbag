@@ -15,9 +15,11 @@ class SongControlsTest {
     val calls = mutableListOf<SongCommand>()
     var head = 0L
     var playing = false
+    var playFails = false
 
-    override fun execute(command: SongCommand) {
+    override fun execute(command: SongCommand): Boolean {
       calls += command
+      return !(playFails && command == SongCommand.Play)
     }
 
     override fun position(): Long = head
@@ -65,6 +67,16 @@ class SongControlsTest {
     val outcome = press(card, songA, PLAY) as SongControls.Outcome.Ran
     assertTrue(outcome.started)
     assertEquals(listOf(0), engineCallsAtStarting)
+    assertEquals(listOf(SongCommand.Play), engine.calls)
+  }
+
+  @Test
+  fun `a play the engine cannot start leaves the card paused and announces no start`() {
+    val card = fence.issue()
+    engine.playFails = true
+    val outcome = press(card, songA, PLAY) as SongControls.Outcome.Ran
+    assertFalse(outcome.started)
+    assertFalse(outcome.expected.shownPlaying)
     assertEquals(listOf(SongCommand.Play), engine.calls)
   }
 

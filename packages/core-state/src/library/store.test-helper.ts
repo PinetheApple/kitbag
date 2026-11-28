@@ -1,6 +1,7 @@
 import { createSetlistRepository } from '@kitbag/core-db/src/setlist-repository';
 import { createSongPresetRepository } from '@kitbag/core-db/src/song-preset-repository';
 import { openTestDatabase } from '@kitbag/core-db/src/sqlite.test-helper';
+import { KB_RESULT } from '@kitbag/core-native';
 import { afterEach, vi } from 'vitest';
 
 import { createMetronomeStore } from '../metronome/store.ts';
@@ -21,7 +22,7 @@ export function setup(engineBpm = () => 120) {
   };
   const commands = {
     start: vi.fn(() => Promise.resolve(0)),
-    metronomeStart: vi.fn(),
+    metronomeStart: vi.fn(() => Promise.resolve<number>(KB_RESULT.KB_OK)),
     metronomeStop: vi.fn(),
     metronomePause: vi.fn(),
     setTempo: vi.fn(),

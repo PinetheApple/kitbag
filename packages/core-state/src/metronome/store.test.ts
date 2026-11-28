@@ -24,7 +24,7 @@ import { createMetronomeStore } from './store.ts';
 function makeCommands() {
   return {
     start: vi.fn(() => Promise.resolve(0)),
-    metronomeStart: vi.fn(),
+    metronomeStart: vi.fn(() => Promise.resolve<number>(KB_RESULT.KB_OK)),
     metronomeStop: vi.fn(),
     metronomePause: vi.fn(),
     setTempo: vi.fn(),

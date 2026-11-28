@@ -35,9 +35,7 @@ const commands: StemPlayerCommands = {
     getKitbagCommands().mixerSetMasterGain(gain);
   },
   mixerMasterGain: () => getKitbagCommands().mixerMasterGain(),
-  mixerPlay: () => {
-    getKitbagCommands().mixerPlay();
-  },
+  mixerPlay: () => getKitbagCommands().mixerPlay(),
   mixerPause: () => {
     getKitbagCommands().mixerPause();
   },
@@ -78,9 +76,7 @@ const commands: StemPlayerCommands = {
   metronomeFollowMixer: (enabled) => {
     getKitbagCommands().metronomeFollowMixer(enabled);
   },
-  metronomeStart: (anchor) => {
-    getKitbagCommands().metronomeStart(anchor);
-  },
+  metronomeStart: (anchor) => getKitbagCommands().metronomeStart(anchor),
   metronomeStop: () => {
     getKitbagCommands().metronomeStop();
   },

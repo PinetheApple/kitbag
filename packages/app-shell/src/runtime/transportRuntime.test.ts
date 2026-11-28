@@ -1,4 +1,8 @@
-import type { TransportEvent, TransportShowState } from '@kitbag/core-native';
+import {
+  KB_RESULT,
+  type TransportEvent,
+  type TransportShowState,
+} from '@kitbag/core-native';
 import type { SetlistEntry, SetlistSummary } from '@kitbag/core-state';
 import {
   ENTRY_KIND,
@@ -28,7 +32,7 @@ const native = vi.hoisted(() => {
     transportHandOver: logged('metronome hand over'),
     songTransportShow: logged('song show'),
     songTransportHide: logged('song hide'),
-    metronomeStart: vi.fn(),
+    metronomeStart: vi.fn(() => Promise.resolve<number>(KB_RESULT.KB_OK)),
     metronomePause: vi.fn(),
     metronomeStop: vi.fn(),
     setTempo: vi.fn<(bpm: number) => void>(),
