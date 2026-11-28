@@ -96,6 +96,7 @@ interface SongPlayerOptions {
   readonly library?: SongLibraryRows;
   readonly mixerClick?: MixerClick;
   readonly metronome?: SongClickMetronome;
+  readonly now?: () => number;
 }
 
 export function createSongPlayerStore(
@@ -108,6 +109,7 @@ export function createSongPlayerStore(
     library,
     mixerClick: songClick = createMixerClick(),
     metronome = standaloneMetronome,
+    now = Date.now,
   } = options;
   let trackRequested = false;
   let masterToRestore: number | null = null;
@@ -157,7 +159,14 @@ export function createSongPlayerStore(
     const context = { set, get, runtimeOf, session: mixer.current };
     const presets = songPresetActions({ ...context, live });
     const presses = cardPresses(mixer.current, ends);
-    const count = songCount(context, mixer, api, clickEngine, presses.requests);
+    const count = songCount(
+      context,
+      mixer,
+      api,
+      clickEngine,
+      presses.requests,
+      now,
+    );
     const gridFollowers = { gridReplaced: count.gridReplaced };
     const card = songCard({
       ...context,

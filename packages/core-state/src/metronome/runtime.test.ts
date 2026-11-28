@@ -7,7 +7,7 @@ const nativeCommands = {
   stop: vi.fn(),
   engineHold: vi.fn<() => Promise<number>>(),
   engineRelease: vi.fn(),
-  metronomeStart: vi.fn(),
+  metronomeStart: vi.fn<() => Promise<number>>(),
   metronomeStop: vi.fn(),
   metronomePause: vi.fn(),
   setTempo: vi.fn(),
@@ -100,6 +100,7 @@ describe('metronome runtime', () => {
     const { metronomeStore } = await load();
     const { KB_RESULT } = await import('@kitbag/core-native');
     nativeCommands.engineHold.mockResolvedValueOnce(KB_RESULT.KB_OK);
+    nativeCommands.metronomeStart.mockResolvedValueOnce(KB_RESULT.KB_OK);
     const release = metronomeStore.getState().holdEngine();
     metronomeStore.getState().start();
     metronomeStore.getState().pause();

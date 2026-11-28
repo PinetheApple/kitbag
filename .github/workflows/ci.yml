@@ -70,6 +70,8 @@ jobs:
         run: ./native/audio_core/build/click_sound_verify
       - name: Retire race — the engine clock dates and frees retired grids after the callback is done
         run: ./native/audio_core/build/retire_race_verify
+      - name: Device recovery — a stream the system killed is reopened on the same clock
+        run: ./native/audio_core/build/device_recovery_verify
       - name: Retire race under ThreadSanitizer — clean, and a relaxed-tick control is reported
         # The runner's 32-bit mmap ASLR leaves no room for TSan's shadow memory.
         run: |

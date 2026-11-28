@@ -101,7 +101,7 @@ export interface Spec extends TurboModule {
   engineHold(): Promise<number>;
   engineRelease(): void;
 
-  metronomeStart(anchorFrame: CodegenTypes.Double): void;
+  metronomeStart(anchorFrame: CodegenTypes.Double): Promise<number>;
   metronomeStop(): void;
   metronomePause(): void;
   /** A KB_METRONOME_SLOT; every later metronome command and read addresses it. */
@@ -197,7 +197,7 @@ export interface Spec extends TurboModule {
   mixerSetSolo(track: CodegenTypes.Int32, soloed: boolean): void;
   mixerSetMasterGain(gain: CodegenTypes.Double): void;
   mixerMasterGain(): Promise<number>;
-  mixerPlay(): void;
+  mixerPlay(): Promise<number>;
   mixerPause(): void;
   mixerStop(): void;
   mixerSeek(frame: CodegenTypes.Double): void;

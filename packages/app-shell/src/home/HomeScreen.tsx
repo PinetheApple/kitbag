@@ -55,6 +55,7 @@ import {
 import {
   metronomeResumeSubtitle,
   metronomeTileSubtext,
+  moreToolsSubtext,
   songsTileSubtext,
   stemsTileSubtext,
   LIBRARY_UNAVAILABLE_SUBTEXT,
@@ -63,6 +64,7 @@ import {
   type MetronomeSummary,
 } from './subtext.ts';
 import { useToolOn } from './toolsOn.ts';
+import { useMoreToolsDownloads } from './useMoreToolsDownloads.ts';
 import { usePracticeTileText } from './usePracticeTileText.ts';
 
 const useStyles = createThemedStyles((theme) => ({
@@ -146,7 +148,7 @@ export function HomeScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const lastToolId = useLastTool((s) => s.toolId);
-  const { openSettings } = useSettingsRoutes();
+  const { openSettings, openToolPage, openTools } = useSettingsRoutes();
   const isOn = useToolOn();
   const { arrangement, onArrange } = useArrangement(isOn);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -234,6 +236,7 @@ export function HomeScreen() {
     subtitle: subtextOf(tool),
     onPress: openBuilt(tool),
   }));
+  const downloadable = useMoreToolsDownloads();
 
   return (
     <View style={[styles.screen, frameInset]}>
@@ -270,13 +273,20 @@ export function HomeScreen() {
           />
         ))}
 
-        <MoreToolsRow count={moreItems.length} onPress={openMore} />
+        <MoreToolsRow
+          subtitle={moreToolsSubtext(moreItems.length, downloadable.offer)}
+          onPress={openMore}
+        />
 
         <MoreToolsSheet
           visible={moreOpen}
           items={moreItems}
+          offer={downloadable.offer}
+          data={downloadable.data}
           bottomInset={insets.bottom}
           onDismiss={closeMore}
+          onOpenToolPage={openToolPage}
+          onOpenTools={openTools}
         />
 
         <ArrangeSheet

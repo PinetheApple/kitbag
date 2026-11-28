@@ -1,5 +1,6 @@
 import type { SongTransportShowState } from '@kitbag/core-native';
 
+import type { MixerRuntime } from './runtime.ts';
 import type { StemPlayerState } from './store.ts';
 import { secondsToFrames } from './time.ts';
 
@@ -38,5 +39,24 @@ export function songTransportShown(
     durationFrames: state.durationFrames,
     restartFromFrame: restartFromFrame(state.durationFrames, state.engineRate),
     skipSeconds: SKIP_SECONDS,
+  };
+}
+
+export function showStartRefused(
+  set: (change: Pick<StemPlayerState, 'startFailedAt'>) => void,
+  get: () => Pick<
+    StemPlayerState,
+    'title' | 'artist' | 'durationFrames' | 'engineRate'
+  >,
+  runtimeOf: () => Pick<MixerRuntime, 'commands'>,
+  card: () => SongCardOwner,
+  now: () => number,
+): () => void {
+  return () => {
+    set({ startFailedAt: now() });
+    runtimeOf().commands.songTransportShow({
+      ...songTransportShown(get(), card()),
+      playing: false,
+    });
   };
 }

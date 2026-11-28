@@ -69,6 +69,7 @@ export const closedState: SongPlayerState = {
   click: false,
   clickSettings: CLOSED_CLICK_SETTINGS,
   countEndFrame: null,
+  startFailedAt: null,
   speed: KB_MIXER_UNITY_RATE,
   manualTempo: null,
   analysedBpm: null,

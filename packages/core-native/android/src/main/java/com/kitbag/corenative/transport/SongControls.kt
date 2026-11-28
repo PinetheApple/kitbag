@@ -1,7 +1,7 @@
 package com.kitbag.corenative.transport
 
 interface SongEngine {
-  fun execute(command: SongCommand)
+  fun execute(command: SongCommand): Boolean
 
   fun position(): Long
 
@@ -56,10 +56,10 @@ class SongControls(
     val starts = !progress().shownPlaying && SongCommand.Play in commands
     if (starts) onStarting()
     var expected = progress()
+    var refused = false
     for (command in commands) {
-      engine.execute(command)
-      expected = transport.applied(expected, command)
+      if (engine.execute(command)) expected = transport.applied(expected, command) else refused = true
     }
-    return Outcome.Ran(expected, started = starts)
+    return Outcome.Ran(expected, started = starts && !refused)
   }
 }

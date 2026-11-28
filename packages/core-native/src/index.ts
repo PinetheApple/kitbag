@@ -43,6 +43,16 @@ export type {
 } from './NativeKitbagLibrary';
 export { getKitbagStemDeck } from './NativeKitbagStemDeck';
 export {
+  nativeToolInstaller,
+  type NativeToolInstaller,
+  type ToolInstallUpdate,
+} from './toolInstaller.ts';
+export type {
+  ToolCatalogue,
+  ToolCatalogueTool,
+  ToolInstallEvent,
+} from './NativeKitbagTools';
+export {
   loadTool,
   ToolLoadError,
   TOOL_LOAD_CODE,
@@ -125,6 +135,7 @@ export {
 
 // --- #30 (P2-A3) JSI HostObject: polled realtime reads (§13.2, §13.3) --------
 export {
+  type HostGlobal,
   type KitbagHostObject,
   KITBAG_HOST_OBJECT_KEY,
   KB_STOPPED_BEAT,

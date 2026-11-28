@@ -2,6 +2,7 @@ import {
   KB_ACCENT,
   KB_POLY_AGAINST_BAR,
   KB_POLY_AGAINST_BOUNDS,
+  KB_RESULT,
 } from '@kitbag/core-native';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -11,7 +12,7 @@ import { createMetronomeStore } from './store.ts';
 function setup() {
   const commands = {
     start: vi.fn(() => Promise.resolve(0)),
-    metronomeStart: vi.fn(),
+    metronomeStart: vi.fn(() => Promise.resolve<number>(KB_RESULT.KB_OK)),
     metronomeStop: vi.fn(),
     metronomePause: vi.fn(),
     setTempo: vi.fn(),
