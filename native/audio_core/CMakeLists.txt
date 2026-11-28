@@ -104,6 +104,7 @@ set(KITBAG_CORE_SOURCES
   src/media/part_file.cpp
   src/metronome/click_sound_prepare.cpp
   src/metronome/sample_voices.cpp
+  src/engine_device.cpp
 )
 # engine.cpp stays out of the object library so a tool can rebuild just the
 # engine with a different frame tick (retire_race_relaxed_tick).
@@ -633,6 +634,15 @@ if(KITBAG_BUILD_TOOLS)
     target_compile_definitions(retire_race_relaxed_tick
       PRIVATE KITBAG_TSAN_CONTROL_RELAXED_TICK)
   endif()
+
+  add_executable(device_recovery_verify
+    tools/rt/device_recovery_verify.cpp
+    tools/rt/fake_audio_server.cpp
+    src/engine.cpp)
+  kitbag_core_flags(device_recovery_verify)
+  target_include_directories(device_recovery_verify PRIVATE tools)
+  target_link_libraries(device_recovery_verify PRIVATE kitbag_core_objects
+    qm_dsp signalsmith_stretch Threads::Threads ${CMAKE_DL_LIBS} m)
 
   add_executable(click_soak_verify
     tools/soak/click_soak_verify.cpp

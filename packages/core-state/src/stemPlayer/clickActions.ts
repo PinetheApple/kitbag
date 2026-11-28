@@ -1,5 +1,6 @@
 import { KB_RESULT } from '@kitbag/core-native';
 
+import { startWatch, type StartWatch } from '../startOutcome.ts';
 import { usableDownbeats } from './bars.ts';
 import { clickGrid } from './loop.ts';
 import type { MixerSessionContext } from './mixerSession.ts';
@@ -64,6 +65,18 @@ export function turnClickOff(
   if (!recounted) context.runtimeOf().commands.metronomeStop();
 }
 
+function startFollowing(
+  context: MixerSessionContext<ClickSlice>,
+  starts: StartWatch,
+): void {
+  const { runtimeOf, session } = context;
+  const { commands, engine } = runtimeOf();
+  const opened = session();
+  starts.started(commands.metronomeStart(engine.nowFrame()), () => {
+    if (opened === session()) releaseClick(context);
+  });
+}
+
 type SentGrid = Pick<ClickSlice, 'beats' | 'downbeatIndices'>;
 
 function gridChanged(now: SentGrid, sent: SentGrid): boolean {
@@ -113,9 +126,10 @@ export function clickActions(
 ): Pick<StemPlayerActions, 'toggleClick'> {
   const { set, get, runtimeOf, session } = context;
   const { busy, call } = sessionGate(session);
+  const clickStarts = startWatch();
 
   const start = async () => {
-    const { commands, engine, sharedMetronome } = runtimeOf();
+    const { commands, sharedMetronome } = runtimeOf();
     const sent = get();
     const { grid, downbeats } = gridOf(sent);
     if (grid.length === 0) return;
@@ -134,7 +148,7 @@ export function clickActions(
     clickStarting();
     gridSent();
     const recounted = recountWithClickOn();
-    if (!recounted) commands.metronomeStart(engine.nowFrame());
+    if (!recounted) startFollowing(context, clickStarts);
     set({ click: true });
     if (gridChanged(get(), sent)) await followNewGrid(context, { gridSent });
   };

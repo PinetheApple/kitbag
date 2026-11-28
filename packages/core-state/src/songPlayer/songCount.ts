@@ -18,6 +18,7 @@ import {
   type SongStart,
 } from '../stemPlayer/songStart.ts';
 import { songStarting } from '../stemPlayer/songStarting.ts';
+import { showStartRefused } from '../stemPlayer/songTransport.ts';
 import { secondsToFrames } from '../stemPlayer/time.ts';
 import type { SongPlayerActions } from './actions.ts';
 import type { SongPlayerState } from './state.ts';
@@ -101,6 +102,7 @@ export function songCount(
   store: SongPlayerStoreApi,
   sounds: CountSounds,
   presses: CardPresses,
+  now: () => number,
 ): SongStart {
   const { get, runtimeOf, session } = context;
   const start = songStart({
@@ -110,6 +112,7 @@ export function songCount(
       countInBars: () => get().clickSettings.countInBars,
     }),
     releaseClick: () => releaseClick(context),
+    startFailed: showStartRefused(context.set, get, runtimeOf, mixer.card, now),
   });
   let playedIn: number | null = null;
   const atTop = (head: number) =>
@@ -124,7 +127,7 @@ export function songCount(
         return;
       }
       songStarting();
-      runtimeOf().commands.mixerPlay();
+      start.playWithoutCount();
     },
     cancel: () => {
       const cancelled = start.cancel();

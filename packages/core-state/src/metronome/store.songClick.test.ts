@@ -84,6 +84,7 @@ function fakeEngine() {
     start: vi.fn(() => Promise.resolve(0)),
     metronomeStart: vi.fn(() => {
       atStart = patternOf(applied);
+      return Promise.resolve<number>(KB_RESULT.KB_OK);
     }),
     metronomeStop: vi.fn(),
     metronomePause: vi.fn(),

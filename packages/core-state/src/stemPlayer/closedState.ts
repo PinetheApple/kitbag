@@ -35,6 +35,7 @@ export const closedState: StemPlayerState = {
   ...NO_CLICK,
   countEndFrame: null,
   countBeatsPerBar: FALLBACK_BEATS_PER_BAR,
+  startFailedAt: null,
   advancedTo: null,
   advanceCountEnd: null,
   sections: [],

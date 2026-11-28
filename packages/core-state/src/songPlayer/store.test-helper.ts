@@ -5,6 +5,7 @@ import {
   type SongPreset,
   type SongRecord,
 } from '@kitbag/core-db';
+import { KB_RESULT } from '@kitbag/core-native';
 import { vi, type Mock } from 'vitest';
 import { createStore } from 'zustand/vanilla';
 
@@ -57,7 +58,7 @@ export function lastAccentPerBeat(
 
 export function fakeMetronomeCommands() {
   return new Proxy(
-    {},
+    { metronomeStart: vi.fn(() => Promise.resolve<number>(KB_RESULT.KB_OK)) },
     {
       get: (target: Record<string, unknown>, key: string) =>
         (target[key] ??= vi.fn()),
