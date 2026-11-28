@@ -85,7 +85,7 @@ export function noticeText(notice: LibraryNotice): NoticeText {
     case 'openFailed':
       return {
         status: 'Could not open file',
-        text: `“${notice.name}” could not be opened, so nothing was added. Check the file opens in another app, then try again.`,
+        text: `“${notice.name}” could not be opened, so nothing was added. Share or pick it again.`,
       };
     case 'copyFailed':
       return {

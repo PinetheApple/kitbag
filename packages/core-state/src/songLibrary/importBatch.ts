@@ -108,9 +108,8 @@ export function documentImports(
       .files()
       .sniffUnsupportedFormat(doc.uri)
       .catch(() => '');
-    if (headerFormat === codes.sniffUnreadable)
-      return { kind: 'openFailed', name: doc.name };
     const check = checkAudioFormat(doc, codes, headerFormat);
+    if ('unreadable' in check) return { kind: 'openFailed', name: doc.name };
     if (!check.supported)
       return {
         kind: 'formatRefused',

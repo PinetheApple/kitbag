@@ -89,8 +89,10 @@ describe('could not be opened', () => {
 
   it('says the file could not be opened, not that its format is unsupported', () => {
     const { status, text } = noticeText(unopened);
-    expect(text).toContain('“1234” could not be opened');
-    expect(`${status} ${text}`).not.toContain('format');
+    expect(text).toBe(
+      '“1234” could not be opened, so nothing was added. Share or pick it again.',
+    );
+    expect(status).not.toContain('format');
     expect(noticeLook(unopened).tone).toBe('danger');
   });
 });

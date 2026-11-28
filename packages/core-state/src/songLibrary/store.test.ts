@@ -282,8 +282,9 @@ describe('song library store', () => {
   });
 
   it.each([
-    [CODES.sniffUnreadable, { kind: 'openFailed', name: '1234' }],
+    ['1234', CODES.sniffUnreadable, { kind: 'openFailed', name: '1234' }],
     [
+      '1234',
       'm4a',
       {
         kind: 'formatRefused',
@@ -292,14 +293,24 @@ describe('song library store', () => {
         supported: CODES.supportedAudioFamilies,
       },
     ],
+    [
+      'x.wma',
+      CODES.sniffUnreadable,
+      {
+        kind: 'formatRefused',
+        name: 'x.wma',
+        format: 'wma',
+        supported: CODES.supportedAudioFamilies,
+      },
+    ],
   ])(
-    'tells a file it could not open from a format it refuses (sniff %s)',
-    async (sniffed, notice) => {
+    'tells %s it could not open from a format it refuses (sniff %s)',
+    async (name, sniffed, notice) => {
       const { store, files } = setup(
         fakeFiles({
           pickDocuments: vi.fn(() =>
             Promise.resolve([
-              { uri: 'content://media/1234', name: '1234', mimeType: '' },
+              { uri: 'content://media/1234', name, mimeType: '' },
             ]),
           ),
           sniffUnsupportedFormat: vi.fn(() => Promise.resolve(sniffed)),

@@ -246,9 +246,9 @@ export function createClickSoundStore(
       const headerFormat = await deps()
         .sniffUnsupportedFormat(doc.uri)
         .catch(() => '');
-      if (headerFormat === codes.sniffUnreadable) return { kind: 'failed' };
       const check = checkAudioFormat(doc, codes, headerFormat);
       if (check.supported) return null;
+      if ('unreadable' in check) return { kind: 'failed' };
       return {
         kind: 'format',
         format: check.format,
