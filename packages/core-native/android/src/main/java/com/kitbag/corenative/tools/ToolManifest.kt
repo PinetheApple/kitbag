@@ -9,9 +9,21 @@ import kotlin.math.floor
 
 internal class ToolManifestFile(val path: String, val sha256: String, val size: Long)
 
+internal class ToolHomeTile(val label: String, val route: String)
+
 internal class ToolManifest(
   val id: String,
   val version: String,
+  val name: String,
+  val icon: String,
+  val summary: String?,
+  val routes: List<String>,
+  val homeTile: ToolHomeTile?,
+  val requires: List<String>,
+  val capabilities: List<String>,
+  val size: Long,
+  val builtWith: String,
+  val changelog: String?,
   val bytecodeVersion: Int,
   val files: List<ToolManifestFile>,
   val minVersionCode: Long,
@@ -116,9 +128,20 @@ internal class ToolManifestParser(private val rules: ToolBundleRules) {
     val host = m.getJSONObject(HOST)
     val maxVersionCode = if (host.isNull(MAX_VERSION_CODE)) null else asLong(host.get(MAX_VERSION_CODE))
     val hostApi = m.getJSONObject(HOST_API)
+    val tile = m.optJSONObject(HOME_TILE)
     return ToolManifest(
       id = m.getString(ID),
       version = m.getString(VERSION),
+      name = m.getString(NAME),
+      icon = m.getString(ICON),
+      summary = optionalText(m, SUMMARY),
+      routes = textList(m.get(ROUTES))!!,
+      homeTile = tile?.let { ToolHomeTile(it.getString(LABEL), it.getString(ROUTE)) },
+      requires = if (m.has(REQUIRES)) textList(m.get(REQUIRES))!! else emptyList(),
+      capabilities = textList(m.get(CAPABILITIES))!!,
+      size = asLong(m.get(SIZE)),
+      builtWith = host.getString(BUILT_WITH),
+      changelog = optionalText(m, CHANGELOG),
       bytecodeVersion = bytecodeVersion.toInt(),
       files = files!!,
       minVersionCode = asLong(host.get(MIN_VERSION_CODE)),
@@ -211,6 +234,8 @@ internal class ToolManifestParser(private val rules: ToolBundleRules) {
   }
 
   private fun optional(m: JSONObject, key: String, check: (Any?) -> Boolean): Boolean = !m.has(key) || check(m.opt(key))
+
+  private fun optionalText(m: JSONObject, key: String): String? = if (m.has(key)) m.getString(key) else null
 
   private fun isText(value: Any?, pattern: Regex? = null, max: Int? = null): Boolean =
     value is String && (pattern == null || pattern.matches(value)) && (max == null || value.length <= max)

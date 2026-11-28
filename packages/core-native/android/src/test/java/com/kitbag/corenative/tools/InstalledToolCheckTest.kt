@@ -1,0 +1,69 @@
+package com.kitbag.corenative.tools
+
+import org.json.JSONArray
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import java.io.File
+import java.nio.file.Files
+
+class InstalledToolCheckTest {
+  private val root: File = Files.createTempDirectory("kitbag-installed-check").toFile().apply { deleteOnExit() }
+  private val installed = InstalledTools(root, RULES)
+  private val key = TestToolKey.generate("installed-check")
+  private val check = InstalledToolCheck(installed, RULES) { TestPins.ring(TestPins.tool(key, TestPins.CURRENT)) }
+
+  private fun put(kbt: ByteArray) {
+    installed.kbtFile(TestTool.ID).apply { parentFile!!.mkdirs() }.writeBytes(kbt)
+  }
+
+  @Test
+  fun `a verified install carries its manifest's listing`() {
+    val manifest = TestTool.manifest(key.keyId)
+      .put("summary", "A sample tool")
+      .put("changelog", "First release.")
+      .put("requires", JSONArray(listOf("chords")))
+      .put("capabilities", JSONArray(listOf("mic")))
+    put(TestTool.signed(key, manifest))
+
+    val listed = check.check(TestTool.ID).manifest!!
+
+    assertEquals("Sample", listed.name)
+    assertEquals(TestTool.ID, listed.icon)
+    assertEquals("A sample tool", listed.summary)
+    assertEquals(listOf(RULES.routePrefix + TestTool.ID), listed.routes)
+    assertEquals("Sample", listed.homeTile?.label)
+    assertEquals(RULES.routePrefix + TestTool.ID, listed.homeTile?.route)
+    assertEquals(listOf("chords"), listed.requires)
+    assertEquals(listOf("mic"), listed.capabilities)
+    assertEquals(TestTool.files().sumOf { it.data.size }.toLong(), listed.size)
+    assertEquals(TestIndex.HOST_VERSION_NAME, listed.builtWith)
+    assertEquals("First release.", listed.changelog)
+  }
+
+  @Test
+  fun `a manifest without the optional fields lists them as absent`() {
+    val manifest = TestTool.manifest(key.keyId).apply { remove("homeTile") }
+    put(TestTool.signed(key, manifest))
+
+    val listed = check.check(TestTool.ID).manifest!!
+
+    assertNull(listed.summary)
+    assertNull(listed.homeTile)
+    assertNull(listed.changelog)
+    assertEquals(emptyList<String>(), listed.requires)
+  }
+
+  @Test
+  fun `a missing or unverifiable install has no manifest`() {
+    assertEquals(emptyList<InstalledToolState>(), check.all())
+    assertNull(check.check(TestTool.ID).manifest)
+
+    val stranger = TestToolKey.generate("installed-stranger")
+    put(TestTool.signed(stranger))
+    val unverified = check.all().single()
+
+    assertEquals(ToolRejection.UNTRUSTED_KEY, unverified.problem)
+    assertNull(unverified.manifest)
+  }
+}

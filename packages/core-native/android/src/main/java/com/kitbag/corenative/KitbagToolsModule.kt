@@ -4,6 +4,7 @@ import android.util.Log
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
+import com.facebook.react.bridge.WritableArray
 import com.facebook.react.bridge.WritableMap
 import com.kitbag.corenative.library.JsonStateFile
 import com.kitbag.corenative.tools.AssetToolIndexSource
@@ -23,6 +24,7 @@ import com.kitbag.corenative.tools.ToolInstaller
 import com.kitbag.corenative.tools.ToolInstallerState
 import com.kitbag.corenative.tools.ToolJob
 import com.kitbag.corenative.tools.ToolKeyRing
+import com.kitbag.corenative.tools.ToolManifest
 import com.kitbag.corenative.tools.ToolRejected
 import com.kitbag.corenative.tools.ToolRejection
 import com.kitbag.corenative.tools.ToolSpace
@@ -230,14 +232,43 @@ class KitbagToolsModule(reactContext: ReactApplicationContext) : NativeKitbagToo
       putString("summary", entry?.summary)
       putString("version", entry?.version)
       putDouble("sizeBytes", (entry?.size ?: 0L).toDouble())
-      putArray("capabilities", Arguments.createArray().apply { entry?.capabilities?.forEach(::pushString) })
+      putArray("capabilities", strings(entry?.capabilities))
+      putDouble("unpackedBytes", (entry?.unpackedSize ?: 0L).toDouble())
+      putArray("requires", strings(entry?.requires))
       putString("installedVersion", local?.version)
       putString("installedManifestSha256", local?.manifestSha256)
       putDouble("installedBytes", (local?.bytes ?: 0L).toDouble())
       putString("installedProblem", local?.problem?.code)
       putString("highWaterVersion", highWater[id]?.version)
+      val manifest = local?.manifest
+      if (manifest == null) putNull("installedManifest") else putMap("installedManifest", manifest.toMap())
     }
   }
+
+  private fun ToolManifest.toMap(): WritableMap =
+    Arguments.createMap().apply {
+      putString("name", name)
+      putString("icon", icon)
+      putString("summary", summary)
+      putArray("routes", strings(routes))
+      val tile = homeTile
+      if (tile == null) {
+        putNull("homeTile")
+      } else {
+        val tileMap = Arguments.createMap().apply {
+          putString("label", tile.label)
+          putString("route", tile.route)
+        }
+        putMap("homeTile", tileMap)
+      }
+      putArray("requires", strings(requires))
+      putArray("capabilities", strings(capabilities))
+      putDouble("sizeBytes", size.toDouble())
+      putString("builtWith", builtWith)
+      putString("changelog", changelog)
+    }
+
+  private fun strings(values: List<String>?): WritableArray = Arguments.createArray().apply { values?.forEach(::pushString) }
 
   private fun readPins(): String =
     try {

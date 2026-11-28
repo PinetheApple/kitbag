@@ -1,5 +1,6 @@
 package com.kitbag.corenative.tools
 
+import org.json.JSONArray
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -29,6 +30,25 @@ class ToolIndexVerifierTest {
       assertEquals(TestTool.sha256(kbt), entry.kbtSha256)
       assertEquals(kbt.size.toLong(), entry.size)
       assertEquals(TestIndex.asset(), entry.asset)
+    }
+  }
+
+  @Test
+  fun `an index entry carries the unpacked size and the tools it requires`() {
+    val entry = TestIndex.entry(kbt).put("requires", JSONArray(listOf("chords", "drone")))
+
+    val listed = verify(TestIndex.of(current, entry)).entry(TestTool.ID)!!
+
+    assertEquals(TestTool.files().sumOf { it.data.size }.toLong(), listed.unpackedSize)
+    assertEquals(listOf("chords", "drone"), listed.requires)
+  }
+
+  @Test
+  fun `an index entry missing its unpacked size or requires is refused`() {
+    for (field in listOf("unpackedSize", "requires")) {
+      val json = TestIndex.json(current, TestIndex.entry(kbt).apply { remove(field) })
+
+      assertEquals(field, ToolRejection.INDEX, rejection(TestIndex.signed(current, json)))
     }
   }
 
@@ -65,6 +85,13 @@ class ToolIndexVerifierTest {
       TestIndex.json(current, TestIndex.entry(kbt).put("asset", "tool-sample-1.2.3.zip")),
       TestIndex.json(current, TestIndex.entry(kbt).put("size", RULES.inflatedMaxBytes + 1)),
       TestIndex.json(current, TestIndex.entry(kbt).put("kbtSha256", "nope")),
+      TestIndex.json(current, TestIndex.entry(kbt).put("unpackedSize", -1)),
+      TestIndex.json(current, TestIndex.entry(kbt).put("unpackedSize", RULES.inflatedMaxBytes + 1)),
+      TestIndex.json(current, TestIndex.entry(kbt).put("unpackedSize", "64")),
+      TestIndex.json(current, TestIndex.entry(kbt).put("requires", "chords")),
+      TestIndex.json(current, TestIndex.entry(kbt).put("requires", JSONArray(listOf("Chords")))),
+      TestIndex.json(current, TestIndex.entry(kbt).put("requires", JSONArray(listOf("chords", "chords")))),
+      TestIndex.json(current, TestIndex.entry(kbt).put("requires", JSONArray(listOf(TestTool.ID)))),
       TestIndex.json(current, TestIndex.entry(kbt)).put("schema", RULES.schemaVersion + 1),
     )
     for (json in cases) assertEquals(json.toString(), ToolRejection.INDEX, rejection(TestIndex.signed(current, json)))

@@ -8,6 +8,7 @@ internal class InstalledToolState(
   val manifestSha256: String?,
   val bytes: Long,
   val problem: ToolRejection?,
+  val manifest: ToolManifest?,
 )
 
 internal class ToolCatalogue(
@@ -30,11 +31,11 @@ internal class InstalledToolCheck(
   fun check(id: String): InstalledToolState {
     val file = installed.kbtFile(id)
     val bytes = file.length()
-    fun rejected(rejection: ToolRejection) = InstalledToolState(id, null, null, bytes, rejection)
+    fun rejected(rejection: ToolRejection) = InstalledToolState(id, null, null, bytes, rejection, null)
     if (bytes > rules.inflatedMaxBytes) return rejected(ToolRejection.ZIP)
     return try {
       val tool = ToolVerifier(rules, keys()).verify(file.readBytes(), id, ToolKeyUse.LOAD)
-      InstalledToolState(id, tool.manifest.version, tool.manifestSha256, bytes, null)
+      InstalledToolState(id, tool.manifest.version, tool.manifestSha256, bytes, null, tool.manifest)
     } catch (error: ToolRejected) {
       rejected(error.rejection)
     } catch (error: IOException) {

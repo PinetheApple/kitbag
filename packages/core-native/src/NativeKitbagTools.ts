@@ -13,6 +13,19 @@ export type ToolInstallEvent = Readonly<{
   freeBytes: CodegenTypes.Double;
 }>;
 
+export type ToolInstalledManifest = Readonly<{
+  name: string;
+  icon: string;
+  summary: string | null;
+  routes: readonly string[];
+  homeTile: Readonly<{ label: string; route: string }> | null;
+  requires: readonly string[];
+  capabilities: readonly string[];
+  sizeBytes: CodegenTypes.Double;
+  builtWith: string;
+  changelog: string | null;
+}>;
+
 export type ToolCatalogueTool = Readonly<{
   toolId: string;
   name: string | null;
@@ -21,11 +34,14 @@ export type ToolCatalogueTool = Readonly<{
   version: string | null;
   sizeBytes: CodegenTypes.Double;
   capabilities: readonly string[];
+  unpackedBytes: CodegenTypes.Double;
+  requires: readonly string[];
   installedVersion: string | null;
   installedManifestSha256: string | null;
   installedBytes: CodegenTypes.Double;
   installedProblem: string | null;
   highWaterVersion: string | null;
+  installedManifest: ToolInstalledManifest | null;
 }>;
 
 export type ToolCatalogue = Readonly<{

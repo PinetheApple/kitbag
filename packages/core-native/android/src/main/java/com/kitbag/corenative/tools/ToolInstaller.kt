@@ -176,7 +176,10 @@ internal class ToolInstaller(
       reject(ToolRejection.NOT_AS_INDEXED, "${entry.asset} does not match the kbtSha256 the index lists")
     }
     val tool = ToolVerifier(rules, keys()).verify(kbt, entry.id, ToolKeyUse.INSTALL)
-    if (tool.manifestSha256 != entry.manifestSha256 || tool.manifest.version != entry.version) {
+    val manifest = tool.manifest
+    val listed = tool.manifestSha256 == entry.manifestSha256 && manifest.version == entry.version &&
+      manifest.size == entry.unpackedSize && manifest.requires == entry.requires
+    if (!listed) {
       reject(ToolRejection.NOT_AS_INDEXED, "${entry.id}'s manifest is not the one the index lists")
     }
     checkCompatible(tool.manifest)

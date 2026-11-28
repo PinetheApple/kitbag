@@ -1,5 +1,6 @@
 package com.kitbag.corenative.tools
 
+import org.json.JSONArray
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -164,6 +165,22 @@ class ToolInstallerTest {
     assertArrayEquals(v1, installedBytes())
     assertEquals(TestTool.VERSION, state.highWater(TestTool.ID)?.version)
     assertTrue(stagingEmpty())
+  }
+
+  @Test
+  fun `a build whose unpacked size or requires differ from its index entry is refused`() {
+    val listings = listOf(
+      TestIndex.entry(v1).put("unpackedSize", TestTool.files().sumOf { it.data.size } + 1),
+      TestIndex.entry(v1).put("requires", JSONArray(listOf("chords"))),
+    )
+    for (entry in listings) {
+      val listener = RecordingListener()
+
+      installer(TestIndex.of(key, entry), serving(v1)).install(request(), ToolJob(), listener)
+
+      assertEquals(entry.toString(), ToolRejection.NOT_AS_INDEXED, listener.last.failure)
+      assertNull(installedBytes())
+    }
   }
 
   @Test
