@@ -115,6 +115,7 @@ export function createSongPlayerStore(
   let masterToRestore: number | null = null;
   let loading: Promise<void> = Promise.resolve();
   let analysed: AnalysedSong = NO_ANALYSIS;
+  let playedLengthSec: number | null = null;
   const heldCorrection = heldWhileSaving<TempoCorrection>();
 
   const teardownTracks = () => {
@@ -200,6 +201,11 @@ export function createSongPlayerStore(
       );
     };
 
+    const withPlayedLength = (record: SongRecord): SongRecord =>
+      playedLengthSec === null
+        ? record
+        : { ...record, durationSec: playedLengthSec };
+
     const becomeReady = async (opened: number, loaded: LoadedSong) => {
       analysed = loaded.record;
       set(readyState(loaded, get().clickSettings));
@@ -247,9 +253,16 @@ export function createSongPlayerStore(
         set({ status: 'failed' });
         return;
       }
-      if (decoded > 0)
-        correctStoredLength(record, framesToSeconds(decoded, engineRate));
-      await becomeReady(opened, { record, preset, engineRate, durationFrames });
+      if (decoded > 0) {
+        playedLengthSec = framesToSeconds(decoded, engineRate);
+        correctStoredLength(record, playedLengthSec);
+      }
+      await becomeReady(opened, {
+        record: withPlayedLength(record),
+        preset,
+        engineRate,
+        durationFrames,
+      });
     };
 
     const isOpenAndReady = (songId: number) => {
@@ -304,10 +317,11 @@ export function createSongPlayerStore(
 
     const followAnalysis = (opened: number, stored: SongRecord) => {
       const correction = heldCorrection.current();
+      const played = withPlayedLength(stored);
       const record =
         correction === null
-          ? stored
-          : { ...stored, tempoCorrection: correction };
+          ? played
+          : { ...played, tempoCorrection: correction };
       const ready = get().status === 'ready';
       const mode = modes.modeFor(record);
       const previewed = ready ? preview.over(record, mode) : null;
@@ -370,6 +384,7 @@ export function createSongPlayerStore(
     const begin = (songId: number, bars: number) => {
       const opened = mixer.begin();
       analysed = NO_ANALYSIS;
+      playedLengthSec = null;
       heldCorrection.reset();
       modes.reset();
       manual.reset();
