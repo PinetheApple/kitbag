@@ -111,6 +111,13 @@ class Engine {
   void set_suspended_ns(int64_t suspended_ns) {
     suspended_override_ns_.store(suspended_ns, std::memory_order_relaxed);
   }
+  bool Init(ma_context* context) {
+    context_ = context;
+    return Init();
+  }
+  uint32_t device_callback_frames() const {
+    return device_.playback.intermediaryBufferCap;
+  }
 #endif
 
   int32_t OutputDeviceId() const;
@@ -201,12 +208,17 @@ class Engine {
   void WatchOutput();
   bool WatchTick(StallDetector& stall, uint64_t* idle_since_ms);
   void RestartDevice();
+  bool OpenDevice();
+  bool ReopenDevice();
+  bool StartOrReopen();
   void ResolveDeviceIdReader();
   void RefreshOutputDeviceId();
   int64_t Suspended() const;
 
+  ma_context* context_ = nullptr;
   ma_device device_{};
   bool device_ready_ = false;
+  uint32_t callback_frames_ = 0;
 
   using AAudioDeviceIdFn = int32_t (*)(struct AAudioStreamStruct*);
   AAudioDeviceIdFn aaudio_device_id_ = nullptr;
