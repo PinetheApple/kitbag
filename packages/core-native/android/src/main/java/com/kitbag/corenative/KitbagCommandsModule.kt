@@ -238,6 +238,16 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
     nativeRelease()
   }
 
+  override fun playAlongHold(promise: Promise) {
+    val result = nativePlayAlongHold()
+    outputRoutes.engineStarted()
+    promise.resolve(result)
+  }
+
+  override fun playAlongRelease() {
+    nativePlayAlongRelease()
+  }
+
   override fun metronomeStart(anchorFrame: Double, promise: Promise) {
     promise.resolve(nativeMetronomeStart(anchorFrame))
   }
@@ -552,6 +562,8 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
   private external fun nativeStop()
   private external fun nativeHold(): Int
   private external fun nativeRelease()
+  private external fun nativePlayAlongHold(): Int
+  private external fun nativePlayAlongRelease()
   private fun outputDeviceId(): Int? =
     nativeOutputDeviceId().takeIf { it != NO_OUTPUT_DEVICE_ID }
 

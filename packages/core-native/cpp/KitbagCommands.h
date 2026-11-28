@@ -10,6 +10,10 @@ int32_t commandStart();
 void commandStop();
 int32_t commandHold();
 void commandRelease();
+void commandResetHolders();
+// One Play along hold at most: a repeat replaces it, and commandPlayAlongEnd closes it too.
+int32_t commandPlayAlongHold();
+void commandPlayAlongRelease();
 int32_t commandMetronomeStart(double anchorFrame);
 void commandMetronomeStop();
 void commandMetronomePause();

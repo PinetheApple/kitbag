@@ -3,6 +3,7 @@
 
 #include "KitbagEngine.h"
 
+#include "KitbagCommands.h"
 #include "KitbagHostObject.h"
 #include "kitbag_api.h"
 
@@ -25,7 +26,7 @@ void kitbagInstall(facebook::jsi::Runtime& rt) {
     kb_engine_create(&g_engine);
   }
   // The engine outlives a JS reload; the old runtime's surfaces never released.
-  kb_engine_reset_holders(g_engine);
+  commandResetHolders();
   installKitbagHostObject(rt, g_engine);
 }
 

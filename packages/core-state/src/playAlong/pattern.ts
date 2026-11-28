@@ -91,7 +91,12 @@ export function enterPlayAlongSlot(
   yieldStandalone: () => () => void,
 ): () => void {
   const standaloneReturns = yieldStandalone();
-  const release = acquireEngineHold(commands);
+  const release = acquireEngineHold({
+    engineHold: () => commands.playAlongHold(),
+    engineRelease: () => {
+      commands.playAlongRelease();
+    },
+  });
   commands.metronomeSelectSlot(KB_METRONOME_SLOT.KB_METRONOME_SLOT_PLAY_ALONG);
   sendPattern(commands, pattern);
   commands.setLatencyOffset(latencyOffsetMs);
