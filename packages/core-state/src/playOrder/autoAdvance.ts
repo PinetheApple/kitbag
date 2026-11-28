@@ -495,21 +495,23 @@ const PLAYER_KINDS: readonly PlayerKind[] = ['stems', 'song'];
 export function startAutoAdvance(deps: AutoAdvanceDeps) {
   let serial = 0;
   let stepping = false;
+  const setStepping = (value: boolean) => {
+    stepping = value;
+    deps.advancing?.setState({ advancing: value });
+  };
   const arrive: Arrive = (arrival) => {
     serial++;
     deps.arrivals.setState({ arrival: { ...arrival, serial } });
   };
   const step = (work: () => Promise<void>, failure: string) => {
     if (stepping) return;
-    stepping = true;
-    deps.advancing?.setState({ advancing: true });
+    setStepping(true);
     work()
       .catch((error: unknown) => {
         console.warn(failure, error);
       })
       .finally(() => {
-        stepping = false;
-        deps.advancing?.setState({ advancing: false });
+        setStepping(false);
       });
   };
   const stops = PLAYER_KINDS.flatMap((kind) => {

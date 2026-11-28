@@ -38,8 +38,12 @@ export interface SessionPlayers {
   readonly stems: SessionStatus;
 }
 
+export function statusHeld(status: StemPlayerStatus): boolean {
+  return ATTACHABLE.has(status);
+}
+
 export function sessionHeld({ song, stems }: SessionPlayers): boolean {
-  return ATTACHABLE.has(song.status) || ATTACHABLE.has(stems.status);
+  return statusHeld(song.status) || statusHeld(stems.status);
 }
 
 export interface LastRelease {

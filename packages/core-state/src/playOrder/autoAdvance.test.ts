@@ -149,6 +149,15 @@ describe('auto-advance at the end of a stem song', () => {
     expect(h.advancing.getState().advancing).toBe(false);
   });
 
+  it('stops reading as advancing when the advance fails', async () => {
+    const h = harness([], [], 1);
+    h.peekNext.mockRejectedValueOnce(new Error('peek failed'));
+    h.leave(ADVANCE_CAUSE.ended);
+    expect(h.advancing.getState().advancing).toBe(true);
+    await h.settle();
+    expect(h.advancing.getState().advancing).toBe(false);
+  });
+
   it('plays the next stem song and says where it sits in the set', async () => {
     const h = harness([play(NIGHT_BUS)]);
     await h.songEnds();

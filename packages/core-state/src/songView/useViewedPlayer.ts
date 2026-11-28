@@ -8,7 +8,7 @@ import {
 } from '../playOrder/autoAdvance.ts';
 import { songShown, stemShown } from '../playOrder/shown.ts';
 import { songPlayerStore, type SongPlayerStore } from '../songPlayer/store.ts';
-import { sessionHeld, type SessionStatus } from '../stemPlayer/mixerSession.ts';
+import { statusHeld, type SessionStatus } from '../stemPlayer/mixerSession.ts';
 import { stemPlayerStore, type StemPlayerStore } from '../stemPlayer/store.ts';
 import { secondsToFrames } from '../stemPlayer/time.ts';
 import type { HeldSlice } from './heldTransport.ts';
@@ -49,10 +49,7 @@ function useSessionReleased(sessions: Sessions): boolean {
   const song = useStore(sessions.song, statusOf);
   const stems = useStore(sessions.stem, statusOf);
   const advancing = useStore(sessions.advancing, advancingOf);
-  return (
-    !advancing &&
-    !sessionHeld({ song: { status: song }, stems: { status: stems } })
-  );
+  return !advancing && !statusHeld(song) && !statusHeld(stems);
 }
 
 export const SONG_KIND: ViewedKind<SongSource, SongPlayerStore, SongViewStore> =
