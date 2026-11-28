@@ -84,6 +84,17 @@ describe('format refused', () => {
   });
 });
 
+describe('could not be opened', () => {
+  const unopened = { kind: 'openFailed', name: '1234' } as const;
+
+  it('says the file could not be opened, not that its format is unsupported', () => {
+    const { status, text } = noticeText(unopened);
+    expect(text).toContain('“1234” could not be opened');
+    expect(`${status} ${text}`).not.toContain('format');
+    expect(noticeLook(unopened).tone).toBe('danger');
+  });
+});
+
 describe('stem song added elsewhere', () => {
   const added = {
     kind: 'stemSongAdded',

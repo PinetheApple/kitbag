@@ -63,6 +63,19 @@ describe('importing a picked file', () => {
     });
   });
 
+  it('says a file it could not open failed, not that its format is refused', async () => {
+    const h = harness();
+    h.deps.pickDocument.mockResolvedValueOnce({
+      uri: SOURCE,
+      name: '1234',
+      mimeType: '',
+    });
+    h.deps.sniffUnsupportedFormat.mockResolvedValueOnce(CODES.sniffUnreadable);
+    expect(await h.state().importPicked(null)).toBeNull();
+    expect(h.deps.prepare).not.toHaveBeenCalled();
+    expect(h.state().notice).toMatchObject({ problem: { kind: 'failed' } });
+  });
+
   it('prepares the file when the header sniff rejects', async () => {
     const h = harness();
     h.deps.sniffUnsupportedFormat.mockRejectedValueOnce(new Error('torn down'));

@@ -23,6 +23,7 @@ import {
 const IMPORT_FAILURES = [
   'bundleRefused',
   'formatRefused',
+  'openFailed',
   'copyFailed',
   'addFailed',
 ] as const satisfies readonly LibraryNotice['kind'][];
@@ -107,6 +108,8 @@ export function documentImports(
       .files()
       .sniffUnsupportedFormat(doc.uri)
       .catch(() => '');
+    if (headerFormat === codes.sniffUnreadable)
+      return { kind: 'openFailed', name: doc.name };
     const check = checkAudioFormat(doc, codes, headerFormat);
     if (!check.supported)
       return {

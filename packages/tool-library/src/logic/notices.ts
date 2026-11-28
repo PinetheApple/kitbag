@@ -82,6 +82,11 @@ export function noticeText(notice: LibraryNotice): NoticeText {
       return refusalText(notice.name, notice.refusal);
     case 'formatRefused':
       return formatRefusedText(notice.name, notice.format, notice.supported);
+    case 'openFailed':
+      return {
+        status: 'Could not open file',
+        text: `“${notice.name}” could not be opened, so nothing was added. Check the file opens in another app, then try again.`,
+      };
     case 'copyFailed':
       return {
         status: 'Import failed',

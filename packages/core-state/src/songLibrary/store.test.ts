@@ -281,6 +281,36 @@ describe('song library store', () => {
     });
   });
 
+  it.each([
+    [CODES.sniffUnreadable, { kind: 'openFailed', name: '1234' }],
+    [
+      'm4a',
+      {
+        kind: 'formatRefused',
+        name: '1234',
+        format: 'm4a',
+        supported: CODES.supportedAudioFamilies,
+      },
+    ],
+  ])(
+    'tells a file it could not open from a format it refuses (sniff %s)',
+    async (sniffed, notice) => {
+      const { store, files } = setup(
+        fakeFiles({
+          pickDocuments: vi.fn(() =>
+            Promise.resolve([
+              { uri: 'content://media/1234', name: '1234', mimeType: '' },
+            ]),
+          ),
+          sniffUnsupportedFormat: vi.fn(() => Promise.resolve(sniffed)),
+        }),
+      );
+      await store.getState().importSong();
+      expect(files.importAudio).not.toHaveBeenCalled();
+      expect(store.getState().notice).toEqual(notice);
+    },
+  );
+
   it('copies the file when the header sniff rejects, leaving errors to the copy', async () => {
     const { store, files } = setup(
       fakeFiles({

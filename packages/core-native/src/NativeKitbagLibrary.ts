@@ -281,6 +281,7 @@ export type LibraryConstants = Readonly<{
   databaseCopyNoSpace: string;
   databaseCopyUnreadable: string;
   backupMimeType: string;
+  sniffUnreadable: string;
   supportedAudioFamilies: readonly string[];
   supportedAudioExtensions: readonly string[];
   supportedAudioMimeTypes: readonly string[];
@@ -319,7 +320,7 @@ export interface Spec extends TurboModule {
   listClickSounds(): Promise<readonly string[]>;
   /** Only while no prepare or write is in flight. */
   clearClickSoundPartials(): Promise<void>;
-  /** '' for none or an unreadable file. */
+  /** '' for none; sniffUnreadable when the file cannot be opened or read. */
   sniffUnsupportedFormat(uri: string): Promise<string>;
   importAudio(uri: string, relativeDir: string): Promise<ImportedAudio>;
   enqueueAnalysis(
