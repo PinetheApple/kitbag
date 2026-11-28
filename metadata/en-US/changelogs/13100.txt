@@ -1,0 +1,5 @@
+• Metronome setlists, songs and search results now show a ⋮ button for their actions, alongside long-press.
+• A Replace from a backup can now be undone, from its done screen or from Settings > Data.
+• Settings > Tools can now turn on tool downloads, and shows each tool's page with install and remove.
+• Home's More tools now lists tools you can download.
+• Play along: tap along to a few beats to lock the click, then tap once on the 1.
