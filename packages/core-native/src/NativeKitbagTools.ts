@@ -21,7 +21,7 @@ export type ToolInstalledManifest = Readonly<{
   homeTile: Readonly<{ label: string; route: string }> | null;
   requires: readonly string[];
   capabilities: readonly string[];
-  sizeBytes: CodegenTypes.Double;
+  unpackedBytes: CodegenTypes.Double;
   builtWith: string;
   changelog: string | null;
 }>;

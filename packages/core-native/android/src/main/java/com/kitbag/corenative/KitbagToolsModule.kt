@@ -4,7 +4,6 @@ import android.util.Log
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
-import com.facebook.react.bridge.WritableArray
 import com.facebook.react.bridge.WritableMap
 import com.kitbag.corenative.library.JsonStateFile
 import com.kitbag.corenative.tools.AssetToolIndexSource
@@ -14,8 +13,9 @@ import com.kitbag.corenative.tools.InstalledToolLoader
 import com.kitbag.corenative.tools.InstalledTools
 import com.kitbag.corenative.tools.SystemToolConnector
 import com.kitbag.corenative.tools.ToolBundleRules
-import com.kitbag.corenative.tools.ToolCatalogue
+import com.kitbag.corenative.tools.ToolCatalogueMaps
 import com.kitbag.corenative.tools.ToolCatalogueReader
+import com.kitbag.corenative.tools.ToolCompatibility
 import com.kitbag.corenative.tools.ToolDownloader
 import com.kitbag.corenative.tools.ToolDownloads
 import com.kitbag.corenative.tools.ToolInstallEvent
@@ -24,7 +24,6 @@ import com.kitbag.corenative.tools.ToolInstaller
 import com.kitbag.corenative.tools.ToolInstallerState
 import com.kitbag.corenative.tools.ToolJob
 import com.kitbag.corenative.tools.ToolKeyRing
-import com.kitbag.corenative.tools.ToolManifest
 import com.kitbag.corenative.tools.ToolRejected
 import com.kitbag.corenative.tools.ToolRejection
 import com.kitbag.corenative.tools.ToolSpace
@@ -60,6 +59,7 @@ class KitbagToolsModule(reactContext: ReactApplicationContext) : NativeKitbagToo
   private val ownJobs = ConcurrentHashMap.newKeySet<ToolJob>()
   private val rules = ToolBundleRules.bundled
   private val installed = InstalledTools(reactContext.noBackupFilesDir, rules)
+  private val hostVersionCode by lazy { AppChrome.versionCode(reactContext) }
   private val keys by lazy { ToolKeyRing.parse(readPins(), emptySet(), rules) }
   private val loader by lazy { InstalledToolLoader(installed, rules, { keys }, NativeHandOff) }
   private val state by lazy { Installs.state(File(installed.toolsDir, STATE_FILE), rules) }
@@ -69,7 +69,7 @@ class KitbagToolsModule(reactContext: ReactApplicationContext) : NativeKitbagToo
       rules = rules,
       keys = { keys },
       index = AssetToolIndexSource(reactContext.assets, rules),
-      hostVersionCode = AppChrome.versionCode(reactContext),
+      hostVersionCode = hostVersionCode,
       state = state,
       downloader = ToolDownloader(SystemToolConnector),
       space = ToolSpace { reactContext.noBackupFilesDir.usableSpace },
@@ -77,7 +77,7 @@ class KitbagToolsModule(reactContext: ReactApplicationContext) : NativeKitbagToo
   }
   private val catalogue by lazy {
     ToolCatalogueReader(
-      installed = InstalledToolCheck(installed, rules) { keys },
+      installed = InstalledToolCheck(installed, rules, ToolCompatibility(rules, hostVersionCode)) { keys },
       installer = installer,
       state = state,
     )
@@ -116,7 +116,7 @@ class KitbagToolsModule(reactContext: ReactApplicationContext) : NativeKitbagToo
     null
   }
 
-  override fun toolCatalogue(promise: Promise) = submit(io, promise) { catalogue.read().toMap() }
+  override fun toolCatalogue(promise: Promise) = submit(io, promise) { ToolCatalogueMaps().catalogue(catalogue.read()) }
 
   override fun installTool(toolId: String, allowOlder: Boolean, promise: Promise) {
     val job = ToolJob()
@@ -213,62 +213,6 @@ class KitbagToolsModule(reactContext: ReactApplicationContext) : NativeKitbagToo
       putDouble("neededBytes", neededBytes.toDouble())
       putDouble("freeBytes", freeBytes.toDouble())
     }
-
-  private fun ToolCatalogue.toMap(): WritableMap =
-    Arguments.createMap().apply {
-      putString("hostVersionName", index?.hostVersionName)
-      putString("indexProblem", indexProblem?.code)
-      putString("highWaterProblem", highWaterProblem?.code)
-      putArray("tools", Arguments.createArray().apply { ids.forEach { pushMap(toolMap(it)) } })
-    }
-
-  private fun ToolCatalogue.toolMap(id: String): WritableMap {
-    val entry = index?.entry(id)
-    val local = installed.firstOrNull { it.id == id }
-    return Arguments.createMap().apply {
-      putString("toolId", id)
-      putString("name", entry?.name)
-      putString("icon", entry?.icon)
-      putString("summary", entry?.summary)
-      putString("version", entry?.version)
-      putDouble("sizeBytes", (entry?.size ?: 0L).toDouble())
-      putArray("capabilities", strings(entry?.capabilities))
-      putDouble("unpackedBytes", (entry?.unpackedSize ?: 0L).toDouble())
-      putArray("requires", strings(entry?.requires))
-      putString("installedVersion", local?.version)
-      putString("installedManifestSha256", local?.manifestSha256)
-      putDouble("installedBytes", (local?.bytes ?: 0L).toDouble())
-      putString("installedProblem", local?.problem?.code)
-      putString("highWaterVersion", highWater[id]?.version)
-      val manifest = local?.manifest
-      if (manifest == null) putNull("installedManifest") else putMap("installedManifest", manifest.toMap())
-    }
-  }
-
-  private fun ToolManifest.toMap(): WritableMap =
-    Arguments.createMap().apply {
-      putString("name", name)
-      putString("icon", icon)
-      putString("summary", summary)
-      putArray("routes", strings(routes))
-      val tile = homeTile
-      if (tile == null) {
-        putNull("homeTile")
-      } else {
-        val tileMap = Arguments.createMap().apply {
-          putString("label", tile.label)
-          putString("route", tile.route)
-        }
-        putMap("homeTile", tileMap)
-      }
-      putArray("requires", strings(requires))
-      putArray("capabilities", strings(capabilities))
-      putDouble("sizeBytes", size.toDouble())
-      putString("builtWith", builtWith)
-      putString("changelog", changelog)
-    }
-
-  private fun strings(values: List<String>?): WritableArray = Arguments.createArray().apply { values?.forEach(::pushString) }
 
   private fun readPins(): String =
     try {

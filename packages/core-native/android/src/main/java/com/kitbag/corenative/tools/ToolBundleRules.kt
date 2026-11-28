@@ -65,6 +65,9 @@ internal class ToolBundleRules(json: JSONObject) {
   val signingStatuses: Set<String> = keys.getJSONArray("signingStatuses").strings().toSet()
   val spkiBytes = keys.getInt("spkiBytes")
 
+  fun requiresOthers(ids: List<String>, ownId: Any?): Boolean =
+    ids.all(id::matches) && ids.toSet().size == ids.size && ids.none { it == ownId }
+
   companion object {
     val bundled: ToolBundleRules by lazy { ToolBundleRules(JSONObject(TOOL_BUNDLE_RULES_JSON)) }
 

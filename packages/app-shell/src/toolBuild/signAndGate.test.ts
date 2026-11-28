@@ -154,11 +154,11 @@ describe('sign-tools.sh', () => {
     sign(dir, tools);
     const manifest = readManifest(readFileSync(path.join(dir, ASSET)));
     const index = readIndex(dir);
+    expect(manifest.size).toBeGreaterThan(0);
     expect(index.tools[0]).toMatchObject({
       unpackedSize: manifest.size,
       requires: ['chords'],
     });
-    expect(manifest.size).toBeGreaterThan(0);
     expect(gate(dir, pins).status).toBe(EXIT_OK);
   });
 

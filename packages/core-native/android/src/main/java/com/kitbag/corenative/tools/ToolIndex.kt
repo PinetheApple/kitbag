@@ -74,7 +74,7 @@ internal class ToolIndexVerifier(
     val summary = if (fields.has(SUMMARY)) text(fields.opt(SUMMARY), max = rules.summaryMax) ?: return null else null
     val id = text(fields.opt(ID), rules.id) ?: return null
     val unpackedSize = whole(fields.opt(UNPACKED_SIZE))?.takeIf { it in 0..rules.inflatedMaxBytes } ?: return null
-    val requires = textList(fields.opt(REQUIRES), rules.id)?.takeIf { it.distinct().size == it.size && id !in it } ?: return null
+    val requires = textList(fields.opt(REQUIRES))?.takeIf { rules.requiresOthers(it, id) } ?: return null
     return ToolIndexEntry(
       id = id,
       version = text(fields.opt(VERSION), rules.semver) ?: return null,
@@ -98,10 +98,10 @@ internal class ToolIndexVerifier(
   private fun text(value: Any?, pattern: Regex? = null, max: Int? = null): String? =
     (value as? String)?.takeIf { (pattern == null || pattern.matches(it)) && (max == null || it.length <= max) }
 
-  private fun textList(value: Any?, pattern: Regex? = null): List<String>? {
+  private fun textList(value: Any?): List<String>? {
     val array = value as? JSONArray ?: return null
-    val items = (0 until array.length()).map { text(array.opt(it), pattern) }
-    return if (items.all { it != null }) items.map { it!! } else null
+    val items = (0 until array.length()).map { array.opt(it) }
+    return if (items.all { it is String }) items.map { it as String } else null
   }
 
   private fun whole(value: Any?): Long? = when (value) {

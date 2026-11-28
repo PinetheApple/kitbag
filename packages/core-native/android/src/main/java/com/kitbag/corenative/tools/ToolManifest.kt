@@ -164,10 +164,7 @@ internal class ToolManifestParser(private val rules: ToolBundleRules) {
     problems.check(optional(m, CHANGELOG) { isText(it, max = rules.changelogMax) }, "changelog is too long")
     problems.check(isTextList(m.opt(CAPABILITIES)), "capabilities must be a list of names")
     problems.check(
-      optional(m, REQUIRES) { requires ->
-        val ids = textList(requires, rules.id)
-        ids != null && ids.toSet().size == ids.size && ids.none { it == m.opt(ID) }
-      },
+      optional(m, REQUIRES) { requires -> textList(requires)?.let { rules.requiresOthers(it, m.opt(ID)) } == true },
       "requires must list other tool ids once each",
     )
   }

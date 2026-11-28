@@ -11,7 +11,9 @@ class InstalledToolCheckTest {
   private val root: File = Files.createTempDirectory("kitbag-installed-check").toFile().apply { deleteOnExit() }
   private val installed = InstalledTools(root, RULES)
   private val key = TestToolKey.generate("installed-check")
-  private val check = InstalledToolCheck(installed, RULES) { TestPins.ring(TestPins.tool(key, TestPins.CURRENT)) }
+  private val check = InstalledToolCheck(installed, RULES, ToolCompatibility(RULES, TestIndex.HOST_VERSION_CODE)) {
+    TestPins.ring(TestPins.tool(key, TestPins.CURRENT))
+  }
 
   private fun put(kbt: ByteArray) {
     installed.kbtFile(TestTool.ID).apply { parentFile!!.mkdirs() }.writeBytes(kbt)
@@ -26,8 +28,11 @@ class InstalledToolCheckTest {
       .put("capabilities", JSONArray(listOf("mic")))
     put(TestTool.signed(key, manifest))
 
-    val listed = check.check(TestTool.ID).manifest!!
+    val state = check.check(TestTool.ID)
+    val listed = state.manifest!!
 
+    assertNull(state.problem)
+    assertEquals(TestTool.VERSION, listed.version)
     assertEquals("Sample", listed.name)
     assertEquals(TestTool.ID, listed.icon)
     assertEquals("A sample tool", listed.summary)
@@ -36,7 +41,7 @@ class InstalledToolCheckTest {
     assertEquals(RULES.routePrefix + TestTool.ID, listed.homeTile?.route)
     assertEquals(listOf("chords"), listed.requires)
     assertEquals(listOf("mic"), listed.capabilities)
-    assertEquals(TestTool.files().sumOf { it.data.size }.toLong(), listed.size)
+    assertEquals(TestTool.unpackedSize(), listed.size)
     assertEquals(TestIndex.HOST_VERSION_NAME, listed.builtWith)
     assertEquals("First release.", listed.changelog)
   }
@@ -64,6 +69,25 @@ class InstalledToolCheckTest {
     val unverified = check.all().single()
 
     assertEquals(ToolRejection.UNTRUSTED_KEY, unverified.problem)
+    assertNull(unverified.manifestSha256)
     assertNull(unverified.manifest)
+  }
+
+  @Test
+  fun `a verified install that no longer fits this host keeps its manifest and is incompatible`() {
+    val tooNew = TestTool.manifest(key.keyId)
+    tooNew.getJSONObject("host").put("minVersionCode", TestIndex.HOST_VERSION_CODE + 1)
+    val otherApi = TestTool.manifest(key.keyId)
+    otherApi.getJSONObject("hostApi").put("major", RULES.hostApiMajor + 1)
+    for (manifest in listOf(tooNew, otherApi)) {
+      val kbt = TestTool.signed(key, manifest)
+      put(kbt)
+
+      val state = check.check(TestTool.ID)
+
+      assertEquals(manifest.toString(), ToolRejection.INCOMPATIBLE, state.problem)
+      assertEquals(TestIndex.manifestSha(kbt), state.manifestSha256)
+      assertEquals(TestTool.VERSION, state.manifest?.version)
+    }
   }
 }

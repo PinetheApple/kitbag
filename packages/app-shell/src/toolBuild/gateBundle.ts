@@ -126,7 +126,7 @@ function checkHostFit(
 }
 
 function sameList(
-  listed: readonly string[] | undefined,
+  listed: readonly string[],
   expected: readonly string[],
 ): boolean {
   return JSON.stringify(listed) === JSON.stringify(expected);

@@ -49,7 +49,7 @@ const INSTALLED: ToolInstalledManifest = {
   homeTile: { label: 'Chords', route: '/t/chords' },
   requires: ['drone'],
   capabilities: [],
-  sizeBytes: 196608,
+  unpackedBytes: 196608,
   builtWith: '0.101.0',
   changelog: null,
 };
@@ -128,7 +128,7 @@ it('types the installed manifest as the catalogue lane expects', () => {
       homeTile: Readonly<{ label: string; route: string }> | null;
       requires: readonly string[];
       capabilities: readonly string[];
-      sizeBytes: CodegenTypes.Double;
+      unpackedBytes: CodegenTypes.Double;
       builtWith: string;
       changelog: string | null;
     }>

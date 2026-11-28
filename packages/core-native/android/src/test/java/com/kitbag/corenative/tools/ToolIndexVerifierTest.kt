@@ -39,7 +39,7 @@ class ToolIndexVerifierTest {
 
     val listed = verify(TestIndex.of(current, entry)).entry(TestTool.ID)!!
 
-    assertEquals(TestTool.files().sumOf { it.data.size }.toLong(), listed.unpackedSize)
+    assertEquals(TestTool.unpackedSize(), listed.unpackedSize)
     assertEquals(listOf("chords", "drone"), listed.requires)
   }
 
