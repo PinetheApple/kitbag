@@ -1,7 +1,13 @@
-import type { ToolCatalogue, ToolCatalogueTool } from '@kitbag/core-native';
+import {
+  KB_TOOL_DOWNLOADS,
+  type ToolCatalogue,
+  type ToolCatalogueTool,
+} from '@kitbag/core-native';
 import { describe, expect, it } from 'vitest';
 
 import {
+  DOWNLOAD_OFFER,
+  downloadOffer,
   findTool,
   toolCounts,
   toolDataUsage,
@@ -74,6 +80,47 @@ describe('tool sections', () => {
   it('applies the one-tool-on rule to built-in tools only', () => {
     const sections = toolSections(BUILT, MIXED);
     expect(toolCounts(sections, BUILT).on).toBe(3);
+  });
+
+  it('offers nothing to download when the index could not be read', () => {
+    const sections = toolSections(BUILT, {
+      ...MIXED,
+      indexProblem: 'index',
+    });
+    expect(sections.toDownload).toEqual([]);
+    expect(sections.downloaded.map((t) => t.toolId)).toEqual(['drone']);
+  });
+});
+
+describe('download offer', () => {
+  const sections = toolSections(BUILT, MIXED);
+  const ids = (offer: ReturnType<typeof downloadOffer>) =>
+    offer === null
+      ? null
+      : { kind: offer.kind, tools: offer.tools.map((t) => t.toolId) };
+
+  it('lists the tools to download unless downloads are off', () => {
+    const listed = {
+      kind: DOWNLOAD_OFFER.list,
+      tools: ['recorder', 'chords'],
+    };
+    expect(ids(downloadOffer(sections, KB_TOOL_DOWNLOADS.on))).toEqual(listed);
+    expect(ids(downloadOffer(sections, KB_TOOL_DOWNLOADS.unasked))).toEqual(
+      listed,
+    );
+  });
+
+  it('only counts them while downloads are off', () => {
+    expect(ids(downloadOffer(sections, KB_TOOL_DOWNLOADS.off))).toEqual({
+      kind: DOWNLOAD_OFFER.off,
+      tools: ['recorder', 'chords'],
+    });
+  });
+
+  it('offers nothing when there is nothing to download', () => {
+    const none = toolSections(BUILT, catalogue([tool('drone', '1.0.2')]));
+    expect(downloadOffer(none, KB_TOOL_DOWNLOADS.on)).toBeNull();
+    expect(downloadOffer(toolSections(BUILT, null), null)).toBeNull();
   });
 });
 

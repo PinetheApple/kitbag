@@ -261,6 +261,8 @@ export {
   type ToolInstallerDeps,
 } from './tools/installer.ts';
 export {
+  DOWNLOAD_OFFER,
+  downloadOffer,
   findTool,
   isInstalled,
   NO_TOOL_DATA,
@@ -268,6 +270,8 @@ export {
   toolCounts,
   toolDataUsage,
   toolSections,
+  type DownloadOffer,
+  type DownloadOfferKind,
   type ToolCounts,
   type ToolDataUsage,
   type ToolDataUsageById,

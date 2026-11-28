@@ -1,5 +1,9 @@
 import { utf8ByteLength } from '@kitbag/core-db';
-import type { ToolCatalogue, ToolCatalogueTool } from '@kitbag/core-native';
+import {
+  KB_TOOL_DOWNLOADS,
+  type ToolCatalogue,
+  type ToolCatalogueTool,
+} from '@kitbag/core-native';
 
 import { toolsOn } from './switches.ts';
 
@@ -23,6 +27,19 @@ export interface ToolCounts {
   readonly toDownload: number;
 }
 
+export const DOWNLOAD_OFFER = {
+  list: 'list',
+  off: 'off',
+} as const;
+
+export type DownloadOfferKind =
+  (typeof DOWNLOAD_OFFER)[keyof typeof DOWNLOAD_OFFER];
+
+export interface DownloadOffer {
+  readonly kind: DownloadOfferKind;
+  readonly tools: readonly ToolCatalogueTool[];
+}
+
 export function isInstalled(tool: ToolCatalogueTool): boolean {
   return tool.installedVersion !== null;
 }
@@ -41,11 +58,24 @@ export function toolSections(
   catalogue: ToolCatalogue | null,
 ): ToolSections {
   const tools = downloadable(builtIds, catalogue);
+  const indexRead = catalogue?.indexProblem === null;
   return {
     builtIn: builtIds,
     downloaded: tools.filter(isInstalled),
-    toDownload: tools.filter((tool) => !isInstalled(tool)),
+    toDownload: indexRead ? tools.filter((tool) => !isInstalled(tool)) : [],
   };
+}
+
+export function downloadOffer(
+  sections: ToolSections,
+  downloads: KB_TOOL_DOWNLOADS | null,
+): DownloadOffer | null {
+  if (sections.toDownload.length === 0) return null;
+  const kind =
+    downloads === KB_TOOL_DOWNLOADS.off
+      ? DOWNLOAD_OFFER.off
+      : DOWNLOAD_OFFER.list;
+  return { kind, tools: sections.toDownload };
 }
 
 export function onToolIds(

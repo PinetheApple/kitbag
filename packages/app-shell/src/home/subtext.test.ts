@@ -1,6 +1,10 @@
+import type { ToolCatalogueTool } from '@kitbag/core-native';
+import { DOWNLOAD_OFFER, type DownloadOffer } from '@kitbag/core-state';
 import { describe, expect, it } from 'vitest';
 
 import {
+  downloadsOffTitle,
+  moreToolsHint,
   metronomeResumeSubtitle,
   metronomeTileSubtext,
   moreToolsSubtext,
@@ -90,9 +94,88 @@ describe('practice history subtext', () => {
   });
 });
 
+function offered(
+  kind: DownloadOffer['kind'],
+  ...names: readonly string[]
+): DownloadOffer {
+  const tools = names.map((name): ToolCatalogueTool => ({
+    toolId: name.toLowerCase(),
+    name,
+    icon: null,
+    summary: null,
+    version: '1.0.0',
+    sizeBytes: 1000,
+    capabilities: [],
+    installedVersion: null,
+    installedManifestSha256: null,
+    installedBytes: 0,
+    installedProblem: null,
+    highWaterVersion: null,
+  }));
+  return { kind, tools };
+}
+
+const FOUR = ['Recorder', 'Trainer', 'Clicks', 'Count'];
+
 describe('more tools subtext', () => {
-  it('counts the tools under More tools', () => {
-    expect(moreToolsSubtext(1)).toBe('1 tool');
-    expect(moreToolsSubtext(2)).toBe('2 tools');
+  it('counts the hidden tools when nothing is to download', () => {
+    expect(moreToolsSubtext(1, null)).toBe('1 tool');
+    expect(moreToolsSubtext(2, null)).toBe('2 tools');
+  });
+
+  it('adds what can still be downloaded', () => {
+    expect(moreToolsSubtext(1, offered(DOWNLOAD_OFFER.list, ...FOUR))).toBe(
+      '1 tool · 4 to download',
+    );
+  });
+
+  it('names the first tools to download when none is hidden', () => {
+    expect(
+      moreToolsSubtext(
+        0,
+        offered(DOWNLOAD_OFFER.list, 'Tuner', 'Songs', 'Stem songs'),
+      ),
+    ).toBe('3 tools to download · Tuner, Songs and more');
+    expect(
+      moreToolsSubtext(0, offered(DOWNLOAD_OFFER.list, 'Tuner', 'Songs')),
+    ).toBe('2 tools to download · Tuner and Songs');
+    expect(moreToolsSubtext(0, offered(DOWNLOAD_OFFER.list, 'Tuner'))).toBe(
+      '1 tool to download · Tuner',
+    );
+  });
+
+  it('shows no download count while downloads are off', () => {
+    expect(moreToolsSubtext(1, offered(DOWNLOAD_OFFER.off, ...FOUR))).toBe(
+      '1 tool',
+    );
+  });
+
+  it('has no row when the sheet would have nothing to list', () => {
+    expect(moreToolsSubtext(0, null)).toBeNull();
+    expect(
+      moreToolsSubtext(0, offered(DOWNLOAD_OFFER.off, ...FOUR)),
+    ).toBeNull();
+  });
+});
+
+describe('more tools sheet text', () => {
+  it('points to Edit for hidden tools and to the source for downloads', () => {
+    expect(moreToolsHint(1, null)).toBe(
+      'To make one a Home tile, tap Edit on Home.',
+    );
+    expect(moreToolsHint(0, offered(DOWNLOAD_OFFER.list, 'Tuner'))).toBe(
+      'Downloads come from Kitbag releases on GitHub.',
+    );
+    expect(moreToolsHint(1, offered(DOWNLOAD_OFFER.list, 'Tuner'))).toBe(
+      'To make one a Home tile, tap Edit on Home. Downloads come from Kitbag releases on GitHub.',
+    );
+    expect(moreToolsHint(1, offered(DOWNLOAD_OFFER.off, 'Tuner'))).toBe(
+      'To make one a Home tile, tap Edit on Home.',
+    );
+  });
+
+  it('counts the tools held back while downloads are off', () => {
+    expect(downloadsOffTitle(4)).toBe('4 tools to download');
+    expect(downloadsOffTitle(1)).toBe('1 tool to download');
   });
 });

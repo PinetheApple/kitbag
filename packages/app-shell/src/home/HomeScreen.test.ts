@@ -15,11 +15,33 @@ interface MoreItem {
   readonly onPress: () => void;
 }
 
+interface MoreSheet {
+  readonly items: MoreItem[];
+  readonly offer: {
+    readonly tools: readonly { readonly toolId: string }[];
+  } | null;
+  readonly onOpenToolPage: (toolId: string) => void;
+  readonly onOpenTools: () => void;
+}
+
+interface MoreDownloads {
+  readonly subtitle: string | null;
+  readonly offer: MoreSheet['offer'];
+  readonly data: Readonly<Record<string, never>>;
+}
+
+const OFFER = { tools: [{ toolId: 'recorder' }, { toolId: 'trainer' }] };
+
+const more = vi.hoisted(() => {
+  const none: MoreDownloads = { subtitle: '1 tool', offer: null, data: {} };
+  return { none, hidden: [] as number[], downloads: none };
+});
+
 const home = vi.hoisted(() => ({
   tiles: [] as { readonly id: string }[][],
-  moreCounts: [] as number[],
-  moreItems: [] as MoreItem[][],
-  push: vi.fn<(href: string) => void>(),
+  moreSubtitles: [] as (string | null)[],
+  moreSheets: [] as MoreSheet[],
+  push: vi.fn<(href: unknown) => void>(),
   rows: [] as { readonly title: string; readonly subtitle: string }[],
   lockedSubtext: undefined as string | undefined,
 }));
@@ -125,15 +147,21 @@ vi.mock('../queue/useQueueSheet.tsx', () => ({
 }));
 
 vi.mock('./ArrangeSheet.tsx', () => ({ ArrangeSheet: () => null }));
+vi.mock('./useMoreToolsDownloads.ts', () => ({
+  useMoreToolsDownloads: (hidden: number) => {
+    more.hidden.push(hidden);
+    return more.downloads;
+  },
+}));
 vi.mock('./MoreToolsRow.tsx', () => ({
-  MoreToolsRow: (props: { readonly count: number }) => {
-    home.moreCounts.push(props.count);
+  MoreToolsRow: (props: { readonly subtitle: string | null }) => {
+    home.moreSubtitles.push(props.subtitle);
     return null;
   },
 }));
 vi.mock('./MoreToolsSheet.tsx', () => ({
-  MoreToolsSheet: (props: { readonly items: MoreItem[] }) => {
-    home.moreItems.push(props.items);
+  MoreToolsSheet: (props: MoreSheet) => {
+    home.moreSheets.push(props);
     return null;
   },
 }));
@@ -186,27 +214,27 @@ describe('HomeScreen tiles and More tools', () => {
   const listed = (off: string[]) => {
     storeState.off = off;
     home.tiles.length = 0;
-    home.moreCounts.length = 0;
-    home.moreItems.length = 0;
+    home.moreSubtitles.length = 0;
+    home.moreSheets.length = 0;
     renderRecorded(createElement(HomeScreen));
     return {
       tiles: home.tiles[0]?.map((tile) => tile.id),
-      count: home.moreCounts[0],
-      more: home.moreItems[0]?.map((item) => item.tool.id),
+      subtitle: home.moreSubtitles[0],
+      more: home.moreSheets[0]?.items.map((item) => item.tool.id),
     };
   };
 
   it('opens each More tools row on its tool route', () => {
     listed([]);
     home.push.mockClear();
-    for (const item of home.moreItems[0] ?? []) item.onPress();
+    for (const item of home.moreSheets[0]?.items ?? []) item.onPress();
     expect(home.push.mock.calls).toEqual([['/practice']]);
   });
 
   it('on a fresh install puts only Practice history under More tools', () => {
     expect(listed([])).toEqual({
       tiles: [TOOL_ID.metronome, TOOL_ID.tuner, TOOL_ID.library, TOOL_ID.stems],
-      count: 1,
+      subtitle: '1 tool',
       more: [TOOL_ID.practiceHistory],
     });
   });
@@ -214,9 +242,50 @@ describe('HomeScreen tiles and More tools', () => {
   it('leaves a tool that is off out of both', () => {
     expect(listed([TOOL_ID.tuner])).toEqual({
       tiles: [TOOL_ID.metronome, TOOL_ID.library, TOOL_ID.stems],
-      count: 1,
+      subtitle: '1 tool',
       more: [TOOL_ID.practiceHistory],
     });
+  });
+});
+
+describe('HomeScreen tools to download', () => {
+  afterEach(() => {
+    more.downloads = more.none;
+  });
+
+  const rendered = () => {
+    home.moreSubtitles.length = 0;
+    home.moreSheets.length = 0;
+    more.hidden.length = 0;
+    renderRecorded(createElement(HomeScreen));
+  };
+
+  it('hands the hidden count to the download offer and shows its subtitle', () => {
+    more.downloads = {
+      subtitle: '1 tool · 2 to download',
+      offer: OFFER,
+      data: {},
+    };
+    rendered();
+    expect(more.hidden).toEqual([1]);
+    expect(home.moreSubtitles).toEqual(['1 tool · 2 to download']);
+    expect(home.moreSheets[0]?.offer).toBe(OFFER);
+  });
+
+  it("opens a tool's page from the sheet", () => {
+    rendered();
+    home.push.mockClear();
+    home.moreSheets[0]?.onOpenToolPage('recorder');
+    expect(home.push.mock.calls).toEqual([
+      [{ pathname: '/settings/tools/[id]', params: { id: 'recorder' } }],
+    ]);
+  });
+
+  it('opens Settings, Tools from the sheet', () => {
+    rendered();
+    home.push.mockClear();
+    home.moreSheets[0]?.onOpenTools();
+    expect(home.push.mock.calls).toEqual([['/settings/tools']]);
   });
 });
 
