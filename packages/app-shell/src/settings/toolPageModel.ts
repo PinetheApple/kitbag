@@ -7,6 +7,7 @@ import {
 import {
   INSTALL_FAILURE,
   installFailure,
+  isBrokenInstall,
   isFinished,
   isInstalled,
   type InstallFailure,
@@ -23,6 +24,7 @@ export const PAGE_DOCK = {
   done: 'done',
   retry: 'retry',
   remove: 'remove',
+  reinstall: 'reinstall',
 } as const;
 
 export type PageDock = (typeof PAGE_DOCK)[keyof typeof PAGE_DOCK];
@@ -76,6 +78,8 @@ function idleDock(
   downloads: KB_TOOL_DOWNLOADS | null,
 ): PageDock {
   if (isInstalled(tool)) return PAGE_DOCK.remove;
+  if (isBrokenInstall(tool))
+    return tool.version === null ? PAGE_DOCK.remove : PAGE_DOCK.reinstall;
   return downloads === KB_TOOL_DOWNLOADS.off
     ? PAGE_DOCK.optIn
     : PAGE_DOCK.install;

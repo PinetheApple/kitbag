@@ -1,5 +1,6 @@
 import { KB_TOOL_DOWNLOADS, type ToolCatalogueTool } from '@kitbag/core-native';
 import {
+  isBrokenInstall,
   switchTool,
   TOOL_SWITCH,
   type ToolCounts,
@@ -28,6 +29,7 @@ export const DOWNLOADS_OFF_NOTE =
   'Tool downloads are off. These tools are not on this phone. Turn on downloads to install one.';
 
 export const NOT_INSTALLED = 'Not installed';
+export const FAILED_CHECK = 'Failed its check';
 
 export function joined(...parts: readonly string[]): string {
   return parts.join(` ${SEPARATOR} `);
@@ -44,7 +46,10 @@ export function toolsRowSummary(
 }
 
 export function downloadedSubtitle(tool: ToolCatalogueTool): string {
-  return joined(tool.installedVersion ?? '', formatBytes(tool.installedBytes));
+  const size = formatBytes(tool.installedBytes);
+  return isBrokenInstall(tool)
+    ? joined(FAILED_CHECK, size)
+    : joined(tool.installedVersion ?? '', size);
 }
 
 export function toDownloadSubtitle(

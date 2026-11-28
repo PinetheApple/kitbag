@@ -42,6 +42,11 @@ const INSTALLED: ToolCatalogueTool = {
   installedVersion: '0.9.0',
   installedBytes: 4_100_000,
 };
+const BROKEN: ToolCatalogueTool = {
+  ...TOOL,
+  installedBytes: 4_100_000,
+  installedProblem: R.signature,
+};
 const KEPT = { bytes: 38_000_000, items: 12 };
 
 function job(stage: Stage, failure: ToolJob['failure'] = null): ToolJob {
@@ -140,6 +145,22 @@ describe('tool page frames', () => {
       dock: PAGE_DOCK.remove,
       keptData: null,
     });
+  });
+
+  it('offers Reinstall and Remove for a broken install the index still lists', () => {
+    expect(toolPageModel(BROKEN, undefined, ON, NO_TOOL_DATA)).toEqual({
+      installed: false,
+      card: null,
+      dock: PAGE_DOCK.reinstall,
+      keptData: null,
+    });
+  });
+
+  it('offers only Remove for a broken install the index does not list', () => {
+    expect(
+      toolPageModel({ ...BROKEN, version: null }, undefined, ON, NO_TOOL_DATA)
+        .dock,
+    ).toBe(PAGE_DOCK.remove);
   });
 
   it('shows the data a removed tool left behind (6e)', () => {

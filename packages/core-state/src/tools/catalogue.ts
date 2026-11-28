@@ -44,6 +44,14 @@ export function isInstalled(tool: ToolCatalogueTool): boolean {
   return tool.installedVersion !== null;
 }
 
+export function isBrokenInstall(tool: ToolCatalogueTool): boolean {
+  return tool.installedProblem !== null;
+}
+
+function isOnPhone(tool: ToolCatalogueTool): boolean {
+  return isInstalled(tool) || isBrokenInstall(tool);
+}
+
 function downloadable(
   builtIds: readonly string[],
   catalogue: ToolCatalogue | null,
@@ -60,8 +68,8 @@ export function toolSections(
   const tools = downloadable(builtIds, catalogue);
   return {
     builtIn: builtIds,
-    downloaded: tools.filter(isInstalled),
-    toDownload: tools.filter((tool) => !isInstalled(tool)),
+    downloaded: tools.filter(isOnPhone),
+    toDownload: tools.filter((tool) => !isOnPhone(tool)),
   };
 }
 
@@ -71,9 +79,7 @@ export function downloadOffer(
   downloads: KB_TOOL_DOWNLOADS | null,
 ): DownloadOffer | null {
   if (catalogue?.indexProblem !== null) return null;
-  const tools = toolSections(builtIds, catalogue).toDownload.filter(
-    (tool) => tool.installedProblem === null,
-  );
+  const tools = toolSections(builtIds, catalogue).toDownload;
   if (tools.length === 0) return null;
   const kind =
     downloads === KB_TOOL_DOWNLOADS.off
@@ -87,6 +93,7 @@ export function onToolIds(
   off: readonly string[],
 ): readonly string[] {
   const downloaded = sections.downloaded
+    .filter(isInstalled)
     .map((tool) => tool.toolId)
     .filter((toolId) => !off.includes(toolId));
   return [...toolsOn(sections.builtIn, off), ...downloaded];

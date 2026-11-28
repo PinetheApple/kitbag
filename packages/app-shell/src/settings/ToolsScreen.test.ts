@@ -16,7 +16,11 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TOOL_DOWNLOADS_TITLE, TURN_OFF } from './toolDownloadsText.ts';
-import { DOWNLOADS_OFF_NOTE, TO_DOWNLOAD_LABEL } from './toolsText.ts';
+import {
+  DOWNLOADED_LABEL,
+  DOWNLOADS_OFF_NOTE,
+  TO_DOWNLOAD_LABEL,
+} from './toolsText.ts';
 
 type Props = Record<string, unknown> & { readonly children?: ReactNode };
 
@@ -218,6 +222,25 @@ describe('Settings, Tools', () => {
     expect(snack.map((n) => n.props.message as unknown)).toEqual([
       'Practice recorder removed. Its data is kept.',
     ]);
+  });
+
+  it('lists a broken install under Downloaded with no switch, not under To download', async () => {
+    native.catalogue.mockResolvedValue({
+      hostVersionName: '0.31.0',
+      indexProblem: null,
+      highWaterProblem: null,
+      tools: [
+        { ...RECORDER, installedBytes: 2_600_000, installedProblem: 'zip' },
+      ],
+    });
+    const root = await mount(KB_TOOL_DOWNLOADS.on);
+    const labels = root
+      .findAll((n) => isHost(n, 'SectionHeader'))
+      .map((n) => n.props.label as unknown);
+    expect(labels).toContain(DOWNLOADED_LABEL);
+    expect(labels).not.toContain(TO_DOWNLOAD_LABEL);
+    expect(root.findAll((n) => isHost(n, 'Switch'))).toHaveLength(0);
+    expect(rendered()).toContain('Failed its check');
   });
 
   it('asks before turning downloads off (2b)', async () => {

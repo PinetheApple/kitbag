@@ -17,6 +17,7 @@ import {
 } from '@kitbag/core-design';
 import type { ToolCatalogue, ToolCatalogueTool } from '@kitbag/core-native';
 import {
+  isBrokenInstall,
   isInstalled,
   type ToolDataUsage,
   type ToolJob,
@@ -52,7 +53,7 @@ import {
   VERSION_LABEL,
 } from './toolPageText.ts';
 import { useToolScreenStyles } from './toolScreenStyles.ts';
-import { NOT_INSTALLED, toolName } from './toolsText.ts';
+import { FAILED_CHECK, NOT_INSTALLED, toolName } from './toolsText.ts';
 
 const useStyles = createThemedStyles((theme) => ({
   hero: { flexDirection: 'row', alignItems: 'center', gap: space.sectionGap },
@@ -107,6 +108,8 @@ function Hero({
             <Badge tone="success" label={INSTALLED_BADGE} />
             <Badge label={shownVersion(tool)} />
           </>
+        ) : isBrokenInstall(tool) ? (
+          <Badge tone="danger" label={FAILED_CHECK} />
         ) : (
           <Badge label={NOT_INSTALLED} />
         )}

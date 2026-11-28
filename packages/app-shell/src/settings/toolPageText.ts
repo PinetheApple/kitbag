@@ -61,6 +61,10 @@ export function installLabel(sizeBytes: number): string {
   return joined('Install', formatBytes(sizeBytes));
 }
 
+export function reinstallLabel(sizeBytes: number): string {
+  return joined('Reinstall', formatBytes(sizeBytes));
+}
+
 export function progressPercent(job: ToolJob): number | null {
   return job.totalBytes > 0
     ? (job.receivedBytes / job.totalBytes) * PERCENT

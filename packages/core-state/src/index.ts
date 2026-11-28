@@ -264,6 +264,7 @@ export {
   DOWNLOAD_OFFER,
   downloadOffer,
   findTool,
+  isBrokenInstall,
   isInstalled,
   NO_TOOL_DATA,
   onToolIds,

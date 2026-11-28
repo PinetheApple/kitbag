@@ -24,6 +24,7 @@ import {
 import { KB_TOOL_DOWNLOADS, type ToolCatalogueTool } from '@kitbag/core-native';
 import {
   findTool,
+  isBrokenInstall,
   NO_TOOL_DATA,
   useToolCatalogue,
   useToolInstall,
@@ -166,11 +167,13 @@ function DownloadedRow({
       accessibilityLabel={rowLabel(name, subtitle)}
       onPress={handleOpen}
       trailing={
-        <Switch
-          value={on}
-          onValueChange={handleChange}
-          accessibilityLabel={name}
-        />
+        isBrokenInstall(tool) ? undefined : (
+          <Switch
+            value={on}
+            onValueChange={handleChange}
+            accessibilityLabel={name}
+          />
+        )
       }
     />
   );
