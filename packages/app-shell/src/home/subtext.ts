@@ -1,20 +1,27 @@
 import type { PracticeSessionListing } from '@kitbag/core-db';
 import { countLabel } from '@kitbag/core-design';
 import {
+  DOWNLOAD_OFFER,
   formatClockSeconds,
   groupSessions,
   HISTORY_GROUPING,
+  type DownloadOffer,
   type LibrarySummary,
 } from '@kitbag/core-state';
 
 import { daysAgoText, weekdayDate } from '../dates.ts';
 import { SEPARATOR } from '../settings/separator.ts';
+import { joined, toDownload, toolName } from '../settings/toolsText.ts';
 
 import { SONG_NOUNS, STEM_SONG_NOUNS, TOOL_NOUNS } from '../nouns.ts';
 
 export const UPCOMING_SUBTEXT = 'Coming soon';
 export const MORE_TOOLS_TITLE = 'More tools';
 export const MORE_TOOLS_HINT = 'To make one a Home tile, tap Edit on Home.';
+export const DOWNLOADS_SOURCE_HINT =
+  'Downloads come from Kitbag releases on GitHub.';
+export const DOWNLOADS_OFF_SUBTEXT = 'Downloads are off. See them in Settings.';
+const NAMED_DOWNLOADS = 2;
 export const LIBRARY_UNAVAILABLE_SUBTEXT = 'Library unavailable';
 export const PLAY_ALONG_SUBTEXT = 'Sync to Spotify & more';
 
@@ -56,8 +63,44 @@ export function songsTileSubtext(summary: LibrarySummary): string {
   return `${countLabel(summary.songCount, ...SONG_NOUNS)} · ${String(summary.analyzedCount)} analyzed`;
 }
 
-export function moreToolsSubtext(count: number): string {
-  return countLabel(count, ...TOOL_NOUNS);
+function listed(offer: DownloadOffer | null) {
+  return offer?.kind === DOWNLOAD_OFFER.list ? offer.tools : [];
+}
+
+export function downloadsOffTitle(count: number): string {
+  return toDownload(countLabel(count, ...TOOL_NOUNS));
+}
+
+function firstNames(tools: DownloadOffer['tools']): string {
+  const names = tools.slice(0, NAMED_DOWNLOADS).map(toolName);
+  return tools.length > NAMED_DOWNLOADS
+    ? `${names.join(', ')} and more`
+    : names.join(' and ');
+}
+
+export function moreToolsSubtext(
+  hidden: number,
+  offer: DownloadOffer | null,
+): string | null {
+  const tools = listed(offer);
+  const shown = countLabel(hidden, ...TOOL_NOUNS);
+  if (hidden > 0 && tools.length > 0)
+    return joined(shown, toDownload(String(tools.length)));
+  if (hidden > 0) return shown;
+  if (tools.length > 0)
+    return joined(downloadsOffTitle(tools.length), firstNames(tools));
+  return null;
+}
+
+export function moreToolsHint(
+  hidden: number,
+  offer: DownloadOffer | null,
+): string | null {
+  const hints = [
+    hidden > 0 ? MORE_TOOLS_HINT : null,
+    listed(offer).length > 0 ? DOWNLOADS_SOURCE_HINT : null,
+  ].filter((hint) => hint !== null);
+  return hints.length === 0 ? null : hints.join(' ');
 }
 
 export function stemsTileSubtext(summary: LibrarySummary): string {

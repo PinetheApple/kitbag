@@ -260,6 +260,43 @@ export {
   type ToolInstaller,
   type ToolInstallerDeps,
 } from './tools/installer.ts';
+export {
+  DOWNLOAD_OFFER,
+  downloadOffer,
+  findTool,
+  isBrokenInstall,
+  isInstalled,
+  isListed,
+  NO_TOOL_DATA,
+  onToolIds,
+  toolCounts,
+  toolDataUsage,
+  toolSections,
+  type DownloadOffer,
+  type DownloadOfferKind,
+  type ToolCounts,
+  type ToolDataUsage,
+  type ToolDataUsageById,
+  type ToolSections,
+} from './tools/catalogue.ts';
+export {
+  INSTALL_FAILURE,
+  installFailure,
+  type InstallFailure,
+} from './tools/installFailure.ts';
+export {
+  configureToolInstall,
+  createToolInstallStore,
+  getToolInstallStore,
+  INSTALL_START,
+  isFinished,
+  type InstallStart,
+  type ToolInstallRuntime,
+  type ToolInstallStore,
+  type ToolJob,
+} from './tools/installStore.ts';
+export { useToolCatalogue } from './tools/useToolCatalogue.ts';
+export { useToolInstall } from './tools/useToolInstall.ts';
 export { PLAY_ALONG_NAME } from './tools/playAlongName.ts';
 export { createToolStore } from './toolStore/createToolStore.ts';
 export { creditLinkText, type SourceCredit } from './creditLink.ts';
