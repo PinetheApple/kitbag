@@ -71,6 +71,7 @@ export {
   MAX_TOOL_DATA_KEY_BYTES,
   MAX_TOOL_DATA_VALUE_BYTES,
   ToolDataRejected,
+  utf8ByteLength,
   type ToolData,
   type ToolDataEntry,
   type ToolDataRejection,
@@ -111,7 +112,12 @@ export {
   type StemKey,
   type StemSetSpeedKey,
 } from './stem-speed-key';
-export { MS_PER_SECOND, SECONDS_PER_MINUTE, UNITY_GAIN } from './units';
+export {
+  MS_PER_MINUTE,
+  MS_PER_SECOND,
+  SECONDS_PER_MINUTE,
+  UNITY_GAIN,
+} from './units';
 export { parseLrc, plainLyricTexts, type LyricLine } from './lrc';
 export {
   retimeFits,
