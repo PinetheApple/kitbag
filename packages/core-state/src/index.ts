@@ -260,6 +260,43 @@ export {
   type ToolInstaller,
   type ToolInstallerDeps,
 } from './tools/installer.ts';
+export {
+  DOWNLOAD_OFFER,
+  downloadOffer,
+  findTool,
+  isBrokenInstall,
+  isInstalled,
+  isListed,
+  NO_TOOL_DATA,
+  onToolIds,
+  toolCounts,
+  toolDataUsage,
+  toolSections,
+  type DownloadOffer,
+  type DownloadOfferKind,
+  type ToolCounts,
+  type ToolDataUsage,
+  type ToolDataUsageById,
+  type ToolSections,
+} from './tools/catalogue.ts';
+export {
+  INSTALL_FAILURE,
+  installFailure,
+  type InstallFailure,
+} from './tools/installFailure.ts';
+export {
+  configureToolInstall,
+  createToolInstallStore,
+  getToolInstallStore,
+  INSTALL_START,
+  isFinished,
+  type InstallStart,
+  type ToolInstallRuntime,
+  type ToolInstallStore,
+  type ToolJob,
+} from './tools/installStore.ts';
+export { useToolCatalogue } from './tools/useToolCatalogue.ts';
+export { useToolInstall } from './tools/useToolInstall.ts';
 export { PLAY_ALONG_NAME } from './tools/playAlongName.ts';
 export { createToolStore } from './toolStore/createToolStore.ts';
 export { creditLinkText, type SourceCredit } from './creditLink.ts';
@@ -668,6 +705,24 @@ export {
 } from './playAlong/phase.ts';
 export { UNLOCK_REASON, type UnlockReason } from './playAlong/lockOutcome.ts';
 export {
+  BEAT_SOURCE,
+  TAP_LOCK_MISS,
+  TAP_LOCK_WINDOW,
+  TAP_OUTLIER_MS,
+  type BeatSource,
+  type TapLockMiss,
+  type TapLockResult,
+  type TapOffset,
+} from './playAlong/tapLock.ts';
+export {
+  TAP_STEP,
+  TAPS_CLEARED,
+  type TapAlong,
+  type TappedTempo,
+  type TapStep,
+  type TempoChoice,
+} from './playAlong/tapAlongState.ts';
+export {
   SAVE_REFUSAL,
   type SaveOutcome,
   type SaveRefusal,
@@ -675,7 +730,7 @@ export {
   type TrackPresetState,
 } from './playAlong/trackPreset.ts';
 export type { PlayAlongPattern } from './playAlong/pattern.ts';
-export { extrapolatedPositionMs } from './playAlong/position.ts';
+export { beatSeconds, extrapolatedPositionMs } from './playAlong/position.ts';
 export type { PlayAlongRuntime } from './playAlong/runtime.ts';
 export { useSwipeHint } from './firstUse/useSwipeHint.ts';
 export {
@@ -885,10 +940,13 @@ export {
   type ClockParts,
 } from './text.ts';
 export { CALIBRATION } from './rig/calibrationRules.ts';
+export { positiveMod } from './metronome/config.ts';
 export {
   analyseTaps,
   BEAT_MS,
+  circularCentre,
   mean,
+  median,
   sampleSd,
   storedOffsetMs,
   unwrapDeviations,
@@ -1048,7 +1106,10 @@ export {
   type RestoreStore,
 } from './backup/restore.ts';
 export { useRestore } from './backup/useRestore.ts';
-export { openableBeforeReplace } from './backup/beforeReplace.ts';
+export {
+  beforeReplaceTakenAt,
+  openableBeforeReplace,
+} from './backup/beforeReplace.ts';
 export {
   isReplaceConfirmed,
   REPLACE_CONFIRMATION,
