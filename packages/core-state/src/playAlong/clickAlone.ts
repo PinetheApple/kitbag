@@ -31,7 +31,9 @@ export function clickAlone(
     slot.enter(stop);
     try {
       runtime.commands.setTempo(bpm);
-      void runtime.commands.metronomeStart(runtime.nowFrame());
+      runtime.commands
+        .metronomeStart(runtime.nowFrame())
+        .catch(() => undefined);
     } catch (error) {
       slot.leave();
       throw error;

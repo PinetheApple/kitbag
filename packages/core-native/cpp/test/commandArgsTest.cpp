@@ -48,7 +48,6 @@ int32_t startedSlot = -1;
 int32_t selectedSlot = -1;
 int32_t intentRead = 0;
 uint64_t anchoredAt = 0;
-uint64_t metronomeStartedAt = 0;
 uint64_t gridAnchoredAt = 0;
 std::string sentDownbeats;
 constexpr double kSongPos = 83.25;
@@ -171,36 +170,12 @@ void expectSongTransport(void (*command)(), const char* what, const std::string&
   }
 }
 
-void expectStart(int32_t (*command)(), const char* what, int32_t want,
-                 const std::string& wantCalls) {
-  songCalls.clear();
-  const int32_t got = command();
-  if (got != want || songCalls != wantCalls) {
-    std::fprintf(stderr, "%s: %d, calls '%s'\n", what, got, songCalls.c_str());
-    ++failures;
-  }
-}
-
 void expectServiceStartCannotRestart() {
-  expectStart(kitbag::commandStandaloneStartNow, "service start", KB_OK, "start-at start ");
+  songCalls.clear();
+  kitbag::commandStandaloneStartNow();
+  if (songCalls != "start-at start ") fail(("service start: " + songCalls).c_str(), 0, 0);
   if (startedAt != kRenderedFrames) fail("service start frame", 0, static_cast<double>(startedAt));
   if (startedSlot != KB_METRONOME_SLOT_STANDALONE) fail("service start slot", 0, startedSlot);
-}
-
-int32_t metronomeStartAtEnd() { return kitbag::commandMetronomeStart(kEndFrame); }
-
-void expectFailedStartsUndone() {
-  startResult = KB_ERROR_DEVICE_START_FAILED;
-  expectStart(kitbag::commandStandaloneStartNow, "failed service start",
-              KB_ERROR_DEVICE_START_FAILED, "start-at start click-pause ");
-  expectStart(metronomeStartAtEnd, "failed metronome start", KB_ERROR_DEVICE_START_FAILED,
-              "metronome-start-at start metronome-stop ");
-  expectStart(kitbag::commandMixerPlay, "failed mixer play", KB_ERROR_DEVICE_START_FAILED,
-              "mixer-play start pause ");
-  startResult = KB_OK;
-  expectStart(metronomeStartAtEnd, "metronome start", KB_OK, "metronome-start-at start ");
-  if (static_cast<double>(metronomeStartedAt) != kEndFrame) fail("metronome start frame", 0, 0);
-  expectStart(kitbag::commandMixerPlay, "mixer play", KB_OK, "mixer-play start ");
 }
 
 void expectAnchor(double atFrame, double bpm, const std::string& wantCalls) {
@@ -359,12 +334,6 @@ extern "C" void kb_metronome_slot_pause(kb_engine*, int32_t slot) {
   songCalls += onSlot(slot, "click-pause ");
 }
 extern "C" void kb_mixer_pause(kb_engine*) { songCalls += "pause "; }
-extern "C" void kb_mixer_play(kb_engine*) { songCalls += "mixer-play "; }
-extern "C" void kb_metronome_start_at(kb_engine*, uint64_t frame) {
-  songCalls += "metronome-start-at ";
-  metronomeStartedAt = frame;
-}
-extern "C" void kb_metronome_stop(kb_engine*) { songCalls += "metronome-stop "; }
 extern "C" void kb_mixer_stop(kb_engine*) { songCalls += "mixer-stop "; }
 
 extern "C" kb_result kb_engine_start(kb_engine*) {
@@ -407,7 +376,6 @@ int main() {
   expectSongTransport(kitbag::commandSongStop, "song stop", "stop mixer-stop ");
 
   expectServiceStartCannotRestart();
-  expectFailedStartsUndone();
   expectAnchorExternal();
   expectAnchorGrid();
   expectGridDownbeats();

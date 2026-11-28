@@ -1,7 +1,7 @@
 import { KB_RESULT } from '@kitbag/core-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { type MetronomeCommands } from './commands.ts';
+import { metronomeCommands } from '../playAlong/store.test-helper.ts';
 import { practiceElapsedMs } from './practice.ts';
 import { createMetronomeStore } from './store.ts';
 
@@ -10,33 +10,7 @@ const ANSWERED_AT = 5_040;
 const LATER = 60_000;
 const FAILED = KB_RESULT.KB_ERROR_DEVICE_START_FAILED;
 
-function makeCommands() {
-  return {
-    start: vi.fn(() => Promise.resolve(0)),
-    metronomeStart: vi.fn(() => Promise.resolve<number>(KB_RESULT.KB_OK)),
-    metronomeStop: vi.fn(),
-    metronomePause: vi.fn(),
-    setTempo: vi.fn(),
-    setBeats: vi.fn(),
-    setSubdivision: vi.fn(),
-    setSubdivisionAccents: vi.fn(),
-    setAccent: vi.fn(),
-    setPoly: vi.fn(),
-    setPolyAccent: vi.fn(),
-    setPolyAgainst: vi.fn(),
-    setSounds: vi.fn(),
-    previewSound: vi.fn(),
-    setCountIn: vi.fn(),
-    setVolume: vi.fn(),
-    setLatencyOffset: vi.fn(),
-    setRamp: vi.fn(),
-    setBarMute: vi.fn(),
-    engineHold: vi.fn(() => Promise.resolve<number>(KB_RESULT.KB_OK)),
-    engineRelease: vi.fn(),
-  } satisfies MetronomeCommands;
-}
-
-let commands: ReturnType<typeof makeCommands>;
+let commands: ReturnType<typeof metronomeCommands>;
 let clock: number;
 let store: ReturnType<typeof createMetronomeStore>;
 
@@ -53,7 +27,7 @@ function answered() {
 }
 
 beforeEach(() => {
-  commands = makeCommands();
+  commands = metronomeCommands();
   clock = STARTED_AT;
   store = createMetronomeStore(
     commands,
@@ -129,9 +103,9 @@ describe('a start the engine cannot make', () => {
       },
     ],
     [
-      'a pause and a card play',
+      'a card pause and a card play',
       () => {
-        store.getState().pause();
+        store.setState({ running: false });
         store.setState({ running: true });
       },
     ],

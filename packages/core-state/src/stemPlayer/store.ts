@@ -234,6 +234,7 @@ export interface StemPlayerTiming {
 export interface StemPlayerOptions extends Partial<StemPlayerTiming> {
   readonly mixerClaim?: MixerClaim;
   readonly mixerClick?: MixerClick;
+  readonly now?: () => number;
 }
 
 export function createStemPlayerStore(
@@ -245,6 +246,7 @@ export function createStemPlayerStore(
     scrubSeekDelayMs = SCRUB_SEEK_DELAY_MS,
     mixerClaim: claim = createMixerClaim(),
     mixerClick: songClick = createMixerClick(),
+    now = Date.now,
   } = options;
   let requestedTracks = 0;
   let markedDownbeatIndices: readonly number[] = [];
@@ -294,7 +296,7 @@ export function createStemPlayerStore(
     const start = songStart({
       ...context,
       releaseClick: () => releaseClick(context),
-      startFailed: showStartRefused(set, get, runtimeOf, mixer.card),
+      startFailed: showStartRefused(set, get, runtimeOf, mixer.card, now),
     });
     mixer.onScrubSeek(start.afterSeek);
     mixer.onClickReleased(start.endCountNow);

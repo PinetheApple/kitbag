@@ -50,9 +50,10 @@ export function showStartRefused(
   >,
   runtimeOf: () => Pick<MixerRuntime, 'commands'>,
   card: () => SongCardOwner,
+  now: () => number,
 ): () => void {
   return () => {
-    set({ startFailedAt: Date.now() });
+    set({ startFailedAt: now() });
     runtimeOf().commands.songTransportShow({
       ...songTransportShown(get(), card()),
       playing: false,

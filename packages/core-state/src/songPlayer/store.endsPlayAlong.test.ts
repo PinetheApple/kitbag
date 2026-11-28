@@ -8,8 +8,7 @@ import {
   locked,
   metronomeCommands,
 } from '../playAlong/store.test-helper.ts';
-import { plainStart } from '../stemPlayer/actions.ts';
-import type { MixerRuntime } from '../stemPlayer/runtime.ts';
+import { opened, stem } from '../stemPlayer/store.test-helper.ts';
 import { openedSong } from './store.test-helper.ts';
 
 function lockedPlayAlong() {
@@ -33,10 +32,10 @@ describe('starting a Kitbag song while Play along follows', () => {
     expect(playAlong.getState().lock).toBeUndefined();
   });
 
-  it('ends the follow when a stem song plays', () => {
+  it('ends the follow when a stem song plays', async () => {
+    const song = await opened([stem(1)]);
     const playAlong = lockedPlayAlong();
-    const mixer = { commands: { mixerPlay: vi.fn() } };
-    plainStart(() => mixer as unknown as MixerRuntime).play(0);
+    song.store.getState().togglePlay();
     expect(playAlong.getState().lock).toBeUndefined();
   });
 });

@@ -31,6 +31,7 @@ export interface SongStartOptions {
 export interface SongStart {
   readonly play: (headFrame: number) => void;
   readonly playWithoutCount: () => void;
+  readonly supersede: () => void;
   readonly cancel: () => boolean;
   readonly stop: () => boolean;
   readonly songStopped: () => void;
@@ -69,6 +70,7 @@ export function songStart({
 }: SongStartOptions): SongStart {
   let generation = 0;
   let pending: PendingCount | null = null;
+  // A refused start also undid the click's start, which only a count or a rearm restores.
   let clickOwedIn: number | null = null;
   let known: SessionRate = { session: session(), rate: KB_MIXER_UNITY_RATE };
   const playbackRate = () =>
@@ -94,6 +96,12 @@ export function songStart({
   const counting = () =>
     countPending(get().countEndFrame, runtimeOf().engine.nowFrame());
 
+  const claim = () => {
+    const mine = ++generation;
+    const opened = session();
+    return () => mine === generation && opened === session();
+  };
+
   const forget = () => {
     generation++;
     pending = null;
@@ -106,18 +114,16 @@ export function songStart({
     if (get().click) void commands.metronomeStart(engine.nowFrame());
   };
 
-  // A refused start also undid the click's start, which only a count or a rearm restores.
   const failed = () => {
     clickOwedIn = session();
     startFailed();
   };
 
   const playMixer = () => {
-    const mine = ++generation;
-    const opened = session();
-    if (clickOwedIn === opened) rearmClick();
+    const current = claim();
+    if (clickOwedIn === session()) rearmClick();
     onStartRefused(runtimeOf().commands.mixerPlay(), () => {
-      if (mine === generation && opened === session()) failed();
+      if (current()) failed();
     });
   };
 
@@ -133,8 +139,7 @@ export function songStart({
   };
 
   const countIn = (counted: PendingCount, startClick: boolean) => {
-    const mine = ++generation;
-    const opened = session();
+    const current = claim();
     pending = counted;
     clickOwedIn = null;
     set({
@@ -151,7 +156,7 @@ export function songStart({
       .catch(() => KB_RESULT.KB_ERROR_INTERNAL)
       .then((result) => {
         if (result === KB_RESULT.KB_OK) return;
-        if (mine !== generation || opened !== session()) return;
+        if (!current()) return;
         if (result !== KB_RESULT.KB_ERROR_DEVICE_START_FAILED) {
           startNow();
           return;
@@ -209,6 +214,9 @@ export function songStart({
   return {
     play,
     playWithoutCount: playMixer,
+    supersede: () => {
+      generation++;
+    },
     cancel,
     stop,
     songStopped,

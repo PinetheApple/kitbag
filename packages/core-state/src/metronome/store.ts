@@ -16,7 +16,7 @@ import {
 import { createStore, type StoreApi } from 'zustand/vanilla';
 
 import { mixerClick, type MixerClick } from '../stemPlayer/mixerClick.ts';
-import { onStartRefused } from '../startOutcome.ts';
+import { startWatch, type StartWatch } from '../startOutcome.ts';
 import {
   defaultCommands,
   defaultEngineBpm,
@@ -176,31 +176,25 @@ type Set = StoreApi<MetronomeStore>['setState'];
 type SongClick = Pick<MixerClick, 'active' | 'release'>;
 type Get = StoreApi<MetronomeStore>['getState'];
 
-interface StartWatch {
-  readonly started: (result: Promise<number>) => void;
-  readonly settled: () => void;
-}
+type PressStart = () => (result: Promise<number>) => void;
 
-// Only the latest start may fall back, and only while nothing has stopped it;
-// the practice stretch it opened is closed at the press, so it counts nothing.
-function startWatch(set: Set, get: Get, now: () => number): StartWatch {
-  let latest = 0;
-  return {
-    started: (result) => {
-      const mine = ++latest;
-      const pressedAt = now();
-      onStartRefused(result, () => {
-        if (mine !== latest || !get().running) return;
+// The practice stretch it opened closes at the press, so it counts nothing.
+function refusedStarts(
+  set: Set,
+  now: () => number,
+  watch: StartWatch,
+): PressStart {
+  return () => {
+    const pressedAt = now();
+    return (result) => {
+      watch.started(result, () => {
         set((s) => ({
           running: false,
           startFailedAt: now(),
           practice: practiceAfterRunning(s.practice, false, pressedAt),
         }));
       });
-    },
-    settled: () => {
-      latest++;
-    },
+    };
   };
 }
 
@@ -340,7 +334,7 @@ function transportActions(
   commands: MetronomeCommands,
   nowFrame: NowFrame,
   tempo: EngineTempo,
-  starts: StartWatch,
+  pressStart: PressStart,
   beforeStart: () => void,
 ): Pick<MetronomeActions, 'setBarMute' | 'start' | 'stop' | 'pause'> {
   return {
@@ -364,20 +358,19 @@ function transportActions(
 
     start: () => {
       beforeStart();
+      const refusable = pressStart();
       const started = commands.metronomeStart(nowFrame());
       set({ running: true });
-      starts.started(started);
+      refusable(started);
     },
 
     stop: () => {
-      starts.settled();
       tempo.sync();
       commands.metronomeStop();
       set({ running: false });
     },
 
     pause: () => {
-      starts.settled();
       tempo.sync();
       commands.metronomePause();
       set({ running: false });
@@ -403,15 +396,16 @@ export function createMetronomeStore(
     () => store.getState(),
   );
   const engine = guard.commands;
+  const starts = startWatch();
   const store = createStore<MetronomeStore>((set, get) => {
     const tempo = engineTempoOf(set, get, engineBpm, yielding.yielded);
-    const starts = startWatch(set, get, now);
+    const pressStart = refusedStarts(set, now, starts);
     return {
       ...initialConfig(),
       ...patternActions(set, get, engine),
       ...soundActions(set, get, engine, () => holds > 0),
       ...tempoActions(set, get, engine, tempo),
-      ...transportActions(set, engine, nowFrame, tempo, starts, () => {
+      ...transportActions(set, engine, nowFrame, tempo, pressStart, () => {
         for (const listener of starting) listener();
         // Left locked, the song's grid would clock this start and its stop end it.
         songClick.release();
@@ -453,6 +447,7 @@ export function createMetronomeStore(
   store.subscribe((state, previous) => {
     if (state.running === previous.running) return;
     if (state.running) guard.restore();
+    else starts.superseded();
     store.setState({
       practice: practiceAfterRunning(state.practice, state.running, now()),
     });

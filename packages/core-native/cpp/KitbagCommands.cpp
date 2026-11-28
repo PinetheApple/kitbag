@@ -65,9 +65,10 @@ void commandRelease() { kb_engine_release(commandEngine()); }
 
 // Play intent first, then the device: kitbag_engine_hold_api.h's ordering rule.
 int32_t commandMetronomeStart(double anchorFrame) {
-  kb_metronome_start_at(commandEngine(), static_cast<uint64_t>(anchorFrame));
-  const int32_t started = commandStart();
-  if (started != KB_OK) kb_metronome_stop(commandEngine());
+  const LockedEngine engine = commandEngine();
+  kb_metronome_start_at(engine, static_cast<uint64_t>(anchorFrame));
+  const int32_t started = kb_engine_start(engine);
+  if (started != KB_OK) kb_metronome_stop(engine);
   return started;
 }
 void commandMetronomeStop() { kb_metronome_stop(commandEngine()); }
@@ -98,15 +99,11 @@ void commandMetronomeAnchorGrid(double songPosSec, double atFrame, double rate) 
 // start_at only takes effect while stopped, so a stale Resume cannot restart a running
 // click, and unlike start it keeps an anchor the app queued, which must still land.
 int32_t commandStandaloneStartNow() {
-  {
-    const LockedEngine engine = commandEngine();
-    kb_metronome_slot_start_at(engine, KB_METRONOME_SLOT_STANDALONE,
-                               kb_engine_frames_rendered(engine));
-  }
-  const int32_t started = commandStart();
-  if (started != KB_OK) {
-    kb_metronome_slot_pause(commandEngine(), KB_METRONOME_SLOT_STANDALONE);
-  }
+  const LockedEngine engine = commandEngine();
+  kb_metronome_slot_start_at(engine, KB_METRONOME_SLOT_STANDALONE,
+                             kb_engine_frames_rendered(engine));
+  const int32_t started = kb_engine_start(engine);
+  if (started != KB_OK) kb_metronome_slot_pause(engine, KB_METRONOME_SLOT_STANDALONE);
   return started;
 }
 void commandStandalonePause() {
@@ -239,9 +236,10 @@ void commandMixerSetMasterGain(double gain) {
 }
 double commandMixerMasterGain() { return kb_mixer_master_gain(commandEngine()); }
 int32_t commandMixerPlay() {
-  kb_mixer_play(commandEngine());
-  const int32_t started = commandStart();
-  if (started != KB_OK) kb_mixer_pause(commandEngine());
+  const LockedEngine engine = commandEngine();
+  kb_mixer_play(engine);
+  const int32_t started = kb_engine_start(engine);
+  if (started != KB_OK) kb_mixer_pause(engine);
   return started;
 }
 void commandMixerPause() { kb_mixer_pause(commandEngine()); }

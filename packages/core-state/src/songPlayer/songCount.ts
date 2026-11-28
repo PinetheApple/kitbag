@@ -102,6 +102,7 @@ export function songCount(
   store: SongPlayerStoreApi,
   sounds: CountSounds,
   presses: CardPresses,
+  now: () => number,
 ): SongStart {
   const { get, runtimeOf, session } = context;
   const start = songStart({
@@ -111,7 +112,7 @@ export function songCount(
       countInBars: () => get().clickSettings.countInBars,
     }),
     releaseClick: () => releaseClick(context),
-    startFailed: showStartRefused(context.set, get, runtimeOf, mixer.card),
+    startFailed: showStartRefused(context.set, get, runtimeOf, mixer.card, now),
   });
   let playedIn: number | null = null;
   const atTop = (head: number) =>

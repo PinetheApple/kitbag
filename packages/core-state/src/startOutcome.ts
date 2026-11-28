@@ -10,3 +10,23 @@ export function onStartRefused(
       if (result !== KB_RESULT.KB_OK) refused();
     });
 }
+
+export interface StartWatch {
+  readonly started: (result: Promise<number>, refused: () => void) => void;
+  readonly superseded: () => void;
+}
+
+export function startWatch(): StartWatch {
+  let latest = 0;
+  return {
+    started: (result, refused) => {
+      const mine = ++latest;
+      onStartRefused(result, () => {
+        if (mine === latest) refused();
+      });
+    },
+    superseded: () => {
+      latest++;
+    },
+  };
+}

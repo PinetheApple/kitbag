@@ -76,6 +76,42 @@ describe('a stem song the engine cannot start', () => {
     },
   );
 
+  it('keeps a newer click that started when an older click start is refused', async () => {
+    const song = await countingSong({ click: false });
+    let refuse: (result: number) => void = () => undefined;
+    song.commands.metronomeStart.mockReturnValueOnce(
+      new Promise<number>((resolve) => {
+        refuse = resolve;
+      }),
+    );
+    await song.store.getState().toggleClick();
+    await song.store.getState().toggleClick();
+    await song.store.getState().toggleClick();
+    refuse(REFUSED);
+    await vi.runAllTimersAsync();
+    expect(song.store.getState().click).toBe(true);
+  });
+
+  it('records nothing when the song was paused before the refusal came back', async () => {
+    const song = await countingSong();
+    song.countInBars.mockReturnValue(KB_COUNT_IN_OFF);
+    let refuse: (result: number) => void = () => undefined;
+    song.commands.mixerPlay.mockReturnValueOnce(
+      new Promise<number>((resolve) => {
+        refuse = resolve;
+      }),
+    );
+    song.store.getState().togglePlay();
+    song.engine.playing = true;
+    song.store.getState().togglePlay();
+    song.engine.playing = false;
+    const shown = song.commands.songTransportShow.mock.calls.length;
+    refuse(REFUSED);
+    await vi.runAllTimersAsync();
+    expect(song.store.getState().startFailedAt).toBeNull();
+    expect(song.commands.songTransportShow).toHaveBeenCalledTimes(shown);
+  });
+
   it('records nothing when the engine starts', async () => {
     const song = await countingSong();
     song.countInBars.mockReturnValue(KB_COUNT_IN_OFF);
