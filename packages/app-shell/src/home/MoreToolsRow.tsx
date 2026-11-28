@@ -1,19 +1,19 @@
 import { ToolRow } from '@kitbag/core-design';
 
-import { MORE_TOOLS_TITLE, moreToolsSubtext } from './subtext.ts';
+import { MORE_TOOLS_TITLE } from './subtext.ts';
 
 export interface MoreToolsRowProps {
-  readonly count: number;
+  readonly subtitle: string | null;
   readonly onPress: () => void;
 }
 
-export function MoreToolsRow({ count, onPress }: MoreToolsRowProps) {
-  if (count === 0) return null;
+export function MoreToolsRow({ subtitle, onPress }: MoreToolsRowProps) {
+  if (subtitle === null) return null;
   return (
     <ToolRow
       icon="moreTools"
       title={MORE_TOOLS_TITLE}
-      subtitle={moreToolsSubtext(count)}
+      subtitle={subtitle}
       status="ready"
       onPress={onPress}
     />

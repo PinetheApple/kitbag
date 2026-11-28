@@ -21,19 +21,25 @@ describe('MoreToolsRow', () => {
     rendered.length = 0;
   });
 
-  it('shows nothing when no tool is under More tools', () => {
+  it('shows nothing when the sheet would have nothing to list', () => {
     renderToStaticMarkup(
-      createElement(MoreToolsRow, { count: 0, onPress: vi.fn() }),
+      createElement(MoreToolsRow, { subtitle: null, onPress: vi.fn() }),
     );
     expect(rendered).toEqual([]);
   });
 
-  it('counts the tools and opens the sheet', () => {
+  it('shows its subtitle and opens the sheet', () => {
     const onPress = vi.fn();
-    renderToStaticMarkup(createElement(MoreToolsRow, { count: 2, onPress }));
+    renderToStaticMarkup(
+      createElement(MoreToolsRow, {
+        subtitle: '1 tool · 4 to download',
+        onPress,
+      }),
+    );
     expect(rendered).toHaveLength(1);
     expect(rendered[0]?.title).toBe('More tools');
-    expect(rendered[0]?.subtitle).toBe('2 tools');
+    expect(rendered[0]?.icon).toBe('moreTools');
+    expect(rendered[0]?.subtitle).toBe('1 tool · 4 to download');
     expect(rendered[0]?.onPress).toBe(onPress);
   });
 });
