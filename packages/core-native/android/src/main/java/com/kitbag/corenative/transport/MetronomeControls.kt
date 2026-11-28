@@ -1,7 +1,7 @@
 package com.kitbag.corenative.transport
 
 interface MetronomeEngine {
-  fun execute(command: TransportCommand)
+  fun execute(command: TransportCommand): Boolean
 }
 
 class MetronomeControls(private val engine: MetronomeEngine, private val fence: CardFence) {
@@ -13,8 +13,7 @@ class MetronomeControls(private val engine: MetronomeEngine, private val fence: 
   ): TransportState? =
     fence.run(cardNumber) {
       model.commandsFor(current, action).fold(current) { next, command ->
-        engine.execute(command)
-        applied(next, command)
+        if (engine.execute(command)) applied(next, command) else next
       }
     }
 

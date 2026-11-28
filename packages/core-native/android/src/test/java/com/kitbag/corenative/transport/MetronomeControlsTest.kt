@@ -1,6 +1,7 @@
 package com.kitbag.corenative.transport
 
 import com.kitbag.corenative.transport.TransportAction.PAUSE
+import com.kitbag.corenative.transport.TransportAction.PLAY
 import com.kitbag.corenative.transport.TransportAction.STOP
 import com.kitbag.corenative.transport.TransportAction.TEMPO_DOWN
 import com.kitbag.corenative.transport.TransportAction.TEMPO_UP
@@ -16,10 +17,12 @@ class MetronomeControlsTest {
   private class FakeEngine : MetronomeEngine {
     val calls: MutableList<Any> = Collections.synchronizedList(mutableListOf())
     var onExecute: () -> Unit = {}
+    var startFails = false
 
-    override fun execute(command: TransportCommand) {
+    override fun execute(command: TransportCommand): Boolean {
       onExecute()
       calls += command
+      return !(startFails && (command == TransportCommand.Start || command == TransportCommand.Resume))
     }
   }
 
@@ -37,6 +40,17 @@ class MetronomeControlsTest {
   )
 
   private fun press(card: Int, action: TransportAction) = controls.press(card, model, playing, action)
+
+  @Test
+  fun `a play the engine cannot start leaves the card where it was`() {
+    val card = fences.metronome.keep()
+    engine.startFails = true
+    for (from in listOf(Playback.PAUSED, Playback.STOPPED)) {
+      val next = controls.press(card, model, playing.copy(playback = from), PLAY)
+      assertEquals(from, next?.playback)
+    }
+    assertEquals(listOf(TransportCommand.Resume, TransportCommand.Start), engine.calls)
+  }
 
   @Test
   fun `a pause on the shown card pauses the engine`() {
