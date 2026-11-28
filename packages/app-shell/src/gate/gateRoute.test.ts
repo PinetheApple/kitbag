@@ -5,13 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HOME_ROUTE } from '@/home/toolRoutes';
 
 const router = vi.hoisted(() => ({
-  canDismiss: vi.fn<() => boolean>(),
   dismissTo: vi.fn<(href: string) => void>(),
 }));
 
 vi.mock('expo-router', () => ({
-  Redirect: ({ href }: { readonly href: string }) =>
-    createElement('main', null, `redirect ${href}`),
   useRouter: () => router,
   useFocusEffect: (effect: () => void) => {
     effect();
@@ -31,7 +28,6 @@ function render(route: FunctionComponent, dev: boolean) {
 }
 
 beforeEach(() => {
-  router.canDismiss.mockReset().mockReturnValue(false);
   router.dismissTo.mockReset();
 });
 
@@ -41,32 +37,22 @@ afterEach(() => {
 
 describe('unknown route', () => {
   it.each([true, false])(
-    'redirects to Home on a cold start when __DEV__ is %s',
+    'renders nothing and dismisses to Home when __DEV__ is %s',
     (dev) => {
-      expect(render(NotFoundRoute, dev)).toBe(
-        `<main>redirect ${HOME_ROUTE}</main>`,
-      );
-      expect(router.dismissTo).not.toHaveBeenCalled();
+      expect(render(NotFoundRoute, dev)).toBe('');
+      expect(router.dismissTo).toHaveBeenCalledExactlyOnceWith(HOME_ROUTE);
     },
   );
-
-  it('dismisses to the Home already in the stack when the app is open', () => {
-    router.canDismiss.mockReturnValue(true);
-    expect(render(NotFoundRoute, false)).toBe('');
-    expect(router.dismissTo).toHaveBeenCalledExactlyOnceWith(HOME_ROUTE);
-  });
 });
 
 describe('gate route', () => {
   it('renders the gate screen in a development build', () => {
     expect(render(GateRoute, true)).toBe('<main>gate</main>');
+    expect(router.dismissTo).not.toHaveBeenCalled();
   });
 
-  it.each([true, false])(
-    'lands where an unknown route lands in a release build when a screen is below: %s',
-    (below) => {
-      router.canDismiss.mockReturnValue(below);
-      expect(render(GateRoute, false)).toBe(render(NotFoundRoute, false));
-    },
-  );
+  it('lands where an unknown route lands in a release build', () => {
+    expect(render(GateRoute, false)).toBe(render(NotFoundRoute, false));
+    expect(router.dismissTo.mock.calls).toEqual([[HOME_ROUTE], [HOME_ROUTE]]);
+  });
 });
