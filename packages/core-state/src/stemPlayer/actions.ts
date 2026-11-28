@@ -185,8 +185,8 @@ export function transportActions(
       playFrom(engine.position());
     },
     playFrom,
-    playFromCard: () => {
-      startAt(runtimeOf().engine.position(), START_ORIGIN.card);
+    playFromCard: (frame) => {
+      startAt(frame ?? runtimeOf().engine.position(), START_ORIGIN.card);
     },
     pauseIfSounding: () => {
       const { commands, engine } = runtimeOf();

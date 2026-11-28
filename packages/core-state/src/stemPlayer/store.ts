@@ -47,7 +47,6 @@ import {
   endedOnLastFrame,
   songEnds,
   type AdvanceListener,
-  type AdvanceOutcome,
   type StartById,
   type TakeOverById,
 } from './songEnd.ts';
@@ -134,7 +133,7 @@ export interface StemPlayerActions
   readonly open: (setId: number, waveformBars: number) => Promise<void>;
   readonly acquireSong: (setId: number, waveformBars: number) => MixerHold;
   readonly advanceTo: StartById;
-  readonly playNow: (setId: number) => Promise<AdvanceOutcome>;
+  readonly playNow: StartById;
   readonly takeOver: TakeOverById;
   readonly handOver: () => void;
   readonly onSongEnd: (listener: AdvanceListener) => () => void;
@@ -153,7 +152,7 @@ export interface StemPlayerActions
   readonly setStemKey: (index: number, key: number) => Promise<void>;
   readonly resetSpeedKey: () => Promise<void>;
   readonly togglePlay: () => void;
-  readonly playFromCard: () => void;
+  readonly playFromCard: (frame?: number) => void;
   readonly retryStart: () => void;
   readonly dismissStartFailed: () => void;
   readonly playFrom: (frame: number) => void;

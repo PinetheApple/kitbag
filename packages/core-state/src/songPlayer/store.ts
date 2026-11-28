@@ -28,6 +28,7 @@ import { ATTACHABLE, mixerSession } from '../stemPlayer/mixerSession.ts';
 import { cardPresses } from '../stemPlayer/cardPresses.ts';
 import {
   endedOnLastFrame,
+  playAdvanced,
   songEnds,
   startSong,
 } from '../stemPlayer/songEnd.ts';
@@ -409,9 +410,8 @@ export function createSongPlayerStore(
             load: () => loading,
             live,
             ready: () => get().status === 'ready',
-            play: (head) => {
-              if (head === undefined) get().togglePlay();
-              else get().playFrom(head);
+            play: (head, origin) => {
+              playAdvanced(get(), head, origin);
             },
             ...(held === undefined
               ? {}

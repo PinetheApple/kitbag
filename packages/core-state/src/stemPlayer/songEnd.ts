@@ -1,7 +1,8 @@
+import { START_ORIGIN, type StartOrigin } from '../startOutcome.ts';
 import type { HeldStart } from './loop.ts';
 import type { StemPlayerEngine } from './runtime.ts';
 import { restartFromFrame } from './songTransport.ts';
-import type { StemPlayerState } from './store.ts';
+import type { StemPlayerActions, StemPlayerState } from './store.ts';
 
 export const ADVANCE_OUTCOME = {
   playing: 'playing',
@@ -14,7 +15,11 @@ export const ADVANCE_OUTCOME = {
 export type AdvanceOutcome =
   (typeof ADVANCE_OUTCOME)[keyof typeof ADVANCE_OUTCOME];
 
-export const START = { playing: 'playing', paused: 'paused' } as const;
+export const START = {
+  playing: 'playing',
+  paused: 'paused',
+  fromCard: 'fromCard',
+} as const;
 
 export type StartMode = (typeof START)[keyof typeof START];
 
@@ -129,7 +134,7 @@ export interface AdvanceSteps {
   readonly load: (opened: number, id: number) => Promise<void>;
   readonly live: (opened: number) => boolean;
   readonly ready: () => boolean;
-  readonly play: (headFrame?: number) => void;
+  readonly play: (headFrame: number | undefined, origin: StartOrigin) => void;
   readonly prepare?: () => Promise<number>;
 }
 
@@ -153,8 +158,21 @@ export async function startSong(
   steps.ends.advanced();
   if (start === START.paused) return ADVANCE_OUTCOME.paused;
   if (steps.ends.stoppedSince(opened)) return ADVANCE_OUTCOME.stopped;
-  steps.play(head);
+  steps.play(
+    head,
+    start === START.fromCard ? START_ORIGIN.card : START_ORIGIN.app,
+  );
   return ADVANCE_OUTCOME.playing;
+}
+
+export function playAdvanced(
+  player: Pick<StemPlayerActions, 'togglePlay' | 'playFrom' | 'playFromCard'>,
+  head: number | undefined,
+  origin: StartOrigin,
+): void {
+  if (origin === START_ORIGIN.card) player.playFromCard(head);
+  else if (head === undefined) player.togglePlay();
+  else player.playFrom(head);
 }
 
 export function advanceSong(

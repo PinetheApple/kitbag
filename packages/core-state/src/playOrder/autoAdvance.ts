@@ -47,7 +47,7 @@ import {
   type RepeatMode,
 } from './repeat.ts';
 import { repeatSong, runOut } from './repeatRunOut.ts';
-import { startingPaused } from './startingPaused.ts';
+import { pressedOnCard, startingFor } from './startViews.ts';
 import { playOrderStore, type SkipResult, type Undo } from './store.ts';
 
 export interface SetlistPlace {
@@ -95,6 +95,10 @@ export interface AdvancingPlayer {
   readonly playNow?: (id: number) => Promise<AdvanceOutcome>;
   readonly takeOver: (id: number) => Promise<AdvanceOutcome>;
   readonly paused: Pick<AdvancingPlayer, 'advanceTo' | 'takeOver'>;
+  readonly fromCard: Pick<
+    AdvancingPlayer,
+    'advanceTo' | 'playNow' | 'takeOver'
+  >;
   readonly handOver: () => void;
   readonly stillEnded: () => boolean;
   readonly stopAdvancing: () => void;
@@ -153,6 +157,12 @@ const stemSongs = (bars: number): AdvancingPlayer => ({
     takeOver: (id) =>
       stemPlayerStore.getState().takeOver(id, bars, undefined, START.paused),
   },
+  fromCard: {
+    advanceTo: (id) => stemPlayerStore.getState().advanceTo(id, START.fromCard),
+    playNow: (id) => stemPlayerStore.getState().playNow(id, START.fromCard),
+    takeOver: (id) =>
+      stemPlayerStore.getState().takeOver(id, bars, undefined, START.fromCard),
+  },
   handOver: () => {
     stemPlayerStore.getState().handOver();
   },
@@ -180,6 +190,10 @@ const singleSongs = (bars: number): AdvancingPlayer => ({
   paused: {
     takeOver: (id) =>
       songPlayerStore.getState().takeOver(id, bars, undefined, START.paused),
+  },
+  fromCard: {
+    takeOver: (id) =>
+      songPlayerStore.getState().takeOver(id, bars, undefined, START.fromCard),
   },
   handOver: () => {
     songPlayerStore.getState().handOver();
@@ -376,7 +390,7 @@ async function advance(
       return;
     }
     if (!isPlayAdvance(next)) break;
-    const tried = await play(startingPaused(deps, cause), arrive, from, next, {
+    const tried = await play(startingFor(deps, cause), arrive, from, next, {
       skipped,
       inApp: cause !== ADVANCE_CAUSE.ended && cause !== ADVANCE_CAUSE.next,
     });
@@ -414,7 +428,8 @@ async function tryBack(
         })
       : null;
   arrive({ kind: ARRIVAL.arriving, song });
-  const outcome = await startNow(deps.players, from, song);
+  const players = inApp ? deps.players : pressedOnCard(deps).players;
+  const outcome = await startNow(players, from, song);
   if (
     outcome !== ADVANCE_OUTCOME.playing &&
     outcome !== ADVANCE_OUTCOME.stopped
