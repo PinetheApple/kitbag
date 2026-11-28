@@ -3,9 +3,11 @@
 import { act, createElement, useMemo } from 'react';
 import { create, type ReactTestRenderer } from 'react-test-renderer';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createStore } from 'zustand/vanilla';
 
 import { BARS, SONG_ID } from '../songPlayer/store.test-helper.ts';
 import { ADVANCE_OUTCOME } from '../stemPlayer/songEnd.ts';
+import type { StemPlayerStatus } from '../stemPlayer/store.ts';
 import { at } from '../stemPlayer/store.test-helper.ts';
 import type { PlayerSource, SongSource } from './playerSource.ts';
 import { OTHER, playing, twoSongs } from './songView.test-helper.ts';
@@ -19,7 +21,13 @@ import { startedSetlist } from './view.test-helper.ts';
 const HELD_START = 1.5;
 const NOT_PLAYING = OTHER + 1;
 
-type Stores = Awaited<ReturnType<typeof playing>>;
+type Stores = Awaited<ReturnType<typeof playing>> & {
+  readonly stems: ReturnType<typeof stemSession>;
+};
+
+function stemSession(status: StemPlayerStatus) {
+  return createStore(() => ({ status }));
+}
 
 interface Seen {
   source?: PlayerSource<SongSource>;
@@ -36,7 +44,12 @@ function Probe({
   readonly seen: Seen;
 }) {
   const kind = useMemo(
-    () => ({ ...SONG_KIND, live: stores.player, view: stores.view }),
+    () => ({
+      ...SONG_KIND,
+      live: stores.player,
+      view: stores.view,
+      sessions: { song: stores.player, stem: stores.stems },
+    }),
     [stores],
   );
   seen.source = useViewedSource(kind, id, true, BARS);
@@ -64,7 +77,10 @@ let stores: Stores;
 const seen: Seen = {};
 
 beforeEach(async () => {
-  stores = await playing(twoSongs(), startedSetlist());
+  stores = {
+    ...(await playing(twoSongs(), startedSetlist())),
+    stems: stemSession('idle'),
+  };
 });
 
 afterEach(() => {
@@ -125,5 +141,46 @@ describe('the player source of a viewed song', () => {
     expect(seen.source?.viewing).toBe(false);
     expect(seen.source?.store).toBe(stores.player);
     expect(stores.view.getState().status).toBe('idle');
+  });
+
+  it('turns live once the other song stops and nothing else plays', async () => {
+    await viewing(stores, seen);
+    act(() => {
+      stores.player.getState().close();
+    });
+    expect(seen.source?.viewing).toBe(false);
+    expect(seen.source?.store).toBe(stores.player);
+    expect(stores.view.getState().status).toBe('idle');
+  });
+
+  it('stays viewing while a stem song still holds the session', async () => {
+    stores = { ...stores, stems: stemSession('ready') };
+    await viewing(stores, seen);
+    act(() => {
+      stores.player.getState().close();
+    });
+    expect(seen.source?.viewing).toBe(true);
+  });
+
+  it('stays viewing while the session moves to another song, then turns live on this one', async () => {
+    await viewing(stores, seen);
+    let loaded: Promise<unknown> | undefined;
+    act(() => {
+      loaded = stores.player.getState().open(NOT_PLAYING, BARS).loaded;
+    });
+    expect(stores.player.getState().status).toBe('loading');
+    expect(seen.source?.viewing).toBe(true);
+    await act(async () => {
+      await loaded;
+    });
+    expect(stores.player.getState()).toMatchObject({
+      status: 'ready',
+      songId: NOT_PLAYING,
+    });
+    expect(seen.source?.viewing).toBe(true);
+    await act(async () => {
+      await stores.player.getState().open(OTHER, BARS).loaded;
+    });
+    expect(seen.source?.viewing).toBe(false);
   });
 });

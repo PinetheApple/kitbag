@@ -21,17 +21,33 @@ interface Viewer {
   readonly leave: () => void;
 }
 
+interface SessionStatus {
+  readonly status: StemPlayerStatus;
+}
+
+interface Sessions {
+  readonly song: StoreApi<SessionStatus>;
+  readonly stem: StoreApi<SessionStatus>;
+}
+
 export interface ViewedKind<S, L extends S, V extends S & Viewer> {
   readonly live: StoreApi<L>;
   readonly view: StoreApi<V>;
+  readonly sessions: Sessions;
   readonly liveHoldsId: (state: L, id: number) => boolean;
   readonly idOf: (state: V) => number | null;
 }
+
+const SESSIONS: Sessions = { song: songPlayerStore, stem: stemPlayerStore };
+
+const holdsSession = (state: SessionStatus) =>
+  state.status === 'ready' || state.status === 'loading';
 
 export const SONG_KIND: ViewedKind<SongSource, SongPlayerStore, SongViewStore> =
   {
     live: songPlayerStore,
     view: songViewStore,
+    sessions: SESSIONS,
     liveHoldsId: (state, id) => songShown(state) && state.songId === id,
     idOf: (state) => state.songId,
   };
@@ -39,6 +55,7 @@ export const SONG_KIND: ViewedKind<SongSource, SongPlayerStore, SongViewStore> =
 const STEM_KIND: ViewedKind<StemSource, StemPlayerStore, StemViewStore> = {
   live: stemPlayerStore,
   view: stemViewStore,
+  sessions: SESSIONS,
   liveHoldsId: (state, id) => stemShown(state) && state.setId === id,
   idOf: (state) => state.setId,
 };
@@ -59,7 +76,10 @@ export function useViewingMode<S, L extends S, V extends S & Viewer>(
   const [firstId] = useState(id);
   const [wentLive, setWentLive] = useState(!requested);
   const playsHere = useStore(kind.live, (state) => kind.liveHoldsId(state, id));
-  const goesLive = !wentLive && (id !== firstId || playsHere);
+  const songHeld = useStore(kind.sessions.song, holdsSession);
+  const stemHeld = useStore(kind.sessions.stem, holdsSession);
+  const released = !songHeld && !stemHeld;
+  const goesLive = !wentLive && (id !== firstId || playsHere || released);
   if (goesLive) setWentLive(true);
   return !wentLive && !goesLive;
 }
