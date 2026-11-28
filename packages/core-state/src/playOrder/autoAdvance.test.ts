@@ -11,6 +11,7 @@ import {
 import {
   ARRIVAL,
   startAutoAdvance,
+  type AdvancingState,
   type Arrival,
   type ArrivalState,
   type AutoAdvanceDeps,
@@ -67,6 +68,7 @@ function harness(
   arrivals.subscribe(({ arrival }) => {
     if (arrival !== null) seen.push(arrival);
   });
+  const advancing = createStore<AdvancingState>(() => ({ advancing: false }));
   const stopAdvancing = vi.fn();
   const commitOpen = vi.fn<AutoAdvanceDeps['commitOpen']>(() =>
     Promise.resolve(true),
@@ -95,6 +97,7 @@ function harness(
     candidates: () => candidates,
     commitOpen,
     arrivals,
+    advancing,
     ...NO_BACK,
   });
   const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -115,6 +118,7 @@ function harness(
     undo,
     advanceTo,
     arrivals,
+    advancing,
     seen,
     stop,
     unsubscribe,
@@ -130,6 +134,21 @@ function harness(
 }
 
 describe('auto-advance at the end of a stem song', () => {
+  it('reads as advancing until the advance settles', async () => {
+    const h = harness([], [], 1);
+    let peeked: (step: SkipResult) => void = () => undefined;
+    h.peekNext.mockReturnValueOnce(
+      new Promise((resolve) => {
+        peeked = resolve;
+      }),
+    );
+    h.leave(ADVANCE_CAUSE.ended);
+    expect(h.advancing.getState().advancing).toBe(true);
+    peeked(end);
+    await h.settle();
+    expect(h.advancing.getState().advancing).toBe(false);
+  });
+
   it('plays the next stem song and says where it sits in the set', async () => {
     const h = harness([play(NIGHT_BUS)]);
     await h.songEnds();

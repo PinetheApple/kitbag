@@ -29,6 +29,19 @@ export const ATTACHABLE: ReadonlySet<StemPlayerStatus> = new Set([
   'ready',
 ]);
 
+export interface SessionStatus {
+  readonly status: StemPlayerStatus;
+}
+
+export interface SessionPlayers {
+  readonly song: SessionStatus;
+  readonly stems: SessionStatus;
+}
+
+export function sessionHeld({ song, stems }: SessionPlayers): boolean {
+  return ATTACHABLE.has(song.status) || ATTACHABLE.has(stems.status);
+}
+
 export interface LastRelease {
   readonly keepsSong: () => boolean;
   readonly then?: () => void;

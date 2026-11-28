@@ -84,6 +84,14 @@ export const arrivalStore = createStore<ArrivalState>(() => ({
   arrival: null,
 }));
 
+export interface AdvancingState {
+  readonly advancing: boolean;
+}
+
+export const advancingStore = createStore<AdvancingState>(() => ({
+  advancing: false,
+}));
+
 export interface AdvancingPlayer {
   readonly onSongEnd: (listener: AdvanceListener) => () => void;
   readonly onPrevious: (listener: PreviousListener) => () => void;
@@ -114,6 +122,7 @@ export interface AutoAdvanceDeps {
   readonly candidates: () => number;
   readonly commitOpen: (entry: PresetSetlistEntry) => Promise<boolean>;
   readonly arrivals: StoreApi<ArrivalState>;
+  readonly advancing?: StoreApi<AdvancingState>;
   readonly back: BackDeps;
   readonly repeat?: () => RepeatMode;
   readonly notePlayed?: (song: QueuedSong) => void;
@@ -216,6 +225,7 @@ export const autoAdvanceDeps = (bars: WaveformBars): AutoAdvanceDeps => ({
     onStageNow().stage.entries.length,
   commitOpen: (entry) => playOrderStore.getState().commitOpen(entry),
   arrivals: arrivalStore,
+  advancing: advancingStore,
   back: {
     from: backFromNow,
     open: openBack,
@@ -492,12 +502,14 @@ export function startAutoAdvance(deps: AutoAdvanceDeps) {
   const step = (work: () => Promise<void>, failure: string) => {
     if (stepping) return;
     stepping = true;
+    deps.advancing?.setState({ advancing: true });
     work()
       .catch((error: unknown) => {
         console.warn(failure, error);
       })
       .finally(() => {
         stepping = false;
+        deps.advancing?.setState({ advancing: false });
       });
   };
   const stops = PLAYER_KINDS.flatMap((kind) => {
