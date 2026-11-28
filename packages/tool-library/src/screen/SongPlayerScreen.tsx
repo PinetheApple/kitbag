@@ -30,6 +30,7 @@ import { CLICK_GROUP } from '../logic/clickChipText.ts';
 import { frameAtTap } from '../logic/waveSeek.ts';
 import type { SongPlayhead, UsePlayhead } from './playhead.ts';
 import { EndedSetlistSnackbar } from './EndedSetlistSnackbar.tsx';
+import { SongStartFailed } from './SongStartFailed.tsx';
 import { SongAppBar } from './SongAppBar.tsx';
 import {
   ManualTempoNotices,
@@ -402,6 +403,7 @@ function SongPlayerContent({
       />
       <ManualTempoNotices notices={tempoNotices} />
       <EndedSetlistSnackbar notice={notice} />
+      <SongStartFailed />
     </View>
   );
 }

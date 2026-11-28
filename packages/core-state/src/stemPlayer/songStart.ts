@@ -9,7 +9,12 @@ import type { StemPlayerState } from './store.ts';
 
 export type SongStartSlice = Pick<
   StemPlayerState,
-  'click' | 'beats' | 'downbeatIndices' | 'engineRate' | 'countEndFrame'
+  | 'click'
+  | 'beats'
+  | 'downbeatIndices'
+  | 'engineRate'
+  | 'countEndFrame'
+  | 'startFailedAt'
 >;
 
 export type SongStartRuntime = MixerRuntime &
@@ -18,7 +23,10 @@ export type SongStartRuntime = MixerRuntime &
 export interface SongStartOptions {
   readonly set: (
     change: Partial<
-      Pick<StemPlayerState, 'countEndFrame' | 'countBeatsPerBar'>
+      Pick<
+        StemPlayerState,
+        'countEndFrame' | 'countBeatsPerBar' | 'startFailedAt'
+      >
     >,
   ) => void;
   readonly get: () => SongStartSlice;
@@ -166,7 +174,12 @@ export function songStart({
       });
   };
 
+  const pressed = () => {
+    if (get().startFailedAt !== null) set({ startFailedAt: null });
+  };
+
   const play = (headFrame: number) => {
+    pressed();
     songStarting();
     const { commands } = runtimeOf();
     const counted = plan(headFrame);
@@ -213,7 +226,10 @@ export function songStart({
 
   return {
     play,
-    playWithoutCount: playMixer,
+    playWithoutCount: () => {
+      pressed();
+      playMixer();
+    },
     supersede: () => {
       generation++;
     },

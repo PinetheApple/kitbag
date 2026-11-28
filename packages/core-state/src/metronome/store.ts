@@ -120,6 +120,7 @@ export interface MetronomeActions {
   start: () => void;
   stop: () => void;
   pause: () => void;
+  dismissStartFailed: () => void;
 }
 
 export type MetronomeStore = MetronomeConfig & MetronomeActions;
@@ -441,6 +442,9 @@ export function createMetronomeStore(
       resetPractice: () => {
         set((s) => ({ practice: resetPracticeClock(s.practice, now()) }));
       },
+      dismissStartFailed: () => {
+        set({ startFailedAt: null });
+      },
     };
   });
   // Every way playback starts or stops, including the notification, goes through running.
@@ -450,6 +454,7 @@ export function createMetronomeStore(
     else starts.superseded();
     store.setState({
       practice: practiceAfterRunning(state.practice, state.running, now()),
+      ...(state.running ? { startFailedAt: null } : {}),
     });
   });
   return store;

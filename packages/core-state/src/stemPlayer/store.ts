@@ -52,6 +52,7 @@ import {
   type TakeOverById,
 } from './songEnd.ts';
 import { countPending, songStart } from './songStart.ts';
+import { startRetryActions } from './startRetry.ts';
 import { showStartRefused } from './songTransport.ts';
 import {
   loadTracks,
@@ -176,6 +177,8 @@ export interface StemPlayerActions
   readonly setStemKey: (index: number, key: number) => Promise<void>;
   readonly resetSpeedKey: () => Promise<void>;
   readonly togglePlay: () => void;
+  readonly retryStart: () => void;
+  readonly dismissStartFailed: () => void;
   readonly playFrom: (frame: number) => void;
   readonly scrub: (frame: number) => void;
   readonly cancelScrub: () => void;
@@ -464,6 +467,7 @@ export function createStemPlayerStore(
         afterSeek,
         start,
       ),
+      ...startRetryActions({ ...context, counting: start.counting }),
       ...loops.actions,
       ...clicks,
       ...clickShape.actions,

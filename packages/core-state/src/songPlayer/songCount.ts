@@ -105,6 +105,15 @@ export function songCount(
   now: () => number,
 ): SongStart {
   const { get, runtimeOf, session } = context;
+  let playedIn: number | null = null;
+  let playedBefore: number | null = null;
+  const refused = showStartRefused(
+    context.set,
+    get,
+    runtimeOf,
+    mixer.card,
+    now,
+  );
   const start = songStart({
     ...context,
     runtimeOf: () => ({
@@ -112,15 +121,18 @@ export function songCount(
       countInBars: () => get().clickSettings.countInBars,
     }),
     releaseClick: () => releaseClick(context),
-    startFailed: showStartRefused(context.set, get, runtimeOf, mixer.card, now),
+    startFailed: () => {
+      playedIn = playedBefore;
+      refused();
+    },
   });
-  let playedIn: number | null = null;
   const atTop = (head: number) =>
     playedIn !== session() && head <= firstBarFrame(get());
   const count: SongStart = {
     ...start,
     play: (head) => {
       const fromTop = atTop(head);
+      playedBefore = playedIn;
       playedIn = session();
       if (fromTop) {
         start.play(head);

@@ -223,6 +223,7 @@ export async function coreDesignMock(original: <T>() => Promise<T>) {
     );
   return {
     ...(await original<Record<string, unknown>>()),
+    StartFailedSnackbar: nothing,
     AppBar: (props: Props) =>
       createElement(
         'AppBar',

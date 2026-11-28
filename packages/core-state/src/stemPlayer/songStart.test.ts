@@ -35,6 +35,7 @@ function started({ click = false } = {}) {
     downbeatIndices: DOWNBEATS,
     engineRate: RATE,
     countEndFrame: null,
+    startFailedAt: null,
   };
   const releaseClick = vi.fn(() => {
     const wasOn = state.click;

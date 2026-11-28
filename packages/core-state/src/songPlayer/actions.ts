@@ -17,6 +17,8 @@ export interface SongSession {
 export type SongPlayerActions = Pick<
   StemPlayerActions,
   | 'togglePlay'
+  | 'retryStart'
+  | 'dismissStartFailed'
   | 'playFrom'
   | 'pauseIfSounding'
   | 'scrub'

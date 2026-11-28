@@ -12,3 +12,7 @@ export {
   useMiniPlayerShown,
   type MiniPlayerProps,
 } from './screen/MiniPlayer.tsx';
+export {
+  useMiniPlayerStartFailed,
+  type StartFailure,
+} from './screen/useMiniPlayerStartFailed.ts';

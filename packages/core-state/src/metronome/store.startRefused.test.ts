@@ -88,6 +88,38 @@ describe('a start the engine cannot make', () => {
     expect(store.getState().startFailedAt).toBeNull();
   });
 
+  it('clears the failure when Play is pressed again', async () => {
+    answerStart(Promise.resolve(FAILED));
+    store.getState().start();
+    await vi.waitFor(() => {
+      expect(store.getState().startFailedAt).toBe(ANSWERED_AT);
+    });
+    store.getState().start();
+    expect(store.getState().startFailedAt).toBeNull();
+    expect(commands.metronomeStart).toHaveBeenCalledTimes(2);
+  });
+
+  it('clears the failure when the card starts the metronome', async () => {
+    answerStart(Promise.resolve(FAILED));
+    store.getState().start();
+    await vi.waitFor(() => {
+      expect(store.getState().startFailedAt).toBe(ANSWERED_AT);
+    });
+    store.setState({ running: true });
+    expect(store.getState().startFailedAt).toBeNull();
+  });
+
+  it('clears the failure when dismissed', async () => {
+    answerStart(Promise.resolve(FAILED));
+    store.getState().start();
+    await vi.waitFor(() => {
+      expect(store.getState().startFailedAt).toBe(ANSWERED_AT);
+    });
+    store.getState().dismissStartFailed();
+    expect(store.getState().startFailedAt).toBeNull();
+    expect(store.getState().running).toBe(false);
+  });
+
   it.each([
     [
       'a newer start',

@@ -31,6 +31,7 @@ import {
   songEnds,
   startSong,
 } from '../stemPlayer/songEnd.ts';
+import { startRetryActions } from '../stemPlayer/startRetry.ts';
 import { SCRUB_SEEK_DELAY_MS } from '../stemPlayer/store.ts';
 import { framesToSeconds, secondsToFrames } from '../stemPlayer/time.ts';
 import {
@@ -474,6 +475,7 @@ export function createSongPlayerStore(
         count.afterSeek,
         card.start,
       ),
+      ...startRetryActions({ ...context, counting }),
       ...loops.actions,
       ...clickActions(context, mixer.pendingClick, {
         recountWithClickOff: count.recountWithClickOff,

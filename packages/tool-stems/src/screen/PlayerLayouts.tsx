@@ -12,6 +12,7 @@ import { View, type LayoutChangeEvent } from 'react-native';
 import { AdvanceCountIn } from './AdvanceCountIn.tsx';
 import { ExportCancelledSnackbar } from './ExportNotice.tsx';
 import { LoopUndoSnackbar } from './LoopUndoSnackbar.tsx';
+import { StemStartFailed } from './StemStartFailed.tsx';
 import { TempoUndoSnackbar } from './StemSetTempo.tsx';
 
 export const OVERLAY_ID = 'player-overlay';
@@ -81,6 +82,7 @@ export function PlayerOverlays({ notice, dockHeight }: PlayerOverlaysProps) {
         </>
       )}
       <NoticeSnackbar notice={notice} bottom={snackbar.aboveDock} />
+      <StemStartFailed />
     </View>
   );
 }
