@@ -19,6 +19,7 @@ import type { ToolCatalogue, ToolCatalogueTool } from '@kitbag/core-native';
 import {
   isBrokenInstall,
   isInstalled,
+  isListed,
   type ToolDataUsage,
   type ToolJob,
 } from '@kitbag/core-state';
@@ -177,7 +178,7 @@ function builtForThisRelease(
   catalogue: ToolCatalogue,
 ): string | null {
   const host = catalogue.hostVersionName;
-  if (host === null) return null;
+  if (host === null || isBrokenInstall(tool)) return null;
   const sameBuild =
     !isInstalled(tool) || tool.installedVersion === tool.version;
   return sameBuild ? builtForValue(host) : null;
@@ -191,14 +192,17 @@ function Details({
   readonly catalogue: ToolCatalogue;
 }) {
   const builtFor = builtForThisRelease(tool, catalogue);
+  const version = shownVersion(tool);
   return (
     <>
       <SectionHeader label={DETAILS_LABEL} />
       <EditGroup>
-        <EditRow label={VERSION_LABEL}>
-          <EditValue>{shownVersion(tool)}</EditValue>
-        </EditRow>
-        {isInstalled(tool) ? null : (
+        {version === '' ? null : (
+          <EditRow label={VERSION_LABEL}>
+            <EditValue>{version}</EditValue>
+          </EditRow>
+        )}
+        {isInstalled(tool) || !isListed(tool) ? null : (
           <EditRow label={DOWNLOAD_SIZE_LABEL}>
             <EditValue>{formatBytes(tool.sizeBytes)}</EditValue>
           </EditRow>

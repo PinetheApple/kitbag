@@ -9,6 +9,7 @@ import {
   DOWNLOAD_OFFER,
   downloadOffer,
   findTool,
+  isListed,
   onToolIds,
   toolCounts,
   toolDataUsage,
@@ -177,6 +178,11 @@ describe('tool data usage', () => {
   it('is empty for a tool with no data', () => {
     expect(toolDataUsage([])).toEqual({ bytes: 0, items: 0 });
   });
+});
+
+it('calls a tool listed when the index has an entry for it', () => {
+  expect(isListed(tool('drone'))).toBe(true);
+  expect(isListed({ ...tool('drone'), version: null })).toBe(false);
 });
 
 it('finds a tool in the catalogue by id', () => {

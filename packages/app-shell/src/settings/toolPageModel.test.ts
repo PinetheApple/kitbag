@@ -163,6 +163,19 @@ describe('tool page frames', () => {
     ).toBe(PAGE_DOCK.remove);
   });
 
+  it('keeps Reinstall and Remove after a reinstall fails offline', () => {
+    expect(
+      toolPageModel(BROKEN, job(STAGE.failed, R.offline), ON, NO_TOOL_DATA),
+    ).toMatchObject({
+      card: INSTALL_FAILURE.offline,
+      dock: PAGE_DOCK.reinstall,
+    });
+  });
+
+  it('shows no kept data for a broken install, whose data stays with it', () => {
+    expect(toolPageModel(BROKEN, undefined, ON, KEPT).keptData).toBeNull();
+  });
+
   it('shows the data a removed tool left behind (6e)', () => {
     expect(toolPageModel(TOOL, undefined, ON, KEPT).keptData).toBe(KEPT);
   });

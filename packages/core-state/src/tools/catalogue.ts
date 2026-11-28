@@ -48,6 +48,10 @@ export function isBrokenInstall(tool: ToolCatalogueTool): boolean {
   return tool.installedProblem !== null;
 }
 
+export function isListed(tool: ToolCatalogueTool): boolean {
+  return tool.version !== null;
+}
+
 function isOnPhone(tool: ToolCatalogueTool): boolean {
   return isInstalled(tool) || isBrokenInstall(tool);
 }

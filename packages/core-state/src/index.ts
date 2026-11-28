@@ -266,6 +266,7 @@ export {
   findTool,
   isBrokenInstall,
   isInstalled,
+  isListed,
   NO_TOOL_DATA,
   onToolIds,
   toolCounts,
