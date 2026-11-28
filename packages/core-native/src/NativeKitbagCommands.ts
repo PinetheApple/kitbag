@@ -100,7 +100,6 @@ export interface Spec extends TurboModule {
   stop(): void;
   engineHold(): Promise<number>;
   engineRelease(): void;
-  /** At most one open: a repeat replaces it, and Play along's native end closes it too. */
   playAlongHold(): Promise<number>;
   playAlongRelease(): void;
 

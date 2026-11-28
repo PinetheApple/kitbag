@@ -219,9 +219,7 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
     }
 
   override fun start(promise: Promise) {
-    val result = nativeStart()
-    outputRoutes.engineStarted()
-    promise.resolve(result)
+    resolveStarted(nativeStart(), promise)
   }
 
   override fun stop() {
@@ -229,9 +227,7 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
   }
 
   override fun engineHold(promise: Promise) {
-    val result = nativeHold()
-    outputRoutes.engineStarted()
-    promise.resolve(result)
+    resolveStarted(nativeHold(), promise)
   }
 
   override fun engineRelease() {
@@ -239,7 +235,10 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
   }
 
   override fun playAlongHold(promise: Promise) {
-    val result = nativePlayAlongHold()
+    resolveStarted(nativePlayAlongHold(), promise)
+  }
+
+  private fun resolveStarted(result: Int, promise: Promise) {
     outputRoutes.engineStarted()
     promise.resolve(result)
   }

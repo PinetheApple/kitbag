@@ -244,24 +244,27 @@ void expectPlayAlongHolders(int32_t want, const char* what) {
 
 void expectPlayAlongHoldClosesOnce() {
   kitbag::commandResetHolders();
+  kitbag::commandHold();
   kitbag::commandPlayAlongHold();
   kitbag::commandPlayAlongHold();
-  expectPlayAlongHolders(1, "play along hold: a repeat replaces it");
+  expectPlayAlongHolders(2, "play along hold: a repeat replaces it");
   kitbag::commandPlayAlongEnd();
-  expectPlayAlongHolders(0, "play along hold: the native end closes it");
+  expectPlayAlongHolders(1, "play along hold: the native end closes it");
   kitbag::commandPlayAlongRelease();
-  expectPlayAlongHolders(0, "play along hold: an in-app release after the native end");
+  expectPlayAlongHolders(1, "play along hold: an in-app release after the native end");
   kitbag::commandPlayAlongHold();
   kitbag::commandPlayAlongRelease();
   kitbag::commandPlayAlongEnd();
-  expectPlayAlongHolders(0, "play along hold: a native end after the in-app release");
+  expectPlayAlongHolders(1, "play along hold: a native end after the in-app release");
   kitbag::commandPlayAlongHold();
   kitbag::commandResetHolders();
+  kitbag::commandHold();
   kitbag::commandPlayAlongEnd();
-  expectPlayAlongHolders(0, "play along hold: a reset forgets it");
+  expectPlayAlongHolders(1, "play along hold: a reset forgets it");
   kitbag::commandPlayAlongHold();
-  expectPlayAlongHolders(1, "play along hold: taken again after a reset");
+  expectPlayAlongHolders(2, "play along hold: taken again after a reset");
   kitbag::commandPlayAlongRelease();
+  kitbag::commandRelease();
 }
 
 }  // namespace
@@ -367,7 +370,9 @@ extern "C" kb_result kb_engine_hold(kb_engine*) {
   ++openHolders;
   return KB_OK;
 }
-extern "C" void kb_engine_release(kb_engine*) { --openHolders; }
+extern "C" void kb_engine_release(kb_engine*) {
+  if (openHolders > 0) --openHolders;
+}
 extern "C" void kb_engine_reset_holders(kb_engine*) { openHolders = 0; }
 
 extern "C" kb_result kb_engine_start(kb_engine*) {

@@ -26,7 +26,7 @@ void kitbagInstall(facebook::jsi::Runtime& rt) {
     kb_engine_create(&g_engine);
   }
   // The engine outlives a JS reload; the old runtime's surfaces never released.
-  commandResetHolders();
+  if (g_engine != nullptr) commandResetHolders();
   installKitbagHostObject(rt, g_engine);
 }
 
