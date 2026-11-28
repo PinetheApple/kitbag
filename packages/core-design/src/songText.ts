@@ -2,8 +2,6 @@ import type { BadgeTone } from './components/Badge.tsx';
 import type { IconName } from './icons.ts';
 
 export const REANALYZE_LABEL = 'Re-analyse';
-export const TRY_AGAIN_LABEL = 'Try again';
-export const UNDO_LABEL = 'Undo';
 
 export interface BadgeSpec {
   readonly key: string;
@@ -49,7 +47,7 @@ const SONG_STATUS_BADGES = {
   },
 } as const satisfies Readonly<Record<string, BadgeSpec>>;
 
-export type SongStatus = keyof typeof SONG_STATUS_BADGES;
+type SongStatus = keyof typeof SONG_STATUS_BADGES;
 
 export function songStatusBadge(status: SongStatus): BadgeSpec {
   return SONG_STATUS_BADGES[status];
