@@ -4,13 +4,16 @@ import {
   type IconName,
 } from '@kitbag/core-design';
 import {
+  canReanalyze,
   formatName,
-  joinedFormatNames,
   PICKER_FAILED_TEXT,
   replaceKeepsText,
+  UNAVAILABLE_TEXT,
+  unsupportedFormatText,
   unsupportedImportText,
   type AnalysisFailure,
   type BundleRefusal,
+  type FailureText,
   type FailureKind,
   type LibraryNotice,
   type ReplaceMatch,
@@ -130,16 +133,6 @@ export function noticeLook(notice: LibraryNotice): NoticeLook {
   return { tone: 'danger', icon: 'warning' };
 }
 
-export interface FailureText {
-  readonly status: string;
-  readonly text: string;
-}
-
-export const UNAVAILABLE_TEXT: FailureText = {
-  status: 'SD card not found',
-  text: 'This song is on the SD card, so it can’t play until the card is back.',
-};
-
 const FAILURES: Readonly<
   Record<Exclude<FailureKind, 'unsupported'>, FailureText>
 > = {
@@ -163,23 +156,6 @@ const FAILURES: Readonly<
 };
 
 const KEPT_GRID = 'Re-analysis failed; the previous beat grid is kept.';
-
-const NOT_REANALYZABLE: ReadonlySet<FailureKind> = new Set([
-  'unsupported',
-  'missingFile',
-  'unavailable',
-]);
-
-export function canReanalyze(failure: AnalysisFailure | null): boolean {
-  return failure === null || !NOT_REANALYZABLE.has(failure.kind);
-}
-
-export function unsupportedFormatText(
-  format: string,
-  supported: readonly string[],
-): string {
-  return `${formatName(format)} isn’t supported. Kitbag plays ${joinedFormatNames(supported)}.`;
-}
 
 function baseFailureText(failure: AnalysisFailure): FailureText {
   if (failure.kind !== 'unsupported') return FAILURES[failure.kind];

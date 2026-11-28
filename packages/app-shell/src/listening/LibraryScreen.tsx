@@ -12,6 +12,7 @@ import {
   space,
   textRoles,
   textStyle,
+  TRY_AGAIN_LABEL,
   type AppBarAction,
 } from '@kitbag/core-design';
 import {
@@ -30,12 +31,8 @@ import {
 import { useCallback, useEffect, useMemo, type ReactElement } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
-import { copyingText, noticeLook, noticeText } from '../logic/notices.ts';
-import {
-  TRY_AGAIN_LABEL,
-  VIEW_TEXT,
-  type ViewText,
-} from '../logic/viewText.ts';
+import { copyingText, noticeLook, noticeText } from './notices.ts';
+import { VIEW_TEXT, type ViewText } from './viewText.ts';
 import { LibraryRowView } from './LibraryRowView.tsx';
 import {
   LibrarySheets,

@@ -34,8 +34,8 @@ import {
 import { useCallback, useMemo } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 
-import { failureText } from '../logic/notices.ts';
-import { rowLayout } from '../logic/rowLayout.ts';
+import { failureText } from './notices.ts';
+import { rowLayout } from './rowLayout.ts';
 import {
   playingSubtitle,
   rowBadges,
@@ -43,7 +43,7 @@ import {
   showsGridIcon,
   spokenRow,
   type RowPlace,
-} from '../logic/rowText.ts';
+} from './rowText.ts';
 import { useNowPlaying } from './nowPlaying.ts';
 import { useRowFailure, useRowFiles } from './rowFailureHooks.ts';
 

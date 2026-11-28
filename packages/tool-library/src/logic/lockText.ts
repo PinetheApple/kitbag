@@ -1,6 +1,12 @@
-import type { ColorToken, IconName } from '@kitbag/core-design';
+import {
+  songStatusBadge,
+  type BadgeSpec,
+  type ColorToken,
+  type IconName,
+} from '@kitbag/core-design';
 import {
   bpmFact,
+  canReanalyze,
   isUnitySpeed,
   MANUAL_TEMPO_LABEL,
   playerSongBadge,
@@ -9,9 +15,6 @@ import {
   type SongBadge,
   type SongPlayerStore,
 } from '@kitbag/core-state';
-
-import { canReanalyze } from './notices.ts';
-import { songStatusBadge, type BadgeSpec } from './rowText.ts';
 
 export type LockAction = 'click' | 'reanalyze' | 'none';
 

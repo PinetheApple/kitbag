@@ -3,6 +3,7 @@ import {
   createThemedStyles,
   NoticeSnackbar,
   QUEUE_TEXT,
+  REANALYZE_LABEL,
   SetlistPickerSheet,
   Sheet,
   SheetHint,
@@ -18,33 +19,29 @@ import {
   useQueuePresses,
 } from '@kitbag/core-design';
 import {
+  canReanalyze,
   cleanName,
   REPLACE_LABELS,
+  UNAVAILABLE_TEXT,
   useIsQueued,
   useQueueRefresh,
   useQueueSong,
   useSetlistPicker,
   useSongLibrary,
   type AnalysisFailure,
+  type FailureText,
   type LibraryRow,
   type QueuedSong,
 } from '@kitbag/core-state';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { View, type TextInputInstance } from 'react-native';
 
+import { failureText, replaceText } from './notices.ts';
 import {
-  canReanalyze,
-  failureText,
-  replaceText,
-  UNAVAILABLE_TEXT,
-  type FailureText,
-} from '../logic/notices.ts';
-import {
-  REANALYZE_LABEL,
   REPLACE_SHEET_TEXT,
   replaceButtonLabel,
   replaceSheetTitle,
-} from '../logic/viewText.ts';
+} from './viewText.ts';
 import { DeletedSongSnackbar } from './DeletedSongSnackbar.tsx';
 import { useRowFailure, useRowFiles } from './rowFailureHooks.ts';
 
