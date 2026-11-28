@@ -20,6 +20,10 @@ export const LAST_ON_REASON =
 export const BUILT_IN_LABEL = 'Built in';
 export const DOWNLOADED_LABEL = 'Downloaded';
 export const TO_DOWNLOAD_LABEL = 'To download';
+
+export function toDownload(amount: string): string {
+  return `${amount} to download`;
+}
 export const DOWNLOADS_OFF_NOTE =
   'Tool downloads are off. These tools are not on this phone. Turn on downloads to install one.';
 
@@ -35,7 +39,7 @@ export function toolsRowSummary(
 ): string {
   const on = `${String(counts.on)} on`;
   return downloads === KB_TOOL_DOWNLOADS.on
-    ? joined(on, `${String(counts.toDownload)} to download`)
+    ? joined(on, toDownload(String(counts.toDownload)))
     : on;
 }
 
