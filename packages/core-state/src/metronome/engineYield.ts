@@ -43,9 +43,7 @@ export function yieldableCommands(commands: MetronomeCommands): EngineYield {
   return {
     commands: {
       start: () => commands.start(),
-      metronomeStart: (...args) => {
-        commands.metronomeStart(...args);
-      },
+      metronomeStart: (...args) => commands.metronomeStart(...args),
       metronomeStop: later(transport, commands.metronomeStop),
       metronomePause: later(transport, commands.metronomePause),
       setTempo: later(named('tempo'), commands.setTempo),

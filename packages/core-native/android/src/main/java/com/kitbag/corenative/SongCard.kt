@@ -229,15 +229,16 @@ internal class SongCard(
 }
 
 private object MixerEngine : SongEngine {
-  override fun execute(command: SongCommand) {
+  override fun execute(command: SongCommand): Boolean {
     when (command) {
-      SongCommand.Play -> EngineTransport.mixerPlay()
+      SongCommand.Play -> return EngineTransport.mixerPlay()
       SongCommand.Pause -> EngineTransport.mixerPause()
       SongCommand.Stop -> EngineTransport.mixerStop()
       SongCommand.StopCountIn -> EngineTransport.songStop()
       is SongCommand.Seek -> EngineTransport.mixerSeek(command.frame)
       SongCommand.Next, SongCommand.Previous -> Unit
     }
+    return true
   }
 
   override fun position(): Long = EngineTransport.mixerPosition()

@@ -177,6 +177,7 @@ describe("standalone Play while a song's click runs", () => {
     let readByStart: ReturnType<typeof configOf> | null = null;
     commands.metronomeStart.mockImplementation(() => {
       readByStart = configOf(standalone.getState());
+      return Promise.resolve<number>(KB_RESULT.KB_OK);
     });
     standalone.getState().start();
     expect(readByStart).toEqual(before);

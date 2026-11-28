@@ -52,6 +52,7 @@ import {
   type TakeOverById,
 } from './songEnd.ts';
 import { countPending, songStart } from './songStart.ts';
+import { showStartRefused } from './songTransport.ts';
 import {
   loadTracks,
   loadWaveforms,
@@ -139,6 +140,7 @@ export interface StemPlayerState {
   readonly clickRate: ClickRate;
   readonly countEndFrame: number | null;
   readonly countBeatsPerBar: number;
+  readonly startFailedAt: number | null;
   readonly advancedTo: number | null;
   readonly advanceCountEnd: number | null;
   readonly sections: readonly StoredSection[];
@@ -292,6 +294,7 @@ export function createStemPlayerStore(
     const start = songStart({
       ...context,
       releaseClick: () => releaseClick(context),
+      startFailed: showStartRefused(set, get, runtimeOf, mixer.card),
     });
     mixer.onScrubSeek(start.afterSeek);
     mixer.onClickReleased(start.endCountNow);

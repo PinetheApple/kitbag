@@ -7,6 +7,7 @@ import {
 
 const noEngine = () => Promise.resolve<number>(KB_RESULT.KB_ERROR_INTERNAL);
 const ignore = () => undefined;
+const nothingToStart = () => Promise.resolve<number>(KB_RESULT.KB_OK);
 const NO_FRAMES = 0;
 
 export const mixerRuntime: MixerRuntime = {
@@ -21,7 +22,7 @@ export const mixerRuntime: MixerRuntime = {
     mixerSetSolo: ignore,
     mixerSetMasterGain: ignore,
     mixerMasterGain: () => Promise.resolve(UNITY_GAIN),
-    mixerPlay: ignore,
+    mixerPlay: nothingToStart,
     mixerPause: ignore,
     mixerStop: ignore,
     mixerSeek: ignore,
@@ -40,7 +41,7 @@ export const mixerRuntime: MixerRuntime = {
     setGridGrouping: noEngine,
     setGridRate: noEngine,
     metronomeFollowMixer: ignore,
-    metronomeStart: ignore,
+    metronomeStart: nothingToStart,
     metronomeStop: ignore,
     songTransportShow: ignore,
     songTransportOrder: ignore,

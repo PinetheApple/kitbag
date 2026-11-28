@@ -1,4 +1,8 @@
-import { customSoundId, KB_DEFAULT_SOUNDS } from '@kitbag/core-native';
+import {
+  customSoundId,
+  KB_DEFAULT_SOUNDS,
+  KB_RESULT,
+} from '@kitbag/core-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createMetronomeStore } from '../metronome/store.ts';
@@ -124,6 +128,7 @@ describe('another Kitbag click ends the follow', () => {
       selectedFirst = fake.calls.includes(
         call('metronomeSelectSlot', STANDALONE),
       );
+      return Promise.resolve<number>(KB_RESULT.KB_OK);
     });
     metronome.getState().start();
     expect(fake.store.getState().lock).toBeUndefined();

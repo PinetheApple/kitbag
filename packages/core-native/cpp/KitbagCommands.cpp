@@ -64,9 +64,11 @@ int32_t commandHold() { return kb_engine_hold(commandEngine()); }
 void commandRelease() { kb_engine_release(commandEngine()); }
 
 // Play intent first, then the device: kitbag_engine_hold_api.h's ordering rule.
-void commandMetronomeStart(double anchorFrame) {
+int32_t commandMetronomeStart(double anchorFrame) {
   kb_metronome_start_at(commandEngine(), static_cast<uint64_t>(anchorFrame));
-  commandStart();
+  const int32_t started = commandStart();
+  if (started != KB_OK) kb_metronome_stop(commandEngine());
+  return started;
 }
 void commandMetronomeStop() { kb_metronome_stop(commandEngine()); }
 void commandMetronomePause() { kb_metronome_pause(commandEngine()); }
@@ -95,13 +97,17 @@ void commandMetronomeAnchorGrid(double songPosSec, double atFrame, double rate) 
 
 // start_at only takes effect while stopped, so a stale Resume cannot restart a running
 // click, and unlike start it keeps an anchor the app queued, which must still land.
-void commandStandaloneStartNow() {
+int32_t commandStandaloneStartNow() {
   {
     const LockedEngine engine = commandEngine();
     kb_metronome_slot_start_at(engine, KB_METRONOME_SLOT_STANDALONE,
                                kb_engine_frames_rendered(engine));
   }
-  commandStart();
+  const int32_t started = commandStart();
+  if (started != KB_OK) {
+    kb_metronome_slot_pause(commandEngine(), KB_METRONOME_SLOT_STANDALONE);
+  }
+  return started;
 }
 void commandStandalonePause() {
   kb_metronome_slot_pause(commandEngine(), KB_METRONOME_SLOT_STANDALONE);
@@ -232,9 +238,11 @@ void commandMixerSetMasterGain(double gain) {
   kb_mixer_set_master_gain(commandEngine(), static_cast<float>(gain));
 }
 double commandMixerMasterGain() { return kb_mixer_master_gain(commandEngine()); }
-void commandMixerPlay() {
+int32_t commandMixerPlay() {
   kb_mixer_play(commandEngine());
-  commandStart();
+  const int32_t started = commandStart();
+  if (started != KB_OK) kb_mixer_pause(commandEngine());
+  return started;
 }
 void commandMixerPause() { kb_mixer_pause(commandEngine()); }
 void commandMixerStop() { kb_mixer_stop(commandEngine()); }

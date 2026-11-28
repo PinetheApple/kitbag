@@ -121,7 +121,10 @@ function fakeCommands(
     }),
     clearGrid: vi.fn(logged('clearGrid')),
     metronomePause: vi.fn(logged('metronomePause')),
-    metronomeStart: vi.fn(logged('metronomeStart')),
+    metronomeStart: vi.fn((frame: number) => {
+      logged('metronomeStart')(frame);
+      return Promise.resolve<number>(KB_RESULT.KB_OK);
+    }),
     setTempo: vi.fn(logged('setTempo')),
     metronomeStop: vi.fn(logged('metronomeStop')),
     setBeats: vi.fn(logged('setBeats')),
@@ -329,7 +332,7 @@ export function fakeSongCardStarts() {
 export function metronomeCommands() {
   return {
     start: vi.fn(() => Promise.resolve(0)),
-    metronomeStart: vi.fn(),
+    metronomeStart: vi.fn(() => Promise.resolve<number>(KB_RESULT.KB_OK)),
     metronomeStop: vi.fn(),
     metronomePause: vi.fn(),
     setTempo: vi.fn(),

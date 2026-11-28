@@ -126,7 +126,12 @@ export interface SoundingPause {
 
 export type TransportSlice = Pick<
   StemPlayerState,
-  'title' | 'artist' | 'durationFrames' | 'engineRate' | 'status'
+  | 'title'
+  | 'artist'
+  | 'durationFrames'
+  | 'engineRate'
+  | 'status'
+  | 'startFailedAt'
 >;
 
 export function plainStart(
@@ -135,7 +140,7 @@ export function plainStart(
   return {
     play: () => {
       songStarting();
-      runtimeOf().commands.mixerPlay();
+      void runtimeOf().commands.mixerPlay();
     },
     cancel: () => false,
   };

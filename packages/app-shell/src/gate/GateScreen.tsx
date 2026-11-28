@@ -126,7 +126,7 @@ function tryDriveEngineOnStart(bpm: number, beatsPerBar: number): void {
     commands.setTempo(bpm);
     commands.setBeats(beatsPerBar, DEFAULT_DENOMINATOR);
     const anchorFrame = getKitbagHostObject().frames_rendered;
-    commands.metronomeStart(anchorFrame);
+    void commands.metronomeStart(anchorFrame);
   } catch {
     // No native build yet (#33): human-speed state still toggles.
   }

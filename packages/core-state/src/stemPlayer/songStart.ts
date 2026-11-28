@@ -1,5 +1,6 @@
 import { KB_MIXER_UNITY_RATE, KB_RESULT } from '@kitbag/core-native';
 
+import { onStartRefused } from '../startOutcome.ts';
 import { barMeter } from './barMeter.ts';
 import { countedStart, type CountedStart } from './countedStart.ts';
 import type { MixerRuntime, StemPlayerRuntime } from './runtime.ts';
@@ -24,10 +25,12 @@ export interface SongStartOptions {
   readonly runtimeOf: () => SongStartRuntime;
   readonly session: () => number;
   readonly releaseClick: () => boolean;
+  readonly startFailed: () => void;
 }
 
 export interface SongStart {
   readonly play: (headFrame: number) => void;
+  readonly playWithoutCount: () => void;
   readonly cancel: () => boolean;
   readonly stop: () => boolean;
   readonly songStopped: () => void;
@@ -62,9 +65,11 @@ export function songStart({
   runtimeOf,
   session,
   releaseClick,
+  startFailed,
 }: SongStartOptions): SongStart {
   let generation = 0;
   let pending: PendingCount | null = null;
+  let clickOwedIn: number | null = null;
   let known: SessionRate = { session: session(), rate: KB_MIXER_UNITY_RATE };
   const playbackRate = () =>
     known.session === session() ? known.rate : KB_MIXER_UNITY_RATE;
@@ -96,8 +101,24 @@ export function songStart({
   };
 
   const rearmClick = () => {
+    clickOwedIn = null;
     const { commands, engine } = runtimeOf();
-    if (get().click) commands.metronomeStart(engine.nowFrame());
+    if (get().click) void commands.metronomeStart(engine.nowFrame());
+  };
+
+  // A refused start also undid the click's start, which only a count or a rearm restores.
+  const failed = () => {
+    clickOwedIn = session();
+    startFailed();
+  };
+
+  const playMixer = () => {
+    const mine = ++generation;
+    const opened = session();
+    if (clickOwedIn === opened) rearmClick();
+    onStartRefused(runtimeOf().commands.mixerPlay(), () => {
+      if (mine === generation && opened === session()) failed();
+    });
   };
 
   const settleClick = () => {
@@ -108,13 +129,14 @@ export function songStart({
   const startNow = () => {
     forget();
     settleClick();
-    runtimeOf().commands.mixerPlay();
+    playMixer();
   };
 
   const countIn = (counted: PendingCount, startClick: boolean) => {
     const mine = ++generation;
     const opened = session();
     pending = counted;
+    clickOwedIn = null;
     set({
       countEndFrame: counted.endFrame,
       countBeatsPerBar: counted.beatsPerBar,
@@ -130,7 +152,12 @@ export function songStart({
       .then((result) => {
         if (result === KB_RESULT.KB_OK) return;
         if (mine !== generation || opened !== session()) return;
-        startNow();
+        if (result !== KB_RESULT.KB_ERROR_DEVICE_START_FAILED) {
+          startNow();
+          return;
+        }
+        forget();
+        failed();
       });
   };
 
@@ -139,7 +166,7 @@ export function songStart({
     const { commands } = runtimeOf();
     const counted = plan(headFrame);
     if (counted === null) {
-      commands.mixerPlay();
+      playMixer();
       return;
     }
     commands.mixerSeek(counted.startFrame);
@@ -181,6 +208,7 @@ export function songStart({
 
   return {
     play,
+    playWithoutCount: playMixer,
     cancel,
     stop,
     songStopped,

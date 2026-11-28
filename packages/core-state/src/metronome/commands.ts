@@ -32,9 +32,8 @@ export type EngineBpm = () => number;
 
 export const defaultCommands: MetronomeCommands = {
   start: (...args) => getMetronomeRuntime().commands.start(...args),
-  metronomeStart: (...args) => {
-    getMetronomeRuntime().commands.metronomeStart(...args);
-  },
+  metronomeStart: (...args) =>
+    getMetronomeRuntime().commands.metronomeStart(...args),
   metronomeStop: (...args) => {
     getMetronomeRuntime().commands.metronomeStop(...args);
   },
