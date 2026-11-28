@@ -82,18 +82,21 @@ describe('tool sections', () => {
     expect(toolCounts(sections, BUILT).on).toBe(3);
   });
 
-  it('offers nothing to download when the index could not be read', () => {
+  it('keeps a broken install in Settings even when the index could not be read', () => {
+    const broken = {
+      ...tool('recorder'),
+      installedProblem: 'signature',
+      installedBytes: 3000,
+    };
     const sections = toolSections(BUILT, {
-      ...MIXED,
+      ...catalogue([broken]),
       indexProblem: 'index',
     });
-    expect(sections.toDownload).toEqual([]);
-    expect(sections.downloaded.map((t) => t.toolId)).toEqual(['drone']);
+    expect(sections.toDownload.map((t) => t.toolId)).toEqual(['recorder']);
   });
 });
 
 describe('download offer', () => {
-  const sections = toolSections(BUILT, MIXED);
   const ids = (offer: ReturnType<typeof downloadOffer>) =>
     offer === null
       ? null
@@ -104,23 +107,45 @@ describe('download offer', () => {
       kind: DOWNLOAD_OFFER.list,
       tools: ['recorder', 'chords'],
     };
-    expect(ids(downloadOffer(sections, KB_TOOL_DOWNLOADS.on))).toEqual(listed);
-    expect(ids(downloadOffer(sections, KB_TOOL_DOWNLOADS.unasked))).toEqual(
+    expect(ids(downloadOffer(BUILT, MIXED, KB_TOOL_DOWNLOADS.on))).toEqual(
+      listed,
+    );
+    expect(ids(downloadOffer(BUILT, MIXED, KB_TOOL_DOWNLOADS.unasked))).toEqual(
       listed,
     );
   });
 
   it('only counts them while downloads are off', () => {
-    expect(ids(downloadOffer(sections, KB_TOOL_DOWNLOADS.off))).toEqual({
+    expect(ids(downloadOffer(BUILT, MIXED, KB_TOOL_DOWNLOADS.off))).toEqual({
       kind: DOWNLOAD_OFFER.off,
       tools: ['recorder', 'chords'],
     });
   });
 
   it('offers nothing when there is nothing to download', () => {
-    const none = toolSections(BUILT, catalogue([tool('drone', '1.0.2')]));
-    expect(downloadOffer(none, KB_TOOL_DOWNLOADS.on)).toBeNull();
-    expect(downloadOffer(toolSections(BUILT, null), null)).toBeNull();
+    const none = catalogue([tool('drone', '1.0.2')]);
+    expect(downloadOffer(BUILT, none, KB_TOOL_DOWNLOADS.on)).toBeNull();
+    expect(downloadOffer(BUILT, null, null)).toBeNull();
+  });
+
+  it('offers nothing when the index could not be read', () => {
+    expect(
+      downloadOffer(
+        BUILT,
+        { ...MIXED, indexProblem: 'index' },
+        KB_TOOL_DOWNLOADS.on,
+      ),
+    ).toBeNull();
+  });
+
+  it('never offers a tool that is on the phone, even a broken one', () => {
+    const broken = { ...tool('recorder'), installedProblem: 'signature' };
+    const offer = downloadOffer(
+      BUILT,
+      catalogue([broken, tool('chords')]),
+      KB_TOOL_DOWNLOADS.on,
+    );
+    expect(offer?.tools.map((t) => t.toolId)).toEqual(['chords']);
   });
 });
 

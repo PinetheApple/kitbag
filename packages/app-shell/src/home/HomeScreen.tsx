@@ -55,6 +55,7 @@ import {
 import {
   metronomeResumeSubtitle,
   metronomeTileSubtext,
+  moreToolsSubtext,
   songsTileSubtext,
   stemsTileSubtext,
   LIBRARY_UNAVAILABLE_SUBTEXT,
@@ -235,7 +236,7 @@ export function HomeScreen() {
     subtitle: subtextOf(tool),
     onPress: openBuilt(tool),
   }));
-  const downloadable = useMoreToolsDownloads(moreItems.length);
+  const downloadable = useMoreToolsDownloads();
 
   return (
     <View style={[styles.screen, frameInset]}>
@@ -272,7 +273,10 @@ export function HomeScreen() {
           />
         ))}
 
-        <MoreToolsRow subtitle={downloadable.subtitle} onPress={openMore} />
+        <MoreToolsRow
+          subtitle={moreToolsSubtext(moreItems.length, downloadable.offer)}
+          onPress={openMore}
+        />
 
         <MoreToolsSheet
           visible={moreOpen}

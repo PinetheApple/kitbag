@@ -4,40 +4,28 @@ import type { ToolData } from '@kitbag/core-db';
 import {
   KB_TOOL_DOWNLOADS,
   type NativeToolInstaller,
-  type ToolCatalogueTool,
 } from '@kitbag/core-native';
-import { configureToolInstall, getToolInstallStore } from '@kitbag/core-state';
+import {
+  configureToolInstall,
+  DOWNLOAD_OFFER,
+  getToolInstallStore,
+} from '@kitbag/core-state';
 import { act, createElement } from 'react';
 import { create, type ReactTestRenderer } from 'react-test-renderer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { catalogueTool } from '../settings/catalogueTool.test-helper.ts';
+import { moreToolsSubtext } from './subtext.ts';
 import { useMoreToolsDownloads } from './useMoreToolsDownloads.ts';
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true;
 
-function tool(toolId: string, name: string): ToolCatalogueTool {
-  return {
-    toolId,
-    name,
-    icon: null,
-    summary: null,
-    version: '1.0.0',
-    sizeBytes: 1000,
-    capabilities: [],
-    installedVersion: null,
-    installedManifestSha256: null,
-    installedBytes: 0,
-    installedProblem: null,
-    highWaterVersion: null,
-  };
-}
-
 const TOOLS = [
-  tool('recorder', 'Practice recorder'),
-  tool('trainer', 'Intonation trainer'),
-  tool('clicks', 'Click trainers'),
+  catalogueTool('recorder', { name: 'Practice recorder' }),
+  catalogueTool('trainer', { name: 'Intonation trainer' }),
+  catalogueTool('clicks', { name: 'Click trainers' }),
 ];
 
 const native = {
@@ -60,16 +48,15 @@ configureToolInstall({
 let seen: ReturnType<typeof useMoreToolsDownloads> | undefined;
 let mounted: ReactTestRenderer | undefined;
 
-function Probe({ hidden }: { readonly hidden: number }) {
-  seen = useMoreToolsDownloads(hidden);
+function Probe() {
+  seen = useMoreToolsDownloads();
   return null;
 }
 
-async function subtitle(
-  hidden: number,
+async function mount(
   downloads: KB_TOOL_DOWNLOADS,
   indexProblem: string | null = null,
-): Promise<string | null | undefined> {
+): Promise<void> {
   native.downloads.mockResolvedValue(downloads);
   native.catalogue.mockResolvedValue({
     hostVersionName: '0.31.0',
@@ -78,11 +65,15 @@ async function subtitle(
     tools: TOOLS,
   });
   await act(async () => {
-    mounted = create(createElement(Probe, { hidden }));
+    mounted = create(createElement(Probe));
     await Promise.resolve();
   });
-  return seen?.subtitle;
 }
+
+const offered = () =>
+  seen?.offer === null || seen?.offer === undefined
+    ? null
+    : { kind: seen.offer.kind, tools: seen.offer.tools.map((t) => t.toolId) };
 
 afterEach(() => {
   act(() => {
@@ -92,26 +83,25 @@ afterEach(() => {
 });
 
 describe('More tools download offer', () => {
-  it('reads the catalogue when Home opens and counts what can be downloaded', async () => {
-    expect(await subtitle(1, KB_TOOL_DOWNLOADS.on)).toBe(
+  it('reads the catalogue when Home opens and lists what can be downloaded', async () => {
+    await mount(KB_TOOL_DOWNLOADS.on);
+    expect(native.catalogue).toHaveBeenCalled();
+    expect(offered()).toEqual({
+      kind: DOWNLOAD_OFFER.list,
+      tools: ['recorder', 'trainer', 'clicks'],
+    });
+    expect(moreToolsSubtext(1, seen?.offer ?? null)).toBe(
       '1 tool · 3 to download',
     );
-    expect(native.catalogue).toHaveBeenCalled();
   });
 
-  it('names the first tools to download on a fresh install', async () => {
-    expect(await subtitle(0, KB_TOOL_DOWNLOADS.unasked)).toBe(
-      '3 tools to download · Practice recorder, Intonation trainer and more',
-    );
+  it('only counts them while downloads are off', async () => {
+    await mount(KB_TOOL_DOWNLOADS.off);
+    expect(offered()?.kind).toBe(DOWNLOAD_OFFER.off);
   });
 
-  it('drops the download count while downloads are off', async () => {
-    expect(await subtitle(1, KB_TOOL_DOWNLOADS.off)).toBe('1 tool');
-    expect(seen?.offer?.tools).toHaveLength(3);
-  });
-
-  it('has no row when the index cannot be read and nothing is hidden', async () => {
-    expect(await subtitle(0, KB_TOOL_DOWNLOADS.on, 'index')).toBeNull();
+  it('offers nothing when the index cannot be read', async () => {
+    await mount(KB_TOOL_DOWNLOADS.on, 'index');
     expect(seen?.offer).toBeNull();
   });
 });

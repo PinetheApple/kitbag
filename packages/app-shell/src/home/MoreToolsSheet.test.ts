@@ -1,9 +1,9 @@
-import type { ToolCatalogueTool } from '@kitbag/core-native';
 import { DOWNLOAD_OFFER, type DownloadOffer } from '@kitbag/core-state';
 import { createElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { catalogueTool } from '../settings/catalogueTool.test-helper.ts';
 import {
   hasHomeTile,
   HOME_TOOLS,
@@ -60,21 +60,14 @@ function tool(id: string): BuiltTool {
   return found;
 }
 
-function download(toolId: string, name: string): ToolCatalogueTool {
-  return {
-    toolId,
+function download(toolId: string, name: string) {
+  return catalogueTool(toolId, {
     name,
     icon: 'mic',
     summary: 'Record with the click, play it back',
     version: '0.9.0',
     sizeBytes: 1_600_000,
-    capabilities: [],
-    installedVersion: null,
-    installedManifestSha256: null,
-    installedBytes: 0,
-    installedProblem: null,
-    highWaterVersion: null,
-  };
+  });
 }
 
 const TO_DOWNLOAD = [

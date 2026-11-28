@@ -58,24 +58,28 @@ export function toolSections(
   catalogue: ToolCatalogue | null,
 ): ToolSections {
   const tools = downloadable(builtIds, catalogue);
-  const indexRead = catalogue?.indexProblem === null;
   return {
     builtIn: builtIds,
     downloaded: tools.filter(isInstalled),
-    toDownload: indexRead ? tools.filter((tool) => !isInstalled(tool)) : [],
+    toDownload: tools.filter((tool) => !isInstalled(tool)),
   };
 }
 
 export function downloadOffer(
-  sections: ToolSections,
+  builtIds: readonly string[],
+  catalogue: ToolCatalogue | null,
   downloads: KB_TOOL_DOWNLOADS | null,
 ): DownloadOffer | null {
-  if (sections.toDownload.length === 0) return null;
+  if (catalogue?.indexProblem !== null) return null;
+  const tools = toolSections(builtIds, catalogue).toDownload.filter(
+    (tool) => tool.installedProblem === null,
+  );
+  if (tools.length === 0) return null;
   const kind =
     downloads === KB_TOOL_DOWNLOADS.off
       ? DOWNLOAD_OFFER.off
       : DOWNLOAD_OFFER.list;
-  return { kind, tools: sections.toDownload };
+  return { kind, tools };
 }
 
 export function onToolIds(

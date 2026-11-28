@@ -1,4 +1,5 @@
 import { space } from '@kitbag/core-design';
+import { DOWNLOAD_OFFER, type DownloadOffer } from '@kitbag/core-state';
 import { createElement } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -9,6 +10,7 @@ import {
   NAV_BAR,
   renderRecorded,
 } from '../safeAreaInsets.test-helper.ts';
+import { catalogueTool } from '../settings/catalogueTool.test-helper.ts';
 
 interface MoreItem {
   readonly tool: { readonly id: string };
@@ -17,24 +19,24 @@ interface MoreItem {
 
 interface MoreSheet {
   readonly items: MoreItem[];
-  readonly offer: {
-    readonly tools: readonly { readonly toolId: string }[];
-  } | null;
+  readonly offer: DownloadOffer | null;
   readonly onOpenToolPage: (toolId: string) => void;
   readonly onOpenTools: () => void;
 }
 
 interface MoreDownloads {
-  readonly subtitle: string | null;
-  readonly offer: MoreSheet['offer'];
+  readonly offer: DownloadOffer | null;
   readonly data: Readonly<Record<string, never>>;
 }
 
-const OFFER = { tools: [{ toolId: 'recorder' }, { toolId: 'trainer' }] };
+const OFFER: DownloadOffer = {
+  kind: DOWNLOAD_OFFER.list,
+  tools: [catalogueTool('recorder'), catalogueTool('trainer')],
+};
 
 const more = vi.hoisted(() => {
-  const none: MoreDownloads = { subtitle: '1 tool', offer: null, data: {} };
-  return { none, hidden: [] as number[], downloads: none };
+  const none: MoreDownloads = { offer: null, data: {} };
+  return { none, downloads: none };
 });
 
 const home = vi.hoisted(() => ({
@@ -148,10 +150,7 @@ vi.mock('../queue/useQueueSheet.tsx', () => ({
 
 vi.mock('./ArrangeSheet.tsx', () => ({ ArrangeSheet: () => null }));
 vi.mock('./useMoreToolsDownloads.ts', () => ({
-  useMoreToolsDownloads: (hidden: number) => {
-    more.hidden.push(hidden);
-    return more.downloads;
-  },
+  useMoreToolsDownloads: () => more.downloads,
 }));
 vi.mock('./MoreToolsRow.tsx', () => ({
   MoreToolsRow: (props: { readonly subtitle: string | null }) => {
@@ -256,18 +255,12 @@ describe('HomeScreen tools to download', () => {
   const rendered = () => {
     home.moreSubtitles.length = 0;
     home.moreSheets.length = 0;
-    more.hidden.length = 0;
     renderRecorded(createElement(HomeScreen));
   };
 
-  it('hands the hidden count to the download offer and shows its subtitle', () => {
-    more.downloads = {
-      subtitle: '1 tool · 2 to download',
-      offer: OFFER,
-      data: {},
-    };
+  it('counts the hidden tools and the offer in the row subtitle', () => {
+    more.downloads = { offer: OFFER, data: {} };
     rendered();
-    expect(more.hidden).toEqual([1]);
     expect(home.moreSubtitles).toEqual(['1 tool · 2 to download']);
     expect(home.moreSheets[0]?.offer).toBe(OFFER);
   });

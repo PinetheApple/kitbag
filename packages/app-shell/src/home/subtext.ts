@@ -11,7 +11,7 @@ import {
 
 import { daysAgoText, weekdayDate } from '../practice/dates.ts';
 import { SEPARATOR } from '../settings/separator.ts';
-import { joined, toolName } from '../settings/toolsText.ts';
+import { joined, toDownload, toolName } from '../settings/toolsText.ts';
 
 import { SONG_NOUNS, STEM_SONG_NOUNS, TOOL_NOUNS } from '../nouns.ts';
 
@@ -21,7 +21,6 @@ export const MORE_TOOLS_HINT = 'To make one a Home tile, tap Edit on Home.';
 export const DOWNLOADS_SOURCE_HINT =
   'Downloads come from Kitbag releases on GitHub.';
 export const DOWNLOADS_OFF_SUBTEXT = 'Downloads are off. See them in Settings.';
-const TO_DOWNLOAD = 'to download';
 const NAMED_DOWNLOADS = 2;
 export const LIBRARY_UNAVAILABLE_SUBTEXT = 'Library unavailable';
 export const PLAY_ALONG_SUBTEXT = 'Sync to Spotify & more';
@@ -69,7 +68,7 @@ function listed(offer: DownloadOffer | null) {
 }
 
 export function downloadsOffTitle(count: number): string {
-  return `${countLabel(count, ...TOOL_NOUNS)} ${TO_DOWNLOAD}`;
+  return toDownload(countLabel(count, ...TOOL_NOUNS));
 }
 
 function firstNames(tools: DownloadOffer['tools']): string {
@@ -84,25 +83,24 @@ export function moreToolsSubtext(
   offer: DownloadOffer | null,
 ): string | null {
   const tools = listed(offer);
-  if (hidden === 0)
-    return tools.length === 0
-      ? null
-      : joined(downloadsOffTitle(tools.length), firstNames(tools));
   const shown = countLabel(hidden, ...TOOL_NOUNS);
-  return tools.length === 0
-    ? shown
-    : joined(shown, `${String(tools.length)} ${TO_DOWNLOAD}`);
+  if (hidden > 0 && tools.length > 0)
+    return joined(shown, toDownload(String(tools.length)));
+  if (hidden > 0) return shown;
+  if (tools.length > 0)
+    return joined(downloadsOffTitle(tools.length), firstNames(tools));
+  return null;
 }
 
 export function moreToolsHint(
   hidden: number,
   offer: DownloadOffer | null,
-): string {
+): string | null {
   const hints = [
     hidden > 0 ? MORE_TOOLS_HINT : null,
     listed(offer).length > 0 ? DOWNLOADS_SOURCE_HINT : null,
-  ];
-  return hints.filter((hint) => hint !== null).join(' ');
+  ].filter((hint) => hint !== null);
+  return hints.length === 0 ? null : hints.join(' ');
 }
 
 export function stemsTileSubtext(summary: LibrarySummary): string {

@@ -1,6 +1,7 @@
-import type { ToolCatalogueTool } from '@kitbag/core-native';
 import { DOWNLOAD_OFFER, type DownloadOffer } from '@kitbag/core-state';
 import { describe, expect, it } from 'vitest';
+
+import { catalogueTool } from '../settings/catalogueTool.test-helper.ts';
 
 import {
   downloadsOffTitle,
@@ -98,20 +99,9 @@ function offered(
   kind: DownloadOffer['kind'],
   ...names: readonly string[]
 ): DownloadOffer {
-  const tools = names.map((name): ToolCatalogueTool => ({
-    toolId: name.toLowerCase(),
-    name,
-    icon: null,
-    summary: null,
-    version: '1.0.0',
-    sizeBytes: 1000,
-    capabilities: [],
-    installedVersion: null,
-    installedManifestSha256: null,
-    installedBytes: 0,
-    installedProblem: null,
-    highWaterVersion: null,
-  }));
+  const tools = names.map((name) =>
+    catalogueTool(name.toLowerCase(), { name }),
+  );
   return { kind, tools };
 }
 
@@ -172,6 +162,7 @@ describe('more tools sheet text', () => {
     expect(moreToolsHint(1, offered(DOWNLOAD_OFFER.off, 'Tuner'))).toBe(
       'To make one a Home tile, tap Edit on Home.',
     );
+    expect(moreToolsHint(0, offered(DOWNLOAD_OFFER.off, 'Tuner'))).toBeNull();
   });
 
   it('counts the tools held back while downloads are off', () => {

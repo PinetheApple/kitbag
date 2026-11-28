@@ -218,7 +218,7 @@ export function MoreToolsSheet({
           onOpenTools={onOpenTools}
         />
       )}
-      {hint === '' ? null : <SheetHint>{hint}</SheetHint>}
+      {hint === null ? null : <SheetHint>{hint}</SheetHint>}
     </Sheet>
   );
 }
