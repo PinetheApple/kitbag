@@ -22,12 +22,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CANCEL } from './dataFolderText.ts';
 import {
   ALSO_DELETE_DATA,
+  BUILT_FOR_LABEL,
   CHECKING,
   DELETE_DATA,
+  DOWNLOAD_SIZE_LABEL,
   DOWNLOADING,
+  KEPT_LABEL,
   REMOVE,
   REMOVE_AND_DELETE,
   TRY_AGAIN,
+  VERSION_LABEL,
 } from './toolPageText.ts';
 
 type Props = Record<string, unknown> & { readonly children?: ReactNode };
@@ -109,6 +113,12 @@ const INSTALLED: ToolCatalogueTool = {
   ...TOOL,
   installedVersion: '0.9.0',
   installedBytes: 4_100_000,
+};
+
+const BROKEN: ToolCatalogueTool = {
+  ...TOOL,
+  installedBytes: 4_100_000,
+  installedProblem: KB_TOOL_REJECTION.signature,
 };
 
 function catalogue(tool: ToolCatalogueTool): ToolCatalogue {
@@ -209,6 +219,12 @@ async function press(node: ReactTestInstance): Promise<void> {
   });
 }
 
+function rowLabels(root: ReactTestInstance): unknown[] {
+  return root
+    .findAll((n) => isHost(n, 'EditRow') || isHost(n, 'SectionHeader'))
+    .map((n) => n.props.label as unknown);
+}
+
 function rendered(): string {
   return JSON.stringify(mounted?.toJSON());
 }
@@ -263,6 +279,37 @@ describe('installing from the tool page', () => {
     emit(STAGE.downloading, { receivedBytes: 1 });
     await press(button(root, CANCEL));
     expect(native.cancel).toHaveBeenCalledExactlyOnceWith(ID);
+  });
+});
+
+describe('a broken install on the tool page', () => {
+  it('lists the version, download size and the release it was built for when installable', async () => {
+    const root = await mount(TOOL);
+    expect(rowLabels(root)).toEqual(
+      expect.arrayContaining([
+        VERSION_LABEL,
+        DOWNLOAD_SIZE_LABEL,
+        BUILT_FOR_LABEL,
+      ]),
+    );
+  });
+
+  it('offers Reinstall and Remove, with no Built for line and no kept data', async () => {
+    list.mockResolvedValue([
+      { key: 'take', value: '1', updatedAt: new Date(0) },
+    ]);
+    const root = await mount(BROKEN);
+    expect(hasButton(root, 'Reinstall · 1.6 MB')).toBe(true);
+    expect(hasButton(root, REMOVE)).toBe(true);
+    expect(rowLabels(root)).not.toContain(BUILT_FOR_LABEL);
+    expect(rowLabels(root)).not.toContain(KEPT_LABEL);
+  });
+
+  it('shows no empty version or zero download size when the index does not list it', async () => {
+    const root = await mount({ ...BROKEN, version: null, sizeBytes: 0 });
+    expect(rowLabels(root)).not.toContain(VERSION_LABEL);
+    expect(rowLabels(root)).not.toContain(DOWNLOAD_SIZE_LABEL);
+    expect(hasButton(root, REMOVE)).toBe(true);
   });
 });
 

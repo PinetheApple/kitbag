@@ -9,6 +9,8 @@ import {
   DOWNLOAD_OFFER,
   downloadOffer,
   findTool,
+  isListed,
+  onToolIds,
   toolCounts,
   toolDataUsage,
   toolSections,
@@ -82,17 +84,31 @@ describe('tool sections', () => {
     expect(toolCounts(sections, BUILT).on).toBe(3);
   });
 
-  it('keeps a broken install in Settings even when the index could not be read', () => {
+  describe('a broken install', () => {
     const broken = {
       ...tool('recorder'),
       installedProblem: 'signature',
       installedBytes: 3000,
     };
-    const sections = toolSections(BUILT, {
-      ...catalogue([broken]),
-      indexProblem: 'index',
+    const withBroken = catalogue([tool('drone', '1.0.2'), broken]);
+
+    it.each([
+      ['readable', null],
+      ['unreadable', 'index'],
+    ])('lists it under Downloaded with a %s index', (_, indexProblem) => {
+      const sections = toolSections(BUILT, { ...withBroken, indexProblem });
+      expect(sections.downloaded.map((t) => t.toolId)).toEqual([
+        'drone',
+        'recorder',
+      ]);
+      expect(sections.toDownload).toEqual([]);
     });
-    expect(sections.toDownload.map((t) => t.toolId)).toEqual(['recorder']);
+
+    it('counts it neither as on nor as to download', () => {
+      const sections = toolSections(BUILT, withBroken);
+      expect(onToolIds(sections, [])).toEqual([...BUILT, 'drone']);
+      expect(toolCounts(sections, [])).toEqual({ on: 3, toDownload: 0 });
+    });
   });
 });
 
@@ -162,6 +178,11 @@ describe('tool data usage', () => {
   it('is empty for a tool with no data', () => {
     expect(toolDataUsage([])).toEqual({ bytes: 0, items: 0 });
   });
+});
+
+it('calls a tool listed when the index has an entry for it', () => {
+  expect(isListed(tool('drone'))).toBe(true);
+  expect(isListed({ ...tool('drone'), version: null })).toBe(false);
 });
 
 it('finds a tool in the catalogue by id', () => {

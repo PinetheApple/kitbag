@@ -22,6 +22,7 @@ import {
   installLabel,
   OPEN_NOW,
   progressPercent,
+  reinstallLabel,
   REMOVE,
   THEN_INSTALLING,
   TRY_AGAIN,
@@ -158,6 +159,24 @@ function DockContent(props: ToolInstallBarProps): ReactNode {
             variant="ghost"
             label={CANCEL}
             onPress={props.onDismiss}
+          />
+        </>
+      );
+    case PAGE_DOCK.reinstall:
+      return (
+        <>
+          <Button
+            size="sheet"
+            variant="primary"
+            icon="saveInto"
+            label={reinstallLabel(props.sizeBytes)}
+            onPress={props.onInstall}
+          />
+          <Button
+            size="sheet"
+            icon="delete"
+            label={REMOVE}
+            onPress={props.onRemove}
           />
         </>
       );

@@ -57,6 +57,16 @@ describe('row subtitles', () => {
     ).toBe('1.0.2 · 2.6 MB');
   });
 
+  it('says a broken install failed its check, with its size on the phone', () => {
+    expect(
+      downloadedSubtitle({
+        ...RECORDER,
+        installedBytes: 2_600_000,
+        installedProblem: 'signature',
+      }),
+    ).toBe('Failed its check · 2.6 MB');
+  });
+
   it('gives a tool to download its size and summary', () => {
     expect(toDownloadSubtitle(RECORDER, { bytes: 0, items: 0 })).toBe(
       '1.6 MB · Record with the click, play it back',

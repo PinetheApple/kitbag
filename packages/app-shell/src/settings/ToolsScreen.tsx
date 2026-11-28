@@ -24,6 +24,7 @@ import {
 import { KB_TOOL_DOWNLOADS, type ToolCatalogueTool } from '@kitbag/core-native';
 import {
   findTool,
+  isBrokenInstall,
   NO_TOOL_DATA,
   useToolCatalogue,
   useToolInstall,
@@ -166,11 +167,13 @@ function DownloadedRow({
       accessibilityLabel={rowLabel(name, subtitle)}
       onPress={handleOpen}
       trailing={
-        <Switch
-          value={on}
-          onValueChange={handleChange}
-          accessibilityLabel={name}
-        />
+        isBrokenInstall(tool) ? undefined : (
+          <Switch
+            value={on}
+            onValueChange={handleChange}
+            accessibilityLabel={name}
+          />
+        )
       }
     />
   );
@@ -267,13 +270,17 @@ function useRemovedNotice(removedToolId: string | undefined, notice: Notice) {
   const shownFor = useRef<string | undefined>(undefined);
   const { showMessage } = notice;
   useEffect(() => {
-    if (removedToolId === undefined || shownFor.current === removedToolId)
+    if (
+      removedToolId === undefined ||
+      catalogue === null ||
+      shownFor.current === removedToolId
+    )
       return;
     const tool = findTool(catalogue, removedToolId);
-    if (tool === undefined) return;
     shownFor.current = removedToolId;
+    const name = tool === undefined ? removedToolId : toolName(tool);
     const kept = (data[removedToolId] ?? NO_TOOL_DATA).items > 0;
-    showMessage(removedNotice(toolName(tool), kept));
+    showMessage(removedNotice(name, kept));
   }, [removedToolId, catalogue, data, showMessage]);
 }
 

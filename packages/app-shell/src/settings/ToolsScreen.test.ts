@@ -16,7 +16,12 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TOOL_DOWNLOADS_TITLE, TURN_OFF } from './toolDownloadsText.ts';
-import { DOWNLOADS_OFF_NOTE, TO_DOWNLOAD_LABEL } from './toolsText.ts';
+import {
+  DOWNLOADED_LABEL,
+  DOWNLOADS_OFF_NOTE,
+  FAILED_CHECK,
+  TO_DOWNLOAD_LABEL,
+} from './toolsText.ts';
 
 type Props = Record<string, unknown> & { readonly children?: ReactNode };
 
@@ -125,6 +130,12 @@ function isHost(node: ReactTestInstance, name: string): boolean {
   return (node.type as unknown) === name;
 }
 
+function rowsWithSwitch(root: ReactTestInstance): boolean[] {
+  return root
+    .findAll((n) => isHost(n, 'ListRow'))
+    .map((n) => n.props.trailing !== undefined);
+}
+
 function rendered(): string {
   return JSON.stringify(mounted?.toJSON());
 }
@@ -218,6 +229,65 @@ describe('Settings, Tools', () => {
     expect(snack.map((n) => n.props.message as unknown)).toEqual([
       'Practice recorder removed. Its data is kept.',
     ]);
+  });
+
+  it('gives a working downloaded tool a switch', async () => {
+    native.catalogue.mockResolvedValue({
+      hostVersionName: '0.31.0',
+      indexProblem: null,
+      highWaterProblem: null,
+      tools: [{ ...RECORDER, installedVersion: '0.9.0' }],
+    });
+    const root = await mount(KB_TOOL_DOWNLOADS.on);
+    expect(rowsWithSwitch(root)).toEqual([true]);
+  });
+
+  it('names a removed tool the index never listed by its id', async () => {
+    native.downloads.mockResolvedValue(KB_TOOL_DOWNLOADS.on);
+    getToolInstallStore().setState({
+      catalogue: {
+        hostVersionName: '0.31.0',
+        indexProblem: null,
+        highWaterProblem: null,
+        tools: [RECORDER],
+      },
+      data: {},
+    });
+    await act(async () => {
+      mounted = create(
+        createElement(ToolsScreen, {
+          onBack: () => undefined,
+          onOpenTool: () => undefined,
+          onOpenOptIn,
+          removedToolId: 'chords',
+        }),
+      );
+      await Promise.resolve();
+    });
+    const snack =
+      mounted?.root.findAll((n) => isHost(n, 'NoticeSnackbar')) ?? [];
+    expect(snack.map((n) => n.props.message as unknown)).toEqual([
+      'chords removed.',
+    ]);
+  });
+
+  it('lists a broken install under Downloaded with no switch, not under To download', async () => {
+    native.catalogue.mockResolvedValue({
+      hostVersionName: '0.31.0',
+      indexProblem: null,
+      highWaterProblem: null,
+      tools: [
+        { ...RECORDER, installedBytes: 2_600_000, installedProblem: 'zip' },
+      ],
+    });
+    const root = await mount(KB_TOOL_DOWNLOADS.on);
+    const labels = root
+      .findAll((n) => isHost(n, 'SectionHeader'))
+      .map((n) => n.props.label as unknown);
+    expect(labels).toContain(DOWNLOADED_LABEL);
+    expect(labels).not.toContain(TO_DOWNLOAD_LABEL);
+    expect(rowsWithSwitch(root)).toEqual([false]);
+    expect(rendered()).toContain(FAILED_CHECK);
   });
 
   it('asks before turning downloads off (2b)', async () => {

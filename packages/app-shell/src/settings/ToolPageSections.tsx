@@ -17,7 +17,9 @@ import {
 } from '@kitbag/core-design';
 import type { ToolCatalogue, ToolCatalogueTool } from '@kitbag/core-native';
 import {
+  isBrokenInstall,
   isInstalled,
+  isListed,
   type ToolDataUsage,
   type ToolJob,
 } from '@kitbag/core-state';
@@ -52,7 +54,7 @@ import {
   VERSION_LABEL,
 } from './toolPageText.ts';
 import { useToolScreenStyles } from './toolScreenStyles.ts';
-import { NOT_INSTALLED, toolName } from './toolsText.ts';
+import { FAILED_CHECK, NOT_INSTALLED, toolName } from './toolsText.ts';
 
 const useStyles = createThemedStyles((theme) => ({
   hero: { flexDirection: 'row', alignItems: 'center', gap: space.sectionGap },
@@ -107,6 +109,8 @@ function Hero({
             <Badge tone="success" label={INSTALLED_BADGE} />
             <Badge label={shownVersion(tool)} />
           </>
+        ) : isBrokenInstall(tool) ? (
+          <Badge tone="danger" label={FAILED_CHECK} />
         ) : (
           <Badge label={NOT_INSTALLED} />
         )}
@@ -174,7 +178,7 @@ function builtForThisRelease(
   catalogue: ToolCatalogue,
 ): string | null {
   const host = catalogue.hostVersionName;
-  if (host === null) return null;
+  if (host === null || isBrokenInstall(tool)) return null;
   const sameBuild =
     !isInstalled(tool) || tool.installedVersion === tool.version;
   return sameBuild ? builtForValue(host) : null;
@@ -188,14 +192,17 @@ function Details({
   readonly catalogue: ToolCatalogue;
 }) {
   const builtFor = builtForThisRelease(tool, catalogue);
+  const version = shownVersion(tool);
   return (
     <>
       <SectionHeader label={DETAILS_LABEL} />
       <EditGroup>
-        <EditRow label={VERSION_LABEL}>
-          <EditValue>{shownVersion(tool)}</EditValue>
-        </EditRow>
-        {isInstalled(tool) ? null : (
+        {version === '' ? null : (
+          <EditRow label={VERSION_LABEL}>
+            <EditValue>{version}</EditValue>
+          </EditRow>
+        )}
+        {isInstalled(tool) || !isListed(tool) ? null : (
           <EditRow label={DOWNLOAD_SIZE_LABEL}>
             <EditValue>{formatBytes(tool.sizeBytes)}</EditValue>
           </EditRow>

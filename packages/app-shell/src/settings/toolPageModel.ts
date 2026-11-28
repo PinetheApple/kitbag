@@ -7,8 +7,10 @@ import {
 import {
   INSTALL_FAILURE,
   installFailure,
+  isBrokenInstall,
   isFinished,
   isInstalled,
+  isListed,
   type InstallFailure,
   type ToolDataUsage,
   type ToolJob,
@@ -23,6 +25,7 @@ export const PAGE_DOCK = {
   done: 'done',
   retry: 'retry',
   remove: 'remove',
+  reinstall: 'reinstall',
 } as const;
 
 export type PageDock = (typeof PAGE_DOCK)[keyof typeof PAGE_DOCK];
@@ -66,8 +69,7 @@ function failedPage(
       card: null,
       dock: downloads === KB_TOOL_DOWNLOADS.on ? idle : PAGE_DOCK.optIn,
     };
-  if (failure === INSTALL_FAILURE.offline)
-    return { card: failure, dock: PAGE_DOCK.install };
+  if (failure === INSTALL_FAILURE.offline) return { card: failure, dock: idle };
   return { card: failure, dock: PAGE_DOCK.retry };
 }
 
@@ -76,6 +78,8 @@ function idleDock(
   downloads: KB_TOOL_DOWNLOADS | null,
 ): PageDock {
   if (isInstalled(tool)) return PAGE_DOCK.remove;
+  if (isBrokenInstall(tool))
+    return isListed(tool) ? PAGE_DOCK.reinstall : PAGE_DOCK.remove;
   return downloads === KB_TOOL_DOWNLOADS.off
     ? PAGE_DOCK.optIn
     : PAGE_DOCK.install;
@@ -106,9 +110,7 @@ export function toolPageModel(
   const page = jobPage(tool, job, downloads);
   const installed = isInstalled(tool) || page.card === INSTALLED_CARD;
   const running = job !== undefined && !isFinished(job);
-  return {
-    ...page,
-    installed,
-    keptData: !installed && !running && data.items > 0 ? data : null,
-  };
+  const kept =
+    !installed && !running && !isBrokenInstall(tool) && data.items > 0;
+  return { ...page, installed, keptData: kept ? data : null };
 }
