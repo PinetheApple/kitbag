@@ -1,0 +1,3 @@
+• A paused song now shows as paused in the Songs and Stem songs lists.
+• When Kitbag's audio can't start, the screen now says so and offers Try again.
+• A song you open while another one plays now becomes editable as soon as the other one stops.
