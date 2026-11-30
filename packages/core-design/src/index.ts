@@ -99,6 +99,7 @@ export * from './components/PlainListRow.tsx';
 export * from './components/PresetButton.tsx';
 export * from './components/PrimaryPlayButton.tsx';
 export * from './components/RowMore.tsx';
+export * from './components/usePlayingEdge.ts';
 export * from './components/SectionHeader.tsx';
 export * from './components/SegmentedControl.tsx';
 export * from './components/Stepper.tsx';

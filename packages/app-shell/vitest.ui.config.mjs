@@ -44,6 +44,8 @@ export default defineConfig({
             '@kitbag/core-design': local('../core-design/src/pure.ts'),
             '@kitbag/core-state': local('../core-state/src/pure.ts'),
             'react-native': stateStub('reactNativeStub'),
+            'react-native-reanimated': stateStub('reanimatedDriver'),
+            'react-native-worklets': stateStub('reanimatedDriver'),
           },
         },
       },

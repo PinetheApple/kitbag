@@ -43,6 +43,7 @@ import { songCard } from './songCard.ts';
 import { countingNow, songCount } from './songCount.ts';
 import { songSpeed } from './songSpeed.ts';
 import { songWaveform } from './songWaveform.ts';
+import { songLength } from './songLength.ts';
 import {
   linkedPreset,
   readyState,
@@ -80,8 +81,6 @@ import {
 } from './state.ts';
 
 const SONG_TRACK = 0;
-// Sub-frame rounding from a rate change must never rewrite the stored length.
-export const STORED_LENGTH_TOLERANCE_SEC = 0.01;
 
 export type SongPlayerStore = SongPlayerState & SongPlayerActions;
 
@@ -115,6 +114,7 @@ export function createSongPlayerStore(
   let masterToRestore: number | null = null;
   let loading: Promise<void> = Promise.resolve();
   let analysed: AnalysedSong = NO_ANALYSIS;
+  const length = songLength(runtimeOf);
   const heldCorrection = heldWhileSaving<TempoCorrection>();
 
   const teardownTracks = () => {
@@ -183,12 +183,6 @@ export function createSongPlayerStore(
 
     const waveform = songWaveform({ set, runtimeOf, live });
 
-    const correctStoredLength = (record: SongRecord, decodedSec: number) => {
-      const driftSec = Math.abs(decodedSec - record.durationSec);
-      if (driftSec <= STORED_LENGTH_TOLERANCE_SEC) return;
-      void runtimeOf().library.correctDuration(record.id, decodedSec);
-    };
-
     const unshiftKey = async (opened: number) => {
       const { commands } = runtimeOf();
       const key = await commands.mixerTrackPitch(SONG_TRACK);
@@ -248,8 +242,13 @@ export function createSongPlayerStore(
         return;
       }
       if (decoded > 0)
-        correctStoredLength(record, framesToSeconds(decoded, engineRate));
-      await becomeReady(opened, { record, preset, engineRate, durationFrames });
+        length.decoded(record, framesToSeconds(decoded, engineRate));
+      await becomeReady(opened, {
+        record: length.played(record),
+        preset,
+        engineRate,
+        durationFrames,
+      });
     };
 
     const isOpenAndReady = (songId: number) => {
@@ -304,10 +303,11 @@ export function createSongPlayerStore(
 
     const followAnalysis = (opened: number, stored: SongRecord) => {
       const correction = heldCorrection.current();
+      const played = length.played(stored);
       const record =
         correction === null
-          ? stored
-          : { ...stored, tempoCorrection: correction };
+          ? played
+          : { ...played, tempoCorrection: correction };
       const ready = get().status === 'ready';
       const mode = modes.modeFor(record);
       const previewed = ready ? preview.over(record, mode) : null;
@@ -370,6 +370,7 @@ export function createSongPlayerStore(
     const begin = (songId: number, bars: number) => {
       const opened = mixer.begin();
       analysed = NO_ANALYSIS;
+      length.reset();
       heldCorrection.reset();
       modes.reset();
       manual.reset();
