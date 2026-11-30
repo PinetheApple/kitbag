@@ -1,25 +1,16 @@
-import type { StemSetRecord } from '@kitbag/core-db';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createMixerClaim } from '../stemPlayer/mixerClaim.ts';
 import { ADVANCE_OUTCOME } from '../stemPlayer/songEnd.ts';
-import { createStemPlayerStore } from '../stemPlayer/store.ts';
+import { at, BARS, SONG_DETAILS } from '../stemPlayer/store.test-helper.ts';
 import {
-  at,
-  BARS,
-  fakeRuntime,
-  record,
-  SAVE_MS,
-  SEEK_MS,
-  SONG_DETAILS,
-  stem,
-} from '../stemPlayer/store.test-helper.ts';
-import { createStemViewStore } from './stemView.ts';
+  OTHER,
+  PLAYING,
+  playing,
+  twoStemSongs,
+  type Songs,
+} from './stemView.test-helper.ts';
 import { engineCalls, SETLIST_ID, startedSetlist } from './view.test-helper.ts';
-import type { ViewLibrary } from './viewedPlay.ts';
 
-const PLAYING = 7;
-const OTHER = 9;
 const SLOWED = 0.75;
 const UP_TWO = 2;
 const HALF_GAIN = 0.5;
@@ -29,53 +20,6 @@ const VERSE_END = 8;
 const INTRO = 0;
 const ONE_BAR = 1;
 const HELD_START = 1.5;
-
-function twoStemSongs() {
-  const other = record([stem(3), stem(4, { role: 'drums' })], {
-    ...SONG_DETAILS,
-    id: OTHER,
-    title: 'Other',
-  });
-  const fake = fakeRuntime(other);
-  const readStemSet = vi.fn((id: number) =>
-    id === OTHER
-      ? fake.records.readStemSet()
-      : Promise.resolve<StemSetRecord | undefined>(record([stem(1), stem(2)])),
-  );
-  const runtime = {
-    ...fake.runtime,
-    records: { ...fake.records, readStemSet },
-  };
-  fake.commands.mixerStop.mockImplementation(() => {
-    fake.engine.playing = false;
-  });
-  return { ...fake, runtime, readStemSet };
-}
-
-type Songs = ReturnType<typeof twoStemSongs>;
-
-async function playing(songs: Songs, library: ViewLibrary) {
-  const player = createStemPlayerStore(() => songs.runtime, {
-    mixSaveDelayMs: SAVE_MS,
-    scrubSeekDelayMs: SEEK_MS,
-    mixerClaim: createMixerClaim(),
-  });
-  const hold = player.getState().acquireSong(PLAYING, BARS);
-  await vi.waitFor(() => {
-    expect(player.getState().status).toBe('ready');
-  });
-  player.getState().togglePlay();
-  songs.engine.playing = true;
-  hold.release();
-  const view = createStemViewStore({
-    runtimeOf: () => songs.runtime,
-    player: () => player.getState(),
-    library: () => library,
-    mixSaveDelayMs: SAVE_MS,
-  });
-  vi.clearAllMocks();
-  return { player, view };
-}
 
 describe('viewing a stem song while another plays', () => {
   let songs: Songs;

@@ -100,6 +100,8 @@ export interface Spec extends TurboModule {
   stop(): void;
   engineHold(): Promise<number>;
   engineRelease(): void;
+  playAlongHold(): Promise<number>;
+  playAlongRelease(): void;
 
   metronomeStart(anchorFrame: CodegenTypes.Double): Promise<number>;
   metronomeStop(): void;

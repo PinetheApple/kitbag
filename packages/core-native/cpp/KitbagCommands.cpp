@@ -5,6 +5,7 @@
 #include <limits>
 #include <mutex>
 #include <optional>
+#include <utility>
 
 #include "KitbagEngine.h"
 #include "kitbag_api.h"
@@ -25,6 +26,12 @@ struct LockedEngine {
 LockedEngine commandEngine() {
   assert(kitbagEngine() != nullptr && "command dispatched before kitbagInstall()");
   return {};
+}
+
+bool playAlongHeld = false;
+
+void releasePlayAlong(kb_engine* engine) {
+  if (std::exchange(playAlongHeld, false)) kb_engine_release(engine);
 }
 
 int32_t flag(bool value) { return value ? 1 : 0; }
@@ -68,6 +75,18 @@ int32_t commandStart() { return kb_engine_start(commandEngine()); }
 void commandStop() { kb_engine_stop(commandEngine()); }
 int32_t commandHold() { return kb_engine_hold(commandEngine()); }
 void commandRelease() { kb_engine_release(commandEngine()); }
+void commandResetHolders() {
+  const LockedEngine engine = commandEngine();
+  kb_engine_reset_holders(engine);
+  playAlongHeld = false;
+}
+int32_t commandPlayAlongHold() {
+  const LockedEngine engine = commandEngine();
+  const int32_t held = kb_engine_hold(engine);
+  if (std::exchange(playAlongHeld, true)) kb_engine_release(engine);
+  return held;
+}
+void commandPlayAlongRelease() { releasePlayAlong(commandEngine()); }
 
 // Play intent first, then the device: kitbag_engine_hold_api.h's ordering rule.
 int32_t commandMetronomeStart(double anchorFrame) {
@@ -132,6 +151,7 @@ void commandPlayAlongEnd() {
   const LockedEngine engine = commandEngine();
   kb_metronome_slot_stop(engine, KB_METRONOME_SLOT_PLAY_ALONG);
   kb_metronome_select_slot(engine, KB_METRONOME_SLOT_STANDALONE);
+  releasePlayAlong(engine);
 }
 
 int32_t commandRigClickStart(double bpm, int32_t subdivision, double startFrame) {

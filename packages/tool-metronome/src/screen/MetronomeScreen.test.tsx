@@ -47,6 +47,9 @@ const store = vi.hoisted(() => ({
 vi.mock('./EndedSetlistSnackbar.tsx', () => ({
   EndedSetlistSnackbar: () => null,
 }));
+vi.mock('./MetronomeStartFailed.tsx', () => ({
+  MetronomeStartFailed: () => null,
+}));
 vi.mock('react-native', async () => {
   const { createElement: h } = await import('react');
   return {
@@ -185,6 +188,7 @@ const { BeatDots } = await import('./BeatDots.tsx');
 const { ScrollView } = await import('react-native-gesture-handler');
 const { UnsavedSnackbar } = await import('./UnsavedSnackbar.tsx');
 const { SongClickSnackbar } = await import('./SongClickSnackbar.tsx');
+const { MetronomeStartFailed } = await import('./MetronomeStartFailed.tsx');
 
 const COMPACT_GAP = metronome.bodyGapCompact;
 
@@ -379,6 +383,11 @@ describe('MetronomeScreen swipe hint', () => {
     expect(main.findAllByType(UnsavedSnackbar)).toHaveLength(0);
     expect(main.findAllByType(SongClickSnackbar)).toHaveLength(0);
     expect(snackbars.parent).toBe(main.parent);
+  });
+
+  it('shows a refused start in the snackbar layer', () => {
+    const { snackbars } = readerLayers(hintShown());
+    expect(snackbars.findAllByType(MetronomeStartFailed)).toHaveLength(1);
   });
 
   it('gives the screen back to screen readers once dismissed', () => {

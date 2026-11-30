@@ -176,6 +176,7 @@ interface BodyProps {
   readonly notice: Notice;
   readonly onSpeedKey: () => void;
   readonly onSetTempo: () => void;
+  readonly focused: boolean;
 }
 
 function Body({
@@ -186,6 +187,7 @@ function Body({
   notice,
   onSpeedKey,
   onSetTempo,
+  focused,
 }: BodyProps) {
   const styles = useStyles();
   const status = useStemPlayer((s) => s.status);
@@ -224,7 +226,11 @@ function Body({
           />
         </PlayerLayout>
       )}
-      <PlayerOverlays notice={notice} dockHeight={dockHeight} />
+      <PlayerOverlays
+        notice={notice}
+        dockHeight={dockHeight}
+        focused={focused}
+      />
     </View>
   );
 }
@@ -321,6 +327,7 @@ function StemPlayerContent({
           notice={notice}
           onSpeedKey={sheets.openSpeedKey}
           onSetTempo={sheets.openSetTempo}
+          focused={focused}
         />
         {docked ? renderMiniPlayer(sheets.openUpNext) : null}
       </View>
@@ -352,7 +359,7 @@ export function PlayerScreen({
   view = false,
   ...props
 }: StemPlayerScreenProps) {
-  const source = useStemSource(props.setId, view, WAVEFORM_BARS);
+  const source = useStemSource(props.setId, view, props.focused, WAVEFORM_BARS);
   return (
     <BridgedProvider context={StemSourceContext} value={source}>
       <StemPlayerContent {...props} viewing={source.viewing} />

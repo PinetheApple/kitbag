@@ -1,17 +1,46 @@
+import {
+  GRID_METER,
+  TEMPO_MODE,
+  TEMPO_SOURCE,
+  type LibraryRow,
+  type SongRecord,
+} from '@kitbag/core-db';
 import { describe, expect, it, vi } from 'vitest';
+import { createStore } from 'zustand/vanilla';
 
+import { songRow } from '../storage/fixtures.test-helper.ts';
 import { RATE } from '../stemPlayer/store.test-helper.ts';
+import { SECONDS_PER_MINUTE } from '../text.ts';
 import {
   BARS,
   fakeSongRuntime,
+  settle,
   SONG_ID,
   songRecord,
   songStore,
 } from './store.test-helper.ts';
-import { STORED_LENGTH_TOLERANCE_SEC } from './store.ts';
+import { STORED_LENGTH_TOLERANCE_SEC } from './songLength.ts';
 
 const STORED_SEC = 56;
 const DECODED_SEC = 287;
+const DECODED_SHORT_OF_STORED_SEC = 41;
+const GRID_BPM = 120;
+const BEAT_SEC = SECONDS_PER_MINUTE / GRID_BPM;
+const MANUAL_SONG = songRecord({
+  durationSec: STORED_SEC,
+  manualTempo: { bpm: GRID_BPM, anchor: 0, beatsPerBar: GRID_METER.quadruple },
+});
+const CONSTANT_SONG = songRecord({
+  durationSec: STORED_SEC,
+  tempo: {
+    mode: TEMPO_MODE.follow,
+    bpm: GRID_BPM,
+    anchor: 0,
+    beatsPerBar: GRID_METER.quadruple,
+    source: TEMPO_SOURCE.analysed,
+  },
+  chosenTempoMode: TEMPO_MODE.constant,
+});
 
 async function opened(storedSec: number, decodedFrames: number) {
   const fake = fakeSongRuntime(songRecord({ durationSec: storedSec }));
@@ -69,5 +98,47 @@ describe('the stored song length', () => {
     finish(DECODED_SEC * RATE);
     await loaded;
     expect(fake.library.correctDuration).not.toHaveBeenCalled();
+  });
+});
+
+async function clicking(song: SongRecord, decodedSec: number) {
+  const fake = fakeSongRuntime(song);
+  fake.commands.mixerTrackFrames.mockResolvedValue(decodedSec * RATE);
+  const library = createStore(() => ({
+    rows: [songRow({ id: SONG_ID })] as readonly LibraryRow[],
+    ready: true,
+    failed: false,
+  }));
+  const player = songStore(fake, undefined, library);
+  await player.getState().open(SONG_ID, BARS).loaded;
+  await player.getState().toggleClick();
+  return { ...fake, library, player };
+}
+
+function lastGridBeat({ commands }: Awaited<ReturnType<typeof clicking>>) {
+  const grid = commands.setGrid.mock.lastCall?.[0] ?? [];
+  return grid[grid.length - 1] ?? Number.NaN;
+}
+
+describe.each([
+  ['a manual tempo stored short', MANUAL_SONG, DECODED_SEC],
+  ['a constant analysed tempo stored short', CONSTANT_SONG, DECODED_SEC],
+  ['a manual tempo stored long', MANUAL_SONG, DECODED_SHORT_OF_STORED_SEC],
+])('the click grid of a song with %s', (_, song, decodedSec) => {
+  it('runs to the decoded length, not the stored one', async () => {
+    const opened = await clicking(song, decodedSec);
+    expect(lastGridBeat(opened)).toBeGreaterThan(decodedSec - BEAT_SEC);
+    expect(lastGridBeat(opened)).toBeLessThanOrEqual(decodedSec);
+  });
+
+  it('keeps the decoded length when the library rereads the stored one', async () => {
+    const opened = await clicking(song, decodedSec);
+    opened.library.setState({ rows: [songRow({ id: SONG_ID })] });
+    await vi.waitFor(() => {
+      expect(opened.records.readSong).toHaveBeenCalledTimes(2);
+    });
+    await settle();
+    expect(lastGridBeat(opened)).toBeGreaterThan(decodedSec - BEAT_SEC);
+    expect(lastGridBeat(opened)).toBeLessThanOrEqual(decodedSec);
   });
 });

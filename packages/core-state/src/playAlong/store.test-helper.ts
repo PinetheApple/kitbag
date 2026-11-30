@@ -109,10 +109,10 @@ function fakeCommands(
       return Promise.resolve<number>(KB_RESULT.KB_OK);
     };
   return {
-    engineHold: vi.fn<PlayAlongRuntime['commands']['engineHold']>(
-      started('engineHold'),
+    playAlongHold: vi.fn<PlayAlongRuntime['commands']['playAlongHold']>(
+      started('playAlongHold'),
     ),
-    engineRelease: vi.fn(logged('engineRelease')),
+    playAlongRelease: vi.fn(logged('playAlongRelease')),
     metronomeSelectSlot: vi.fn<
       PlayAlongRuntime['commands']['metronomeSelectSlot']
     >(started('metronomeSelectSlot')),

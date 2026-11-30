@@ -92,7 +92,12 @@ export function enterPlayAlongSlot(
   selected: (started: Promise<number>) => void,
 ): () => void {
   const standaloneReturns = yieldStandalone();
-  const release = acquireEngineHold(commands);
+  const release = acquireEngineHold({
+    engineHold: () => commands.playAlongHold(),
+    engineRelease: () => {
+      commands.playAlongRelease();
+    },
+  });
   selected(
     commands.metronomeSelectSlot(
       KB_METRONOME_SLOT.KB_METRONOME_SLOT_PLAY_ALONG,

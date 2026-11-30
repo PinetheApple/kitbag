@@ -46,6 +46,7 @@ async function heldLoad() {
           return () => undefined;
         },
         advanceTo,
+        fromCard: { ...restingPlayer().fromCard, advanceTo },
         stillEnded: () => standing,
       },
       song: restingPlayer(),
