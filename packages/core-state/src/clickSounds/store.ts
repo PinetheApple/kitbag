@@ -248,6 +248,7 @@ export function createClickSoundStore(
         .catch(() => '');
       const check = checkAudioFormat(doc, codes, headerFormat);
       if (check.supported) return null;
+      if ('unreadable' in check) return { kind: 'failed' };
       return {
         kind: 'format',
         format: check.format,
