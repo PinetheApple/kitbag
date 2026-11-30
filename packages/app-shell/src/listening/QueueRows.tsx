@@ -6,6 +6,7 @@ import {
   FACT_SEPARATOR,
   Icon,
   minTouchTargetDp,
+  PAUSED,
   PlainListRow,
   PLAYING,
   QUEUE_TEXT,
@@ -43,6 +44,7 @@ import {
   type SetlistEntry,
   type SetlistSpot,
 } from '@kitbag/core-state';
+import { useShownPlaying, type NowPlaying } from '@kitbag/tool-library';
 import { useCallback, useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -91,9 +93,14 @@ export function MetronomeHint() {
   );
 }
 
-function nowPlayingSubtitle(facts: string, spot: SetlistSpot | null): string {
+function nowPlayingSubtitle(
+  facts: string,
+  spot: SetlistSpot | null,
+  now: NowPlaying,
+): string {
   const where = spot === null ? [facts] : setlistPlaceParts(spot);
-  return [PLAYING, ...where].filter((part) => part !== '').join(FACT_SEPARATOR);
+  const label = now === 'playing' ? PLAYING : PAUSED;
+  return [label, ...where].filter((part) => part !== '').join(FACT_SEPARATOR);
 }
 
 interface NowPlayingRowProps {
@@ -132,10 +139,15 @@ function StemNowPlaying({ setId }: { readonly setId: number }) {
   const title = useLiveStemPlayer((s) => s.title);
   const stems = useStemSongs();
   const spot = useSetlistSpot(setId);
+  const playing = useShownPlaying('stems');
   return (
     <NowPlayingRow
       title={title}
-      subtitle={nowPlayingSubtitle(stemFacts(setId, stems), spot)}
+      subtitle={nowPlayingSubtitle(
+        stemFacts(setId, stems),
+        spot,
+        playing ? 'playing' : 'paused',
+      )}
       stems
     />
   );
@@ -145,10 +157,11 @@ function SongNowPlaying({ songId }: { readonly songId: number }) {
   const title = useSongPlayer((s) => s.title);
   const library = useLibrarySongs();
   const facts = queuedSongFacts({ kind: 'song', id: songId }, library);
+  const playing = useShownPlaying('song');
   return (
     <NowPlayingRow
       title={title}
-      subtitle={nowPlayingSubtitle(facts, null)}
+      subtitle={nowPlayingSubtitle(facts, null, playing ? 'playing' : 'paused')}
       stems={false}
     />
   );
