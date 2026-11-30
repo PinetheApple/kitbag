@@ -1,0 +1,1 @@
+• Play along no longer shows a playing click when the audio device can't start.
