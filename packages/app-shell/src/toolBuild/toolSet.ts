@@ -102,6 +102,8 @@ function indexEntry(asset: string, kbt: Buffer): ToolIndexEntry {
     ...(m.summary === undefined ? {} : { summary: m.summary }),
     asset,
     size: kbt.length,
+    unpackedSize: m.size,
+    requires: m.requires ?? [],
     kbtSha256: sha256(kbt),
     manifestSha256: sha256(manifestBytes),
     capabilities: m.capabilities,

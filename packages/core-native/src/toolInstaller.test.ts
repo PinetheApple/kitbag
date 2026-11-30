@@ -1,11 +1,17 @@
-import { beforeEach, expect, it, vi } from 'vitest';
+import type { CodegenTypes } from 'react-native';
+import { beforeEach, expect, expectTypeOf, it, vi } from 'vitest';
 
 import {
   KB_TOOL_DOWNLOADS,
   KB_TOOL_INSTALL_STAGE,
   KB_TOOL_REJECTION,
 } from './generated/nativeConstants.gen.ts';
-import type { ToolInstallEvent } from './NativeKitbagTools';
+import type {
+  ToolCatalogue,
+  ToolCatalogueTool,
+  ToolInstalledManifest,
+  ToolInstallEvent,
+} from './NativeKitbagTools';
 import type { ToolInstallUpdate } from './toolInstaller.ts';
 
 const remove = vi.fn();
@@ -33,6 +39,37 @@ const EVENT: ToolInstallEvent = {
   detail: null,
   neededBytes: 0,
   freeBytes: 0,
+};
+
+const INSTALLED: ToolInstalledManifest = {
+  name: 'Chords and scales',
+  icon: 'chords',
+  summary: null,
+  routes: ['/t/chords', '/t/chords/scale/[id]'],
+  homeTile: { label: 'Chords', route: '/t/chords' },
+  requires: ['drone'],
+  capabilities: [],
+  unpackedBytes: 196608,
+  builtWith: '0.101.0',
+  changelog: null,
+};
+
+const TOOL: ToolCatalogueTool = {
+  toolId: 'chords',
+  name: 'Chords and scales',
+  icon: 'chords',
+  summary: null,
+  version: '1.0.0',
+  sizeBytes: 198431,
+  capabilities: [],
+  unpackedBytes: 196608,
+  requires: ['drone'],
+  installedVersion: '1.0.0',
+  installedManifestSha256: 'a'.repeat(64),
+  installedBytes: 198431,
+  installedProblem: null,
+  highWaterVersion: '1.0.0',
+  installedManifest: INSTALLED,
 };
 
 let native: ((event: ToolInstallEvent) => void) | undefined;
@@ -79,4 +116,51 @@ it('passes known install events on, drops unknown ones, and unsubscribes', () =>
 
   expect(listener).toHaveBeenCalledExactlyOnceWith(EVENT);
   expect(remove).toHaveBeenCalledOnce();
+});
+
+it('types the installed manifest as the catalogue lane expects', () => {
+  expectTypeOf<ToolInstalledManifest>().toEqualTypeOf<
+    Readonly<{
+      name: string;
+      icon: string;
+      summary: string | null;
+      routes: readonly string[];
+      homeTile: Readonly<{ label: string; route: string }> | null;
+      requires: readonly string[];
+      capabilities: readonly string[];
+      unpackedBytes: CodegenTypes.Double;
+      builtWith: string;
+      changelog: string | null;
+    }>
+  >();
+  expectTypeOf<
+    Pick<ToolCatalogueTool, 'installedManifest' | 'unpackedBytes' | 'requires'>
+  >().toEqualTypeOf<
+    Readonly<{
+      installedManifest: ToolInstalledManifest | null;
+      unpackedBytes: CodegenTypes.Double;
+      requires: readonly string[];
+    }>
+  >();
+});
+
+it('passes the catalogue through with each tool’s installed manifest, or null', async () => {
+  const catalogue: ToolCatalogue = {
+    hostVersionName: '0.101.0',
+    indexProblem: null,
+    highWaterProblem: null,
+    tools: [TOOL, { ...TOOL, toolId: 'drone', installedManifest: null }],
+  };
+  tools.toolCatalogue.mockResolvedValue(catalogue);
+
+  const read = await nativeToolInstaller().catalogue();
+
+  expect(read.tools.map((tool) => tool.installedManifest)).toEqual([
+    INSTALLED,
+    null,
+  ]);
+  expect(read.tools[0]).toMatchObject({
+    unpackedBytes: 196608,
+    requires: ['drone'],
+  });
 });

@@ -56,7 +56,8 @@ internal class ToolInstaller(
   private class NoSpace(val needed: Long, val free: Long) : Exception()
 
   private val source = ToolReleaseSource(rules)
-  private val check = InstalledToolCheck(installed, rules, keys)
+  private val compatibility = ToolCompatibility(rules, hostVersionCode)
+  private val check = InstalledToolCheck(installed, rules, compatibility, keys)
 
   fun verifiedIndex(): ToolIndex {
     val signed = index.read() ?: reject(ToolRejection.INDEX, "this build embeds no ${rules.indexFile}")
@@ -66,7 +67,7 @@ internal class ToolInstaller(
   fun setDownloads(downloads: ToolDownloads) =
     state.setDownloads(downloads) {
       check.all().mapNotNull { tool ->
-        val version = tool.version ?: return@mapNotNull null
+        val version = tool.manifest?.version ?: return@mapNotNull null
         val sha = tool.manifestSha256 ?: return@mapNotNull null
         tool.id to HighWaterMark(version, sha)
       }.toMap()
@@ -176,24 +177,15 @@ internal class ToolInstaller(
       reject(ToolRejection.NOT_AS_INDEXED, "${entry.asset} does not match the kbtSha256 the index lists")
     }
     val tool = ToolVerifier(rules, keys()).verify(kbt, entry.id, ToolKeyUse.INSTALL)
-    if (tool.manifestSha256 != entry.manifestSha256 || tool.manifest.version != entry.version) {
+    val manifest = tool.manifest
+    if (tool.manifestSha256 != entry.manifestSha256 || manifest.version != entry.version) {
       reject(ToolRejection.NOT_AS_INDEXED, "${entry.id}'s manifest is not the one the index lists")
     }
-    checkCompatible(tool.manifest)
-    return tool
-  }
-
-  private fun checkCompatible(manifest: ToolManifest) {
-    val inRange = hostVersionCode >= manifest.minVersionCode &&
-      (manifest.maxVersionCode == null || hostVersionCode <= manifest.maxVersionCode)
-    if (!inRange) reject(ToolRejection.INCOMPATIBLE, "${manifest.id} ${manifest.version} does not run on versionCode $hostVersionCode")
-    val apiFits = manifest.hostApiMajor == rules.hostApiMajor.toLong() && rules.hostApiMinor >= manifest.hostApiMinMinor
-    if (!apiFits) {
-      reject(
-        ToolRejection.INCOMPATIBLE,
-        "${manifest.id} needs host API ${manifest.hostApiMajor}.${manifest.hostApiMinMinor}, this host is ${rules.hostApiMajor}.${rules.hostApiMinor}",
-      )
+    if (manifest.size != entry.unpackedSize || manifest.requires != entry.requires) {
+      reject(ToolRejection.NOT_AS_INDEXED, "${entry.id}'s index entry disagrees with its manifest's size or requires")
     }
+    compatibility.check(manifest)
+    return tool
   }
 
   private fun moveIntoPlace(part: File, id: String) {

@@ -1,8 +1,9 @@
-import { KB_TOOL_DOWNLOADS, type ToolCatalogueTool } from '@kitbag/core-native';
+import { KB_TOOL_DOWNLOADS } from '@kitbag/core-native';
 import { describe, expect, it } from 'vitest';
 
 import { TOOL_ID } from '../home/registry.ts';
 
+import { catalogueTool } from './catalogueTool.test-helper.ts';
 import {
   downloadedSubtitle,
   LAST_ON_REASON,
@@ -14,20 +15,13 @@ import {
   toolSwitchStep,
 } from './toolsText.ts';
 
-const RECORDER: ToolCatalogueTool = {
-  toolId: 'recorder',
+const RECORDER = catalogueTool('recorder', {
   name: 'Practice recorder',
   icon: 'mic',
   summary: 'Record with the click, play it back',
   version: '0.9.0',
   sizeBytes: 1_600_000,
-  capabilities: [],
-  installedVersion: null,
-  installedManifestSha256: null,
-  installedBytes: 0,
-  installedProblem: null,
-  highWaterVersion: null,
-};
+});
 
 describe('toolsRowSummary', () => {
   const counts = { on: 7, toDownload: 4 };

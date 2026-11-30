@@ -4,7 +4,6 @@ import type { ToolData } from '@kitbag/core-db';
 import {
   KB_TOOL_DOWNLOADS,
   type NativeToolInstaller,
-  type ToolCatalogueTool,
 } from '@kitbag/core-native';
 import { configureToolInstall, getToolInstallStore } from '@kitbag/core-state';
 import { act, createElement, type ReactNode } from 'react';
@@ -15,6 +14,7 @@ import {
 } from 'react-test-renderer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { catalogueTool } from './catalogueTool.test-helper.ts';
 import { TOOL_DOWNLOADS_TITLE, TURN_OFF } from './toolDownloadsText.ts';
 import {
   DOWNLOADED_LABEL,
@@ -75,20 +75,13 @@ const { ToolsScreen } = await import('./ToolsScreen.tsx');
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true;
 
-const RECORDER: ToolCatalogueTool = {
-  toolId: 'recorder',
+const RECORDER = catalogueTool('recorder', {
   name: 'Practice recorder',
   icon: 'mic',
   summary: 'Record with the click, play it back',
   version: '0.9.0',
   sizeBytes: 1_600_000,
-  capabilities: [],
-  installedVersion: null,
-  installedManifestSha256: null,
-  installedBytes: 0,
-  installedProblem: null,
-  highWaterVersion: null,
-};
+});
 
 const native = {
   downloads: vi.fn<NativeToolInstaller['downloads']>(),

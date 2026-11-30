@@ -30,11 +30,14 @@ function tool(
     version: '1.0.0',
     sizeBytes: 1000,
     capabilities: [],
+    unpackedBytes: 0,
+    requires: [],
     installedVersion,
     installedManifestSha256: null,
     installedBytes: installedVersion === null ? 0 : 3000,
     installedProblem: null,
     highWaterVersion: null,
+    installedManifest: null,
   };
 }
 
