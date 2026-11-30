@@ -21,7 +21,7 @@ import {
   playClock,
   positionText,
   stretchBadges,
-  type CountInLabel,
+  type BadgeLabels,
   type CustomSounds,
   stretchFacts,
 } from './timelineText.ts';
@@ -109,12 +109,12 @@ function StretchRow({
   entry,
   setlistSize,
   custom,
-  countInLabel,
+  labels,
 }: {
   readonly entry: TimelineStretch;
   readonly setlistSize: SetlistSize;
   readonly custom: CustomSounds;
-  readonly countInLabel: CountInLabel;
+  readonly labels: BadgeLabels;
 }) {
   const styles = useStyles();
   const { song, setlist } = entry.stretch;
@@ -137,7 +137,7 @@ function StretchRow({
           {place === null ? null : <Text style={styles.place}>{place}</Text>}
         </View>
         <Text style={styles.facts}>{stretchFacts(entry, custom)}</Text>
-        <Badges labels={stretchBadges(entry, countInLabel)} />
+        <Badges labels={stretchBadges(entry, labels)} />
       </View>
       <Text style={styles.length}>{playClock(entry.playedMs)}</Text>
     </View>
@@ -188,7 +188,7 @@ export function TimelineRows({ entries, setlistSize }: TimelineRowsProps) {
             entry={entry}
             setlistSize={setlistSize}
             custom={custom}
-            countInLabel={metronome.countInLabel}
+            labels={metronome}
           />
         ),
       )}

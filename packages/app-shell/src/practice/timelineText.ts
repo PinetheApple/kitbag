@@ -12,7 +12,6 @@ import {
   formatClockSeconds,
   isCountInBars,
   perAccentSoundsOf,
-  polyRatioLabel,
   SECONDS_PER_MINUTE,
   soundChipLabel,
   type TimelineStretch,
@@ -23,7 +22,10 @@ import { bpmText } from './historyText.ts';
 
 export type CustomSounds = Parameters<typeof soundChipLabel>[1];
 
-export type CountInLabel = ToolMetronome['countInLabel'];
+export type BadgeLabels = Pick<
+  ToolMetronome,
+  'countInLabel' | 'polyRatioLabel'
+>;
 
 const RAMP_UNIT_WORDS: Readonly<Record<number, readonly [string, string]>> = {
   [KB_RAMP_UNIT.KB_RAMP_BARS]: ['bar', 'bars'],
@@ -94,7 +96,7 @@ export function stretchFacts(
 
 function countInBadge(
   countIn: LoggedCountIn | null,
-  countInLabel: CountInLabel,
+  countInLabel: BadgeLabels['countInLabel'],
 ): string[] {
   if (countIn === null || !isCountInBars(countIn.bars)) return [];
   if (countIn.bars === KB_COUNT_IN_OFF) return [];
@@ -111,7 +113,10 @@ function muteBadge(settings: LoggedSettings): string[] {
   ];
 }
 
-function polyBadge(settings: LoggedSettings): string[] {
+function polyBadge(
+  settings: LoggedSettings,
+  polyRatioLabel: BadgeLabels['polyRatioLabel'],
+): string[] {
   if (!settings.polyEnabled) return [];
   const ratio = polyRatioLabel({
     polyBeats: settings.polyBeats,
@@ -123,13 +128,13 @@ function polyBadge(settings: LoggedSettings): string[] {
 
 export function stretchBadges(
   entry: TimelineStretch,
-  countInLabel: CountInLabel,
+  labels: BadgeLabels,
 ): readonly string[] {
   const { settings, countIn } = entry.stretch;
   if (settings === null) return [];
   return [
-    ...countInBadge(countIn, countInLabel),
+    ...countInBadge(countIn, labels.countInLabel),
     ...muteBadge(settings),
-    ...polyBadge(settings),
+    ...polyBadge(settings, labels.polyRatioLabel),
   ];
 }

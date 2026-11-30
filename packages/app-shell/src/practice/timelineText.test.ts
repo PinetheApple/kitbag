@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { loggedSettingsOf } from '@kitbag/core-db';
 import { countLabel } from '@kitbag/core-design';
+import { polyRatioLabel } from '@kitbag/core-state';
 
 import {
   pauseText,
@@ -11,7 +12,10 @@ import {
   tempoText,
 } from './timelineText.ts';
 
-const stubCountInLabel = (bars: number) => countLabel(bars, 'bar', 'bars');
+const stubLabels = {
+  countInLabel: (bars: number) => countLabel(bars, 'bar', 'bars'),
+  polyRatioLabel,
+};
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 
@@ -117,11 +121,11 @@ describe('stretch facts and badges', () => {
   });
 
   it('badges count-in, mute and poly when used', () => {
-    expect(stretchBadges(logged, stubCountInLabel)).toEqual([
+    expect(stretchBadges(logged, stubLabels)).toEqual([
       'Count-in 1 bar',
       'Mute 1 of 4 bars',
       'Poly 3:2',
     ]);
-    expect(stretchBadges(entry(), stubCountInLabel)).toEqual([]);
+    expect(stretchBadges(entry(), stubLabels)).toEqual([]);
   });
 });

@@ -60,19 +60,25 @@ const stretch = {
 const host = {
   metronome: {
     countInLabel: (bars: number) => `${String(bars)} from the host`,
+    polyRatioLabel: () => 'ratio from the host',
     useCustomSoundViews: () => [],
   },
 };
 
 const noSetlist = () => undefined;
 
-function rendered(): ReactTestRenderer {
+const polyStretch = {
+  ...stretch,
+  stretch: { ...stretch.stretch, settings: { ...settings, polyEnabled: true } },
+};
+
+function rendered(entries: readonly object[] = [stretch]): ReactTestRenderer {
   let tree: ReactTestRenderer | undefined;
   act(() => {
     tree = create(
       <ThemeProvider mode="dark">
         <CompiledToolsContext.Provider value={{ host } as never}>
-          <TimelineRows entries={[stretch] as never} setlistSize={noSetlist} />
+          <TimelineRows entries={entries as never} setlistSize={noSetlist} />
         </CompiledToolsContext.Provider>
       </ThemeProvider>,
     );
@@ -85,6 +91,12 @@ describe('the practice timeline', () => {
   it("badges the count-in with the host metronome's label", () => {
     expect(JSON.stringify(rendered().toJSON())).toContain(
       'Count-in 2 from the host',
+    );
+  });
+
+  it("badges the poly ratio with the host metronome's label", () => {
+    expect(JSON.stringify(rendered([polyStretch]).toJSON())).toContain(
+      'Poly ratio from the host',
     );
   });
 });
