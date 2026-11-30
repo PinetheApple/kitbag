@@ -431,8 +431,6 @@ export default tseslint.config(
     },
   },
 
-  // app-shell outside the route tree and the assembly files may not import a
-  // tool: anything else would ship tool code in the core bundle.
   {
     files: [PKG.shell],
     ignores: [
@@ -446,8 +444,7 @@ export default tseslint.config(
     rules: {
       'no-restricted-imports': restrictImports(
         IMP.tool,
-        'SPEC §13.1: only src/app, compiledTools.ts, toolManifests.ts and ' +
-          'runtime/transportRuntime.ts import tool packages',
+        'SPEC §13.1: only the route tree and the assembly files import tool packages',
       ),
     },
   },
