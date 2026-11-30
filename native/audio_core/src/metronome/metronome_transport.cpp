@@ -17,14 +17,14 @@ bool KeepsTimeline(bool running, double heard, double next, int subdivision) {
 
 void Metronome::Start() {
   Command command{CommandType::kStart};
-  command.stop_epoch = stops_.Stamp();
+  command.stop_epoch = stops_.epoch();
   commands_.Push(command);
 }
 
 void Metronome::StartAt(uint64_t start_frame) {
   Command command{CommandType::kStartAt};
   command.frame = start_frame;
-  command.stop_epoch = stops_.Stamp();
+  command.stop_epoch = stops_.epoch();
   commands_.Push(command);
 }
 
@@ -41,7 +41,7 @@ bool Metronome::CountInAt(
   command.int_a = beats_per_bar;
   command.int_b = start_click ? 1 : 0;
   command.int_c = static_cast<int32_t>(intent);
-  command.stop_epoch = stops_.Stamp();
+  command.stop_epoch = stops_.epoch();
   return commands_.Push(command);
 }
 
@@ -70,6 +70,7 @@ void Metronome::AnchorExternal(
   command.value = song_pos_sec;
   command.value_b = bpm;
   command.frame = at_frame;
+  command.stop_epoch = stops_.epoch();
   commands_.Push(command);
 }
 
@@ -121,7 +122,7 @@ bool Metronome::ApplyTransportCommand(const Command& command) {
       if (!stops_.Cancelled(command.stop_epoch)) ArmCountInAt(command);
       return true;
     case CommandType::kAnchorExternal:
-      StashPendingAnchor(command);
+      if (!stops_.Cancelled(command.stop_epoch)) StashPendingAnchor(command);
       return true;
     case CommandType::kAnchorGrid:
       StashGridAnchor(command);

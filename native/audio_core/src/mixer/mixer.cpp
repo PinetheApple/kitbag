@@ -188,7 +188,7 @@ bool Mixer::soloed(int track) const {
 void Mixer::Play() {
   StartStreams();
   Command command{CommandType::kPlay};
-  command.stop_epoch = stops_.Stamp();
+  command.stop_epoch = stops_.epoch();
   Enqueue(command);
 }
 

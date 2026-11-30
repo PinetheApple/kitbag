@@ -27,14 +27,14 @@ bool Mixer::PlayAt(uint64_t engine_frame) {
   StartStreams();
   Command command{CommandType::kPlayAt};
   command.frame = engine_frame;
-  command.stop_epoch = stops_.Stamp();
+  command.stop_epoch = stops_.epoch();
   if (Enqueue(command)) return true;
   app_playing_ = was_playing;
   if (!was_playing) StopStreams();
   return false;
 }
 
-// The last transport command wins, so each one replaces a pending start.
+// The latest transport call wins: a start queued before a stop or pause is void.
 void Mixer::ApplyTransportCommand(const Command& command) {
   const bool starts = command.type == CommandType::kPlay ||
                       command.type == CommandType::kPlayAt;
