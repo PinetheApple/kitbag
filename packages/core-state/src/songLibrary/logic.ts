@@ -174,13 +174,15 @@ export function audioFormat(relativePath: string): string {
 
 export type FormatCheck =
   | { readonly supported: true }
-  | { readonly supported: false; readonly format: string };
+  | { readonly supported: false; readonly format: string }
+  | { readonly supported: false; readonly unreadable: true };
 
 type SupportedAudioLists = Pick<
   LibraryConstants,
   | 'supportedAudioExtensions'
   | 'supportedAudioMimeTypes'
   | 'unsupportedAudioExtensions'
+  | 'sniffUnreadable'
 >;
 
 // Android maps .m4a to audio/mpeg, so a known audio extension outranks the MIME
@@ -198,6 +200,8 @@ export function checkAudioFormat(
   const extension = audioFormat(file.name.trim());
   if (unsupported.includes(extension))
     return { supported: false, format: extension };
+  if (headerFormat === lists.sniffUnreadable)
+    return { supported: false, unreadable: true };
   if (headerFormat !== '') return { supported: false, format: headerFormat };
   if (extensions.includes(extension)) return { supported: true };
   const mimeType = mediaType(file.mimeType);

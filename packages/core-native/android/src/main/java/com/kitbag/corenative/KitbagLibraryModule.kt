@@ -253,7 +253,7 @@ class KitbagLibraryModule(reactContext: ReactApplicationContext) :
       val format = AudioHeader.sniff {
         reactApplicationContext.contentResolver.openInputStream(Uri.parse(uri))
       }
-      promise.resolve(format.orEmpty())
+      promise.resolve(format)
     }
   }
 
@@ -478,6 +478,7 @@ class KitbagLibraryModule(reactContext: ReactApplicationContext) :
       "failureUnavailable" to AnalysisFailure.UNAVAILABLE,
       "dataFolderUnavailable" to LibraryErrors.DATA_FOLDER_UNAVAILABLE,
       "backupMimeType" to BackupFiles.JSON_MIME,
+      "sniffUnreadable" to AudioHeader.UNREADABLE,
       "supportedAudioFamilies" to SupportedAudio.FAMILY_NAMES,
       "supportedAudioExtensions" to SupportedAudio.EXTENSIONS,
       "supportedAudioMimeTypes" to SupportedAudio.MIME_TYPES,

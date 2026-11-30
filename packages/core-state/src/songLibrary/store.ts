@@ -64,6 +64,7 @@ export type LibraryNotice =
       readonly format: string;
       readonly supported: readonly string[];
     }
+  | { readonly kind: 'openFailed'; readonly name: string }
   | { readonly kind: 'copyFailed'; readonly name: string }
   | { readonly kind: 'addFailed'; readonly name: string }
   | { readonly kind: 'importsFailed'; readonly names: readonly string[] }
