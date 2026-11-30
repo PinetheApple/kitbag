@@ -12,6 +12,7 @@ import {
 } from '@kitbag/core-state';
 import { describe, expect, it } from 'vitest';
 
+import { catalogueTool } from './catalogueTool.test-helper.ts';
 import {
   INSTALLED_CARD,
   PAGE_DOCK,
@@ -23,20 +24,12 @@ const ON = KB_TOOL_DOWNLOADS.on;
 const STAGE = KB_TOOL_INSTALL_STAGE;
 const R = KB_TOOL_REJECTION;
 
-const TOOL: ToolCatalogueTool = {
-  toolId: 'recorder',
+const TOOL = catalogueTool('recorder', {
   name: 'Practice recorder',
   icon: 'mic',
-  summary: null,
   version: '0.9.0',
   sizeBytes: 1_600_000,
-  capabilities: [],
-  installedVersion: null,
-  installedManifestSha256: null,
-  installedBytes: 0,
-  installedProblem: null,
-  highWaterVersion: null,
-};
+});
 const INSTALLED: ToolCatalogueTool = {
   ...TOOL,
   installedVersion: '0.9.0',
