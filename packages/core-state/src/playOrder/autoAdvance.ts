@@ -47,7 +47,7 @@ import {
   type RepeatMode,
 } from './repeat.ts';
 import { repeatSong, runOut } from './repeatRunOut.ts';
-import { startingPaused } from './startingPaused.ts';
+import { pressedOnCard, startingFor } from './startViews.ts';
 import { playOrderStore, type SkipResult, type Undo } from './store.ts';
 
 export interface SetlistPlace {
@@ -84,6 +84,14 @@ export const arrivalStore = createStore<ArrivalState>(() => ({
   arrival: null,
 }));
 
+export interface AdvancingState {
+  readonly advancing: boolean;
+}
+
+export const advancingStore = createStore<AdvancingState>(() => ({
+  advancing: false,
+}));
+
 export interface AdvancingPlayer {
   readonly onSongEnd: (listener: AdvanceListener) => () => void;
   readonly onPrevious: (listener: PreviousListener) => () => void;
@@ -95,6 +103,10 @@ export interface AdvancingPlayer {
   readonly playNow?: (id: number) => Promise<AdvanceOutcome>;
   readonly takeOver: (id: number) => Promise<AdvanceOutcome>;
   readonly paused: Pick<AdvancingPlayer, 'advanceTo' | 'takeOver'>;
+  readonly fromCard: Pick<
+    AdvancingPlayer,
+    'advanceTo' | 'playNow' | 'takeOver'
+  >;
   readonly handOver: () => void;
   readonly stillEnded: () => boolean;
   readonly stopAdvancing: () => void;
@@ -114,6 +126,7 @@ export interface AutoAdvanceDeps {
   readonly candidates: () => number;
   readonly commitOpen: (entry: PresetSetlistEntry) => Promise<boolean>;
   readonly arrivals: StoreApi<ArrivalState>;
+  readonly advancing?: StoreApi<AdvancingState>;
   readonly back: BackDeps;
   readonly repeat?: () => RepeatMode;
   readonly notePlayed?: (song: QueuedSong) => void;
@@ -153,6 +166,12 @@ const stemSongs = (bars: number): AdvancingPlayer => ({
     takeOver: (id) =>
       stemPlayerStore.getState().takeOver(id, bars, undefined, START.paused),
   },
+  fromCard: {
+    advanceTo: (id) => stemPlayerStore.getState().advanceTo(id, START.fromCard),
+    playNow: (id) => stemPlayerStore.getState().playNow(id, START.fromCard),
+    takeOver: (id) =>
+      stemPlayerStore.getState().takeOver(id, bars, undefined, START.fromCard),
+  },
   handOver: () => {
     stemPlayerStore.getState().handOver();
   },
@@ -180,6 +199,10 @@ const singleSongs = (bars: number): AdvancingPlayer => ({
   paused: {
     takeOver: (id) =>
       songPlayerStore.getState().takeOver(id, bars, undefined, START.paused),
+  },
+  fromCard: {
+    takeOver: (id) =>
+      songPlayerStore.getState().takeOver(id, bars, undefined, START.fromCard),
   },
   handOver: () => {
     songPlayerStore.getState().handOver();
@@ -216,6 +239,7 @@ export const autoAdvanceDeps = (bars: WaveformBars): AutoAdvanceDeps => ({
     onStageNow().stage.entries.length,
   commitOpen: (entry) => playOrderStore.getState().commitOpen(entry),
   arrivals: arrivalStore,
+  advancing: advancingStore,
   back: {
     from: backFromNow,
     open: openBack,
@@ -376,7 +400,7 @@ async function advance(
       return;
     }
     if (!isPlayAdvance(next)) break;
-    const tried = await play(startingPaused(deps, cause), arrive, from, next, {
+    const tried = await play(startingFor(deps, cause), arrive, from, next, {
       skipped,
       inApp: cause !== ADVANCE_CAUSE.ended && cause !== ADVANCE_CAUSE.next,
     });
@@ -414,7 +438,8 @@ async function tryBack(
         })
       : null;
   arrive({ kind: ARRIVAL.arriving, song });
-  const outcome = await startNow(deps.players, from, song);
+  const players = inApp ? deps.players : pressedOnCard(deps).players;
+  const outcome = await startNow(players, from, song);
   if (
     outcome !== ADVANCE_OUTCOME.playing &&
     outcome !== ADVANCE_OUTCOME.stopped
@@ -485,19 +510,23 @@ const PLAYER_KINDS: readonly PlayerKind[] = ['stems', 'song'];
 export function startAutoAdvance(deps: AutoAdvanceDeps) {
   let serial = 0;
   let stepping = false;
+  const setStepping = (value: boolean) => {
+    stepping = value;
+    deps.advancing?.setState({ advancing: value });
+  };
   const arrive: Arrive = (arrival) => {
     serial++;
     deps.arrivals.setState({ arrival: { ...arrival, serial } });
   };
   const step = (work: () => Promise<void>, failure: string) => {
     if (stepping) return;
-    stepping = true;
+    setStepping(true);
     work()
       .catch((error: unknown) => {
         console.warn(failure, error);
       })
       .finally(() => {
-        stepping = false;
+        setStepping(false);
       });
   };
   const stops = PLAYER_KINDS.flatMap((kind) => {

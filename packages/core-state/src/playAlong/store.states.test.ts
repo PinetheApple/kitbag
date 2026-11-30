@@ -191,7 +191,7 @@ describe('pause, seek and skip in the other app', () => {
       'metronomeStop()',
       call('metronomeSelectSlot', STANDALONE),
       'standaloneReturned()',
-      'engineRelease()',
+      'playAlongRelease()',
     ]);
   });
 

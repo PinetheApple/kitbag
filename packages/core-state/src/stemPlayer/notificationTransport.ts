@@ -6,7 +6,10 @@ import { countPending } from './songStart.ts';
 import { songTransportShown, type SongCardOwner } from './songTransport.ts';
 import type { StemPlayerStore } from './store.ts';
 
-type TransportPlayer = Pick<StemPlayerStore, 'togglePlay' | 'seek' | 'status'>;
+type TransportPlayer = Pick<
+  StemPlayerStore,
+  'togglePlay' | 'playFromCard' | 'seek' | 'status'
+>;
 
 type CountCardState = Pick<
   StemPlayerStore,
@@ -42,7 +45,7 @@ export function songTransportRequests({
     const player = get();
     switch (action) {
       case 'play':
-        if (!playing() && !counting()) player.togglePlay();
+        if (!playing() && !counting()) player.playFromCard();
         return;
       case 'pause':
         if (playing() || counting()) player.togglePlay();

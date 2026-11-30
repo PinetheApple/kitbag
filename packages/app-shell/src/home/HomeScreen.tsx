@@ -28,7 +28,7 @@ import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MovePausedBanner } from '../dataFolder/MovePausedBanner.tsx';
-import { DockedMiniPlayer } from '../miniPlayer/DockedMiniPlayer.tsx';
+import { HomeDock } from '../miniPlayer/HomeDock.tsx';
 import { useAnyMiniPlayerDocked } from '../miniPlayer/useMiniPlayerDocked.ts';
 import { useQueueSheet } from '../queue/useQueueSheet.tsx';
 import { useSettingsRoutes } from '../settings/settingsRoutes.ts';
@@ -298,10 +298,7 @@ export function HomeScreen() {
         />
       </ScrollView>
       {docked ? (
-        <DockedMiniPlayer
-          bottomInset={insets.bottom}
-          onOpenQueue={queue.open}
-        />
+        <HomeDock bottomInset={insets.bottom} onOpenQueue={queue.open} />
       ) : null}
       {queue.sheet}
     </View>

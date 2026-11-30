@@ -132,7 +132,7 @@ describe('tap along to lock', () => {
       RETAPPED_SONG_SEC,
       9,
     );
-    expect(fake.commands.engineHold).toHaveBeenCalledOnce();
+    expect(fake.commands.playAlongHold).toHaveBeenCalledOnce();
     expect(fake.commands.metronomeSelectSlot).toHaveBeenCalledOnce();
     expect(fake.commands.metronomeSelectSlot).toHaveBeenCalledWith(PLAY_ALONG);
   });

@@ -1,6 +1,7 @@
 import {
   meterLabel,
   tenthsClock,
+  TRY_AGAIN_LABEL,
   type MeterGridState,
 } from '@kitbag/core-design';
 import {
@@ -12,7 +13,6 @@ import {
 
 const SAVED = 'Saved for this song.';
 export const UNDO = 'Undo';
-const TRY_AGAIN = 'Try again';
 export const NOT_SAVED = 'The meter was not saved.';
 export const NO_GRID_REASON = 'Needs a beat grid.';
 
@@ -97,7 +97,7 @@ const retry = (
   afterRestore: MeterNotice | null,
 ): MeterNotice => ({
   message: NOT_SAVED,
-  actionLabel: TRY_AGAIN,
+  actionLabel: TRY_AGAIN_LABEL,
   restore,
   afterRestore,
 });

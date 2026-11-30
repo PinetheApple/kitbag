@@ -110,7 +110,7 @@ function followService(event: TransportEvent) {
 }
 
 function applyReplay(step: Replay, metronome: MetronomeStore) {
-  if (step.kind === 'start') metronome.start();
+  if (step.kind === 'start') metronome.startFromCard();
   if (step.kind === 'pause') metronome.pause();
   if (step.kind === 'stop') metronome.stop();
   if (step.kind === 'step') metronome.nudgeTempo(step.delta, step.from);

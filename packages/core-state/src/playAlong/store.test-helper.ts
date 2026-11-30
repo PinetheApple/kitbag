@@ -103,11 +103,11 @@ function fakeCommands(
       calls.push(`${name}(${args.join(',')})`);
     };
   return {
-    engineHold: vi.fn(() => {
-      calls.push('engineHold()');
+    playAlongHold: vi.fn(() => {
+      calls.push('playAlongHold()');
       return Promise.resolve<number>(KB_RESULT.KB_OK);
     }),
-    engineRelease: vi.fn(logged('engineRelease')),
+    playAlongRelease: vi.fn(logged('playAlongRelease')),
     metronomeSelectSlot: vi.fn(logged('metronomeSelectSlot')),
     metronomeAnchorExternal: vi.fn<
       PlayAlongRuntime['commands']['metronomeAnchorExternal']

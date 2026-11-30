@@ -158,6 +158,15 @@ describe('Previous', () => {
     expect(h.seen.at(-1)).toMatchObject({ inApp: false });
   });
 
+  it('starts the song the card went back to as a card press', async () => {
+    const h = harness(toNightBus, WITHIN);
+    await h.press('song', false);
+    expect(h.stems.fromCard.takeOver).toHaveBeenCalledExactlyOnceWith(
+      NIGHT_BUS.id,
+    );
+    expect(h.stems.takeOver).not.toHaveBeenCalled();
+  });
+
   it('restarts the song when there is nothing to go back to', async () => {
     const h = harness(afterHum([plain(HUM)]), WITHIN);
     await h.press('song');
