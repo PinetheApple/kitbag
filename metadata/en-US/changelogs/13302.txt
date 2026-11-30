@@ -1,0 +1,1 @@
+• A metronome or song start that failed while audio was unavailable no longer starts by itself when audio comes back.
