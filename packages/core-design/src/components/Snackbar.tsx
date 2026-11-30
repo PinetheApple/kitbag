@@ -15,8 +15,18 @@ import { createThemedStyles } from '../ThemeProvider.tsx';
 interface SnackbarBase {
   readonly message: string;
   readonly spokenMessage?: string;
+}
+
+interface Timed {
   readonly onTimeout: () => void;
   readonly durationMs?: number;
+  readonly persistent?: never;
+}
+
+interface Persistent {
+  readonly persistent: true;
+  readonly onTimeout?: never;
+  readonly durationMs?: never;
 }
 
 interface Floating {
@@ -40,6 +50,7 @@ interface NoAction {
 }
 
 export type SnackbarProps = SnackbarBase &
+  (Timed | Persistent) &
   (Floating | Inline) &
   (SnackbarAction | NoAction);
 
@@ -102,7 +113,10 @@ export function Snackbar({
 }: SnackbarProps) {
   const styles = useStyles();
   useEffect(
-    () => startSnackbarTimer(durationMs, onTimeout),
+    () =>
+      onTimeout === undefined
+        ? undefined
+        : startSnackbarTimer(durationMs, onTimeout),
     [onTimeout, durationMs],
   );
   return (

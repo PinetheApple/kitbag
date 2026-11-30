@@ -30,3 +30,14 @@ export function startWatch(): StartWatch {
     },
   };
 }
+
+export const START_ORIGIN = { app: 'app', card: 'card' } as const;
+
+export type StartOrigin = (typeof START_ORIGIN)[keyof typeof START_ORIGIN];
+
+export function clearStartFailed(
+  set: (change: { readonly startFailedAt: null }) => void,
+  get: () => { readonly startFailedAt: number | null },
+): void {
+  if (get().startFailedAt !== null) set({ startFailedAt: null });
+}

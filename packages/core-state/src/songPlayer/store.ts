@@ -28,9 +28,11 @@ import { ATTACHABLE, mixerSession } from '../stemPlayer/mixerSession.ts';
 import { cardPresses } from '../stemPlayer/cardPresses.ts';
 import {
   endedOnLastFrame,
+  playAdvanced,
   songEnds,
   startSong,
 } from '../stemPlayer/songEnd.ts';
+import { startRetryActions } from '../stemPlayer/startRetry.ts';
 import { SCRUB_SEEK_DELAY_MS } from '../stemPlayer/store.ts';
 import { framesToSeconds, secondsToFrames } from '../stemPlayer/time.ts';
 import {
@@ -409,9 +411,8 @@ export function createSongPlayerStore(
             load: () => loading,
             live,
             ready: () => get().status === 'ready',
-            play: (head) => {
-              if (head === undefined) get().togglePlay();
-              else get().playFrom(head);
+            play: (head, origin) => {
+              playAdvanced(get(), head, origin);
             },
             ...(held === undefined
               ? {}
@@ -475,6 +476,7 @@ export function createSongPlayerStore(
         count.afterSeek,
         card.start,
       ),
+      ...startRetryActions({ ...context, counting }),
       ...loops.actions,
       ...clickActions(context, mixer.pendingClick, {
         recountWithClickOff: count.recountWithClickOff,

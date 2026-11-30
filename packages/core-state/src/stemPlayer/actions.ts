@@ -12,6 +12,7 @@ import {
 } from './songTransport.ts';
 import type { StemPlayerActions, StemPlayerState, StemRow } from './store.ts';
 import { secondsToFrames } from './time.ts';
+import { START_ORIGIN, type StartOrigin } from '../startOutcome.ts';
 
 type MixSlice = Pick<StemPlayerState, 'stems' | 'masterGain'>;
 
@@ -144,6 +145,7 @@ export function transportActions(
   StemPlayerActions,
   | 'togglePlay'
   | 'playFrom'
+  | 'playFromCard'
   | 'pauseIfSounding'
   | 'scrub'
   | 'cancelScrub'
@@ -157,7 +159,7 @@ export function transportActions(
     mixerSeeked();
     afterSeek(clamped);
   };
-  const playFrom = (frame: number) => {
+  const startAt = (frame: number, origin: StartOrigin) => {
     const { durationFrames, engineRate, status } = get();
     if (status !== 'ready') return;
     let head = frame;
@@ -165,8 +167,11 @@ export function transportActions(
       head = 0;
       seek(head);
     }
-    start.play(head);
+    start.play(head, origin);
     runtimeOf().commands.songTransportShow(songTransportShown(get(), card()));
+  };
+  const playFrom = (frame: number) => {
+    startAt(frame, START_ORIGIN.app);
   };
   return {
     togglePlay: () => {
@@ -180,6 +185,9 @@ export function transportActions(
       playFrom(engine.position());
     },
     playFrom,
+    playFromCard: (frame) => {
+      startAt(frame ?? runtimeOf().engine.position(), START_ORIGIN.card);
+    },
     pauseIfSounding: () => {
       const { commands, engine } = runtimeOf();
       if (!engine.playing()) return start.cancel();

@@ -72,6 +72,7 @@ function harness(
     Promise.resolve(true),
   );
   const handToMetronome = vi.fn();
+  const cardAdvanceTo = vi.fn((id: number) => advanceTo(id));
   const stems = {
     ...restingPlayer(),
     onSongEnd: (listener: AdvanceListener) => {
@@ -79,6 +80,7 @@ function harness(
       return unsubscribe;
     },
     advanceTo,
+    fromCard: { ...restingPlayer().fromCard, advanceTo: cardAdvanceTo },
     stillEnded,
     stopAdvancing,
     handToMetronome,
@@ -114,6 +116,7 @@ function harness(
     commitNext,
     undo,
     advanceTo,
+    cardAdvanceTo,
     arrivals,
     seen,
     stop,
@@ -443,6 +446,18 @@ describe('Next from the player', () => {
       kind: ARRIVAL.playing,
       inApp: true,
     });
+  });
+
+  it('starts a song the card moved to as a card press', async () => {
+    const card = harness([play(NIGHT_BUS)]);
+    await card.pressNext();
+    expect(card.cardAdvanceTo).toHaveBeenCalledExactlyOnceWith(NIGHT_BUS);
+    const inApp = harness([play(NIGHT_BUS)]);
+    await pressInApp(inApp);
+    const ended = harness([play(NIGHT_BUS)]);
+    await ended.songEnds();
+    expect(inApp.cardAdvanceTo).not.toHaveBeenCalled();
+    expect(ended.cardAdvanceTo).not.toHaveBeenCalled();
   });
 
   it('leaves the arrival of the card and of a song end unmarked', async () => {

@@ -31,7 +31,6 @@ export const CANCEL_MOVE = 'Cancel move';
 export const KEEP_MOVING = 'Keep moving';
 export const STOP_MOVING = 'Stop moving';
 export const RESUME = 'Resume';
-export const TRY_AGAIN = 'Try again';
 export const UNDO = 'Undo';
 export const OK = 'OK';
 export const NOT_NOW = 'Not now';
