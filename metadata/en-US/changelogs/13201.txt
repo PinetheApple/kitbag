@@ -1,0 +1,1 @@
+• Ending Play along from its notification now also releases the audio device.
