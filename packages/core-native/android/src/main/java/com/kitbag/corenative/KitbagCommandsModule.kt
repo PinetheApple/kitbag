@@ -219,9 +219,7 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
     }
 
   override fun start(promise: Promise) {
-    val result = nativeStart()
-    outputRoutes.engineStarted()
-    promise.resolve(result)
+    resolveStarted(nativeStart(), promise)
   }
 
   override fun stop() {
@@ -229,13 +227,24 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
   }
 
   override fun engineHold(promise: Promise) {
-    val result = nativeHold()
-    outputRoutes.engineStarted()
-    promise.resolve(result)
+    resolveStarted(nativeHold(), promise)
   }
 
   override fun engineRelease() {
     nativeRelease()
+  }
+
+  override fun playAlongHold(promise: Promise) {
+    resolveStarted(nativePlayAlongHold(), promise)
+  }
+
+  private fun resolveStarted(result: Int, promise: Promise) {
+    outputRoutes.engineStarted()
+    promise.resolve(result)
+  }
+
+  override fun playAlongRelease() {
+    nativePlayAlongRelease()
   }
 
   override fun metronomeStart(anchorFrame: Double, promise: Promise) {
@@ -552,6 +561,8 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
   private external fun nativeStop()
   private external fun nativeHold(): Int
   private external fun nativeRelease()
+  private external fun nativePlayAlongHold(): Int
+  private external fun nativePlayAlongRelease()
   private fun outputDeviceId(): Int? =
     nativeOutputDeviceId().takeIf { it != NO_OUTPUT_DEVICE_ID }
 

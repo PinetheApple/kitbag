@@ -47,7 +47,7 @@ describe('the click alone, with no song to follow', () => {
     expect(fake.calls).toEqual(
       expect.arrayContaining([
         'yieldStandalone()',
-        'engineHold()',
+        'playAlongHold()',
         call('metronomeSelectSlot', PLAY_ALONG),
         call('setTempo', DEFAULT_BPM),
         call('metronomeStart', NOW_FRAME),
@@ -65,7 +65,7 @@ describe('the click alone, with no song to follow', () => {
       'metronomeStop()',
       call('metronomeSelectSlot', STANDALONE),
       'standaloneReturned()',
-      'engineRelease()',
+      'playAlongRelease()',
     ]);
   });
 
@@ -87,7 +87,7 @@ describe('the click alone, with no song to follow', () => {
     expect(fake.calls.slice(-3)).toEqual([
       call('metronomeSelectSlot', STANDALONE),
       'standaloneReturned()',
-      'engineRelease()',
+      'playAlongRelease()',
     ]);
     expect(starting.size).toBe(0);
   });
@@ -135,15 +135,15 @@ describe('the click alone, with no song to follow', () => {
     expect(fake.store.getState().clickPlaying).toBe(false);
     const holds = (name: string) =>
       fake.calls.filter((entry) => entry === name).length;
-    expect(holds('engineHold()')).toBe(1);
-    expect(holds('engineRelease()')).toBe(1);
+    expect(holds('playAlongHold()')).toBe(1);
+    expect(holds('playAlongRelease()')).toBe(1);
     expect(holds('standaloneReturned()')).toBe(1);
     fake.calls.length = 0;
     fake.store.getState().setBpm(BPM);
     expect(tapAlongLock(fake)).toBe(true);
     expect(fake.calls.slice(0, 3)).toEqual([
       'yieldStandalone()',
-      'engineHold()',
+      'playAlongHold()',
       call('metronomeSelectSlot', PLAY_ALONG),
     ]);
     expect(fake.anchors()).toHaveLength(1);
@@ -164,7 +164,7 @@ describe('the click alone, with no song to follow', () => {
     expect(fake.calls.slice(-3)).toEqual([
       call('metronomeSelectSlot', STANDALONE),
       'standaloneReturned()',
-      'engineRelease()',
+      'playAlongRelease()',
     ]);
   });
 
