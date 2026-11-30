@@ -360,6 +360,7 @@ class Mixer {
   bool app_playing_ = false;
   int64_t crossfade_frames_;
   SpscRing<Command, kCommandRingSize> commands_;
+  CancelEpoch stops_;
   RtPublisher<KeyBusSlot> buses_[kBanks][kKeyBusCount];
   float sample_rate_;
   MixerAppMix<kMaxTracks> app_mix_;

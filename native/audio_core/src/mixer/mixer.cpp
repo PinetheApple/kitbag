@@ -187,17 +187,21 @@ bool Mixer::soloed(int track) const {
 
 void Mixer::Play() {
   StartStreams();
-  Enqueue({CommandType::kPlay});
+  Command command{CommandType::kPlay};
+  command.stop_epoch = stops_.Stamp();
+  Enqueue(command);
 }
 
 void Mixer::Stop(FrameClock clock, bool engine_running) {
   app_playing_ = false;
+  stops_.Cancel();
   Enqueue({CommandType::kStop});
   ReplanStretch({.layout = app_layout_}, clock, engine_running);
 }
 
 void Mixer::Pause() {
   app_playing_ = false;
+  stops_.Cancel();
   Enqueue({CommandType::kPause});
   StopStreams();
 }

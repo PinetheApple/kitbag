@@ -326,6 +326,7 @@ class Metronome {
   void PublishGridMirrors(const BeatGrid& grid, double song_seconds);
 
   SpscRing<Command, kCommandRingSize> commands_;
+  CancelEpoch stops_;
 
   // RT-owned: touched only inside Render.
   bool running_ = false;

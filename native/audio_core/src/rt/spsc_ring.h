@@ -3,6 +3,7 @@
 
 #include <atomic>
 #include <cstddef>
+#include <cstdint>
 
 namespace kitbag {
 
@@ -46,6 +47,24 @@ class SpscRing {
   T slots_[Capacity];
   std::atomic<size_t> head_{0};
   std::atomic<size_t> tail_{0};
+};
+
+// Cancels every command stamped before the latest Cancel, needing no ring slot,
+// so an undo still lands when the ring is full and its own push is dropped.
+class CancelEpoch {
+ public:
+  uint32_t Stamp() const {
+    return epoch_.load(std::memory_order_relaxed);
+  }
+  void Cancel() {
+    epoch_.fetch_add(1, std::memory_order_release);
+  }
+  bool Cancelled(uint32_t stamp) const {
+    return stamp != epoch_.load(std::memory_order_acquire);
+  }
+
+ private:
+  std::atomic<uint32_t> epoch_{0};
 };
 
 }  // namespace kitbag

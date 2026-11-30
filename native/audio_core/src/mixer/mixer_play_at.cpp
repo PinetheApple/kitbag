@@ -27,6 +27,7 @@ bool Mixer::PlayAt(uint64_t engine_frame) {
   StartStreams();
   Command command{CommandType::kPlayAt};
   command.frame = engine_frame;
+  command.stop_epoch = stops_.Stamp();
   if (Enqueue(command)) return true;
   app_playing_ = was_playing;
   if (!was_playing) StopStreams();
@@ -35,6 +36,9 @@ bool Mixer::PlayAt(uint64_t engine_frame) {
 
 // The last transport command wins, so each one replaces a pending start.
 void Mixer::ApplyTransportCommand(const Command& command) {
+  const bool starts = command.type == CommandType::kPlay ||
+                      command.type == CommandType::kPlayAt;
+  if (starts && stops_.Cancelled(command.stop_epoch)) return;
   pending_play_frame_.reset();
   if (command.type == CommandType::kPlayAt) pending_play_frame_ = command.frame;
   playing_.store(command.type == CommandType::kPlay, std::memory_order_relaxed);

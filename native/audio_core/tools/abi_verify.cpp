@@ -27,7 +27,7 @@ using kitbag_test::g_failures;
 
 // Update deliberately when adding or removing a check; a drop means a test
 // stopped running.
-constexpr int kExpectedChecks = 252;
+constexpr int kExpectedChecks = 262;
 
 struct Downbeats {
   const int32_t* indices = nullptr;
@@ -344,6 +344,7 @@ void RunOwnEngineSuites() {
   abi_test::RunGridAnchorAbiTests();
   abi_test::RunMetronomeSlotAbiTests();
   abi_test::RunMixerRateAbiTests();
+  abi_test::RunRefusedStartAbiTests();
 }
 
 // Returns the process exit code, so main stays a list of what it runs.
