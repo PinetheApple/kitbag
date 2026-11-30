@@ -728,6 +728,17 @@ and save less than the feasibility plan's tool-JavaScript estimate; issue 13 mea
 the split with a source map. Tables and repositories never move: they stay in
 `core-db`, reached through `ToolHost`.
 
+**Measured (#734, 2026-11-30).** `expo export --platform android --source-maps
+--no-bytecode` on the PR D branch: 5,191,864 bytes of minified JavaScript, every byte
+attributed to a module through the source map's 3,366 sections. The tools that can
+leave (`tool-stems` 139,631, `tool-library` 73,002, `tool-sync` 61,824, `tool-tuner`
+40,968) and the stores that move with them (`playAlong` 27,777, `stemDeck` 17,716,
+`tempoLadder` 7,300, `tuner` 5,676, `mediaSessions` 1,556) come to 375,450 bytes, 7.2%
+of the bundle. `tool-metronome` (178,445) stays core. `node_modules` is 3,507,731
+bytes (67.6%); what of it only a tool reaches is not separated. These are minified
+JavaScript bytes, not the Hermes bytecode a release ships, so read them as shares, not
+as download savings.
+
 **§13.4 changes.** Stores that move (`tuner`, `stemDeck`, `playAlong`, `tempoLadder`,
 `mediaSessions`) become tool-owned. `create()` is still called only in core-state,
 through `host.store.createToolStore`; the §13.6 rule becomes "`create()` only in
