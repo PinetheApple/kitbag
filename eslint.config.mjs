@@ -431,6 +431,27 @@ export default tseslint.config(
     },
   },
 
+  // app-shell outside the route tree and the assembly files may not import a
+  // tool: anything else would ship tool code in the core bundle.
+  {
+    files: [PKG.shell],
+    ignores: [
+      'packages/app-shell/src/app/**',
+      'packages/app-shell/src/compiledTools.ts',
+      'packages/app-shell/src/toolManifests.ts',
+      'packages/app-shell/src/runtime/transportRuntime.ts',
+      '**/*.test.{ts,tsx}',
+      '**/*.test-helper.{ts,tsx}',
+    ],
+    rules: {
+      'no-restricted-imports': restrictImports(
+        IMP.tool,
+        'SPEC §13.1: only src/app, compiledTools.ts, toolManifests.ts and ' +
+          'runtime/transportRuntime.ts import tool packages',
+      ),
+    },
+  },
+
   // Worklet function declarations are not hoisted, so a worklet calling one
   // declared below it throws at module load.
   {
