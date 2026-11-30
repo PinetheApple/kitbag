@@ -1,0 +1,2 @@
+• Opening a Kitbag link the app doesn't recognise now takes you to Home.
+• A shared file Kitbag can't open now says so, instead of calling it an unsupported format.
