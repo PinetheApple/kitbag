@@ -747,6 +747,12 @@ export {
   type SwipeHintStore,
 } from './firstUse/store.ts';
 export { useLiveStemPlayer } from './stemPlayer/useStemPlayer.ts';
+export {
+  useMetronomeStartFailure,
+  useMiniPlayerStartFailure,
+  useSongStartFailure,
+  useStemStartFailure,
+} from './useStartFailure.ts';
 export { UNITY_GAIN, UNSHIFTED_KEY } from './stemPlayer/mix.ts';
 export {
   createStemPlayerStore,

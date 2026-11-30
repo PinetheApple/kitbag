@@ -61,6 +61,16 @@ Java_com_kitbag_corenative_KitbagCommandsModule_nativeRelease(JNIEnv*, jobject) 
 }
 
 JNIEXPORT jint JNICALL
+Java_com_kitbag_corenative_KitbagCommandsModule_nativePlayAlongHold(JNIEnv*, jobject) {
+  return static_cast<jint>(kitbag::commandPlayAlongHold());
+}
+
+JNIEXPORT void JNICALL
+Java_com_kitbag_corenative_KitbagCommandsModule_nativePlayAlongRelease(JNIEnv*, jobject) {
+  kitbag::commandPlayAlongRelease();
+}
+
+JNIEXPORT jint JNICALL
 Java_com_kitbag_corenative_KitbagCommandsModule_nativeOutputDeviceId(JNIEnv*, jobject) {
   return kb_engine_output_device_id(kitbag::kitbagEngine());
 }

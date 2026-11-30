@@ -1,6 +1,11 @@
 import { KB_MIXER_UNITY_RATE, KB_RESULT } from '@kitbag/core-native';
 
-import { onStartRefused } from '../startOutcome.ts';
+import {
+  clearStartFailed,
+  onStartRefused,
+  START_ORIGIN,
+  type StartOrigin,
+} from '../startOutcome.ts';
 import { barMeter } from './barMeter.ts';
 import { countedStart, type CountedStart } from './countedStart.ts';
 import type { MixerRuntime, StemPlayerRuntime } from './runtime.ts';
@@ -9,7 +14,12 @@ import type { StemPlayerState } from './store.ts';
 
 export type SongStartSlice = Pick<
   StemPlayerState,
-  'click' | 'beats' | 'downbeatIndices' | 'engineRate' | 'countEndFrame'
+  | 'click'
+  | 'beats'
+  | 'downbeatIndices'
+  | 'engineRate'
+  | 'countEndFrame'
+  | 'startFailedAt'
 >;
 
 export type SongStartRuntime = MixerRuntime &
@@ -18,19 +28,22 @@ export type SongStartRuntime = MixerRuntime &
 export interface SongStartOptions {
   readonly set: (
     change: Partial<
-      Pick<StemPlayerState, 'countEndFrame' | 'countBeatsPerBar'>
+      Pick<
+        StemPlayerState,
+        'countEndFrame' | 'countBeatsPerBar' | 'startFailedAt'
+      >
     >,
   ) => void;
   readonly get: () => SongStartSlice;
   readonly runtimeOf: () => SongStartRuntime;
   readonly session: () => number;
   readonly releaseClick: () => boolean;
-  readonly startFailed: () => void;
+  readonly startFailed: (origin: StartOrigin) => void;
 }
 
 export interface SongStart {
-  readonly play: (headFrame: number) => void;
-  readonly playWithoutCount: () => void;
+  readonly play: (headFrame: number, origin?: StartOrigin) => void;
+  readonly playWithoutCount: (origin?: StartOrigin) => void;
   readonly supersede: () => void;
   readonly cancel: () => boolean;
   readonly stop: () => boolean;
@@ -72,6 +85,7 @@ export function songStart({
   let pending: PendingCount | null = null;
   // A refused start also undid the click's start, which only a count or a rearm restores.
   let clickOwedIn: number | null = null;
+  let pressedFrom: StartOrigin = START_ORIGIN.app;
   let known: SessionRate = { session: session(), rate: KB_MIXER_UNITY_RATE };
   const playbackRate = () =>
     known.session === session() ? known.rate : KB_MIXER_UNITY_RATE;
@@ -116,7 +130,7 @@ export function songStart({
 
   const failed = () => {
     clickOwedIn = session();
-    startFailed();
+    startFailed(pressedFrom);
   };
 
   const playMixer = () => {
@@ -166,7 +180,12 @@ export function songStart({
       });
   };
 
-  const play = (headFrame: number) => {
+  const pressed = (origin: StartOrigin) => {
+    pressedFrom = origin;
+    clearStartFailed(set, get);
+  };
+
+  const begin = (headFrame: number) => {
     songStarting();
     const { commands } = runtimeOf();
     const counted = plan(headFrame);
@@ -176,6 +195,11 @@ export function songStart({
     }
     commands.mixerSeek(counted.startFrame);
     countIn({ ...counted, headFrame }, get().click);
+  };
+
+  const play = (headFrame: number, origin: StartOrigin = START_ORIGIN.app) => {
+    pressed(origin);
+    begin(headFrame);
   };
 
   const cancel = () => {
@@ -202,7 +226,7 @@ export function songStart({
   };
 
   const recount = (frame: number) => {
-    if (cancel()) play(frame);
+    if (cancel()) begin(frame);
   };
 
   const recountWith = (startClick: boolean) => {
@@ -213,7 +237,10 @@ export function songStart({
 
   return {
     play,
-    playWithoutCount: playMixer,
+    playWithoutCount: (origin = START_ORIGIN.app) => {
+      pressed(origin);
+      playMixer();
+    },
     supersede: () => {
       generation++;
     },

@@ -223,6 +223,8 @@ export async function coreDesignMock(original: <T>() => Promise<T>) {
     );
   return {
     ...(await original<Record<string, unknown>>()),
+    StartFailedSnackbar: nothing,
+    useDropWhileAway: nothing,
     AppBar: (props: Props) =>
       createElement(
         'AppBar',
@@ -476,6 +478,11 @@ export async function coreStateMock(original: <T>() => Promise<T>) {
       }),
     useSongPlayer: songState,
     useLiveSongPlayer: songState,
+    useSongStartFailure: () => ({
+      failedAt: null,
+      retry: () => undefined,
+      dismiss: () => undefined,
+    }),
     SongSourceContext: createContext(null),
     useSongSource: () => ({ store: null, viewing: display.viewing }),
     useSongViewing: () => display.viewing,

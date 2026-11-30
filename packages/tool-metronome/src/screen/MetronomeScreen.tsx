@@ -45,6 +45,7 @@ import { usePendingPractice } from './PracticeSummarySheet.tsx';
 import { PresetRow } from './PresetRow.tsx';
 import { StatusStack } from './StatusStack.tsx';
 import { EndedSetlistSnackbar } from './EndedSetlistSnackbar.tsx';
+import { MetronomeStartFailed } from './MetronomeStartFailed.tsx';
 import {
   SkippedSongSnackbar,
   useSkippedNotice,
@@ -379,6 +380,7 @@ export function MetronomeScreen({
           <UnsavedSnackbar bottomInset={insets.bottom} />
           <SongClickSnackbar bottomInset={insets.bottom} />
           <EndedSetlistSnackbar bottomInset={insets.bottom} />
+          <MetronomeStartFailed bottomInset={insets.bottom} />
           <SkippedSongSnackbar
             shownAt={skipped.shownAt}
             bottomInset={insets.bottom}

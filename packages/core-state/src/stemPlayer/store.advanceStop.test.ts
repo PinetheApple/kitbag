@@ -139,6 +139,10 @@ async function followingPlayOrder() {
           advanceTo: (id) => player.advanceTo(id, START.paused),
           takeOver: (id) => player.takeOver(id, 0, undefined, START.paused),
         },
+        fromCard: {
+          advanceTo: (id) => player.advanceTo(id, START.fromCard),
+          takeOver: (id) => player.takeOver(id, 0, undefined, START.fromCard),
+        },
         handOver: player.handOver,
         stillEnded: player.songStillEnded,
         stopAdvancing: player.stopAdvancing,

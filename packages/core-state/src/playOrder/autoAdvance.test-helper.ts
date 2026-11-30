@@ -28,6 +28,9 @@ export function restingPlayer(): AdvancingPlayer {
     loopHeld: vi.fn(() => false),
     takeOver: vi.fn(() => Promise.resolve(ADVANCE_OUTCOME.playing)),
     paused: { takeOver: vi.fn(() => Promise.resolve(ADVANCE_OUTCOME.paused)) },
+    fromCard: {
+      takeOver: vi.fn(() => Promise.resolve(ADVANCE_OUTCOME.playing)),
+    },
     handOver: vi.fn(),
     stillEnded: vi.fn(() => true),
     stopAdvancing: vi.fn(),
