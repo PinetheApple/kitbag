@@ -412,7 +412,12 @@ export function SongPlayerScreen({
   view = false,
   ...props
 }: SongPlayerScreenProps) {
-  const source = useSongSource(props.songId, view, songPlayer.waveBars);
+  const source = useSongSource(
+    props.songId,
+    view,
+    props.focused,
+    songPlayer.waveBars,
+  );
   return (
     <BridgedProvider context={SongSourceContext} value={source}>
       <SongPlayerContent {...props} viewing={source.viewing} />

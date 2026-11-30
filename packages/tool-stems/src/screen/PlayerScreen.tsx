@@ -359,7 +359,7 @@ export function PlayerScreen({
   view = false,
   ...props
 }: StemPlayerScreenProps) {
-  const source = useStemSource(props.setId, view, WAVEFORM_BARS);
+  const source = useStemSource(props.setId, view, props.focused, WAVEFORM_BARS);
   return (
     <BridgedProvider context={StemSourceContext} value={source}>
       <StemPlayerContent {...props} viewing={source.viewing} />
