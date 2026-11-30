@@ -9,7 +9,6 @@ import '@/runtime/stemPlayerRuntime';
 import '@/runtime/songPlayerRuntime';
 import '@/runtime/dataFolderRuntime';
 import '@/runtime/tunerRuntime';
-import '@/runtime/mediaSessionsRuntime';
 import '@/runtime/getSongBpmKeyRuntime';
 import '@/runtime/tempoLadderRuntime';
 import '@/runtime/lastToolRuntime';
@@ -68,9 +67,11 @@ import { useKitbagRuntime } from '@/runtime/bootstrapRuntime';
 import { NotificationPromptSheet } from '@/notifications/NotificationPromptSheet';
 import { useIntake } from '@/intake/useIntake';
 import { designFonts } from '@/runtime/designFonts';
+import { startMediaSessions } from '@/runtime/mediaSessionsRuntime';
 import { useSongLibraryAnalysis } from '@/runtime/songLibraryRuntime';
 import { CompiledToolsContext } from '@/tools/compiledToolsContext';
 
+startMediaSessions(compiledTools.sync.mediaSession.choose);
 void SplashScreen.preventAutoHideAsync();
 
 const CSS_VARIABLES: Readonly<Record<ThemeMode, Record<string, string>>> = {
