@@ -99,11 +99,14 @@ internal object TestIndex {
 
   fun asset(id: String = TestTool.ID, version: String = TestTool.VERSION) = "tool-$id-$version" + RULES.kbtExtension
 
-  fun manifestSha(kbt: ByteArray): String =
-    TestTool.sha256(ToolZip.read(kbt, RULES.inflatedMaxBytes).first { it.name == RULES.manifestFile }.data)
+  private fun manifestBytes(kbt: ByteArray): ByteArray =
+    ToolZip.read(kbt, RULES.inflatedMaxBytes).first { it.name == RULES.manifestFile }.data
 
-  fun entry(kbt: ByteArray, version: String = TestTool.VERSION, id: String = TestTool.ID): JSONObject =
-    JSONObject()
+  fun manifestSha(kbt: ByteArray): String = TestTool.sha256(manifestBytes(kbt))
+
+  fun entry(kbt: ByteArray, version: String = TestTool.VERSION, id: String = TestTool.ID): JSONObject {
+    val manifest = JSONObject(String(manifestBytes(kbt)))
+    return JSONObject()
       .put("id", id)
       .put("version", version)
       .put("name", "Sample")
@@ -111,9 +114,12 @@ internal object TestIndex {
       .put("summary", "A sample tool")
       .put("asset", asset(id, version))
       .put("size", kbt.size)
+      .put("unpackedSize", manifest.getLong("size"))
+      .put("requires", manifest.optJSONArray("requires") ?: JSONArray())
       .put("kbtSha256", TestTool.sha256(kbt))
       .put("manifestSha256", manifestSha(kbt))
       .put("capabilities", JSONArray())
+  }
 
   fun json(key: TestToolKey, vararg entries: JSONObject, versionCode: Long = HOST_VERSION_CODE): JSONObject =
     JSONObject()

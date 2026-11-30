@@ -1,5 +1,6 @@
 package com.kitbag.corenative.tools
 
+import org.json.JSONArray
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -164,6 +165,33 @@ class ToolInstallerTest {
     assertArrayEquals(v1, installedBytes())
     assertEquals(TestTool.VERSION, state.highWater(TestTool.ID)?.version)
     assertTrue(stagingEmpty())
+  }
+
+  @Test
+  fun `a build whose unpacked size or requires differ from its index entry is refused`() {
+    val listings = listOf(
+      TestIndex.entry(v1).put("unpackedSize", TestTool.unpackedSize() + 1),
+      TestIndex.entry(v1).put("requires", JSONArray(listOf("chords"))),
+    )
+    for (entry in listings) {
+      val listener = RecordingListener()
+
+      installer(TestIndex.of(key, entry), serving(v1)).install(request(), ToolJob(), listener)
+
+      assertEquals(entry.toString(), ToolRejection.NOT_AS_INDEXED, listener.last.failure)
+      assertTrue(listener.last.detail!!.contains("index entry disagrees with its manifest"))
+      assertNull(installedBytes())
+    }
+  }
+
+  @Test
+  fun `installs a build whose requires match its index entry`() {
+    val kbt = TestTool.signed(key, TestTool.manifest(key.keyId).put("requires", JSONArray(listOf("chords", "drone"))))
+
+    val listener = install(kbt)
+
+    assertEquals(ToolInstallStage.INSTALLED, listener.last.stage)
+    assertArrayEquals(kbt, installedBytes())
   }
 
   @Test
@@ -429,12 +457,12 @@ class ToolInstallerTest {
     val index = TestIndex.of(key, TestIndex.entry(v1))
     val serving = installer(index, serving(v1))
 
-    val check = InstalledToolCheck(installed, RULES) { ring }
+    val check = InstalledToolCheck(installed, RULES, ToolCompatibility(RULES, TestIndex.HOST_VERSION_CODE)) { ring }
     val catalogue = ToolCatalogueReader(check, serving, state).read()
 
     assertNull(catalogue.indexProblem)
     assertEquals(listOf(TestTool.ID), catalogue.ids)
-    assertEquals("2.0.0", catalogue.installed.single().version)
+    assertEquals("2.0.0", catalogue.installed.single().manifest?.version)
     assertEquals("2.0.0", catalogue.highWater[TestTool.ID]?.version)
     installed.kbtFile(TestTool.ID).writeBytes(v1.copyOf(v1.size - 1))
     assertNull(catalogue.highWaterProblem)

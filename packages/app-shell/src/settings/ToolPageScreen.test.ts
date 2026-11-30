@@ -19,6 +19,7 @@ import {
 } from 'react-test-renderer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { catalogueTool } from './catalogueTool.test-helper.ts';
 import { CANCEL } from './dataFolderText.ts';
 import {
   ALSO_DELETE_DATA,
@@ -95,20 +96,13 @@ const ID = 'recorder';
 const TOTAL = 1_600_000;
 const STAGE = KB_TOOL_INSTALL_STAGE;
 
-const TOOL: ToolCatalogueTool = {
-  toolId: ID,
+const TOOL = catalogueTool(ID, {
   name: 'Practice recorder',
   icon: 'mic',
   summary: 'Record yourself playing with the click.',
   version: '0.9.0',
   sizeBytes: TOTAL,
-  capabilities: [],
-  installedVersion: null,
-  installedManifestSha256: null,
-  installedBytes: 0,
-  installedProblem: null,
-  highWaterVersion: null,
-};
+});
 const INSTALLED: ToolCatalogueTool = {
   ...TOOL,
   installedVersion: '0.9.0',
