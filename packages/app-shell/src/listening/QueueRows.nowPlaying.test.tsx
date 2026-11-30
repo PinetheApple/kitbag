@@ -11,23 +11,27 @@ import { runFrame } from '@kitbag/core-state/src/testing/reanimatedDriver.ts';
 type Props = Record<string, unknown> & { readonly children?: ReactNode };
 
 const SONG_ID = 4;
+const NEXT_SONG_ID = SONG_ID + 1;
 const SET_ID = 7;
 const COUNT_END = 48000;
 const COUNTING = COUNT_END / 2;
 const COUNTED = COUNT_END * 2;
 const SONG_FACTS = '3:10 · 120 BPM';
+const NEXT_SONG_FACTS = '2:45 · 96 BPM';
 const STEM_FACTS = '4:02 · Gm';
 const SPOT: SetlistSpot = { setlistName: 'Sunday', number: 2, of: 5 };
 
 interface Player {
-  readonly songId: number | null;
-  readonly setId: number | null;
+  readonly id: number | null;
   readonly countEndFrame: number | null;
   readonly title: string;
 }
 
+const IDLE: Player = { id: null, countEndFrame: null, title: '' };
+
 const now = vi.hoisted(() => ({
-  player: {} as Player,
+  song: {} as Player,
+  stem: {} as Player,
   spot: null as SetlistSpot | null,
 }));
 
@@ -45,15 +49,16 @@ vi.mock('@kitbag/core-design', async (original) => {
 
 vi.mock('@kitbag/core-state', async (original) => ({
   ...(await original<Record<string, unknown>>()),
-  useShownSongId: () => now.player.songId,
-  useShownStemSetId: () => now.player.setId,
-  useSongPlayer: (select: (state: Player) => unknown) => select(now.player),
-  useLiveSongPlayer: (select: (state: Player) => unknown) => select(now.player),
-  useLiveStemPlayer: (select: (state: Player) => unknown) => select(now.player),
+  useShownSongId: () => now.song.id,
+  useShownStemSetId: () => now.stem.id,
+  useSongPlayer: (select: (state: Player) => unknown) => select(now.song),
+  useLiveSongPlayer: (select: (state: Player) => unknown) => select(now.song),
+  useLiveStemPlayer: (select: (state: Player) => unknown) => select(now.stem),
   useLibrarySongs: () => ({}),
   useStemSongs: () => new Map(),
   useSetlistSpot: () => now.spot,
-  queuedSongFacts: () => SONG_FACTS,
+  queuedSongFacts: (queued: { readonly id: number }) =>
+    queued.id === NEXT_SONG_ID ? NEXT_SONG_FACTS : SONG_FACTS,
   stemFacts: () => STEM_FACTS,
 }));
 
@@ -81,17 +86,26 @@ function shownText(): string {
   return textOf(renderer?.toJSON() ?? null);
 }
 
-function song(countEndFrame: number | null = null): void {
-  now.player = { songId: SONG_ID, setId: null, countEndFrame, title: 'Song' };
+function song(countEndFrame: number | null = null, id = SONG_ID): void {
+  now.song = { id, countEndFrame, title: 'Song' };
+  now.stem = IDLE;
 }
 
 function stems(countEndFrame: number | null = null): void {
-  now.player = { songId: null, setId: SET_ID, countEndFrame, title: 'Stems' };
+  now.song = IDLE;
+  now.stem = { id: SET_ID, countEndFrame, title: 'Stems' };
 }
 
 function mount(): string {
   act(() => {
     renderer = create(createElement(NowPlaying));
+  });
+  return shownText();
+}
+
+function rerender(): string {
+  act(() => {
+    renderer?.update(createElement(NowPlaying));
   });
   return shownText();
 }
@@ -199,5 +213,26 @@ describe('the now-playing row before the first frame', () => {
     engine.frames_rendered = COUNTING;
     song(COUNT_END);
     expect(mount()).toBe(`Playing · ${SONG_FACTS}`);
+  });
+});
+
+describe('the now-playing row across a track change', () => {
+  it('follows the next song when a paused song gives way to a playing one', () => {
+    song();
+    mount();
+    expect(frame(STOPPED)).toBe(`Paused · ${SONG_FACTS}`);
+    song(null, NEXT_SONG_ID);
+    rerender();
+    expect(frame(PLAYING)).toBe(`Playing · ${NEXT_SONG_FACTS}`);
+  });
+
+  it('follows a stem song that takes over from a paused song', () => {
+    song();
+    mount();
+    expect(frame(STOPPED)).toBe(`Paused · ${SONG_FACTS}`);
+    engine.mixer_playing = PLAYING;
+    stems();
+    expect(rerender()).toBe(`Playing · ${STEM_FACTS}`);
+    expect(frame(PLAYING)).toBe(`Playing · ${STEM_FACTS}`);
   });
 });

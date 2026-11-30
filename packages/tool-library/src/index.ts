@@ -8,7 +8,6 @@ export {
   type SongPlayerScreenProps,
 } from './screen/SongPlayerScreen.tsx';
 export { useShownPlaying } from './screen/nowPlaying.ts';
-export type { NowPlaying } from './logic/rowText.ts';
 export {
   MiniPlayer,
   useMiniPlayerShown,

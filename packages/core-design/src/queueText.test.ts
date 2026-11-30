@@ -1,6 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { QUEUE_TEXT, QUEUE_VERB, queueNotice } from './queueText.ts';
+import {
+  PAUSED,
+  PLAYING,
+  playStateLabel,
+  QUEUE_TEXT,
+  QUEUE_VERB,
+  queueNotice,
+} from './queueText.ts';
 
 const TITLE = 'Night Bus';
 
@@ -30,5 +37,12 @@ describe('the snackbar after queueing a song', () => {
     expect(queueNotice(QUEUE_VERB.playNext, TITLE, false, null)).toEqual({
       message: 'Night Bus plays next',
     });
+  });
+});
+
+describe('the play state of the current track', () => {
+  it('reads Playing while it plays and Paused while it does not', () => {
+    expect(playStateLabel(true)).toBe(PLAYING);
+    expect(playStateLabel(false)).toBe(PAUSED);
   });
 });

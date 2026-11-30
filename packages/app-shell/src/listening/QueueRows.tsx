@@ -6,9 +6,8 @@ import {
   FACT_SEPARATOR,
   Icon,
   minTouchTargetDp,
-  PAUSED,
   PlainListRow,
-  PLAYING,
+  playStateLabel,
   QUEUE_TEXT,
   queueSheet,
   pendingRowLabel,
@@ -44,7 +43,7 @@ import {
   type SetlistEntry,
   type SetlistSpot,
 } from '@kitbag/core-state';
-import { useShownPlaying, type NowPlaying } from '@kitbag/tool-library';
+import { useShownPlaying } from '@kitbag/tool-library';
 import { useCallback, useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -96,11 +95,12 @@ export function MetronomeHint() {
 function nowPlayingSubtitle(
   facts: string,
   spot: SetlistSpot | null,
-  now: NowPlaying,
+  playing: boolean,
 ): string {
   const where = spot === null ? [facts] : setlistPlaceParts(spot);
-  const label = now === 'playing' ? PLAYING : PAUSED;
-  return [label, ...where].filter((part) => part !== '').join(FACT_SEPARATOR);
+  return [playStateLabel(playing), ...where]
+    .filter((part) => part !== '')
+    .join(FACT_SEPARATOR);
 }
 
 interface NowPlayingRowProps {
@@ -143,11 +143,7 @@ function StemNowPlaying({ setId }: { readonly setId: number }) {
   return (
     <NowPlayingRow
       title={title}
-      subtitle={nowPlayingSubtitle(
-        stemFacts(setId, stems),
-        spot,
-        playing ? 'playing' : 'paused',
-      )}
+      subtitle={nowPlayingSubtitle(stemFacts(setId, stems), spot, playing)}
       stems
     />
   );
@@ -161,7 +157,7 @@ function SongNowPlaying({ songId }: { readonly songId: number }) {
   return (
     <NowPlayingRow
       title={title}
-      subtitle={nowPlayingSubtitle(facts, null, playing ? 'playing' : 'paused')}
+      subtitle={nowPlayingSubtitle(facts, null, playing)}
       stems={false}
     />
   );

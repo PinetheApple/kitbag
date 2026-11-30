@@ -1,8 +1,7 @@
 import {
   countLabel,
   FACT_SEPARATOR,
-  PAUSED,
-  PLAYING,
+  playStateLabel,
   type BadgeTone,
   type IconName,
 } from '@kitbag/core-design';
@@ -173,7 +172,7 @@ export function nowPlayingSubtitle(
   now: NowPlaying,
 ): string {
   if (row.kind !== 'stems') return subtitle;
-  const label = now === 'playing' ? PLAYING : PAUSED;
+  const label = playStateLabel(now === 'playing');
   return [label, subtitle].filter((part) => part !== '').join(FACT_SEPARATOR);
 }
 
