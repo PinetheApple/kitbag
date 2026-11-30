@@ -33,4 +33,12 @@ describe('tool imports', () => {
     );
     expect(importers.sort()).toEqual(TOOL_IMPORTERS);
   });
+
+  it('scans the listening UI and the Home screen', () => {
+    const scanned = shellSources();
+    expect(scanned).toContain('home/HomeScreen.tsx');
+    expect(scanned.filter((file) => file.startsWith('listening/'))).not.toEqual(
+      [],
+    );
+  });
 });
