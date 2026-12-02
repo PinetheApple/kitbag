@@ -9,6 +9,7 @@ const SET_ID = 11;
 const QUEUED_ID = 12;
 const GIG_ID = 3;
 const ITEM_ID = 31;
+const COUNT_END = 96_000;
 
 const players = vi.hoisted(() => ({
   song: {},
@@ -100,6 +101,7 @@ function givenSong(change: Record<string, unknown> = {}) {
     speed: 1,
     engineRate: 48_000,
     durationFrames: 480_000,
+    countEndFrame: null,
     togglePlay: players.togglePlay,
     ...change,
   };
@@ -114,6 +116,7 @@ function givenStemSong(change: Record<string, unknown> = {}) {
     artist: 'Charity Gayle',
     engineRate: 44_100,
     durationFrames: 441_000,
+    countEndFrame: null,
     advancedTo: null,
     togglePlay: players.togglePlay,
     ...change,
@@ -199,9 +202,19 @@ describe('the mini-player', () => {
 
   it('draws the engine playhead, never a store copy', () => {
     const shown = bar(mount());
-    expect(usePlayhead).toHaveBeenCalledWith(48_000, 480_000, null);
+    expect(usePlayhead).toHaveBeenCalledWith(48_000, 480_000, null, {
+      countEndFrame: null,
+    });
     expect(shown.progress).toBe(frame.progress);
     expect(shown.playing).toBe(frame.playing);
+  });
+
+  it('reads as playing through a count-in, like the song row', () => {
+    givenSong({ countEndFrame: COUNT_END });
+    mount();
+    expect(usePlayhead).toHaveBeenCalledWith(48_000, 480_000, null, {
+      countEndFrame: COUNT_END,
+    });
   });
 
   it('plays and pauses the song', () => {
@@ -253,7 +266,17 @@ describe('the mini-player for a stem song', () => {
       title: 'Echo',
       detail: 'Charity Gayle',
     });
-    expect(usePlayhead).toHaveBeenCalledWith(44_100, 441_000, null);
+    expect(usePlayhead).toHaveBeenCalledWith(44_100, 441_000, null, {
+      countEndFrame: null,
+    });
+  });
+
+  it('reads as playing through a count-in, like the stem song row', () => {
+    givenStemSong({ countEndFrame: COUNT_END });
+    mount();
+    expect(usePlayhead).toHaveBeenCalledWith(44_100, 441_000, null, {
+      countEndFrame: COUNT_END,
+    });
   });
 
   it('names the song up next', () => {

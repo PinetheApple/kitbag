@@ -46,6 +46,7 @@ interface ShownSong {
   readonly engineRate: number;
   readonly durationFrames: number;
   readonly loopEnd: number | null;
+  readonly countEndFrame: number | null;
   readonly onTogglePlay: () => void;
   readonly onOpen: () => void;
 }
@@ -61,11 +62,12 @@ function LiveMiniPlayer({
   bottomInset,
   onOpenQueue,
 }: BarProps & { readonly shown: ShownSong }) {
-  const { title, engineRate, durationFrames, loopEnd } = shown;
+  const { title, engineRate, durationFrames, loopEnd, countEndFrame } = shown;
   const { progress, playing } = usePlayhead(
     engineRate,
     durationFrames,
     loopEnd,
+    { countEndFrame },
   );
   const upNextCount = useUpNextCount();
   const queue = useMemo(
@@ -108,6 +110,7 @@ function SongMiniPlayer({ songId, onOpenSong, ...bar }: SongProps) {
   const engineRate = useLiveSongPlayer((s) => s.engineRate);
   const durationFrames = useLiveSongPlayer((s) => s.durationFrames);
   const loopEnd = useLiveSongPlayer(loopEndFrames);
+  const countEndFrame = useLiveSongPlayer((s) => s.countEndFrame);
   const onTogglePlay = useLiveSongPlayer((s) => s.togglePlay);
   const { songs } = useLibrarySongs();
   const onOpen = useCallback(() => {
@@ -120,6 +123,7 @@ function SongMiniPlayer({ songId, onOpenSong, ...bar }: SongProps) {
     engineRate,
     durationFrames,
     loopEnd,
+    countEndFrame,
     onTogglePlay,
     onOpen,
   };
@@ -150,6 +154,7 @@ function StemMiniPlayer({ setId, onOpenStemSet, ...bar }: StemProps) {
   const engineRate = useLiveStemPlayer((s) => s.engineRate);
   const durationFrames = useLiveStemPlayer((s) => s.durationFrames);
   const loopEnd = useLiveStemPlayer(loopEndFrames);
+  const countEndFrame = useLiveStemPlayer((s) => s.countEndFrame);
   const onTogglePlay = useLiveStemPlayer((s) => s.togglePlay);
   const spot = useSetlistSpot(setId);
   const next = useNextTitle();
@@ -164,6 +169,7 @@ function StemMiniPlayer({ setId, onOpenStemSet, ...bar }: StemProps) {
     engineRate,
     durationFrames,
     loopEnd,
+    countEndFrame,
     onTogglePlay,
     onOpen,
   };
