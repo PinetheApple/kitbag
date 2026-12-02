@@ -32,6 +32,8 @@ interface Player {
   readonly id: number | null;
   readonly countEndFrame: number | null;
   readonly title: string;
+  readonly status?: string;
+  readonly advancedTo?: number | null;
 }
 
 const IDLE: Player = { id: null, countEndFrame: null, title: '' };
@@ -89,6 +91,17 @@ function song(countEndFrame: number | null = null, id = SONG_ID): void {
 function stems(countEndFrame: number | null = null): void {
   now.song = IDLE;
   now.stem = { id: SET_ID, countEndFrame, title: 'Stems' };
+}
+
+function advancingStems(): void {
+  now.song = IDLE;
+  now.stem = {
+    id: SET_ID,
+    countEndFrame: null,
+    title: 'Stems',
+    status: 'loading',
+    advancedTo: SET_ID,
+  };
 }
 
 function mount(): string {
@@ -184,6 +197,14 @@ describe('the now-playing row during a count-in', () => {
     mount();
     expect(frame(STOPPED, COUNTING)).toBe(`Playing · ${STEM_FACTS}`);
     expect(frame(STOPPED, COUNTED)).toBe(`Paused · ${STEM_FACTS}`);
+  });
+});
+
+describe('the now-playing row during a setlist advance', () => {
+  it('says Playing while the next stem song loads', () => {
+    advancingStems();
+    mount();
+    expect(frame(STOPPED)).toBe(`Playing · ${STEM_FACTS}`);
   });
 });
 

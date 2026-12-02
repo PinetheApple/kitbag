@@ -205,6 +205,14 @@ describe('a paused single song row', () => {
   });
 });
 
+describe('a stem song row during a setlist advance', () => {
+  it('says Playing while the song loads', () => {
+    now.stem = { status: 'loading', setId: ROW_ID, advancedTo: ROW_ID };
+    mount(STEM_ROW);
+    expect(frame(STOPPED)).toContain('Playing · 0:30');
+  });
+});
+
 describe('a count-in on the current row', () => {
   it('counts as playing for a stem song', () => {
     shown(COUNT_END);
