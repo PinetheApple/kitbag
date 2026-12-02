@@ -16,6 +16,7 @@
 #include "mixer/mixer.h"
 #include "player/player.h"
 #include "rt/clock_pair_mirror.h"
+#include "tone/tone.h"
 #include "tuner/tuner.h"
 
 namespace kitbag {
@@ -154,6 +155,24 @@ class Engine {
     return tuner_;
   }
 
+  Tone& tone() {
+    return tone_;
+  }
+  // A stopped device has no callback to drain the tone ring, so the control
+  // thread drains it here; the lock keeps a start from racing the drain.
+  template <typename Setter>
+  kb_result SendTone(Setter setter) {
+    const std::lock_guard<std::mutex> lock(lifecycle_mutex_);
+    const bool stopped = !device_running_.load(std::memory_order_acquire);
+    if (stopped) tone_.ApplyCommands();
+    const kb_result result = setter(tone_);
+    if (stopped) tone_.ApplyCommands();
+    return result;
+  }
+  const Tone& tone() const {
+    return tone_;
+  }
+
   Decoder& decoder() {
     return decoder_;
   }
@@ -212,6 +231,7 @@ class Engine {
   bool ReopenDevice();
   bool StartOrReopen();
   bool StartDevice();
+  void MarkStopped();
   void ResolveDeviceIdReader();
   void RefreshOutputDeviceId();
   int64_t Suspended() const;
@@ -256,6 +276,7 @@ class Engine {
 
   Metronome metronomes_[kMetronomeSlots];
   Tuner tuner_;
+  Tone tone_{kSampleRate};
   Decoder decoder_;
   Mixer mixer_{kSampleRate};
   Player player_{kSampleRate};

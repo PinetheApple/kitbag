@@ -194,8 +194,9 @@ KB_EXPORT int32_t kb_metronome_counting_in(const kb_engine* engine);
 /* Opens the mic (unprocessed where the backend allows), starts analysis. */
 KB_EXPORT kb_result kb_tuner_start(kb_engine* engine);
 KB_EXPORT void kb_tuner_stop(kb_engine* engine);
-/* Reference pitch, clamped to 415-466 Hz; KB_ERROR_BUSY as in the tuning-mode
- * section below. */
+/* Reference pitch for the tuner and the tone voice, clamped to 415-466 Hz;
+ * KB_ERROR_INVALID_ARGUMENT unless finite. KB_ERROR_BUSY when either queue is
+ * full (tuning-mode section below): possibly partially applied; retry. */
 KB_EXPORT kb_result kb_tuner_set_a4(kb_engine* engine, double a4_hz);
 /* Chromatic mode's search range, [low_hz, high_hz] (default 30-2100 Hz); a
  * narrow one kills octave errors. String modes derive theirs from the tuning.
@@ -209,6 +210,7 @@ kb_tuner_set_band(kb_engine* engine, double low_hz, double high_hz);
  *   bits 32-47  uint16  confidence [0,1] x10000 */
 KB_EXPORT uint64_t kb_tuner_snapshot(const kb_engine* engine);
 
+#include "kitbag_tone_api.h"
 #include "kitbag_tuner_api.h"
 
 /* --- Audio Decoder ------------------------------------------------------- */
