@@ -1,7 +1,7 @@
 import { usePlayingEdge } from '@kitbag/core-design';
 import {
+  hostStarted,
   KITBAG_HOST_OBJECT_KEY,
-  playingOrCounting,
   type KitbagHostObject,
 } from '@kitbag/core-native';
 import {
@@ -28,11 +28,6 @@ function installedHost(): KitbagHostObject | undefined {
   return (globalThis as unknown as HostGlobal)[KITBAG_HOST_OBJECT_KEY];
 }
 
-function isStarted(host: KitbagHostObject, countEnd: number | null): boolean {
-  'worklet';
-  return playingOrCounting(host.mixer_playing, host.frames_rendered, countEnd);
-}
-
 export function useIsCurrentRow(row: LibraryRow): boolean {
   const songId = useShownSongId();
   const setId = useShownStemSetId();
@@ -55,7 +50,7 @@ export function useShownPlaying(kind: LibraryRow['kind']): boolean {
   const countEndFrame = useShownCountEnd(kind);
   const [seed] = useState(() => {
     const host = installedHost();
-    return host !== undefined && isStarted(host, countEndFrame);
+    return host !== undefined && hostStarted(host, countEndFrame);
   });
   const countEnd = useSharedValue(countEndFrame);
   const playing = useSharedValue(seed ? STARTED : STOPPED);
@@ -66,8 +61,9 @@ export function useShownPlaying(kind: LibraryRow['kind']): boolean {
     'worklet';
     const host = installedHost();
     if (host === undefined) return;
-    const started = isStarted(host, countEnd.value) ? STARTED : STOPPED;
-    if (playing.value !== started) playing.value = started;
+    const started = hostStarted(host, countEnd.value);
+    const playState = started ? STARTED : STOPPED;
+    if (playing.value !== playState) playing.value = playState;
   });
   return usePlayingEdge(playing, seed) || advancing;
 }
