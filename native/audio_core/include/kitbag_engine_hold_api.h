@@ -17,8 +17,10 @@ extern "C" {
  * no holder is open, nothing intends to play, and the metronome and
  * mixer mirrors both read stopped. Play intent is set when kb_metronome_start,
  * kb_metronome_start_at, kb_metronome_count_in_at,
- * kb_metronome_anchor_external, kb_mixer_play or kb_mixer_play_at is called,
- * not when the callback applies it, and cleared by the matching stop or pause.
+ * kb_metronome_anchor_external, kb_mixer_play, kb_mixer_play_at, kb_tone_start
+ * or kb_tone_play is called, not when the callback applies it, and cleared by
+ * the matching stop or pause, or a kb_tone_play's end. A tone voice also keeps
+ * the device through its release.
  * The metronome's intent and mirrors are the selected slot's
  * (kitbag_metronome_slot_api.h): a suspended slot neither keeps the device nor
  * loses its intent.

@@ -1,4 +1,8 @@
-import { KB_MIXER_UNITY_RATE, KB_RESULT } from '@kitbag/core-native';
+import {
+  countPending,
+  KB_MIXER_UNITY_RATE,
+  KB_RESULT,
+} from '@kitbag/core-native';
 
 import {
   clearStartFailed,
@@ -55,13 +59,6 @@ export interface SongStart {
   readonly recountWithClickOff: () => boolean;
   readonly recountWithClickOn: () => boolean;
   readonly endCountNow: () => void;
-}
-
-export function countPending(
-  countEndFrame: number | null,
-  nowFrame: number,
-): boolean {
-  return countEndFrame !== null && nowFrame < countEndFrame;
 }
 
 interface PendingCount extends CountedStart {
