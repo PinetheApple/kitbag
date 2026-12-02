@@ -1,23 +1,28 @@
 // react-test-renderer is deprecated, but it alone runs effects with no DOM.
 /* eslint-disable @typescript-eslint/no-deprecated */
-import { KITBAG_HOST_OBJECT_KEY } from '@kitbag/core-native';
 import type { LibraryRow } from '@kitbag/core-state';
 import { act, createElement, type ReactNode } from 'react';
 import { create, type ReactTestRenderer } from 'react-test-renderer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { jsHops } from '../../../core-state/src/testing/reanimatedDriver.ts';
 import {
-  jsHops,
-  runFrame,
-} from '../../../core-state/src/testing/reanimatedDriver.ts';
+  COUNT_END,
+  COUNTED,
+  COUNTING,
+  engine,
+  installEngine,
+  PLAYING,
+  removeEngine,
+  runEngineFrame,
+  STOPPED,
+  textOf,
+} from './shownPlaying.test-helper.ts';
 
 type Props = Record<string, unknown> & { readonly children?: ReactNode };
 
 const ROW_ID = 4;
 const NEXT_ID = ROW_ID + 1;
-const COUNT_END = 48000;
-const COUNTING = COUNT_END / 2;
-const COUNTED = COUNT_END * 2;
 
 interface Player {
   readonly status: string;
@@ -107,18 +112,9 @@ const SONG_ROW = {
   tempoCorrection: 'none',
 } as unknown as LibraryRow;
 
-const engine = { mixer_playing: 0, frames_rendered: 0 };
-const hostSlot = globalThis as unknown as Record<string, unknown>;
 let renderer: ReactTestRenderer | undefined;
 
 const NEXT_STEM_ROW = { ...STEM_ROW, id: NEXT_ID } as LibraryRow;
-
-function textOf(node: unknown): string {
-  if (typeof node === 'string') return node;
-  if (Array.isArray(node)) return node.map(textOf).join('');
-  if (node === null || typeof node !== 'object') return '';
-  return textOf((node as { children?: unknown }).children ?? null);
-}
 
 function shown(countEndFrame: number | null = null): void {
   now.song = { status: 'ready', songId: ROW_ID, countEndFrame };
@@ -156,16 +152,12 @@ function rowTexts(...shownRows: LibraryRow[]): string[] {
 }
 
 function frame(playing: number, rendered = 0): string {
-  engine.mixer_playing = playing;
-  engine.frames_rendered = rendered;
-  act(runFrame);
+  runEngineFrame(playing, rendered);
   return textOf(renderer?.toJSON() ?? null);
 }
 
 beforeEach(() => {
-  engine.mixer_playing = 0;
-  engine.frames_rendered = 0;
-  hostSlot[KITBAG_HOST_OBJECT_KEY] = engine;
+  installEngine();
   now.song = { status: 'idle', songId: null };
   now.stem = { status: 'idle', setId: null };
 });
@@ -173,11 +165,8 @@ beforeEach(() => {
 afterEach(() => {
   act(() => renderer?.unmount());
   renderer = undefined;
-  Reflect.deleteProperty(hostSlot, KITBAG_HOST_OBJECT_KEY);
+  removeEngine();
 });
-
-const PLAYING = 1;
-const STOPPED = 0;
 
 describe('a paused stem song row', () => {
   beforeEach(() => {

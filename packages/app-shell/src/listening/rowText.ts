@@ -117,16 +117,22 @@ export function rowSubtitle(
   return parts.map(unbroken).join(FACT_JOIN);
 }
 
-export type NowPlaying = 'playing' | 'paused';
+export function playStateSubtitle(
+  playing: boolean,
+  parts: readonly string[],
+): string {
+  return [playStateLabel(playing), ...parts]
+    .filter((part) => part !== '')
+    .join(FACT_SEPARATOR);
+}
 
 export function nowPlayingSubtitle(
   row: LibraryRow,
   subtitle: string,
-  now: NowPlaying,
+  playing: boolean,
 ): string {
   if (row.kind !== 'stems') return subtitle;
-  const label = playStateLabel(now === 'playing');
-  return [label, subtitle].filter((part) => part !== '').join(FACT_SEPARATOR);
+  return playStateSubtitle(playing, [subtitle]);
 }
 
 export function spokenRow(
