@@ -1,10 +1,10 @@
 import { TOOL_ID as ID } from '@kitbag/core-plugin-api';
 
+import { TOOL_ROUTE_PREFIX as ROUTE_PREFIX } from '../toolHost/bundleContract.ts';
 import { HOST_API } from '../toolHost/hostApi.ts';
 
 const ASSET_SEGMENT = '[A-Za-z0-9_-][A-Za-z0-9._-]*';
 const ROUTE_SEGMENT = '[A-Za-z0-9\\[\\]._-]+';
-const ROUTE_PREFIX = '/t/';
 const TOOL_ROLE = 'tools';
 const REVOCATION_ROLE = 'revocation';
 const STATUS = {
