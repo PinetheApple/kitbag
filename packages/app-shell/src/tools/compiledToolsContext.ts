@@ -1,3 +1,4 @@
+import type { ToolHost } from '@kitbag/core-plugin-api';
 import { createContext, useContext } from 'react';
 
 import type { CompiledTools } from '@/compiledTools';
@@ -10,4 +11,8 @@ export function useCompiledTools(): CompiledTools {
   const tools = useContext(CompiledToolsContext);
   if (tools === null) throw new Error(NO_TOOLS);
   return tools;
+}
+
+export function downloadedToolHost(host: CompiledTools['host']): ToolHost {
+  return host as ToolHost;
 }

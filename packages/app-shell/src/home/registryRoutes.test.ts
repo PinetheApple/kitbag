@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import { TOOL_ROUTE_PREFIX } from '../toolHost/bundleContract.ts';
 import { BUILT_TOOL_IDS, HOME_TOOLS, TOOL_ID } from './registry.ts';
 import { TOOL_ROUTES } from './toolRoutes.ts';
 
@@ -11,6 +12,11 @@ const LAYOUT_FILE = /(^|\/)_layout$/;
 const ROUTER_SPECIAL_FILE = /(^|\/)\+/;
 const INDEX_SEGMENT = /(^|\/)index$/;
 const GATE_CALL = /export default gated\(\s*TOOL_ID\.(\w+)/;
+const DOWNLOADED_TOOL_ROUTE = `${TOOL_ROUTE_PREFIX}[tool]`;
+const DOWNLOADED_TOOL_ROUTES = [
+  DOWNLOADED_TOOL_ROUTE,
+  `${DOWNLOADED_TOOL_ROUTE}/[...path]`,
+];
 
 const SHELL_ROUTES: readonly string[] = [
   '/',
@@ -69,7 +75,10 @@ describe('tool routes', () => {
 
   it('owns every route file by a registry tool or the shell', () => {
     const strays = PATHS.filter(
-      (p) => !DECLARED.includes(p) && !SHELL_ROUTES.includes(p),
+      (p) =>
+        !DECLARED.includes(p) &&
+        !SHELL_ROUTES.includes(p) &&
+        !DOWNLOADED_TOOL_ROUTES.includes(p),
     );
     expect(strays).toEqual([]);
     expect(DECLARED.filter((p) => SHELL_ROUTES.includes(p))).toEqual([]);
@@ -83,6 +92,13 @@ describe('tool routes', () => {
       Object.entries(TOOL_ROUTES).map(([id, g]) => [id, Object.values(g)]),
     );
     expect(entries).toEqual(groups);
+  });
+
+  it('leaves /t/ to downloaded tools, mounted by one host route', () => {
+    expect(DECLARED.filter((p) => p.startsWith(TOOL_ROUTE_PREFIX))).toEqual([]);
+    expect(PATHS.filter((p) => p.startsWith(TOOL_ROUTE_PREFIX)).sort()).toEqual(
+      [...DOWNLOADED_TOOL_ROUTES].sort(),
+    );
   });
 
   it('names only routes that have a route file', () => {

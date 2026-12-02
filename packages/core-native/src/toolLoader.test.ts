@@ -231,20 +231,34 @@ it('does not count a crash when the runtime has no verified-eval function', asyn
   expect(onCrash).not.toHaveBeenCalled();
 });
 
-it('does not hand a later load the registration of a bundle that then threw', async () => {
-  evalTool.mockImplementation(() => {
-    registry().register(ID, () => PLUGIN);
-    throw new Error('after registering');
-  });
-  await load();
-  evalTool.mockReset();
+it.each([
+  [
+    'registered and then threw',
+    () => {
+      evalTool.mockImplementation(() => {
+        registry().register(ID, () => PLUGIN);
+        throw new Error('after registering');
+      });
+    },
+  ],
+  [
+    'crashed in register()',
+    () => {
+      evaluatesTo(ID, () => {
+        throw new Error('register failed');
+      });
+    },
+  ],
+])('never evaluates again a bundle that %s', async (_, arrange) => {
+  arrange();
+  const first = await load();
+  evaluatesTo(ID, () => PLUGIN);
 
-  const result = await load();
+  await expect(load()).resolves.toBe(first);
 
-  expect(result).toMatchObject({
-    ok: false,
-    error: { code: TOOL_LOAD_CODE.notRegistered },
-  });
+  expect(first.ok).toBe(false);
+  expect(evalTool).toHaveBeenCalledOnce();
+  expect(tools.verifyInstalled).toHaveBeenCalledOnce();
 });
 
 it('shares one verification and evaluation between loads in flight', async () => {
@@ -269,7 +283,7 @@ it('hands a loaded tool back without verifying or evaluating it again', async ()
   expect(register).toHaveBeenCalledOnce();
 });
 
-it('tries again after a failed load', async () => {
+it('tries again after a failed verification', async () => {
   tools.verifyInstalled.mockRejectedValueOnce(new Error('not yet'));
   evaluatesTo(ID, () => PLUGIN);
 
