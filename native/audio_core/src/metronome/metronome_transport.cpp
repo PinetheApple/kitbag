@@ -16,12 +16,15 @@ bool KeepsTimeline(bool running, double heard, double next, int subdivision) {
 }  // namespace
 
 void Metronome::Start() {
-  commands_.Push({CommandType::kStart});
+  Command command{CommandType::kStart};
+  command.stop_epoch = stops_.epoch();
+  commands_.Push(command);
 }
 
 void Metronome::StartAt(uint64_t start_frame) {
   Command command{CommandType::kStartAt};
   command.frame = start_frame;
+  command.stop_epoch = stops_.epoch();
   commands_.Push(command);
 }
 
@@ -38,6 +41,7 @@ bool Metronome::CountInAt(
   command.int_a = beats_per_bar;
   command.int_b = start_click ? 1 : 0;
   command.int_c = static_cast<int32_t>(intent);
+  command.stop_epoch = stops_.epoch();
   return commands_.Push(command);
 }
 
@@ -48,10 +52,12 @@ uint32_t Metronome::TakeEndedIntent() {
 }
 
 void Metronome::Stop() {
+  stops_.Cancel();
   commands_.Push({CommandType::kStop});
 }
 
 void Metronome::Pause() {
+  stops_.Cancel();
   commands_.Push({CommandType::kPause});
 }
 
@@ -64,6 +70,7 @@ void Metronome::AnchorExternal(
   command.value = song_pos_sec;
   command.value_b = bpm;
   command.frame = at_frame;
+  command.stop_epoch = stops_.epoch();
   commands_.Push(command);
 }
 
@@ -102,19 +109,20 @@ void Metronome::RenderSuspended(
 bool Metronome::ApplyTransportCommand(const Command& command) {
   switch (command.type) {
     case CommandType::kStart:
+      if (stops_.Cancelled(command.stop_epoch)) return true;
       // The most recent transport call wins: cancel a deferred start or anchor.
       has_pending_start_ = false;
       ClearPendingAnchors();
       BeginRun();
       return true;
     case CommandType::kStartAt:
-      DeferStart(command);
+      if (!stops_.Cancelled(command.stop_epoch)) DeferStart(command);
       return true;
     case CommandType::kCountInAt:
-      ArmCountInAt(command);
+      if (!stops_.Cancelled(command.stop_epoch)) ArmCountInAt(command);
       return true;
     case CommandType::kAnchorExternal:
-      StashPendingAnchor(command);
+      if (!stops_.Cancelled(command.stop_epoch)) StashPendingAnchor(command);
       return true;
     case CommandType::kAnchorGrid:
       StashGridAnchor(command);

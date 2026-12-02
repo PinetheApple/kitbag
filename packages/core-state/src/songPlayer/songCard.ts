@@ -10,7 +10,7 @@ import type { SongPlayerState } from './state.ts';
 interface SongCardContext extends MixerSessionContext<SongPlayerState> {
   readonly close: () => void;
   readonly cardStopped: () => void;
-  readonly start: Pick<SongStart, 'play' | 'cancel'>;
+  readonly start: Pick<SongStart, 'play' | 'cancel' | 'supersede'>;
   readonly card: () => SongCardOwner;
 }
 
@@ -19,11 +19,12 @@ export function songCard(context: SongCardContext) {
     context;
   let shownIn: number | null = null;
   const shown = () => shownIn === session();
-  const shownStart: Pick<SongStart, 'play' | 'cancel'> = {
+  const shownStart: Pick<SongStart, 'play' | 'cancel' | 'supersede'> = {
     cancel: start.cancel,
-    play: (head) => {
+    supersede: start.supersede,
+    play: (head, origin) => {
       shownIn = session();
-      start.play(head);
+      start.play(head, origin);
     },
   };
   return {

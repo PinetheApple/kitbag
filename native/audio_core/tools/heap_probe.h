@@ -9,6 +9,7 @@ namespace kitbag_test {
 inline std::atomic<size_t> g_live_bytes{0};
 inline std::atomic<size_t> g_peak_bytes{0};
 inline size_t g_heap_baseline = 0;
+inline thread_local size_t t_allocations = 0;
 
 inline void ResetHeapPeak() {
   g_heap_baseline = g_live_bytes.load();

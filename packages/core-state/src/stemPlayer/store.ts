@@ -27,7 +27,7 @@ import {
 import type { SongFacts } from './facts.ts';
 import type { LoopEdge, LoopSeconds } from './loop.ts';
 import { applyHeldStart, sectionLoopActions } from './loopActions.ts';
-import type { RetimeTap, SongLyrics } from './lyrics.ts';
+import type { SongLyrics } from './lyrics.ts';
 import { createMixerClaim, mixerClaim, type MixerClaim } from './mixerClaim.ts';
 import { createMixerClick, mixerClick, type MixerClick } from './mixerClick.ts';
 import { mixerSession, type MixerHold } from './mixerSession.ts';
@@ -47,11 +47,20 @@ import {
   endedOnLastFrame,
   songEnds,
   type AdvanceListener,
-  type AdvanceOutcome,
   type StartById,
   type TakeOverById,
 } from './songEnd.ts';
 import { countPending, songStart } from './songStart.ts';
+import type {
+  LoopFailure,
+  LoopState,
+  RetimeFailure,
+  RetimeState,
+  StemPlayerStatus,
+  StemRow,
+} from './stateTypes.ts';
+import { startRetryActions } from './startRetry.ts';
+import { showStartRefused } from './songTransport.ts';
 import {
   loadTracks,
   loadWaveforms,
@@ -70,46 +79,14 @@ import { framesToSeconds } from './time.ts';
 export const MIX_SAVE_DELAY_MS = 600;
 export const SCRUB_SEEK_DELAY_MS = 120;
 
-export interface StemRow {
-  readonly id: number;
-  readonly name: string;
-  readonly role: string;
-  readonly transposable: boolean;
-  readonly key: number;
-  readonly volume: number;
-  readonly muted: boolean;
-  readonly soloed: boolean;
-  readonly loaded: boolean;
-  readonly envelope: readonly number[] | null;
-  readonly extent: number;
-}
-
-export type LoopState =
-  | { readonly kind: 'off' }
-  | { readonly kind: 'armed'; readonly startSec: number }
-  | {
-      readonly kind: 'on';
-      readonly startSec: number;
-      readonly endSec: number;
-    };
-
-export type RetimeState =
-  | { readonly kind: 'off' }
-  | {
-      readonly kind: 'recording';
-      readonly taps: readonly RetimeTap[];
-      readonly nextLine: number;
-      readonly shiftSteps: number;
-      readonly playbackRate: number | null;
-    };
-
-export type StemPlayerStatus =
-  'idle' | 'loading' | 'ready' | 'missing' | 'failed';
-
-export type LoopFailure = 'tooShort' | 'pastEnd' | 'engine';
-
-export type RetimeFailure = 'notStored';
-
+export type {
+  LoopFailure,
+  LoopState,
+  RetimeFailure,
+  RetimeState,
+  StemPlayerStatus,
+  StemRow,
+} from './stateTypes.ts';
 export interface StemPlayerState {
   readonly status: StemPlayerStatus;
   readonly setId: number | null;
@@ -139,6 +116,7 @@ export interface StemPlayerState {
   readonly clickRate: ClickRate;
   readonly countEndFrame: number | null;
   readonly countBeatsPerBar: number;
+  readonly startFailedAt: number | null;
   readonly advancedTo: number | null;
   readonly advanceCountEnd: number | null;
   readonly sections: readonly StoredSection[];
@@ -155,7 +133,7 @@ export interface StemPlayerActions
   readonly open: (setId: number, waveformBars: number) => Promise<void>;
   readonly acquireSong: (setId: number, waveformBars: number) => MixerHold;
   readonly advanceTo: StartById;
-  readonly playNow: (setId: number) => Promise<AdvanceOutcome>;
+  readonly playNow: StartById;
   readonly takeOver: TakeOverById;
   readonly handOver: () => void;
   readonly onSongEnd: (listener: AdvanceListener) => () => void;
@@ -174,6 +152,9 @@ export interface StemPlayerActions
   readonly setStemKey: (index: number, key: number) => Promise<void>;
   readonly resetSpeedKey: () => Promise<void>;
   readonly togglePlay: () => void;
+  readonly playFromCard: (frame?: number) => void;
+  readonly retryStart: () => void;
+  readonly dismissStartFailed: () => void;
   readonly playFrom: (frame: number) => void;
   readonly scrub: (frame: number) => void;
   readonly cancelScrub: () => void;
@@ -232,6 +213,7 @@ export interface StemPlayerTiming {
 export interface StemPlayerOptions extends Partial<StemPlayerTiming> {
   readonly mixerClaim?: MixerClaim;
   readonly mixerClick?: MixerClick;
+  readonly now?: () => number;
 }
 
 export function createStemPlayerStore(
@@ -243,6 +225,7 @@ export function createStemPlayerStore(
     scrubSeekDelayMs = SCRUB_SEEK_DELAY_MS,
     mixerClaim: claim = createMixerClaim(),
     mixerClick: songClick = createMixerClick(),
+    now = Date.now,
   } = options;
   let requestedTracks = 0;
   let markedDownbeatIndices: readonly number[] = [];
@@ -292,6 +275,7 @@ export function createStemPlayerStore(
     const start = songStart({
       ...context,
       releaseClick: () => releaseClick(context),
+      startFailed: showStartRefused(set, get, runtimeOf, mixer.card, now),
     });
     mixer.onScrubSeek(start.afterSeek);
     mixer.onClickReleased(start.endCountNow);
@@ -459,6 +443,7 @@ export function createStemPlayerStore(
         afterSeek,
         start,
       ),
+      ...startRetryActions({ ...context, counting: start.counting }),
       ...loops.actions,
       ...clicks,
       ...clickShape.actions,

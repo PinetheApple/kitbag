@@ -5,6 +5,7 @@ import {
   screenBar,
   useQueueBarAction,
   type AppBarAction,
+  type BadgeSpec,
 } from '@kitbag/core-design';
 import { useSongPlayer, useUpNextCount } from '@kitbag/core-state';
 import { useMemo, useState } from 'react';
@@ -12,7 +13,6 @@ import { View } from 'react-native';
 
 import { barBadge, barStatusOf } from '../logic/lockText.ts';
 import { playedBpm } from '../logic/playedBpm.ts';
-import type { BadgeSpec } from '../logic/rowText.ts';
 import { songTitle } from '../logic/songTitle.ts';
 
 const useStyles = createThemedStyles(() => ({

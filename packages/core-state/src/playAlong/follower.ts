@@ -145,12 +145,15 @@ export function follower(
     songMs: number,
     frame: number,
     speed: number,
-  ): boolean => {
+  ): Promise<number> | undefined => {
     const phasedMs = songMs + lock.phaseOffsetMs * speed;
     if (lock.grid !== undefined) return grids.anchor(phasedMs, frame, speed);
     const click = clickPlacement(lock, getState().pattern, phasedMs, speed);
-    runtime.commands.metronomeAnchorExternal(click.songSec, frame, click.bpm);
-    return true;
+    return runtime.commands.metronomeAnchorExternal(
+      click.songSec,
+      frame,
+      click.bpm,
+    );
   };
 
   const retrySoon = (current: Follow) => {
@@ -176,7 +179,11 @@ export function follower(
       retrySoon(current);
       return;
     }
-    if (!placeClick(lock, songMs, frame, seen.speed)) return;
+    const placed = placeClick(lock, songMs, frame, seen.speed);
+    if (placed === undefined) return;
+    slot.starts.started(placed, () => {
+      if (follow === current) unlock();
+    });
     const songAheadOfClickMs = correctionMs(current.lastAnchor, now, songMs);
     current.lastAnchor = { atMs: now, songMs, speed: seen.speed };
     setState({ songAheadOfClickMs, lastAnchorAtBoottimeMs: now });

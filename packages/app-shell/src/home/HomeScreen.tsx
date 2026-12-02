@@ -27,7 +27,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCompiledTools } from '@/tools/compiledToolsContext';
 
 import { MovePausedBanner } from '../dataFolder/MovePausedBanner.tsx';
-import { DockedMiniPlayer } from '../miniPlayer/DockedMiniPlayer.tsx';
+import { HomeDock } from '../miniPlayer/HomeDock.tsx';
 import { useAnyMiniPlayerDocked } from '../miniPlayer/useMiniPlayerDocked.ts';
 import { useQueueSheet } from '../queue/useQueueSheet.tsx';
 import { useSettingsRoutes } from '../settings/settingsRoutes.ts';
@@ -54,6 +54,7 @@ import {
 import {
   metronomeResumeSubtitle,
   metronomeTileSubtext,
+  moreToolsSubtext,
   songsTileSubtext,
   stemsTileSubtext,
   LIBRARY_UNAVAILABLE_SUBTEXT,
@@ -62,6 +63,7 @@ import {
   type MetronomeSummary,
 } from './subtext.ts';
 import { useToolOn } from './toolsOn.ts';
+import { useMoreToolsDownloads } from './useMoreToolsDownloads.ts';
 import { usePracticeTileText } from './usePracticeTileText.ts';
 
 const useStyles = createThemedStyles((theme) => ({
@@ -146,7 +148,7 @@ export function HomeScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const lastToolId = useLastTool((s) => s.toolId);
-  const { openSettings } = useSettingsRoutes();
+  const { openSettings, openToolPage, openTools } = useSettingsRoutes();
   const isOn = useToolOn();
   const { arrangement, onArrange } = useArrangement(isOn);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -234,6 +236,7 @@ export function HomeScreen() {
     subtitle: subtextOf(tool),
     onPress: openBuilt(tool),
   }));
+  const downloadable = useMoreToolsDownloads();
 
   return (
     <View style={[styles.screen, frameInset]}>
@@ -270,13 +273,20 @@ export function HomeScreen() {
           />
         ))}
 
-        <MoreToolsRow count={moreItems.length} onPress={openMore} />
+        <MoreToolsRow
+          subtitle={moreToolsSubtext(moreItems.length, downloadable.offer)}
+          onPress={openMore}
+        />
 
         <MoreToolsSheet
           visible={moreOpen}
           items={moreItems}
+          offer={downloadable.offer}
+          data={downloadable.data}
           bottomInset={insets.bottom}
           onDismiss={closeMore}
+          onOpenToolPage={openToolPage}
+          onOpenTools={openTools}
         />
 
         <ArrangeSheet
@@ -288,10 +298,7 @@ export function HomeScreen() {
         />
       </ScrollView>
       {docked ? (
-        <DockedMiniPlayer
-          bottomInset={insets.bottom}
-          onOpenQueue={queue.open}
-        />
+        <HomeDock bottomInset={insets.bottom} onOpenQueue={queue.open} />
       ) : null}
       {queue.sheet}
     </View>

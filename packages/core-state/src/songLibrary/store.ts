@@ -10,7 +10,8 @@ import type {
 } from '@kitbag/core-native';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 
-import { fileRemovals, songRemovals, type Removal } from './logic.ts';
+import { fileRemovals } from './logic.ts';
+import { finishHeldSongDeletions } from './heldSongFiles.ts';
 import { cleanName } from '../names.ts';
 import { resultRecord } from './analysisRecord.ts';
 import { documentImports, isBatch } from './importBatch.ts';
@@ -31,20 +32,17 @@ import {
   type SongLibraryRecords,
   type TempoFitter,
 } from './runtime.ts';
+import { rowDeletion, type DeletedLibrarySong } from './songDeletion.ts';
 import { songGridSaves } from './songGridSaves.ts';
 import { stemBundleActions, type BundleSource } from './stemBundleImport.ts';
 import { fitUntimedStemSets } from './stemTempoFit.ts';
 import {
-  stemSetRemovals,
   type BundleAddOutcome,
   type BundleRefusal,
   type ReplaceChoice,
 } from './stemBundleLogic.ts';
-import {
-  importTracker,
-  sweepOrphanedStemFolders,
-  type ImportTracker,
-} from './stemFolderSweep.ts';
+import { fileWorkTracker, type FileWorkTracker } from './fileWork.ts';
+import { sweepOrphanedStemFolders } from './stemFolderSweep.ts';
 import {
   deleteLeftovers,
   enqueue,
@@ -66,6 +64,7 @@ export type LibraryNotice =
       readonly format: string;
       readonly supported: readonly string[];
     }
+  | { readonly kind: 'openFailed'; readonly name: string }
   | { readonly kind: 'copyFailed'; readonly name: string }
   | { readonly kind: 'addFailed'; readonly name: string }
   | { readonly kind: 'importsFailed'; readonly names: readonly string[] }
@@ -85,6 +84,7 @@ export interface SongLibraryState {
   readonly codes: LibraryConstants | null;
   readonly rowFiles: RowFilesByKey;
   readonly rowPaths: RowPathsByKey;
+  readonly deletedSong: DeletedLibrarySong | null;
 }
 
 export type ReplaceMatch = 'job' | 'song';
@@ -106,6 +106,9 @@ export interface SongLibraryActions {
   importStemFolder: () => Promise<void>;
   reanalyze: (songId: number) => Promise<void>;
   deleteRow: (row: LibraryRow) => Promise<void>;
+  deleteRowWithUndo: (row: LibraryRow) => Promise<void>;
+  undoDeleteSong: () => Promise<void>;
+  dismissDeletedSong: () => Promise<void>;
   renameRow: (row: LibraryRow, name: string) => Promise<void>;
   correctDuration: (songId: number, durationSec: number) => Promise<void>;
   saveSongMeterOverride: (
@@ -134,6 +137,7 @@ export interface SongLibraryDeps {
   readonly newUuid: () => string;
   readonly openSong: () => OpenSong;
   readonly fitTempo: () => TempoFitter;
+  readonly now: () => number;
 }
 
 const defaultDeps: SongLibraryDeps = {
@@ -142,6 +146,7 @@ const defaultDeps: SongLibraryDeps = {
   newUuid: () => crypto.randomUUID(),
   openSong: () => getSongLibrary().openSong,
   fitTempo: () => getSongLibrary().fitTempo,
+  now: Date.now,
 };
 
 const INITIAL: SongLibraryState = {
@@ -155,6 +160,7 @@ const INITIAL: SongLibraryState = {
   codes: null,
   rowFiles: new Map(),
   rowPaths: new Map(),
+  deletedSong: null,
 };
 
 function readActions(deps: SongLibraryDeps, set: SetState, get: Get) {
@@ -182,9 +188,9 @@ function importActions(
   deps: SongLibraryDeps,
   set: SetState,
   get: Get,
-  imports: ImportTracker,
+  fileWork: FileWorkTracker,
 ) {
-  const bundles = stemBundleActions(deps, set, get, imports);
+  const bundles = stemBundleActions(deps, set, get, fileWork);
   const importEach = documentImports(deps, set, get, bundles.importBundle);
   let busy: Promise<void> | null = null;
   const hold = () => {
@@ -247,29 +253,10 @@ function importActions(
   };
 }
 
-async function deleteRecord(
-  deps: SongLibraryDeps,
-  queue: OutdatedGridQueue,
-  row: LibraryRow,
-  codes: LibraryConstants | null,
-): Promise<Removal[]> {
-  const records = deps.records();
-  if (row.kind === 'stems')
-    return stemSetRemovals(
-      await records.deleteStemSet(row.id),
-      codes?.stemsDir ?? null,
-    );
-  const song = await records.deleteSong(row.id);
-  if (song === undefined) return [];
-  deps.files().cancelAnalysis(song.filePath);
-  await queue.settled(song.filePath);
-  return songRemovals(song, codes?.songsDir ?? null);
-}
-
 function analysisActions(
   deps: SongLibraryDeps,
   get: Get,
-  imports: ImportTracker,
+  fileWork: FileWorkTracker,
   queue: OutdatedGridQueue,
   refreshAvailability: () => Promise<void>,
 ) {
@@ -317,7 +304,8 @@ function analysisActions(
     await analyzeUnfinished();
     await refreshAvailability();
     await queue.resume();
-    await sweepOrphanedStemFolders(deps, get, imports);
+    await sweepOrphanedStemFolders(deps, get, fileWork);
+    await finishHeldSongDeletions(deps, get, fileWork);
     await fitUntimedStemSets(deps);
     return () => {
       stopResults();
@@ -347,20 +335,10 @@ function rowActions(
   set: SetState,
   get: Get,
   queue: OutdatedGridQueue,
+  fileWork: FileWorkTracker,
 ) {
   return {
-    deleteRow: async (row: LibraryRow) => {
-      let removals: Removal[];
-      try {
-        removals = await deleteRecord(deps, queue, row, loadCodes(deps, get));
-      } catch (error) {
-        warn(`delete of ${row.title} failed`, error);
-        set({ notice: { kind: 'deleteFailed', name: row.title } });
-        return;
-      }
-      await get().refresh();
-      await deleteLeftovers(deps.files(), removals, row.title);
-    },
+    ...rowDeletion(deps, set, get, queue, fileWork),
     renameRow: async (row: LibraryRow, name: string) => {
       const title = cleanName(name);
       if (title === null || title === row.title) return;
@@ -391,7 +369,7 @@ export function createSongLibraryStore(
   deps: SongLibraryDeps = defaultDeps,
 ): StoreApi<SongLibraryStore> {
   return createStore<SongLibraryStore>((set, get) => {
-    const imports = importTracker();
+    const fileWork = fileWorkTracker();
     const queue = outdatedGridQueue(deps, get);
     const refreshAvailability = availabilityRefresher(deps, set, async () => {
       await get().analyzeUnfinished();
@@ -400,9 +378,9 @@ export function createSongLibraryStore(
     return {
       ...INITIAL,
       ...readActions(deps, set, get),
-      ...importActions(deps, set, get, imports),
-      ...analysisActions(deps, get, imports, queue, refreshAvailability),
-      ...rowActions(deps, set, get, queue),
+      ...importActions(deps, set, get, fileWork),
+      ...analysisActions(deps, get, fileWork, queue, refreshAvailability),
+      ...rowActions(deps, set, get, queue, fileWork),
       ...songGridSaves(deps, get),
     };
   });

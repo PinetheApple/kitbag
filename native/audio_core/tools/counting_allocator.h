@@ -15,6 +15,7 @@ namespace kitbag_test {
 inline constexpr size_t kAllocHeader = alignof(std::max_align_t);
 
 inline void* CountedAlloc(size_t size) {
+  ++t_allocations;
   auto* block = static_cast<unsigned char*>(std::malloc(size + kAllocHeader));
   if (block == nullptr) throw std::bad_alloc();
   *reinterpret_cast<size_t*>(block) = size;

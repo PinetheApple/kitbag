@@ -59,6 +59,7 @@ export {
   resizeAccents,
   usesSound,
   withoutSound,
+  withSoundRestored,
 } from './metronome/config.ts';
 export { beatGroupSizes, groupStartAccents } from './metronome/meterGroups.ts';
 export type { BpmBounds } from './metronome/config.ts';
@@ -255,6 +256,48 @@ export {
   type ToolSwitch,
   type ToolSwitchResult,
 } from './tools/switches.ts';
+export {
+  createToolInstaller,
+  type ToolInstaller,
+  type ToolInstallerDeps,
+} from './tools/installer.ts';
+export {
+  DOWNLOAD_OFFER,
+  downloadOffer,
+  findTool,
+  isBrokenInstall,
+  isInstalled,
+  isListed,
+  NO_TOOL_DATA,
+  onToolIds,
+  toolCounts,
+  toolDataUsage,
+  toolSections,
+  type DownloadOffer,
+  type DownloadOfferKind,
+  type ToolCounts,
+  type ToolDataUsage,
+  type ToolDataUsageById,
+  type ToolSections,
+} from './tools/catalogue.ts';
+export {
+  INSTALL_FAILURE,
+  installFailure,
+  type InstallFailure,
+} from './tools/installFailure.ts';
+export {
+  configureToolInstall,
+  createToolInstallStore,
+  getToolInstallStore,
+  INSTALL_START,
+  isFinished,
+  type InstallStart,
+  type ToolInstallRuntime,
+  type ToolInstallStore,
+  type ToolJob,
+} from './tools/installStore.ts';
+export { useToolCatalogue } from './tools/useToolCatalogue.ts';
+export { useToolInstall } from './tools/useToolInstall.ts';
 export { createToolStore } from './toolStore/createToolStore.ts';
 export { creditLinkText, type SourceCredit } from './creditLink.ts';
 export { useAppearance } from './appearance/useAppearance.ts';
@@ -326,6 +369,7 @@ export {
   loadedPresetOf,
   type DiscardedChanges,
   type LeftSetlist,
+  type LibraryDeletion,
   type LibraryStore,
   type LoadedPreset,
   type LoadedSong,
@@ -518,6 +562,11 @@ export {
   type SongBadge,
 } from './songLibrary/logic.ts';
 export { playerSongBadge } from './songLibrary/badge.ts';
+export {
+  canReanalyze,
+  UNAVAILABLE_TEXT,
+  type FailureText,
+} from './songLibrary/failureText.ts';
 export { rowFilesOf } from './songLibrary/availability.ts';
 export { rowKey } from './songLibrary/rowKey.ts';
 export {
@@ -661,6 +710,24 @@ export {
 } from './playAlong/phase.ts';
 export { UNLOCK_REASON, type UnlockReason } from './playAlong/lockOutcome.ts';
 export {
+  BEAT_SOURCE,
+  TAP_LOCK_MISS,
+  TAP_LOCK_WINDOW,
+  TAP_OUTLIER_MS,
+  type BeatSource,
+  type TapLockMiss,
+  type TapLockResult,
+  type TapOffset,
+} from './playAlong/tapLock.ts';
+export {
+  TAP_STEP,
+  TAPS_CLEARED,
+  type TapAlong,
+  type TappedTempo,
+  type TapStep,
+  type TempoChoice,
+} from './playAlong/tapAlongState.ts';
+export {
   SAVE_REFUSAL,
   type SaveOutcome,
   type SaveRefusal,
@@ -668,7 +735,7 @@ export {
   type TrackPresetState,
 } from './playAlong/trackPreset.ts';
 export type { PlayAlongPattern } from './playAlong/pattern.ts';
-export { extrapolatedPositionMs } from './playAlong/position.ts';
+export { beatSeconds, extrapolatedPositionMs } from './playAlong/position.ts';
 export type { PlayAlongRuntime } from './playAlong/runtime.ts';
 export { useSwipeHint } from './firstUse/useSwipeHint.ts';
 export {
@@ -680,6 +747,12 @@ export {
   type SwipeHintStore,
 } from './firstUse/store.ts';
 export { useLiveStemPlayer } from './stemPlayer/useStemPlayer.ts';
+export {
+  useMetronomeStartFailure,
+  useMiniPlayerStartFailure,
+  useSongStartFailure,
+  useStemStartFailure,
+} from './useStartFailure.ts';
 export { UNITY_GAIN, UNSHIFTED_KEY } from './stemPlayer/mix.ts';
 export {
   createStemPlayerStore,
@@ -878,10 +951,13 @@ export {
   type ClockParts,
 } from './text.ts';
 export { CALIBRATION } from './rig/calibrationRules.ts';
+export { positiveMod } from './metronome/config.ts';
 export {
   analyseTaps,
   BEAT_MS,
+  circularCentre,
   mean,
+  median,
   sampleSd,
   storedOffsetMs,
   unwrapDeviations,
@@ -969,11 +1045,14 @@ export {
   type ClickSoundOutcome,
   type ClickSoundState,
   type ClickSoundStore,
+  type RemovedSound,
 } from './clickSounds/store.ts';
 export {
   releaseRemovedSound,
   releaseSound,
   releaseStaleSounds,
+  restoreReleasedSound,
+  type ReleasedSounds,
 } from './clickSounds/released.ts';
 export { useClickSounds } from './clickSounds/useClickSounds.ts';
 export {
@@ -992,7 +1071,6 @@ export {
 } from './clickSounds/soundNames.ts';
 export {
   customSoundViews,
-  rolesUsing,
   SOUND_OPTIONS,
   SOUND_PICKER_HINT,
   SOUND_ROLE,
@@ -1009,6 +1087,7 @@ export {
   formatName,
   joinedFormatNames,
   PICKER_FAILED_TEXT,
+  unsupportedFormatText,
   unsupportedImportText,
 } from './importText.ts';
 export {
@@ -1039,7 +1118,10 @@ export {
   type RestoreStore,
 } from './backup/restore.ts';
 export { useRestore } from './backup/useRestore.ts';
-export { openableBeforeReplace } from './backup/beforeReplace.ts';
+export {
+  beforeReplaceTakenAt,
+  openableBeforeReplace,
+} from './backup/beforeReplace.ts';
 export {
   isReplaceConfirmed,
   REPLACE_CONFIRMATION,

@@ -34,6 +34,7 @@ export {
 } from './stemPlayer/speedKey.ts';
 export * from './stemPlayer/screenHold.ts';
 export * from './songLibrary/badge.ts';
+export * from './songLibrary/failureText.ts';
 export * from './songLibrary/replaceText.ts';
 export * from './stemPlayer/beatStep.ts';
 export * from './importText.ts';

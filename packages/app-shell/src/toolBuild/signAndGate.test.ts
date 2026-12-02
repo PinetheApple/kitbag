@@ -24,6 +24,7 @@ import {
   run,
   scratchDir,
   testKey,
+  TWO_SCRIPT_TIMEOUT_MS,
   type Run,
   type TestKey,
 } from './testSupport';
@@ -75,6 +76,12 @@ function gate(dir: string, keys: string, ...extra: string[]): Run {
   ]);
 }
 
+function readIndex(dir: string): ToolIndex {
+  return JSON.parse(
+    readFileSync(path.join(dir, 'tools-index.json'), 'utf8'),
+  ) as ToolIndex;
+}
+
 function rewriteKbt(
   kbt: string,
   change: (entries: ZipEntry[]) => ZipEntry[],
@@ -114,10 +121,12 @@ function copySet(from: string, name: string): string {
 
 beforeAll(() => {
   built = scratchDir(scratch, 'built');
-  buildTool(built);
+  const build = buildTool(built);
+  expect(build.status, build.output).toBe(EXIT_OK);
   signed = copySet(built, 'signed');
-  sign(signed, tools);
-});
+  const signing = sign(signed, tools);
+  expect(signing.status, signing.output).toBe(EXIT_OK);
+}, TWO_SCRIPT_TIMEOUT_MS);
 
 afterAll(() => {
   rmSync(scratch, { recursive: true, force: true });
@@ -130,9 +139,7 @@ describe('sign-tools.sh', () => {
   });
 
   it('writes an index that names the bundle by its hashes', () => {
-    const index = JSON.parse(
-      readFileSync(path.join(signed, 'tools-index.json'), 'utf8'),
-    ) as ToolIndex;
+    const index = readIndex(signed);
     expect(index).toMatchObject({
       schema: 1,
       host: { versionName: HOST_VERSION, versionCode: HOST_VERSION_CODE },
@@ -140,6 +147,26 @@ describe('sign-tools.sh', () => {
       signature: { alg: 'ES256', keyId: 'test-tools-1' },
     });
     expect(index.tools.map((t) => t.asset)).toEqual([ASSET]);
+  });
+
+  it('copies the unpacked size and requires from each manifest into the index', () => {
+    const dir = copySet(built, 'requires');
+    rewriteKbt(path.join(dir, ASSET), (entries) =>
+      rewriteManifest(entries, (m) => ({ ...m, requires: ['chords'] })),
+    );
+    sign(dir, tools);
+    const manifest = readManifest(readFileSync(path.join(dir, ASSET)));
+    const index = readIndex(dir);
+    expect(manifest.size).toBeGreaterThan(0);
+    expect(index.tools[0]).toMatchObject({
+      unpackedSize: manifest.size,
+      requires: ['chords'],
+    });
+    expect(gate(dir, pins).status).toBe(EXIT_OK);
+  });
+
+  it('lists no requirements for a manifest that has none', () => {
+    expect(readIndex(signed).tools[0]?.requires).toEqual([]);
   });
 
   it('stamps the key id into the signed manifest bytes', () => {
@@ -340,6 +367,28 @@ describe('tools-gate.sh', () => {
     expect(result.status).toBe(EXIT_REJECTED);
     expect(result.output).toContain(`not ${OTHER_HOST_VERSION}`);
   });
+
+  it.each([
+    ['unpackedSize', 'index unpackedSize differs from the manifest size'],
+    ['requires', 'index requires differ from the manifest'],
+  ] as const)(
+    'rejects a re-signed index entry missing %s',
+    (field, message) => {
+      const dir = copySet(signed, `no-${field}`);
+      const file = path.join(dir, 'tools-index.json');
+      const index = readIndex(dir);
+      const stripped = index.tools.map((entry) =>
+        Object.fromEntries(
+          Object.entries(entry).filter(([key]) => key !== field),
+        ),
+      );
+      writeFileSync(file, JSON.stringify({ ...index, tools: stripped }));
+      opensslSign(tools.key, file, path.join(dir, 'tools-index.json.sig'));
+      const result = gate(dir, pins);
+      expect(result.status).toBe(EXIT_REJECTED);
+      expect(result.output).toContain(message);
+    },
+  );
 
   it('rejects a set with no index', () => {
     const dir = copySet(signed, 'no-index');

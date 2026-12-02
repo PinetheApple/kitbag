@@ -100,24 +100,24 @@ export interface Spec extends TurboModule {
   stop(): void;
   engineHold(): Promise<number>;
   engineRelease(): void;
+  playAlongHold(): Promise<number>;
+  playAlongRelease(): void;
 
-  metronomeStart(anchorFrame: CodegenTypes.Double): void;
+  metronomeStart(anchorFrame: CodegenTypes.Double): Promise<number>;
   metronomeStop(): void;
   metronomePause(): void;
   /** A KB_METRONOME_SLOT; every later metronome command and read addresses it. */
-  metronomeSelectSlot(slot: CodegenTypes.Int32): void;
-  /** kb_metronome_anchor_external, then the device; a bad atFrame or a non-finite value is dropped. */
+  metronomeSelectSlot(slot: CodegenTypes.Int32): Promise<number>;
   metronomeAnchorExternal(
     songPosSec: CodegenTypes.Double,
     atFrame: CodegenTypes.Double,
     bpm: CodegenTypes.Double,
-  ): void;
-  /** kb_metronome_anchor_grid, then the device; a bad atFrame, a non-finite value or a rate not above 0 is dropped. */
+  ): Promise<number>;
   metronomeAnchorGrid(
     songPosSec: CodegenTypes.Double,
     atFrame: CodegenTypes.Double,
     rate: CodegenTypes.Double,
-  ): void;
+  ): Promise<number>;
 
   rigClickStart(
     bpm: CodegenTypes.Double,
@@ -197,7 +197,7 @@ export interface Spec extends TurboModule {
   mixerSetSolo(track: CodegenTypes.Int32, soloed: boolean): void;
   mixerSetMasterGain(gain: CodegenTypes.Double): void;
   mixerMasterGain(): Promise<number>;
-  mixerPlay(): void;
+  mixerPlay(): Promise<number>;
   mixerPause(): void;
   mixerStop(): void;
   mixerSeek(frame: CodegenTypes.Double): void;

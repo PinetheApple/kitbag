@@ -61,13 +61,23 @@ Java_com_kitbag_corenative_KitbagCommandsModule_nativeRelease(JNIEnv*, jobject) 
 }
 
 JNIEXPORT jint JNICALL
+Java_com_kitbag_corenative_KitbagCommandsModule_nativePlayAlongHold(JNIEnv*, jobject) {
+  return static_cast<jint>(kitbag::commandPlayAlongHold());
+}
+
+JNIEXPORT void JNICALL
+Java_com_kitbag_corenative_KitbagCommandsModule_nativePlayAlongRelease(JNIEnv*, jobject) {
+  kitbag::commandPlayAlongRelease();
+}
+
+JNIEXPORT jint JNICALL
 Java_com_kitbag_corenative_KitbagCommandsModule_nativeOutputDeviceId(JNIEnv*, jobject) {
   return kb_engine_output_device_id(kitbag::kitbagEngine());
 }
 
-JNIEXPORT void JNICALL
+JNIEXPORT jint JNICALL
 Java_com_kitbag_corenative_KitbagCommandsModule_nativeMetronomeStart(JNIEnv*, jobject, jdouble anchorFrame) {
-  kitbag::commandMetronomeStart(anchorFrame);
+  return static_cast<jint>(kitbag::commandMetronomeStart(anchorFrame));
 }
 
 JNIEXPORT void JNICALL
@@ -188,9 +198,9 @@ Java_com_kitbag_corenative_KitbagCommandsModule_nativeMixerMasterGain(JNIEnv*, j
   return kitbag::commandMixerMasterGain();
 }
 
-JNIEXPORT void JNICALL
+JNIEXPORT jint JNICALL
 Java_com_kitbag_corenative_KitbagCommandsModule_nativeMixerPlay(JNIEnv*, jobject) {
-  kitbag::commandMixerPlay();
+  return static_cast<jint>(kitbag::commandMixerPlay());
 }
 
 JNIEXPORT jint JNICALL
@@ -269,9 +279,9 @@ Java_com_kitbag_corenative_KitbagCommandsModule_nativeFollowMixer(JNIEnv*, jobje
 }
 
 // Must not need the JS thread (SPEC §5.8): the service calls these directly.
-JNIEXPORT void JNICALL
+JNIEXPORT jboolean JNICALL
 Java_com_kitbag_corenative_EngineTransport_nativeStart(JNIEnv*, jobject) {
-  kitbag::commandStandaloneStartNow();
+  return kitbag::commandStandaloneStartNow() == KB_OK ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT void JNICALL
@@ -304,9 +314,9 @@ Java_com_kitbag_corenative_EngineTransport_nativeCurrentBpm(JNIEnv*, jobject) {
   return kitbag::commandStandaloneBpm();
 }
 
-JNIEXPORT void JNICALL
+JNIEXPORT jboolean JNICALL
 Java_com_kitbag_corenative_EngineTransport_nativeMixerPlay(JNIEnv*, jobject) {
-  kitbag::commandMixerPlay();
+  return kitbag::commandMixerPlay() == KB_OK ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT void JNICALL

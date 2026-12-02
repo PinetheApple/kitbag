@@ -3,6 +3,7 @@ import type { MixerSession } from './mixerSession.ts';
 import type { MixerRuntime } from './runtime.ts';
 import {
   advanceSong,
+  playAdvanced,
   startSong,
   type AdvanceSteps,
   type SongEnds,
@@ -14,7 +15,7 @@ interface StemSongAdvanceContext {
   readonly ends: SongEnds;
   readonly get: () => Pick<
     StemPlayerStore,
-    'status' | 'togglePlay' | 'playFrom' | 'countEndFrame'
+    'status' | 'togglePlay' | 'playFrom' | 'playFromCard' | 'countEndFrame'
   >;
   readonly set: (change: Pick<StemPlayerStore, 'advanceCountEnd'>) => void;
   readonly runtimeOf: () => MixerRuntime;
@@ -54,9 +55,8 @@ export function stemSongAdvance({
     load: (opened, id) => loadSession(opened, id, bars()),
     live: mixer.live,
     ready: () => get().status === 'ready',
-    play: (head) => {
-      if (head === undefined) get().togglePlay();
-      else get().playFrom(head);
+    play: (head, origin) => {
+      playAdvanced(get(), head, origin);
       set({ advanceCountEnd: get().countEndFrame });
     },
     ...(held === undefined ? {} : { prepare: () => applyHeld(held) }),
@@ -68,7 +68,7 @@ export function stemSongAdvance({
   }, lastBars);
   return {
     advanceTo: (setId, start) => advanceSong(advancing, setId, start),
-    playNow: (setId) => startSong(advancing, setId),
+    playNow: (setId, start) => startSong(advancing, setId, start),
     takeOver: (setId, bars, held, start) =>
       startSong(
         steps(

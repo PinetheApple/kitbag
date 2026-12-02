@@ -60,6 +60,7 @@ export const CODES: LibraryConstants = {
   exportMaxBaseNameBytes: 246,
   databaseCopyNoSpace: 'database-copy-no-space',
   databaseCopyUnreadable: 'database-copy-unreadable',
+  sniffUnreadable: 'unreadable-file',
   backupMimeType: 'application/json',
   supportedAudioFamilies: ['WAV', 'MP3', 'FLAC', 'AIFF'],
   supportedAudioExtensions: [
@@ -330,6 +331,7 @@ export function setup(fake = fakeFiles(), fitTempo = fakeFitter()) {
     newUuid: () => `f${String((uuids += 1))}`,
     openSong: () => player.openSong,
     fitTempo: () => fitTempo,
+    now: () => Date.now(),
   });
   return { store, records, handle, ...player, ...fake };
 }

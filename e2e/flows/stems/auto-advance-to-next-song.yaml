@@ -44,9 +44,9 @@ env:
     file: ../../subflows/tap-while-playing.yaml
     env:
       TARGET: 'Play'
-# Each check reads the screen in about 7 s while a song plays, so only these two run then.
+# Screen reads take ~7 s during playback, so only these two checks run then, on the up-next row rather than the 6 s notice.
 - extendedWaitUntil:
-    visible: 'Playing ${FIXTURE_STEMS_NO_GRID} · 2 of 3'
+    visible: 'Up next: New song, ${SETLIST} · 3 of 3 · metronome'
     timeout: 30000
 - assertVisible: 'Pause'
 - extendedWaitUntil:

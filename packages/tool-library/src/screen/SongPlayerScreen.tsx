@@ -30,6 +30,7 @@ import { CLICK_GROUP } from '../logic/clickChipText.ts';
 import { frameAtTap } from '../logic/waveSeek.ts';
 import type { SongPlayhead, UsePlayhead } from './playhead.ts';
 import { EndedSetlistSnackbar } from './EndedSetlistSnackbar.tsx';
+import { SongStartFailed } from './SongStartFailed.tsx';
 import { SongAppBar } from './SongAppBar.tsx';
 import {
   ManualTempoNotices,
@@ -402,6 +403,7 @@ function SongPlayerContent({
       />
       <ManualTempoNotices notices={tempoNotices} />
       <EndedSetlistSnackbar notice={notice} />
+      <SongStartFailed focused={focused} />
     </View>
   );
 }
@@ -410,7 +412,12 @@ export function SongPlayerScreen({
   view = false,
   ...props
 }: SongPlayerScreenProps) {
-  const source = useSongSource(props.songId, view, songPlayer.waveBars);
+  const source = useSongSource(
+    props.songId,
+    view,
+    props.focused,
+    songPlayer.waveBars,
+  );
   return (
     <BridgedProvider context={SongSourceContext} value={source}>
       <SongPlayerContent {...props} viewing={source.viewing} />

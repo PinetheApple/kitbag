@@ -11,6 +11,7 @@ import {
   snapshot,
   STANDALONE,
   START_MS,
+  tapAlongLock,
 } from './store.test-helper.ts';
 
 const TAPPED_BPM = 96;
@@ -46,7 +47,7 @@ describe('the click alone, with no song to follow', () => {
     expect(fake.calls).toEqual(
       expect.arrayContaining([
         'yieldStandalone()',
-        'engineHold()',
+        'playAlongHold()',
         call('metronomeSelectSlot', PLAY_ALONG),
         call('setTempo', DEFAULT_BPM),
         call('metronomeStart', NOW_FRAME),
@@ -64,7 +65,7 @@ describe('the click alone, with no song to follow', () => {
       'metronomeStop()',
       call('metronomeSelectSlot', STANDALONE),
       'standaloneReturned()',
-      'engineRelease()',
+      'playAlongRelease()',
     ]);
   });
 
@@ -86,7 +87,7 @@ describe('the click alone, with no song to follow', () => {
     expect(fake.calls.slice(-3)).toEqual([
       call('metronomeSelectSlot', STANDALONE),
       'standaloneReturned()',
-      'engineRelease()',
+      'playAlongRelease()',
     ]);
     expect(starting.size).toBe(0);
   });
@@ -134,15 +135,15 @@ describe('the click alone, with no song to follow', () => {
     expect(fake.store.getState().clickPlaying).toBe(false);
     const holds = (name: string) =>
       fake.calls.filter((entry) => entry === name).length;
-    expect(holds('engineHold()')).toBe(1);
-    expect(holds('engineRelease()')).toBe(1);
+    expect(holds('playAlongHold()')).toBe(1);
+    expect(holds('playAlongRelease()')).toBe(1);
     expect(holds('standaloneReturned()')).toBe(1);
     fake.calls.length = 0;
     fake.store.getState().setBpm(BPM);
-    expect(fake.store.getState().tap(START_MS).locked).toBe(true);
+    expect(tapAlongLock(fake)).toBe(true);
     expect(fake.calls.slice(0, 3)).toEqual([
       'yieldStandalone()',
-      'engineHold()',
+      'playAlongHold()',
       call('metronomeSelectSlot', PLAY_ALONG),
     ]);
     expect(fake.anchors()).toHaveLength(1);
@@ -163,7 +164,7 @@ describe('the click alone, with no song to follow', () => {
     expect(fake.calls.slice(-3)).toEqual([
       call('metronomeSelectSlot', STANDALONE),
       'standaloneReturned()',
-      'engineRelease()',
+      'playAlongRelease()',
     ]);
   });
 
@@ -236,7 +237,7 @@ describe('the tempo on a track change', () => {
     const fake = fakePlayAlong();
     const stop = fake.store.getState().watchLibrary();
     fake.ladder.tempo(FOUND_BPM);
-    fake.store.getState().tap(START_MS);
+    tapAlongLock(fake);
     fake.store.getState().setBpm(TYPED_BPM);
     fake.store.getState().unlock();
     fake.report([snapshot({ playing: false })]);
@@ -266,7 +267,7 @@ describe('the tempo on a track change', () => {
     const fake = fakePlayAlong();
     const stop = fake.store.getState().watchLibrary();
     fake.store.getState().setBpm(BPM);
-    fake.store.getState().tap(START_MS);
+    tapAlongLock(fake);
     fake.ladder.tempo(FOUND_BPM + TYPED_BPM);
     expect(fake.store.getState().lock?.bpm).toBe(BPM);
     expect(fake.store.getState().bpm).toBe(BPM);

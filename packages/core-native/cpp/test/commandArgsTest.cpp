@@ -47,6 +47,7 @@ uint64_t startedAt = 0;
 int32_t startedSlot = -1;
 int32_t selectedSlot = -1;
 int32_t intentRead = 0;
+int32_t openHolders = 0;
 uint64_t anchoredAt = 0;
 uint64_t gridAnchoredAt = 0;
 std::string sentDownbeats;
@@ -237,6 +238,35 @@ void expectPlayAlongStops() {
   if (selectedSlot != KB_METRONOME_SLOT_STANDALONE) fail("play along end slot", 0, selectedSlot);
 }
 
+void expectPlayAlongHolders(int32_t want, const char* what) {
+  if (openHolders != want) fail(what, want, openHolders);
+}
+
+void expectPlayAlongHoldClosesOnce() {
+  kitbag::commandResetHolders();
+  kitbag::commandHold();
+  kitbag::commandPlayAlongHold();
+  kitbag::commandPlayAlongHold();
+  expectPlayAlongHolders(2, "play along hold: a repeat replaces it");
+  kitbag::commandPlayAlongEnd();
+  expectPlayAlongHolders(1, "play along hold: the native end closes it");
+  kitbag::commandPlayAlongRelease();
+  expectPlayAlongHolders(1, "play along hold: an in-app release after the native end");
+  kitbag::commandPlayAlongHold();
+  kitbag::commandPlayAlongRelease();
+  kitbag::commandPlayAlongEnd();
+  expectPlayAlongHolders(1, "play along hold: a native end after the in-app release");
+  kitbag::commandPlayAlongHold();
+  kitbag::commandResetHolders();
+  kitbag::commandHold();
+  kitbag::commandPlayAlongEnd();
+  expectPlayAlongHolders(1, "play along hold: a reset forgets it");
+  kitbag::commandPlayAlongHold();
+  expectPlayAlongHolders(2, "play along hold: taken again after a reset");
+  kitbag::commandPlayAlongRelease();
+  kitbag::commandRelease();
+}
+
 }  // namespace
 
 namespace kitbag {
@@ -334,7 +364,17 @@ extern "C" void kb_metronome_slot_pause(kb_engine*, int32_t slot) {
   songCalls += onSlot(slot, "click-pause ");
 }
 extern "C" void kb_mixer_pause(kb_engine*) { songCalls += "pause "; }
+extern "C" void kb_metronome_pause(kb_engine*) { songCalls += "selected-pause "; }
 extern "C" void kb_mixer_stop(kb_engine*) { songCalls += "mixer-stop "; }
+
+extern "C" kb_result kb_engine_hold(kb_engine*) {
+  ++openHolders;
+  return KB_OK;
+}
+extern "C" void kb_engine_release(kb_engine*) {
+  if (openHolders > 0) --openHolders;
+}
+extern "C" void kb_engine_reset_holders(kb_engine*) { openHolders = 0; }
 
 extern "C" kb_result kb_engine_start(kb_engine*) {
   songCalls += "start ";
@@ -382,6 +422,7 @@ int main() {
   expectSelect(1, "select start ");
   expectSelect(0, "select ");
   expectPlayAlongStops();
+  expectPlayAlongHoldClosesOnce();
 
   return failures == 0 ? 0 : 1;
 }

@@ -17,6 +17,13 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 
 import { mixerClick, type MixerClick } from '../stemPlayer/mixerClick.ts';
 import {
+  clearStartFailed,
+  START_ORIGIN,
+  startWatch,
+  type StartOrigin,
+  type StartWatch,
+} from '../startOutcome.ts';
+import {
   defaultCommands,
   defaultEngineBpm,
   defaultNowFrame,
@@ -84,6 +91,7 @@ export interface MetronomeConfig {
   readonly countIn: CountInConfig;
   readonly countInScope: CountInScope;
   readonly running: boolean;
+  readonly startFailedAt: number | null;
   readonly practice: PracticeClock;
 }
 
@@ -116,8 +124,10 @@ export interface MetronomeActions {
   owePattern: () => void;
   onStarting: (listener: () => void) => () => void;
   start: () => void;
+  startFromCard: () => void;
   stop: () => void;
   pause: () => void;
+  dismissStartFailed: () => void;
 }
 
 export type MetronomeStore = MetronomeConfig & MetronomeActions;
@@ -165,6 +175,7 @@ export function initialConfig(): MetronomeConfig {
     },
     countInScope: DEFAULT_COUNT_IN_SCOPE,
     running: false,
+    startFailedAt: null,
     practice: IDLE_PRACTICE,
   };
 }
@@ -172,6 +183,28 @@ export function initialConfig(): MetronomeConfig {
 type Set = StoreApi<MetronomeStore>['setState'];
 type SongClick = Pick<MixerClick, 'active' | 'release'>;
 type Get = StoreApi<MetronomeStore>['getState'];
+
+type PressStart = (origin: StartOrigin) => (result: Promise<number>) => void;
+
+// The practice stretch it opened closes at the press, so it counts nothing.
+function refusedStarts(
+  set: Set,
+  now: () => number,
+  watch: StartWatch,
+): PressStart {
+  return (origin) => {
+    const pressedAt = now();
+    return (result) => {
+      watch.started(result, () => {
+        set((s) => ({
+          running: false,
+          startFailedAt: origin === START_ORIGIN.app ? now() : s.startFailedAt,
+          practice: practiceAfterRunning(s.practice, false, pressedAt),
+        }));
+      });
+    };
+  };
+}
 
 // Commands queue until the device opens, so a stopped engine's tempo is stale.
 function readEngineTempo(engineBpm: EngineBpm, fallback: number): number {
@@ -309,8 +342,19 @@ function transportActions(
   commands: MetronomeCommands,
   nowFrame: NowFrame,
   tempo: EngineTempo,
+  pressStart: PressStart,
   beforeStart: () => void,
-): Pick<MetronomeActions, 'setBarMute' | 'start' | 'stop' | 'pause'> {
+): Pick<
+  MetronomeActions,
+  'setBarMute' | 'start' | 'startFromCard' | 'stop' | 'pause'
+> {
+  const start = (origin: StartOrigin) => {
+    beforeStart();
+    const refusable = pressStart(origin);
+    const started = commands.metronomeStart(nowFrame());
+    set({ running: true });
+    refusable(started);
+  };
   return {
     setBarMute: (config) => {
       const barMute = {
@@ -331,9 +375,11 @@ function transportActions(
     },
 
     start: () => {
-      beforeStart();
-      commands.metronomeStart(nowFrame());
-      set({ running: true });
+      start(START_ORIGIN.app);
+    },
+
+    startFromCard: () => {
+      start(START_ORIGIN.card);
     },
 
     stop: () => {
@@ -368,14 +414,16 @@ export function createMetronomeStore(
     () => store.getState(),
   );
   const engine = guard.commands;
+  const starts = startWatch();
   const store = createStore<MetronomeStore>((set, get) => {
     const tempo = engineTempoOf(set, get, engineBpm, yielding.yielded);
+    const pressStart = refusedStarts(set, now, starts);
     return {
       ...initialConfig(),
       ...patternActions(set, get, engine),
       ...soundActions(set, get, engine, () => holds > 0),
       ...tempoActions(set, get, engine, tempo),
-      ...transportActions(set, engine, nowFrame, tempo, () => {
+      ...transportActions(set, engine, nowFrame, tempo, pressStart, () => {
         for (const listener of starting) listener();
         // Left locked, the song's grid would clock this start and its stop end it.
         songClick.release();
@@ -411,14 +459,19 @@ export function createMetronomeStore(
       resetPractice: () => {
         set((s) => ({ practice: resetPracticeClock(s.practice, now()) }));
       },
+      dismissStartFailed: () => {
+        clearStartFailed(set, get);
+      },
     };
   });
   // Every way playback starts or stops, including the notification, goes through running.
   store.subscribe((state, previous) => {
     if (state.running === previous.running) return;
     if (state.running) guard.restore();
+    else starts.superseded();
     store.setState({
       practice: practiceAfterRunning(state.practice, state.running, now()),
+      ...(state.running ? { startFailedAt: null } : {}),
     });
   });
   return store;

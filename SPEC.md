@@ -1537,9 +1537,28 @@ retrying the same thing.
 
 ### 8.6 Phase lock — the actual feature
 
-- **Tap-to-align.** One tap on a downbeat locks the click. Today's "Tap" is
-  tap-*tempo*, a different thing. Implemented via `kb_metronome_anchor_external`.
-  The tap pad is the biggest thing on the screen.
+- **Tap along to lock.** The pad takes four or more taps on the beat, not one:
+  a single tap often lands early or late, or on the wrong beat. Phase is the
+  median offset of the kept taps from the beat grid. A tap more than 60 ms from
+  the median is ignored, the kept taps must agree within 30 ms (median absolute
+  deviation), and only the newest 8 count, so one early or late tap no longer
+  moves the click. The lock commits when tapping stops (no tap for 2 tapped
+  beats and at least 1 s) or at the 8th kept tap, so the click never starts
+  under a tapping finger. With no tempo from any rung, the same taps set the
+  tempo. Taps at half or double a known tempo (within 4%) keep the song's tempo
+  without asking; more than 6% apart asks once which tempo to use; in between
+  asks for more taps, and once 8 kept taps agree at their own tempo it asks
+  once which tempo to use too. Taps are stored as song positions: a pause keeps them, a
+  seek or a new track clears them. Today's "Tap" is tap-*tempo*, a different
+  thing. Implemented via `kb_metronome_anchor_external`. The tap pad is the
+  biggest thing on the screen.
+- **Then pick the 1.** Straight after a fresh tap lock the pad asks for one tap
+  on the 1, snapped to the nearest beat of the lock (on a library grid lock, the
+  nearest grid beat); "The accent is right" skips it. A tap counts as the 1 only
+  after a pause in tapping (2 tapped beats and at least 1 s), so taps that carry
+  on past an 8th-tap lock are not taken as the 1. It is not asked after Re-tap, which keeps the 1, nor after a library grid
+  lock, whose downbeats come from analysis. "Set the 1" on the drift meter and
+  "Tap the 1" in the Phase sheet's Downbeat row ask again.
 - **Auto-lock is offered, not taken.** When the playing track matches an analysed
   library song, a card appears with a `Lock` button — **one tap, not zero.** The
   original flow promised zero taps; a tool that starts clicking at you unasked is
@@ -1565,8 +1584,9 @@ retrying the same thing.
   changes from "where's the downbeat" to "is it still right". It is the tuner
   strip's geometry on a ±50 ms full scale with its own colour stops
   (`DRIFT_STRIP_STOPS`): green within ±10 ms, amber by ±30 ms, red at the edges.
-  Under the strip sit the phase stepper, whose value opens the Phase sheet, and
-  Re-tap. Quiet inside ±10 ms; outside, the card ambers, the needle ambers, the
+  Under the strip sit the phase stepper, whose value opens the Phase sheet,
+  Re-tap and Set the 1. Re-tap takes the same taps as the first lock and keeps
+  the tempo and the 1. Quiet inside ±10 ms; outside, the card ambers, the needle ambers, the
   meter moves to the top of the scrolling body and the tap pad grows back into
   its pinned slot. Colour is never the only signal: the needle moves, the number
   changes, the badge text changes. "Locked · 1:12 ago" is the trust signal that
@@ -1587,8 +1607,8 @@ retrying the same thing.
   Route calibration (§12.5) and the per-song nudge add up, and nothing displayed
   the sum. At ±300 ms latency the total stops being intuitive, so one trustworthy
   number with both parts named is worth the line.
-- **Downbeat shift** — `‹ beat 1 ›`. Tap on three instead of one and you are out
-  by beats, not milliseconds; no ms control fixes that, and it is the more common
+- **Downbeat shift** — `‹ beat 1 ›`, the fallback to picking the 1 with a tap.
+  Lock on three instead of one and you are out by beats, not milliseconds; no ms control fixes that, and it is the more common
   mistake. On a library grid lock it moves the bars with
   `kb_metronome_set_grid_downbeats` (§4.2), never by re-sending the grid.
 
@@ -1657,9 +1677,9 @@ playing Spotify is a phone that rings, skips, buffers and serves ads.
 
 | State | Behaviour |
 |---|---|
-| **Drifting** | Lock held, anchor stale. Does not silently unlock — a slightly-off click you can fix beats a click that vanished. One tap restores it. |
-| **Track changed** | Unlocks. New BPM looks up. Saved preset recalls if there is one. Never carries the old lock into a new song — that is a wrong click delivered with confidence. |
-| **Paused / seeked** | Click stops, lock badge stays, resumes on the beat. **Seeking backwards is the test that proves the implementation is real.** |
+| **Drifting** | Lock held, anchor stale. Does not silently unlock — a slightly-off click you can fix beats a click that vanished. Re-tap restores it: tap along again, and the tempo and the 1 stay. |
+| **Track changed** | Unlocks. New BPM looks up. Saved preset recalls if there is one. Never carries the old lock into a new song — that is a wrong click delivered with confidence. Taps not yet locked are cleared too, and a snackbar says so. |
+| **Paused / seeked** | Click stops, lock badge stays, resumes on the beat. **Seeking backwards is the test that proves the implementation is real.** Taps not yet locked are kept through a pause and cleared by a seek. |
 | **Several apps playing** | Source chip shows a count, opens the source sheet. |
 | **Source went away** | Card greys, keeps last title, lock holds 10s, counted down, then drops to Nothing playing. A short grace covers app switches and buffering. |
 | **Nothing playing** | Access granted and no session but Kitbag's own (§8.3). The empty state names the reason and the next action; tap tempo, the pattern controls and the click's own play key still work. |
@@ -1677,7 +1697,9 @@ can see is wrong beats a tool that silently mutes your practice on a guess.
 
 ### 8.11 Acceptance
 
-- Click stays on-beat with Spotify over a 3-minute song after one tap.
+- Click stays on-beat with Spotify over a 3-minute song after tapping along to a
+  few beats; one early or late tap does not move it.
+- Picking the 1 after a tap lock takes one tap.
 - Auto-lock works after one tap for a track matching an analysed song.
 - Permission denial degrades to tap-tempo — never a dead end.
 - Survives Bluetooth latency and pause/resume/skip.
@@ -2030,6 +2052,7 @@ One migration note that is not obvious from the table:
 | `kitbag-ui.html` | **The foundation.** Tokens, components, the 9-screen survey, key flows, and §06 experience rules. Everything below inherits from it. |
 | `kitbag-metronome.html` | Supersedes the metronome section of `kitbag-ui.html`. Adds setlists, setlist detail, preset editor, four sheets, the numpad, practice summary, notification/lock screen. |
 | `kitbag-playalong.html` | Supersedes the Play-along section (owner-approved 2026-11-26; #618). Draws the states and sheets of §8.10, the source sheet and the away mini-player. Recorded in `docs/decisions.md`, 2026-11-26. |
+| `kitbag-playalong-tap-lock.html` | **Tap along to lock** (owner-approved 2026-11-28; #765). Supersedes the tap pad's single-tap align copy in `kitbag-playalong.html`. Draws the tap-along prompt, tapping with per-tap offsets, the lock, picking the 1, Re-tap, the Phase sheet's Tap the 1, and the edge states (uneven taps, half and double time, a tempo that disagrees, pause, track change, font 2.0). The alternatives drawn small in state d are rejected. Everything it does not draw stays `kitbag-playalong.html`'s. |
 | `kitbag-settings.html` | Designs Settings, latency calibration, restore. **Supersedes exactly one §06 card** — "Settings stay contextual" — and nothing else. |
 | `kitbag-data-folder.html` | **The Data folder** (D11; #170). Supersedes, in `kitbag-settings.html`, the Data folder row's value in Settings → Data and the Storage sheet's Location line; the rest of that file stands. Adds the Data folder chooser, and draws the move (confirmation, progress, cancel, the paused banner on Home), its failures, the Songs list during a move, and songs on a missing SD card. Recorded in `docs/decisions.md`, 2026-11-19. |
 | `kitbag-metronome-b.html` ("Chosen") and `kitbag-metronome-status.html` (variant A, Q6 pulse marks, poly row) | Owner-approved layout B (#175). **Supersede the metronome screen in `kitbag-metronome.html` §02, and §03's sheets and numpad, where they differ**, except sizes and vertical layout, which the #243 frame in `kitbag-metronome.html` §02 sets. §02's setlists, setlist detail and preset editor, and §04 onward, stay binding. Recorded in `docs/decisions.md`, 2026-10-30; `docs/research/metronome-b-parity.md` is the value table. |
@@ -2043,8 +2066,11 @@ One migration note that is not obvious from the table:
 | `kitbag-song-player.html` | **The single-song player** (owner-approved 2026-11-07; #297). Supersedes `kitbag-ui.html` §04's Player. Draws the base player, the mini-player on Home and Songs (Stem songs and the Queue key: `kitbag-queue.html`), the Metronome's click-off snackbar, the click sheet, speed (owner-approved 2026-11-20, #528: speed only, in percent, Reset speed in the overflow menu, the speed on the mini-player off 100%), the no-grid states and the A-B loop. Recorded in `docs/decisions.md`, 2026-11-07. |
 | `kitbag-queue.html` | **The play queue** (owner-approved 2026-11-20; #574). Draws the queue sheet (queued songs, a setlist started this session, swipe to remove, nothing playing, empty), Play next and Add to queue, the mini-player's Queue key and its place on Stem songs, the Stem songs app-bar Queue icon, the stem player's app-bar Queue icon and its Previous · Up next · Repeat · Next row (the single-song player takes the same Queue icon, #613), a mixed setlist, Repeat, and filled Previous and Next keys on the Metronome. Adds the Up next row and the Queue icon to `kitbag-stems.html` variant C (the row was built without a binding design); the single-song player takes the same Up next row with no separate mockup (§6.3). Supersedes the mini-player's keys and placement in `kitbag-song-player.html` §1 and the flat skip keys in `kitbag-metronome-setlist.html` D2. Frames draw stem songs; single songs share the queue (§7.9). §f's Before and §i's Superseded frames are not to build. §g's Up next row with a metronome entry next is superseded: the Repeat chip and Open go on a second line, and the source keeps the setlist position (#632, `docs/research/mockups/632-up-next-metronome-entry.html`). Recorded in `docs/decisions.md`, 2026-11-20 and 2026-11-26. |
 | `kitbag-practice-history.html` | **Practice history** (owner-approved 2026-11-07; #286). Draws the session list with Day, Week and Month grouping and its graph, swipe and menu delete with Undo, the Settings doorway and swipe-direction row, the optional Home tile, and the session timeline with Repeat. The ⋮ menu is built as the app's bottom sheet, not the pop-up drawn. Recorded in `docs/decisions.md`: picks 2026-11-02, mockup approved 2026-11-07. |
+| `kitbag-row-menus-undo.html` | **Row menus and Undo for deletes** (owner-approved 2026-11-28; #656, #761). Draws a visible ⋮ on every metronome library row with long-press actions; deleting a setlist, a song or a custom click sound, and Remove from set, applied at once with a 6 s Undo snackbar; and the confirm sheet over the custom tuning editor. Supersedes the "cannot be undone" confirm sheets for those deletes in `kitbag-metronome.html`. Deleting a single song on the Songs list moves to Undo the same way, while deleting a stem song keeps its confirm sheet; this supersedes the Songs list's "Delete “title”?" confirm for single songs, which no design file draws (`kitbag-ui.html` §04 says only "long-press → delete"). |
+| `kitbag-start-failed.html` | **A Play the audio engine cannot start** (owner-approved 2026-11-28; #793). Draws the "Couldn’t start audio" snackbar with Try again on the metronome, the song player and the stem player (with and without a count-in), and the notification card returning to paused with no message. The snackbar has no timeout. A refused mini-player Play on Home shows it on Home. |
 | `kitbag-home-arrange.html` | **Option B only** ("Chosen (owner, 2026-10-31)"; #113). Supersedes the "long-press any tile for edit mode" bullet in `kitbag-ui.html` §04 Home and §12.4's customizable-layout bullet as to *how* editing works: Edit, or a long-press on a tile, opens the Arrange sheet. Options A and C are rejected alternatives, kept as reference in `docs/research/mockups/113/`. Recorded in `docs/decisions.md`, 2026-10-31. Its B1 and B5 frames, which drew the More tools row and sheet (#617), are superseded by `kitbag-tools.html`. |
 | `kitbag-tools.html` | **Downloadable tools** (owner-approved 2026-11-27; #657). Draws Home and the More tools row and sheet with tools to download, Settings → Tools, a tool's page before and after install, installing and its failures, the downloads opt-in and its off confirm, removal with data kept, offline and downloads-off states, the `fdroid` build's Tools screen, tools that need an update after an app update, and the upgrade that moves today's tools out of the app (the one-time notice and the fallback card). Supersedes the More tools row and sheet in `kitbag-home-arrange.html` B1 and B5 and in `kitbag-ui.html` §04, and the Tools manager in `kitbag-settings.html` and `kitbag-ui.html` §04. Versions, sizes and counts in it are illustrative. Recorded in `docs/decisions.md`, 2026-11-27. |
+| `kitbag-undo-replace.html` | **Undo a Replace** (owner-approved 2026-11-28; #718). Adds to `kitbag-settings.html` the Replace done screen's Undo replace button and kept-copy line, the Settings → Data row Undo last replace (shown only while a copy exists), and the kept copy opened in the Restore review as a Replace; draws the failed outcome when the copy cannot be kept. Counts, dates and sizes in it are illustrative. |
 
 ### 12.1 Principles (kitbag-ui §01)
 
@@ -2218,8 +2244,11 @@ Kitbag where it was installed: the app cannot update itself.
   anything, Replace stores a full backup of the current data in the database; a
   copy that cannot be made, or would not restore, refuses the replace and
   nothing changes. One slot: the next Replace overwrites it. The copy opens in
-  the Restore review as a Replace of the categories it replaced. Its entry
-  point is not built yet (#718).
+  the Restore review as a Replace of the categories it replaced, from **Undo
+  replace** on the Replace done screen or **Undo last replace** in Settings →
+  Data, dated when it was taken and shown only while a copy exists
+  (`kitbag-undo-replace.html`; #718). Restoring the copy is a Replace like any
+  other, so it keeps a copy first and the undo can itself be undone.
 - **Selective is per category, not per item.** Practice history and library songs
   default off — history is rarely what you're restoring, and library rows point at
   audio files a JSON backup does not contain. A row that would import 17 broken
@@ -2388,8 +2417,8 @@ milestone.
   → row appears instantly with `ANALYZING` → `GRID ✓` lands in background
   (~10–30s). **User never waits on a spinner screen.**
 - **Spotify → locked click.** Open Play-along → (first time: permission
-  explainer) → now-playing appears → BPM auto-fills → one tap on a downbeat →
-  locked. Library match short-circuits to one tap.
+  explainer) → now-playing appears → BPM auto-fills → tap along to a few beats →
+  locked → one tap on the 1. Library match short-circuits to one tap.
 - **Gig night.** Home → Continue card → setlist chip pages songs with swipe →
   each song recalls tempo/signature/accents/sound. Screen stays awake, controls
   oversized, theme dark.

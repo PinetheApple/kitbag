@@ -11,6 +11,8 @@ export const TOOL_ID = {
   practiceHistory: 'practiceHistory',
 } as const;
 
+export const HOME_ROUTE = '/';
+
 export const TOOL_ROUTES = {
   [TOOL_ID.metronome]: {
     home: '/metronome',

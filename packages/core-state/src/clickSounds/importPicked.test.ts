@@ -63,6 +63,27 @@ describe('importing a picked file', () => {
     });
   });
 
+  it.each([
+    ['1234', { kind: 'failed' }],
+    ['x.wma', { kind: 'format', format: 'wma' }],
+  ])(
+    'refuses %s it could not open by its extension first, else as failed',
+    async (name, problem) => {
+      const h = harness();
+      h.deps.pickDocument.mockResolvedValueOnce({
+        uri: SOURCE,
+        name,
+        mimeType: '',
+      });
+      h.deps.sniffUnsupportedFormat.mockResolvedValueOnce(
+        CODES.sniffUnreadable,
+      );
+      expect(await h.state().importPicked(null)).toBeNull();
+      expect(h.deps.prepare).not.toHaveBeenCalled();
+      expect(h.state().notice).toMatchObject({ problem });
+    },
+  );
+
   it('prepares the file when the header sniff rejects', async () => {
     const h = harness();
     h.deps.sniffUnsupportedFormat.mockRejectedValueOnce(new Error('torn down'));

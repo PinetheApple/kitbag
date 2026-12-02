@@ -1,3 +1,4 @@
+import { UNDO_LABEL } from './actionLabels.ts';
 import type { NoticeContent } from './components/useNotice.ts';
 
 const HOW_TO_QUEUE = 'Use Play next or Add to queue on a song.';
@@ -11,7 +12,7 @@ export const QUEUE_TEXT = {
   movedToEnd: 'Moved to end of queue',
   open: 'Open',
   leaveSetlist: 'Leave setlist',
-  undo: 'Undo',
+  undo: UNDO_LABEL,
   queue: 'Queue',
   nowPlaying: 'Now playing',
   nextInQueue: 'Next in queue',
@@ -68,6 +69,7 @@ export function removeFromQueueLabel(title: string): string {
 }
 
 export const PLAYING = 'Playing';
+export const PAUSED = 'Paused';
 
 export function placeLabel(number: number, of: number): string {
   return `${String(number)} of ${String(of)}`;

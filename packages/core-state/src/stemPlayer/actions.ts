@@ -5,7 +5,6 @@ import type { MixSaver } from './mixSaver.ts';
 import { mixerSeeked } from './mixerSeeked.ts';
 import type { MixerRuntime, StemPlayerCommands } from './runtime.ts';
 import type { SongStart } from './songStart.ts';
-import { songStarting } from './songStarting.ts';
 import {
   restartFromFrame,
   songTransportShown,
@@ -13,6 +12,7 @@ import {
 } from './songTransport.ts';
 import type { StemPlayerActions, StemPlayerState, StemRow } from './store.ts';
 import { secondsToFrames } from './time.ts';
+import { START_ORIGIN, type StartOrigin } from '../startOutcome.ts';
 
 type MixSlice = Pick<StemPlayerState, 'stems' | 'masterGain'>;
 
@@ -126,32 +126,26 @@ export interface SoundingPause {
 
 export type TransportSlice = Pick<
   StemPlayerState,
-  'title' | 'artist' | 'durationFrames' | 'engineRate' | 'status'
+  | 'title'
+  | 'artist'
+  | 'durationFrames'
+  | 'engineRate'
+  | 'status'
+  | 'startFailedAt'
 >;
-
-export function plainStart(
-  runtimeOf: () => MixerRuntime,
-): Pick<SongStart, 'play' | 'cancel'> {
-  return {
-    play: () => {
-      songStarting();
-      runtimeOf().commands.mixerPlay();
-    },
-    cancel: () => false,
-  };
-}
 
 export function transportActions(
   get: () => TransportSlice,
   runtimeOf: () => MixerRuntime,
   card: () => SongCardOwner,
   scrubSeek: Debounced<[number]>,
-  afterSeek?: (frame: number) => void,
-  start: Pick<SongStart, 'play' | 'cancel'> = plainStart(runtimeOf),
+  afterSeek: (frame: number) => void,
+  start: Pick<SongStart, 'play' | 'cancel' | 'supersede'>,
 ): Pick<
   StemPlayerActions,
   | 'togglePlay'
   | 'playFrom'
+  | 'playFromCard'
   | 'pauseIfSounding'
   | 'scrub'
   | 'cancelScrub'
@@ -163,9 +157,9 @@ export function transportActions(
     const clamped = clamp(frame, 0, get().durationFrames);
     runtimeOf().commands.mixerSeek(clamped);
     mixerSeeked();
-    afterSeek?.(clamped);
+    afterSeek(clamped);
   };
-  const playFrom = (frame: number) => {
+  const startAt = (frame: number, origin: StartOrigin) => {
     const { durationFrames, engineRate, status } = get();
     if (status !== 'ready') return;
     let head = frame;
@@ -173,13 +167,17 @@ export function transportActions(
       head = 0;
       seek(head);
     }
-    start.play(head);
+    start.play(head, origin);
     runtimeOf().commands.songTransportShow(songTransportShown(get(), card()));
+  };
+  const playFrom = (frame: number) => {
+    startAt(frame, START_ORIGIN.app);
   };
   return {
     togglePlay: () => {
       const { commands, engine } = runtimeOf();
       if (engine.playing()) {
+        start.supersede();
         commands.mixerPause();
         return;
       }
@@ -187,9 +185,13 @@ export function transportActions(
       playFrom(engine.position());
     },
     playFrom,
+    playFromCard: (frame) => {
+      startAt(frame ?? runtimeOf().engine.position(), START_ORIGIN.card);
+    },
     pauseIfSounding: () => {
       const { commands, engine } = runtimeOf();
       if (!engine.playing()) return start.cancel();
+      start.supersede();
       commands.mixerPause();
       return true;
     },

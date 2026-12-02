@@ -1,5 +1,4 @@
 import { useLastTool } from '@kitbag/core-state';
-import { LibraryScreen } from '@kitbag/tool-library';
 import { useEffect } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -7,6 +6,7 @@ import { useLibraryFolder } from '@/dataFolder/useLibraryFolder';
 import { TOOL_ID } from '@/home/registry';
 import { gated } from '@/home/ToolGate';
 import { useToolOn } from '@/home/toolsOn';
+import { LibraryScreen } from '@/listening/LibraryScreen';
 import { DockedMiniPlayer } from '@/miniPlayer/DockedMiniPlayer';
 import { useAnyMiniPlayerDocked } from '@/miniPlayer/useMiniPlayerDocked';
 import { useQueueSheet } from '@/queue/useQueueSheet';

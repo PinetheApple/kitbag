@@ -5,7 +5,7 @@ internal object EngineTransport {
     System.loadLibrary("kitbag_jsi")
   }
 
-  fun start() = nativeStart()
+  fun start(): Boolean = nativeStart()
 
   fun pause() = nativePause()
 
@@ -19,7 +19,7 @@ internal object EngineTransport {
 
   fun currentBpm(): Double = nativeCurrentBpm()
 
-  fun mixerPlay() = nativeMixerPlay()
+  fun mixerPlay(): Boolean = nativeMixerPlay()
 
   fun mixerPause() = nativeMixerPause()
 
@@ -39,14 +39,14 @@ internal object EngineTransport {
 
   fun mixerRate(): Double = nativeMixerRate()
 
-  private external fun nativeStart()
+  private external fun nativeStart(): Boolean
   private external fun nativePause()
   private external fun nativeStop()
   private external fun nativePlayAlongClickStop()
   private external fun nativePlayAlongEnd()
   private external fun nativeSetTempo(bpm: Double)
   private external fun nativeCurrentBpm(): Double
-  private external fun nativeMixerPlay()
+  private external fun nativeMixerPlay(): Boolean
   private external fun nativeMixerPause()
   private external fun nativeMixerStop()
   private external fun nativeSongStop()

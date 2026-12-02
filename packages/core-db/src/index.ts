@@ -15,7 +15,11 @@ export {
   type SetlistRepository,
   type SongPresetRepository,
 } from './client';
-export type { LinkedPresetValues } from './song-preset-repository';
+export type {
+  DeletedPreset,
+  LinkedPresetValues,
+} from './song-preset-repository';
+export type { DeletedSetlist, RemovedSetlistItem } from './setlist-repository';
 export {
   queueColumnsOf,
   queuedSongOf,
@@ -67,6 +71,7 @@ export {
   MAX_TOOL_DATA_KEY_BYTES,
   MAX_TOOL_DATA_VALUE_BYTES,
   ToolDataRejected,
+  utf8ByteLength,
   type ToolData,
   type ToolDataEntry,
   type ToolDataRejection,
@@ -107,7 +112,12 @@ export {
   type StemKey,
   type StemSetSpeedKey,
 } from './stem-speed-key';
-export { MS_PER_SECOND, SECONDS_PER_MINUTE, UNITY_GAIN } from './units';
+export {
+  MS_PER_MINUTE,
+  MS_PER_SECOND,
+  SECONDS_PER_MINUTE,
+  UNITY_GAIN,
+} from './units';
 export { parseLrc, plainLyricTexts, type LyricLine } from './lrc';
 export {
   retimeFits,
@@ -182,6 +192,8 @@ export type {
   SongFiles,
   SongRecord,
 } from './song-library-repository';
+export type { HeldSongFiles } from './held-song-files';
+export type { DeletedSong } from './song-deletion';
 export type {
   NewSongPreset,
   NewTuning,
@@ -222,7 +234,9 @@ export type {
   ClickSound,
   ClickSoundRepository,
   RemovedClickSound,
+  RestorableClickSound,
 } from './click-sound-repository';
+export type { PresetSounds } from './click-sound-references';
 export type { CategoryPlan, ImportOptions, ImportPlan } from './backup-plan';
 export { normalizePolyAgainst, TICK_SOUND } from './preset-rules';
 export {

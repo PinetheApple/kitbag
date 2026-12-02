@@ -1,7 +1,10 @@
-import { SET_TEMPO_COPY, setTempoKit, tenthsClock } from '@kitbag/core-design';
+import {
+  REANALYZE_LABEL,
+  SET_TEMPO_COPY,
+  setTempoKit,
+  tenthsClock,
+} from '@kitbag/core-design';
 import { MANUAL_TEMPO_RULES, type ManualTempo } from '@kitbag/core-state';
-
-import { REANALYZE_LABEL } from './viewText.ts';
 
 export const SONG_SET_TEMPO = setTempoKit(MANUAL_TEMPO_RULES);
 

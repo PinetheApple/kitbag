@@ -14,14 +14,16 @@ object AudioHeader {
   private const val ADTS_SYNC_LAYER = 0xF0
   private const val ADTS_MIN_BYTES = 2
 
+  const val UNREADABLE = "unreadable"
+  private const val NO_UNSUPPORTED_FORMAT = ""
+
   val SIZE = maxOf(FTYP_OFFSET + FTYP.size, OGG_OFFSET + OGG_CAPTURE.size, ADTS_MIN_BYTES)
 
-  // Any failure to open or read is left to the copy step, which reports the real error.
-  fun sniff(open: () -> InputStream?): String? =
+  fun sniff(open: () -> InputStream?): String =
     try {
-      open()?.use { unsupportedFormat(read(it)) }
+      open()?.use { unsupportedFormat(read(it)) ?: NO_UNSUPPORTED_FORMAT } ?: UNREADABLE
     } catch (e: Exception) {
-      null
+      UNREADABLE
     }
 
   fun read(input: InputStream): ByteArray {

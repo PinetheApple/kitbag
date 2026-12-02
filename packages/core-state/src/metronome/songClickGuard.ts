@@ -48,9 +48,7 @@ export function guardSongClick(
     };
   const guarded: MetronomeCommands = {
     start: (...args) => commands.start(...args),
-    metronomeStart: (...args) => {
-      commands.metronomeStart(...args);
-    },
+    metronomeStart: (...args) => commands.metronomeStart(...args),
     metronomeStop: (...args) => {
       commands.metronomeStop(...args);
     },

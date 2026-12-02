@@ -1,4 +1,8 @@
-import type { TransportEvent, TransportShowState } from '@kitbag/core-native';
+import {
+  KB_RESULT,
+  type TransportEvent,
+  type TransportShowState,
+} from '@kitbag/core-native';
 import type { SetlistEntry, SetlistSummary } from '@kitbag/core-state';
 import {
   ENTRY_KIND,
@@ -28,7 +32,7 @@ const native = vi.hoisted(() => {
     transportHandOver: logged('metronome hand over'),
     songTransportShow: logged('song show'),
     songTransportHide: logged('song hide'),
-    metronomeStart: vi.fn(),
+    metronomeStart: vi.fn(() => Promise.resolve<number>(KB_RESULT.KB_OK)),
     metronomePause: vi.fn(),
     metronomeStop: vi.fn(),
     setTempo: vi.fn<(bpm: number) => void>(),
@@ -335,6 +339,27 @@ describe('transportRuntime', () => {
     expect(native.metronomeStart).toHaveBeenCalledTimes(starts + 1);
     expect(metronomeStore.getState().running).toBe(true);
     expect(lastCard()).toMatchObject({ playback: 'playing', bpm: 120 });
+  });
+
+  it('records nothing when the engine refuses a Play replayed from an older card', async () => {
+    await import('./transportRuntime');
+    const held = playingOnACurrentCard(120);
+    metronomeStore.getState().pause();
+    native.metronomeStart.mockResolvedValueOnce(
+      KB_RESULT.KB_ERROR_DEVICE_START_FAILED,
+    );
+
+    native.emitTransport({
+      ...notification,
+      action: 'play',
+      playback: 'playing',
+      bpm: 120,
+      cardNumber: held,
+    });
+    await vi.waitFor(() => {
+      expect(metronomeStore.getState().running).toBe(false);
+    });
+    expect(metronomeStore.getState().startFailedAt).toBeNull();
   });
 
   it('a tempo step that beats the new song card steps from the new song tempo', async () => {

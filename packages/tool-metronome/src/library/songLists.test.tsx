@@ -38,6 +38,8 @@ vi.mock('@kitbag/core-design', async (original) => {
     FloatingActionButton: () => null,
     ListRow: () => null,
     SearchField: () => null,
+    TimedSnackbar: () => null,
+    useSnackbarShown: () => false,
     Badge: (props: Props) => h('output', null, props.label as string),
   };
 });
@@ -126,6 +128,7 @@ describe('song-linked presets on metronome screens', () => {
         onOpenSetlist: ignore,
         onOpenAllSongs: ignore,
         onLoaded: ignore,
+        onEditPreset: ignore,
       }),
     );
     expect(markup).toContain('<output>1</output>');

@@ -219,9 +219,7 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
     }
 
   override fun start(promise: Promise) {
-    val result = nativeStart()
-    outputRoutes.engineStarted()
-    promise.resolve(result)
+    resolveStarted(nativeStart(), promise)
   }
 
   override fun stop() {
@@ -229,17 +227,28 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
   }
 
   override fun engineHold(promise: Promise) {
-    val result = nativeHold()
-    outputRoutes.engineStarted()
-    promise.resolve(result)
+    resolveStarted(nativeHold(), promise)
   }
 
   override fun engineRelease() {
     nativeRelease()
   }
 
-  override fun metronomeStart(anchorFrame: Double) {
-    nativeMetronomeStart(anchorFrame)
+  override fun playAlongHold(promise: Promise) {
+    resolveStarted(nativePlayAlongHold(), promise)
+  }
+
+  private fun resolveStarted(result: Int, promise: Promise) {
+    outputRoutes.engineStarted()
+    promise.resolve(result)
+  }
+
+  override fun playAlongRelease() {
+    nativePlayAlongRelease()
+  }
+
+  override fun metronomeStart(anchorFrame: Double, promise: Promise) {
+    promise.resolve(nativeMetronomeStart(anchorFrame))
   }
 
   override fun metronomeStop() {
@@ -262,16 +271,26 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
     nativeMetronomePause()
   }
 
-  override fun metronomeSelectSlot(slot: Double) {
-    nativeMetronomeSelectSlot(slot.toInt())
+  override fun metronomeSelectSlot(slot: Double, promise: Promise) {
+    promise.resolve(nativeMetronomeSelectSlot(slot.toInt()))
   }
 
-  override fun metronomeAnchorExternal(songPosSec: Double, atFrame: Double, bpm: Double) {
-    nativeMetronomeAnchorExternal(songPosSec, atFrame, bpm)
+  override fun metronomeAnchorExternal(
+    songPosSec: Double,
+    atFrame: Double,
+    bpm: Double,
+    promise: Promise,
+  ) {
+    promise.resolve(nativeMetronomeAnchorExternal(songPosSec, atFrame, bpm))
   }
 
-  override fun metronomeAnchorGrid(songPosSec: Double, atFrame: Double, rate: Double) {
-    nativeMetronomeAnchorGrid(songPosSec, atFrame, rate)
+  override fun metronomeAnchorGrid(
+    songPosSec: Double,
+    atFrame: Double,
+    rate: Double,
+    promise: Promise,
+  ) {
+    promise.resolve(nativeMetronomeAnchorGrid(songPosSec, atFrame, rate))
   }
 
   override fun setTempo(bpm: Double) {
@@ -420,8 +439,8 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
     promise.resolve(nativeMixerMasterGain())
   }
 
-  override fun mixerPlay() {
-    nativeMixerPlay()
+  override fun mixerPlay(promise: Promise) {
+    promise.resolve(nativeMixerPlay())
   }
 
   override fun songCountIn(
@@ -552,19 +571,21 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
   private external fun nativeStop()
   private external fun nativeHold(): Int
   private external fun nativeRelease()
+  private external fun nativePlayAlongHold(): Int
+  private external fun nativePlayAlongRelease()
   private fun outputDeviceId(): Int? =
     nativeOutputDeviceId().takeIf { it != NO_OUTPUT_DEVICE_ID }
 
   private external fun nativeOutputDeviceId(): Int
-  private external fun nativeMetronomeStart(anchorFrame: Double)
+  private external fun nativeMetronomeStart(anchorFrame: Double): Int
   private external fun nativeMetronomeStop()
   private external fun nativeRigClickStart(bpm: Double, subdivision: Int, startFrame: Double): Int
   private external fun nativeRigClickStop()
   private external fun nativeRigClickIsActive(): Boolean
   private external fun nativeMetronomePause()
-  private external fun nativeMetronomeSelectSlot(slot: Int)
-  private external fun nativeMetronomeAnchorExternal(songPosSec: Double, atFrame: Double, bpm: Double)
-  private external fun nativeMetronomeAnchorGrid(songPosSec: Double, atFrame: Double, rate: Double)
+  private external fun nativeMetronomeSelectSlot(slot: Int): Int
+  private external fun nativeMetronomeAnchorExternal(songPosSec: Double, atFrame: Double, bpm: Double): Int
+  private external fun nativeMetronomeAnchorGrid(songPosSec: Double, atFrame: Double, rate: Double): Int
   private external fun nativeSetTempo(bpm: Double)
   private external fun nativeSetGrid(
     beatTimesSec: DoubleArray,
@@ -603,7 +624,7 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
   private external fun nativeMixerSetSolo(track: Int, soloed: Boolean)
   private external fun nativeMixerSetMasterGain(gain: Double)
   private external fun nativeMixerMasterGain(): Double
-  private external fun nativeMixerPlay()
+  private external fun nativeMixerPlay(): Int
   private external fun nativeSongCountIn(
     endFrame: Double,
     beatFrames: Double,

@@ -86,6 +86,8 @@ export interface ToolIndexEntry {
   readonly summary?: string;
   readonly asset: string;
   readonly size: number;
+  readonly unpackedSize: number;
+  readonly requires: readonly string[];
   readonly kbtSha256: string;
   readonly manifestSha256: string;
   readonly capabilities: readonly string[];

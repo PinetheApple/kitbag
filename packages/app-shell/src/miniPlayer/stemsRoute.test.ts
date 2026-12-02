@@ -33,7 +33,7 @@ vi.mock('@kitbag/core-state', () => {
     useStemDeck: select({ importView: null }),
   };
 });
-vi.mock('@kitbag/tool-library', () => ({
+vi.mock('@/listening/LibraryScreen', () => ({
   LibraryScreen: (props: Record<string, unknown>) => {
     state.props = props;
     return null;

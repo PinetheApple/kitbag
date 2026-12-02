@@ -1,3 +1,4 @@
+import { KB_COUNT_IN_OFF, KB_RESULT } from '@kitbag/core-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { followNewGrid } from './clickActions.ts';
@@ -34,12 +35,14 @@ function started({ click = false } = {}) {
     downbeatIndices: DOWNBEATS,
     engineRate: RATE,
     countEndFrame: null,
+    startFailedAt: null,
   };
   const releaseClick = vi.fn(() => {
     const wasOn = state.click;
     state = { ...state, click: false };
     return wasOn;
   });
+  const startFailed = vi.fn();
   const start = songStart({
     set: (change) => {
       state = { ...state, ...change };
@@ -48,6 +51,7 @@ function started({ click = false } = {}) {
     runtimeOf: () => fake.runtime,
     session: () => SESSION,
     releaseClick,
+    startFailed,
   });
   const replaceGrid = (beats: readonly number[]) => {
     state = { ...state, beats };
@@ -64,6 +68,7 @@ function started({ click = false } = {}) {
     ...fake,
     start,
     releaseClick,
+    startFailed,
     replaceGrid,
     clickContext,
     state: () => state,
@@ -98,6 +103,24 @@ describe('play', () => {
     stop();
     song.start.play(HEAD);
     expect(starting).toHaveBeenCalledOnce();
+  });
+});
+
+describe('a play the engine refuses', () => {
+  it('is reported only while no newer play has gone out', async () => {
+    const song = started();
+    song.countInBars.mockReturnValue(KB_COUNT_IN_OFF);
+    let refuse: (result: number) => void = () => undefined;
+    song.commands.mixerPlay.mockReturnValueOnce(
+      new Promise<number>((resolve) => {
+        refuse = resolve;
+      }),
+    );
+    song.start.play(HEAD);
+    song.start.play(HEAD);
+    refuse(KB_RESULT.KB_ERROR_DEVICE_START_FAILED);
+    await vi.runAllTimersAsync();
+    expect(song.startFailed).not.toHaveBeenCalled();
   });
 });
 

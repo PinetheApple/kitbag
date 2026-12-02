@@ -12,19 +12,19 @@ Java_com_kitbag_corenative_KitbagCommandsModule_nativeSetBeats(JNIEnv*, jobject,
   kitbag::commandSetBeats(beatsPerBar, denominator);
 }
 
-JNIEXPORT void JNICALL
+JNIEXPORT jint JNICALL
 Java_com_kitbag_corenative_KitbagCommandsModule_nativeMetronomeSelectSlot(JNIEnv*, jobject, jint slot) {
-  kitbag::commandMetronomeSelectSlot(slot);
+  return static_cast<jint>(kitbag::commandMetronomeSelectSlot(slot));
 }
 
-JNIEXPORT void JNICALL
+JNIEXPORT jint JNICALL
 Java_com_kitbag_corenative_KitbagCommandsModule_nativeMetronomeAnchorExternal(JNIEnv*, jobject, jdouble songPosSec, jdouble atFrame, jdouble bpm) {
-  kitbag::commandMetronomeAnchorExternal(songPosSec, atFrame, bpm);
+  return static_cast<jint>(kitbag::commandMetronomeAnchorExternal(songPosSec, atFrame, bpm));
 }
 
-JNIEXPORT void JNICALL
+JNIEXPORT jint JNICALL
 Java_com_kitbag_corenative_KitbagCommandsModule_nativeMetronomeAnchorGrid(JNIEnv*, jobject, jdouble songPosSec, jdouble atFrame, jdouble rate) {
-  kitbag::commandMetronomeAnchorGrid(songPosSec, atFrame, rate);
+  return static_cast<jint>(kitbag::commandMetronomeAnchorGrid(songPosSec, atFrame, rate));
 }
 
 JNIEXPORT void JNICALL
