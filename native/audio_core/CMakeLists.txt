@@ -105,6 +105,9 @@ set(KITBAG_CORE_SOURCES
   src/metronome/click_sound_prepare.cpp
   src/metronome/sample_voices.cpp
   src/engine_device.cpp
+  src/tone/api_tone.cpp
+  src/tone/tone.cpp
+  src/tone/tone_voice.cpp
 )
 # engine.cpp stays out of the object library so a tool can rebuild just the
 # engine with a different frame tick (retire_race_relaxed_tick).
@@ -553,6 +556,14 @@ if(KITBAG_BUILD_TOOLS)
     src/tuner/wrong_string_hint.cpp src/dsp/fft.cpp)
   target_include_directories(tuner_verify PRIVATE src tools)
   target_link_libraries(tuner_verify PRIVATE kitbag_core m)
+
+  add_executable(tone_verify tools/tone/tone_verify.cpp
+    tools/tone/tone_measure.cpp
+    tools/tone/tone_test_pitch.cpp
+    tools/tone/tone_test_clicks.cpp
+    tools/tone/tone_test_lifecycle.cpp)
+  target_include_directories(tone_verify PRIVATE tools)
+  target_link_libraries(tone_verify PRIVATE kitbag_core m)
 
   add_library(click_soak_lib STATIC
     tools/soak/onset_detector.cpp

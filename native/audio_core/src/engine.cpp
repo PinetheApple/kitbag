@@ -108,7 +108,8 @@ void Engine::ReleaseRetired() {
 bool Engine::IsIdle() const {
   return holders_ == 0 && !metronome_intent() && !mixer_intent_.load() &&
          !rig_click_intent_.load() && !metronome().is_running() &&
-         !mixer_.is_playing() && !metronome().rig_click().is_active();
+         !mixer_.is_playing() && !metronome().rig_click().is_active() &&
+         tone_.idle();
 }
 
 // CLOCK_BOOTTIME is not in every arm64 vDSO, so the callback stamps only
@@ -172,6 +173,7 @@ void Engine::RenderSlice(float* output, uint32_t frame_count) {
   // metronome then accumulate on top, so the three compose additively.
   mixer_.Process(output, frame_count, block_start_frame);
   player_.Render(output, frame_count);
+  tone_.Render(output, frame_count, kChannelCount);
 
   const int32_t selected = selected_metronome_slot();
   for (int32_t slot = 0; slot < kMetronomeSlots; ++slot) {

@@ -16,6 +16,7 @@
 #include "mixer/mixer.h"
 #include "player/player.h"
 #include "rt/clock_pair_mirror.h"
+#include "tone/tone.h"
 #include "tuner/tuner.h"
 
 namespace kitbag {
@@ -154,6 +155,13 @@ class Engine {
     return tuner_;
   }
 
+  Tone& tone() {
+    return tone_;
+  }
+  const Tone& tone() const {
+    return tone_;
+  }
+
   Decoder& decoder() {
     return decoder_;
   }
@@ -256,6 +264,7 @@ class Engine {
 
   Metronome metronomes_[kMetronomeSlots];
   Tuner tuner_;
+  Tone tone_{kSampleRate};
   Decoder decoder_;
   Mixer mixer_{kSampleRate};
   Player player_{kSampleRate};
