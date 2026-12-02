@@ -85,7 +85,7 @@ void CountInNow(kb_engine* engine) {
 kb_result LoadMixerTrack(kb_engine* engine, const char* path) {
   return kb_mixer_load_track(engine, 0, path);
 }
-void SeekToStart(kb_engine* engine) {
+void QueueSeek(kb_engine* engine) {
   kb_player_seek(engine, 0);
 }
 void PlayAtNow(kb_engine* engine) {
@@ -209,9 +209,7 @@ void RunSlotRefusals() {
   );
 }
 
-void RunMixerRefusals() {
-  const std::string song = media_test::UniqueTempPath("kitbag_abi_refused");
-  media_test::WriteWav(song, kSongFrames);
+void RunMixerRefusals(const std::string& song) {
   ExpectNoSurprise(
       {QueueGain,
        kb_mixer_play,
@@ -234,14 +232,11 @@ void RunMixerRefusals() {
        "refused start: a full ring never loses play_at's pause",
        "refused start: play_at after a cancelled one still plays"}
   );
-  std::filesystem::remove(song);
 }
 
-void RunPlayerRefusals() {
-  const std::string song = media_test::UniqueTempPath("kitbag_abi_refused");
-  media_test::WriteWav(song, kSongFrames);
+void RunPlayerRefusals(const std::string& song) {
   ExpectNoSurprise(
-      {SeekToStart,
+      {QueueSeek,
        kb_player_play,
        kb_player_pause,
        PlayerPlaying,
@@ -251,7 +246,6 @@ void RunPlayerRefusals() {
        "refused start: a full ring never loses player play's pause",
        "refused start: player play after a cancelled one still plays"}
   );
-  std::filesystem::remove(song);
 }
 
 }  // namespace
@@ -260,8 +254,11 @@ void RunRefusedStartAbiTests() {
   ExpectFillsShareTheStartsSlot();
   RunMetronomeRefusals();
   RunSlotRefusals();
-  RunMixerRefusals();
-  RunPlayerRefusals();
+  const std::string song = media_test::UniqueTempPath("kitbag_abi_refused");
+  media_test::WriteWav(song, kSongFrames);
+  RunMixerRefusals(song);
+  RunPlayerRefusals(song);
+  std::filesystem::remove(song);
 }
 
 }  // namespace abi_test
