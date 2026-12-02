@@ -33,8 +33,16 @@ class Tone {
 
   bool idle() const;
   bool is_sounding(int32_t voice) const;
+  int32_t note(int32_t voice) const;
+  int32_t interval(int32_t voice) const;
+  int32_t voicing(int32_t voice) const;
+  int32_t timbre(int32_t voice) const;
+  double level(int32_t voice) const;
 
   void Render(float* output, uint32_t frame_count, uint32_t channels);
+  // The ring's one consumer: Render while the device runs, otherwise the
+  // control thread under the engine's lifecycle lock (Engine::SendTone).
+  void ApplyCommands();
 
  private:
   static constexpr size_t kCommandCapacity = KB_TONE_QUEUE_CALLS + 1;
@@ -68,8 +76,8 @@ class Tone {
   kb_result SendValue(Command::Kind kind, int32_t voice, int32_t value);
   kb_result SendAmount(Command::Kind kind, int32_t voice, double amount);
   uint32_t NextToken();
-  void ApplyCommands();
   void Apply(const Command& command);
+  void Mirror(const Command& command);
   static void ApplyToVoice(ToneVoice& voice, const Command& command);
   void Publish(int32_t voice);
 
@@ -80,6 +88,15 @@ class Tone {
   std::array<std::atomic<uint32_t>, kVoices> intents_{};
   std::array<std::atomic<bool>, kVoices> sounding_{};
   std::array<std::atomic<double>, kVoices> detune_cents_{};
+
+  struct Settings {
+    std::atomic<int32_t> note{KB_TONE_DEFAULT_NOTE};
+    std::atomic<int32_t> interval{0};
+    std::atomic<int32_t> voicing{KB_TONE_VOICING_ROOT};
+    std::atomic<int32_t> timbre{KB_TONE_TIMBRE_SINE};
+    std::atomic<double> level{KB_TONE_DEFAULT_LEVEL};
+  };
+  std::array<Settings, kVoices> settings_{};
 };
 
 }  // namespace kitbag

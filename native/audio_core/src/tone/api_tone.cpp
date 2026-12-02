@@ -9,7 +9,16 @@ namespace {
 template <typename Call>
 kb_result WithTone(kb_engine* engine, Call call) {
   if (engine == nullptr) return KB_ERROR_INVALID_ARGUMENT;
-  return call(ToEngine(engine)->tone());
+  return ToEngine(engine)->SendTone(call);
+}
+
+template <typename Read>
+auto ReadTone(
+    const kb_engine* engine,
+    Read read,
+    decltype(read(nullptr)) none
+) {
+  return engine == nullptr ? none : read(&ToEngine(engine)->tone());
 }
 
 }  // namespace
@@ -66,9 +75,8 @@ kb_tone_set_fine_cents(kb_engine* engine, int32_t voice, double cents) {
 
 kb_result
 kb_tone_set_detune_cents(kb_engine* engine, int32_t voice, double cents) {
-  return WithTone(engine, [=](kitbag::Tone& t) {
-    return t.SetDetuneCents(voice, cents);
-  });
+  if (engine == nullptr) return KB_ERROR_INVALID_ARGUMENT;
+  return ToEngine(engine)->tone().SetDetuneCents(voice, cents);
 }
 
 kb_result kb_tone_set_level(kb_engine* engine, int32_t voice, double level) {
@@ -80,6 +88,46 @@ kb_result kb_tone_set_level(kb_engine* engine, int32_t voice, double level) {
 int32_t kb_tone_is_sounding(const kb_engine* engine, int32_t voice) {
   return engine != nullptr && ToEngine(engine)->tone().is_sounding(voice) ? 1
                                                                           : 0;
+}
+
+int32_t kb_tone_get_note(const kb_engine* engine, int32_t voice) {
+  return ReadTone(
+      engine,
+      [=](const kitbag::Tone* t) { return t->note(voice); },
+      KB_TONE_NO_SETTING
+  );
+}
+
+int32_t kb_tone_get_interval(const kb_engine* engine, int32_t voice) {
+  return ReadTone(
+      engine,
+      [=](const kitbag::Tone* t) { return t->interval(voice); },
+      KB_TONE_NO_SETTING
+  );
+}
+
+int32_t kb_tone_get_voicing(const kb_engine* engine, int32_t voice) {
+  return ReadTone(
+      engine,
+      [=](const kitbag::Tone* t) { return t->voicing(voice); },
+      KB_TONE_NO_SETTING
+  );
+}
+
+int32_t kb_tone_get_timbre(const kb_engine* engine, int32_t voice) {
+  return ReadTone(
+      engine,
+      [=](const kitbag::Tone* t) { return t->timbre(voice); },
+      KB_TONE_NO_SETTING
+  );
+}
+
+double kb_tone_get_level(const kb_engine* engine, int32_t voice) {
+  return ReadTone(
+      engine,
+      [=](const kitbag::Tone* t) { return t->level(voice); },
+      0.0
+  );
 }
 
 }  // extern "C"

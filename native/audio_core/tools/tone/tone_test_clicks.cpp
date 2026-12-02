@@ -73,6 +73,9 @@ void ToRootFifth(kb_engine* engine) {
 void ToMinor(kb_engine* engine) {
   kb_tone_set_voicing(engine, kDrone, KB_TONE_VOICING_MINOR);
 }
+void ToDiminished(kb_engine* engine) {
+  kb_tone_set_voicing(engine, kDrone, KB_TONE_VOICING_DIMINISHED);
+}
 void ToRoot(kb_engine* engine) {
   kb_tone_set_voicing(engine, kDrone, KB_TONE_VOICING_ROOT);
 }
@@ -99,7 +102,8 @@ const Link kChain[] = {
     {ToMajor, "voicing root to major"},
     {ToRootFifth, "voicing major to root + fifth"},
     {ToMinor, "voicing root + fifth to minor"},
-    {ToRoot, "voicing minor to root"},
+    {ToDiminished, "voicing minor to diminished"},
+    {ToRoot, "voicing diminished to root"},
     {ToOrgan, "timbre change"},
     {ToQuieter, "level change"},
     {ToFineSharp, "fine-tune change"},

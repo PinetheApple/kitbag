@@ -44,6 +44,10 @@ const VoicingCase kVoicingCases[] = {
     {KB_TONE_VOICING_ROOT_FIFTH, 2, {1.0, 3.0 / 2.0}, "root + fifth"},
     {KB_TONE_VOICING_MAJOR, 3, {1.0, 5.0 / 4.0, 3.0 / 2.0}, "major"},
     {KB_TONE_VOICING_MINOR, 3, {1.0, 6.0 / 5.0, 3.0 / 2.0}, "minor"},
+    {KB_TONE_VOICING_DIMINISHED,
+     3,
+     {1.0, 6.0 / 5.0, 45.0 / 32.0},
+     "diminished"},
 };
 
 const char* const kTimbreLabels[] = KB_TONE_TIMBRE_NAMES;

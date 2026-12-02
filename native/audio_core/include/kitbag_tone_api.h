@@ -21,11 +21,13 @@ extern "C" {
  *
  * Threads: kb_tone_set_detune_cents and kb_tone_is_sounding may be called from
  * any thread, a UI worklet included: detune is a lock-free atomic the callback
- * reads once per block. Every other kb_tone_* setter, and kb_tuner_set_a4, must
- * come from one app thread. Those are queued to the audio callback and applied
- * at the top of its next block; the queue holds KB_TONE_QUEUE_CALLS calls, and
- * a setter made while it is full changes nothing and returns KB_ERROR_BUSY. A
- * bad voice or value returns KB_ERROR_INVALID_ARGUMENT and changes nothing.
+ * reads once per block; so may the kb_tone_get_* readbacks. Every other
+ * kb_tone_* setter, and kb_tuner_set_a4, must come from one app thread. While
+ * the output device runs they are queued to the audio callback and applied at
+ * the top of its next block; the queue holds KB_TONE_QUEUE_CALLS calls, and a
+ * setter made while it is full changes nothing and returns KB_ERROR_BUSY. While
+ * it is stopped they apply before returning, and are never busy. A bad voice
+ * or value returns KB_ERROR_INVALID_ARGUMENT and changes nothing.
  *
  * kb_tone_start and kb_tone_play set play intent (kitbag_engine_hold_api.h),
  * so call kb_engine_start after them; the device then stays open until the
@@ -49,8 +51,9 @@ typedef enum kb_tone_voicing {
   KB_TONE_VOICING_ROOT_FIFTH = 1,
   KB_TONE_VOICING_MAJOR = 2,
   KB_TONE_VOICING_MINOR = 3,
+  KB_TONE_VOICING_DIMINISHED = 4,
 } kb_tone_voicing;
-#define KB_TONE_VOICINGS 4
+#define KB_TONE_VOICINGS 5
 
 typedef enum kb_tone_timbre {
   KB_TONE_TIMBRE_SINE = 0,
@@ -108,6 +111,15 @@ KB_EXPORT kb_result
 kb_tone_set_level(kb_engine* engine, int32_t voice, double level);
 /* 1 while the voice is audible, release included. Lags up to a block. */
 KB_EXPORT int32_t kb_tone_is_sounding(const kb_engine* engine, int32_t voice);
+
+/* The voice's last applied setting (lags a queued setter by up to a block);
+ * KB_TONE_NO_SETTING, or 0 for the level, for a null engine or bad voice. */
+#define KB_TONE_NO_SETTING (-1)
+KB_EXPORT int32_t kb_tone_get_note(const kb_engine* engine, int32_t voice);
+KB_EXPORT int32_t kb_tone_get_interval(const kb_engine* engine, int32_t voice);
+KB_EXPORT int32_t kb_tone_get_voicing(const kb_engine* engine, int32_t voice);
+KB_EXPORT int32_t kb_tone_get_timbre(const kb_engine* engine, int32_t voice);
+KB_EXPORT double kb_tone_get_level(const kb_engine* engine, int32_t voice);
 
 #ifdef __cplusplus
 }

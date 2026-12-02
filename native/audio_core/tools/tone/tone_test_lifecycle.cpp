@@ -99,18 +99,6 @@ void TestRejectedAmounts(kb_engine* engine) {
   Check(kb_engine_idle(engine) == 1, "reject: nothing was started");
 }
 
-void TestQueueFull(kb_engine* engine) {
-  int accepted = 0;
-  while (accepted < 1000 && kb_tone_set_level(engine, kDrone, 0.3) == KB_OK) {
-    ++accepted;
-  }
-  Check(accepted == KB_TONE_QUEUE_CALLS, "queue: holds its documented calls");
-  Check(kb_tone_start(engine, kDrone) == KB_ERROR_BUSY, "queue: full is busy");
-  Check(kb_engine_idle(engine) == 1, "queue: a busy start sets no intent");
-  RenderMono(engine, 0.01);
-  Check(kb_tone_start(engine, kDrone) == KB_OK, "queue: drained by a block");
-}
-
 }  // namespace
 
 void RunLifecycleTests() {
@@ -120,7 +108,6 @@ void RunLifecycleTests() {
   if (engine == nullptr) return;
   TestRejectedIndices(engine);
   TestRejectedAmounts(engine);
-  TestQueueFull(engine);
   kb_engine_destroy(engine);
 }
 

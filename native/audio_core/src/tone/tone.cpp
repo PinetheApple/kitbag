@@ -16,6 +16,7 @@ bool ValidCents(double cents, double limit) {
 }
 
 constexpr int32_t kArticulate = 1;
+constexpr int32_t kNoSetting = KB_TONE_NO_SETTING;
 
 bool InRange(int32_t value, int32_t count) {
   return value >= 0 && value < count;
@@ -166,6 +167,44 @@ void Tone::Publish(int32_t voice) {
   sounding_[voice].store(voices_[voice].sounding(), std::memory_order_release);
 }
 
+int32_t Tone::note(int32_t voice) const {
+  return ValidVoice(voice) ? settings_[voice].note.load() : kNoSetting;
+}
+
+int32_t Tone::interval(int32_t voice) const {
+  return ValidVoice(voice) ? settings_[voice].interval.load() : kNoSetting;
+}
+
+int32_t Tone::voicing(int32_t voice) const {
+  return ValidVoice(voice) ? settings_[voice].voicing.load() : kNoSetting;
+}
+
+int32_t Tone::timbre(int32_t voice) const {
+  return ValidVoice(voice) ? settings_[voice].timbre.load() : kNoSetting;
+}
+
+double Tone::level(int32_t voice) const {
+  return ValidVoice(voice) ? settings_[voice].level.load() : 0.0;
+}
+
+void Tone::Mirror(const Command& command) {
+  Settings& settings = settings_[command.voice];
+  switch (command.kind) {
+    case Command::Kind::kNote:
+      return settings.note.store(command.value);
+    case Command::Kind::kInterval:
+      return settings.interval.store(command.value);
+    case Command::Kind::kVoicing:
+      return settings.voicing.store(command.value);
+    case Command::Kind::kTimbre:
+      return settings.timbre.store(command.value);
+    case Command::Kind::kLevel:
+      return settings.level.store(command.amount);
+    default:
+      return;
+  }
+}
+
 void Tone::ApplyCommands() {
   Command command;
   while (commands_.Pop(&command)) Apply(command);
@@ -174,6 +213,7 @@ void Tone::ApplyCommands() {
 void Tone::Apply(const Command& command) {
   if (command.kind != Command::Kind::kA4) {
     ApplyToVoice(voices_[command.voice], command);
+    Mirror(command);
     return;
   }
   for (ToneVoice& voice : voices_) ApplyToVoice(voice, command);

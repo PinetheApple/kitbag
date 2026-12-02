@@ -174,7 +174,9 @@ void kb_tuner_stop(kb_engine* engine) {
 
 kb_result kb_tuner_set_a4(kb_engine* engine, double a4_hz) {
   if (engine == nullptr) return KB_ERROR_INVALID_ARGUMENT;
-  const kb_result tone = ToEngine(engine)->tone().SetA4(a4_hz);
+  const kb_result tone = ToEngine(engine)->SendTone([=](kitbag::Tone& t) {
+    return t.SetA4(a4_hz);
+  });
   if (tone != KB_OK) return tone;
   return ToEngine(engine)->tuner().SetA4(a4_hz);
 }

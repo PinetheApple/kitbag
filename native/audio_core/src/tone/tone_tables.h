@@ -27,6 +27,7 @@ constexpr double IntervalRatio(int32_t interval) {
 constexpr int32_t kUnison = 0;
 constexpr int32_t kMinorThird = 3;
 constexpr int32_t kMajorThird = 4;
+constexpr int32_t kTritone = 6;
 constexpr int32_t kFifth = 7;
 
 struct Voicing {
@@ -40,6 +41,7 @@ constexpr std::array<Voicing, kVoicings> MakeVoicings() {
   voicings[KB_TONE_VOICING_ROOT_FIFTH] = {2, {kUnison, kFifth, kUnison}};
   voicings[KB_TONE_VOICING_MAJOR] = {3, {kUnison, kMajorThird, kFifth}};
   voicings[KB_TONE_VOICING_MINOR] = {3, {kUnison, kMinorThird, kFifth}};
+  voicings[KB_TONE_VOICING_DIMINISHED] = {3, {kUnison, kMinorThird, kTritone}};
   return voicings;
 }
 

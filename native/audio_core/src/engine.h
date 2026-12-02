@@ -158,6 +158,17 @@ class Engine {
   Tone& tone() {
     return tone_;
   }
+  // A stopped device has no callback to drain the tone ring, so the control
+  // thread drains it here; the lock keeps a start from racing the drain.
+  template <typename Setter>
+  kb_result SendTone(Setter setter) {
+    const std::lock_guard<std::mutex> lock(lifecycle_mutex_);
+    const bool stopped = !device_running_.load(std::memory_order_acquire);
+    if (stopped) tone_.ApplyCommands();
+    const kb_result result = setter(tone_);
+    if (stopped) tone_.ApplyCommands();
+    return result;
+  }
   const Tone& tone() const {
     return tone_;
   }
