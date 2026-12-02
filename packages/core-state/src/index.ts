@@ -454,7 +454,7 @@ export {
   repeatStore,
   type RepeatMode,
 } from './playOrder/repeat.ts';
-export { songShown, stemShown } from './playOrder/shown.ts';
+export { songShown, stemAdvancing, stemShown } from './playOrder/shown.ts';
 export { bindLibraryRemovals } from './playOrder/libraryRemovals.ts';
 export {
   ARRIVAL,

@@ -3,11 +3,9 @@ import {
   createThemedStyles,
   DragListRow,
   type DragHandleLook,
-  FACT_SEPARATOR,
   Icon,
   minTouchTargetDp,
   PlainListRow,
-  PLAYING,
   QUEUE_TEXT,
   queueSheet,
   pendingRowLabel,
@@ -41,11 +39,12 @@ import {
   type PlayOrderStore,
   type QueuedSong,
   type SetlistEntry,
-  type SetlistSpot,
 } from '@kitbag/core-state';
 import { useCallback, useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { useShownPlaying } from './nowPlaying.ts';
+import { playStateSubtitle } from './rowText.ts';
 import { setlistRowSubtitle } from './upNextText.ts';
 
 type PlayQueueEntry = PlayOrderStore['queue'][number];
@@ -91,11 +90,6 @@ export function MetronomeHint() {
   );
 }
 
-function nowPlayingSubtitle(facts: string, spot: SetlistSpot | null): string {
-  const where = spot === null ? [facts] : setlistPlaceParts(spot);
-  return [PLAYING, ...where].filter((part) => part !== '').join(FACT_SEPARATOR);
-}
-
 interface NowPlayingRowProps {
   readonly title: string;
   readonly subtitle: string;
@@ -132,10 +126,14 @@ function StemNowPlaying({ setId }: { readonly setId: number }) {
   const title = useLiveStemPlayer((s) => s.title);
   const stems = useStemSongs();
   const spot = useSetlistSpot(setId);
+  const playing = useShownPlaying('stems');
   return (
     <NowPlayingRow
       title={title}
-      subtitle={nowPlayingSubtitle(stemFacts(setId, stems), spot)}
+      subtitle={playStateSubtitle(
+        playing,
+        spot === null ? [stemFacts(setId, stems)] : setlistPlaceParts(spot),
+      )}
       stems
     />
   );
@@ -145,10 +143,11 @@ function SongNowPlaying({ songId }: { readonly songId: number }) {
   const title = useSongPlayer((s) => s.title);
   const library = useLibrarySongs();
   const facts = queuedSongFacts({ kind: 'song', id: songId }, library);
+  const playing = useShownPlaying('song');
   return (
     <NowPlayingRow
       title={title}
-      subtitle={nowPlayingSubtitle(facts, null)}
+      subtitle={playStateSubtitle(playing, [facts])}
       stems={false}
     />
   );

@@ -61,21 +61,21 @@ const BARE_STEMS: LibraryStemSetRow = {
 
 describe('the facts of the current row', () => {
   it('start with Playing for a playing stem song', () => {
-    expect(nowPlayingSubtitle(STEMS, '3:10 · Gm', 'playing')).toBe(
+    expect(nowPlayingSubtitle(STEMS, '3:10 · Gm', true)).toBe(
       'Playing · 3:10 · Gm',
     );
   });
 
   it('start with Paused for a paused stem song', () => {
-    expect(nowPlayingSubtitle(STEMS, '3:10 · Gm', 'paused')).toBe(
+    expect(nowPlayingSubtitle(STEMS, '3:10 · Gm', false)).toBe(
       'Paused · 3:10 · Gm',
     );
   });
 
-  it.each(['playing', 'paused'] as const)(
-    'stay as they are for a %s single song',
-    (now) => {
-      expect(nowPlayingSubtitle(SONG, '3:10 · Gm', now)).toBe('3:10 · Gm');
+  it.each([true, false])(
+    'stay as they are for a single song with playing %s',
+    (playing) => {
+      expect(nowPlayingSubtitle(SONG, '3:10 · Gm', playing)).toBe('3:10 · Gm');
     },
   );
 });
