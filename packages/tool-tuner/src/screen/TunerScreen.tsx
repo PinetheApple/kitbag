@@ -1,4 +1,5 @@
 import {
+  A4Sheet,
   AppBar,
   barChipRoom,
   Chip,
@@ -34,7 +35,6 @@ import {
   tuningLabel,
   type TuningDraft,
 } from '../logic/tunings.ts';
-import { A4Sheet } from './A4Sheet.tsx';
 import { TunerHintCard } from './TunerHintCard.tsx';
 import { TuningEditorSheet } from './TuningEditorSheet.tsx';
 import { TuningSheet } from './TuningSheet.tsx';

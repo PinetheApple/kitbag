@@ -1,15 +1,13 @@
-import {
-  Button,
-  Sheet,
-  SHEET_TOUCH_ROOM,
-  space,
-  StepControl,
-  unshared,
-  type StepDelta,
-} from '@kitbag/core-design';
 import { useCallback } from 'react';
 
-import { stepA4, type A4Range } from '../logic/a4.ts';
+import { a4RangeText, stepA4, type A4Range } from '../a4.ts';
+import { space } from '../roles.ts';
+import { FACT_SEPARATOR } from '../separator.ts';
+import { SHEET_TOUCH_ROOM } from '../sheetRoom.ts';
+import { unshared } from '../touchTarget.ts';
+import { Button } from './Button.tsx';
+import { Sheet } from './Sheet.tsx';
+import { StepControl, type StepDelta } from './StepControl.tsx';
 
 const STEPPER_GAPS = {
   top: unshared(SHEET_TOUCH_ROOM),
@@ -26,6 +24,7 @@ export interface A4SheetProps {
   readonly hz: number;
   readonly range: A4Range;
   readonly bottomInset: number;
+  readonly hintDetail?: string;
   readonly onChange: (hz: number) => void;
   readonly onDismiss: () => void;
 }
@@ -35,6 +34,7 @@ export function A4Sheet({
   hz,
   range,
   bottomInset,
+  hintDetail,
   onChange,
   onDismiss,
 }: A4SheetProps) {
@@ -49,11 +49,15 @@ export function A4Sheet({
     onChange(range.default);
   }, [range.default, onChange]);
 
+  const hint = [a4RangeText(range), hintDetail]
+    .filter((part) => part !== undefined)
+    .join(FACT_SEPARATOR);
+
   return (
     <Sheet
       visible={visible}
       title="A4 reference"
-      hint={`${String(range.min)}–${String(range.max)} Hz`}
+      hint={hint}
       dismissLabel="Close A4 reference"
       bottomInset={bottomInset}
       onDismiss={onDismiss}
