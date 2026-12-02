@@ -2,7 +2,11 @@
 /* eslint-disable @typescript-eslint/no-deprecated */
 import { act, createElement } from 'react';
 import { create, type ReactTestRenderer } from 'react-test-renderer';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { KITBAG_HOST_OBJECT_KEY } from '@kitbag/core-native';
+import { runFrame } from '../../../core-state/src/testing/reanimatedDriver.ts';
+import { useMixerFrame } from './useMixerFrame.ts';
 
 const SONG_ID = 7;
 const SET_ID = 11;
@@ -63,6 +67,9 @@ vi.mock('@kitbag/core-state', async (original) => {
     useStemSongs: () =>
       new Map([[QUEUED_ID, { id: QUEUED_ID, title: 'King of Kings' }]]),
     useLibrarySongs: () => players.librarySongs,
+    ...(await import('../../../core-state/src/stemPlayer/time.ts')),
+    ...(await import('../../../core-state/src/stemPlayer/songStarting.ts')),
+    ...(await import('../../../core-state/src/stemPlayer/mixerSeeked.ts')),
   };
 });
 
@@ -209,14 +216,6 @@ describe('the mini-player', () => {
     expect(shown.playing).toBe(frame.playing);
   });
 
-  it('reads as playing through a count-in, like the song row', () => {
-    givenSong({ countEndFrame: COUNT_END });
-    mount();
-    expect(usePlayhead).toHaveBeenCalledWith(48_000, 480_000, null, {
-      countEndFrame: COUNT_END,
-    });
-  });
-
   it('plays and pauses the song', () => {
     (bar(mount()).onTogglePlay as () => void)();
     expect(players.togglePlay).toHaveBeenCalledOnce();
@@ -268,14 +267,6 @@ describe('the mini-player for a stem song', () => {
     });
     expect(usePlayhead).toHaveBeenCalledWith(44_100, 441_000, null, {
       countEndFrame: null,
-    });
-  });
-
-  it('reads as playing through a count-in, like the stem song row', () => {
-    givenStemSong({ countEndFrame: COUNT_END });
-    mount();
-    expect(usePlayhead).toHaveBeenCalledWith(44_100, 441_000, null, {
-      countEndFrame: COUNT_END,
     });
   });
 
@@ -338,6 +329,59 @@ describe('the mini-player for a stem song', () => {
   it('draws nothing while the stem song is still opening', () => {
     givenStemSong({ status: 'loading' });
     expect(mount().toJSON()).toBeNull();
+  });
+});
+
+describe('the mini-player through a count-in', () => {
+  const NOT_PLAYING = 0;
+  let live: ReactTestRenderer | undefined;
+
+  function setHost(framesRendered: number) {
+    (globalThis as unknown as Record<string, unknown>)[KITBAG_HOST_OBJECT_KEY] =
+      {
+        mixer_position: 0,
+        mixer_playing: NOT_PLAYING,
+        frames_rendered: framesRendered,
+        counting_in: 0,
+      };
+  }
+
+  function playingFrame(): { value: number } {
+    act(() => {
+      live = create(
+        createElement(MiniPlayer, { ...props, usePlayhead: useMixerFrame }),
+      );
+    });
+    if (live === undefined) throw new Error('not mounted');
+    return bar(live).playing as { value: number };
+  }
+
+  function expectPlayingUntilCountEnds() {
+    setHost(0);
+    const playing = playingFrame();
+    runFrame();
+    expect(playing.value).toBe(1);
+    setHost(COUNT_END);
+    runFrame();
+    expect(playing.value).toBe(0);
+  }
+
+  afterEach(() => {
+    act(() => {
+      live?.unmount();
+    });
+    live = undefined;
+    Reflect.deleteProperty(globalThis, KITBAG_HOST_OBJECT_KEY);
+  });
+
+  it('shows a song as playing until its count ends', () => {
+    givenSong({ countEndFrame: COUNT_END });
+    expectPlayingUntilCountEnds();
+  });
+
+  it('shows a stem song as playing until its count ends', () => {
+    givenStemSong({ countEndFrame: COUNT_END });
+    expectPlayingUntilCountEnds();
   });
 });
 
