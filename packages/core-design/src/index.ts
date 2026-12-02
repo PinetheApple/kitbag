@@ -17,6 +17,7 @@ export * from './toolGrid.ts';
 export * from './countLabel.ts';
 export * from './separator.ts';
 export * from './a4.ts';
+export * from './pitchKeyRoles.ts';
 export * from './queueText.ts';
 export * from './songText.ts';
 export * from './actionLabels.ts';

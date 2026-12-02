@@ -1,4 +1,5 @@
 import type { ToolStore, ToolStateUpdate } from '@kitbag/core-plugin-api';
+import { useSyncExternalStore } from 'react';
 
 import type { DroneHost, ToneConstants, ToolTone } from '../toneHost.ts';
 
@@ -32,8 +33,15 @@ export type ToneCall = readonly [string, ...number[]];
 function createStore<S extends object>(initial: S): ToolStore<S> {
   let state = initial;
   const listeners = new Set<(state: S, previous: S) => void>();
-  const read = <T>(selector: (state: S) => T): T => selector(state);
-  return Object.assign(read, {
+  const subscribe = (onChange: () => void) => {
+    listeners.add(onChange);
+    return () => {
+      listeners.delete(onChange);
+    };
+  };
+  const useRead = <T>(selector: (state: S) => T): T =>
+    useSyncExternalStore(subscribe, () => selector(state));
+  return Object.assign(useRead, {
     getState: () => state,
     setState: (update: ToolStateUpdate<S>) => {
       const previous = state;
@@ -65,7 +73,7 @@ export function fakeHost(): FakeHost {
   const a4Writes: number[] = [];
   let gate = NO_GATE;
   let result: number | 'reject' = OK;
-  let a4Hz = A4_DEFAULT;
+  const a4 = createStore({ hz: A4_DEFAULT });
   const send =
     (name: string) =>
     async (...args: number[]): Promise<number> => {
@@ -92,10 +100,10 @@ export function fakeHost(): FakeHost {
     store: { createToolStore: createStore },
     tone,
     a4: {
-      useHz: () => a4Hz,
-      getHz: () => a4Hz,
+      useHz: () => a4((s) => s.hz),
+      getHz: () => a4.getState().hz,
       setHz: (hz) => {
-        a4Hz = hz;
+        a4.setState({ hz });
         a4Writes.push(hz);
       },
       range: { min: 415, max: 466, default: A4_DEFAULT },
