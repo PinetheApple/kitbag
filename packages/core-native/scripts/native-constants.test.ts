@@ -620,7 +620,11 @@ describe('tone constants', () => {
       'KB_TONE_VOICE_DRONE',
       'KB_TONE_VOICE_NOTE',
     ]);
-    expect(tone.voicing.map((v) => v.value)).toEqual([0, 1, 2, 3]);
+    expect(tone.voicing.at(-1)).toEqual({
+      name: 'KB_TONE_VOICING_DIMINISHED',
+      value: 4,
+    });
+    expect(tone.noSetting).toBe(-1);
     expect(tone.timbreNames).toEqual(['Sine', 'Soft', 'Reed', 'Organ']);
     expect(tone.intervalRatios[7]).toEqual({ numerator: 3, denominator: 2 });
     expect(tone.intervalRatios[12]).toEqual({ numerator: 2, denominator: 1 });

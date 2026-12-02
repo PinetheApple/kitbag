@@ -7,7 +7,7 @@ import type {
   TunerFields,
 } from './native-types.ts';
 
-export function fail(what: string): never {
+function fail(what: string): never {
   throw new Error(
     `native-constants: could not extract ${what} from the engine source. ` +
       `The header layout changed; update the parser rather than the generated ` +
@@ -84,6 +84,68 @@ export function parseConstexprIntArray(source: string, name: string): number[] {
     if (named === null) fail(`integer member ${v} of ${name}[]`);
     return Number(named[1]);
   });
+}
+
+function defineList(header: string, name: string): string[] {
+  const match = new RegExp(`#define\\s+${name}\\s+\\{([^}]*)\\}`).exec(header);
+  if (match === null) fail(`#define ${name} {...}`);
+  return (match[1] ?? '')
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
+}
+
+/** `#define NAME {1, 2, ...}`. */
+export function parseDefineIntList(header: string, name: string): number[] {
+  const entries = defineList(header, name);
+  if (entries.length === 0 || !entries.every((e) => /^-?\d+$/.test(e))) {
+    fail(`the integers of ${name}`);
+  }
+  return entries.map(Number);
+}
+
+/** `#define NAME {"a", "b", ...}`. */
+export function parseDefineStringList(header: string, name: string): string[] {
+  const strings = defineList(header, name).flatMap((e) => {
+    const value = /^"([^"]*)"$/.exec(e)?.[1];
+    return value === undefined ? [] : [value];
+  });
+  if (
+    strings.length === 0 ||
+    strings.length !== defineList(header, name).length
+  ) {
+    fail(`the strings of ${name}`);
+  }
+  return strings;
+}
+
+/** Every `#define PREFIX<NAME> <int>`, in declaration order. */
+export function parseDefineGroup(header: string, prefix: string): EnumMember[] {
+  const pattern = new RegExp(
+    `#define\\s+(${prefix}[A-Z0-9_]+)\\s+(-?\\d+)\\b`,
+    'g',
+  );
+  const members = [...header.matchAll(pattern)].map((m) => ({
+    name: m[1] ?? '',
+    value: Number(m[2]),
+  }));
+  if (members.length === 0) fail(`#define ${prefix}*`);
+  return members;
+}
+
+/** `items`, required to hold as many entries as `#define countName` says. */
+export function parseCounted<T>(
+  header: string,
+  countName: string,
+  items: T[],
+): T[] {
+  const count = parseDefineInt(header, countName);
+  if (items.length !== count) {
+    fail(
+      `${String(count)} entries to match ${countName}, found ${String(items.length)}`,
+    );
+  }
+  return items;
 }
 
 /** Members of `typedef enum NAME { A = 0, B = 1, ... }`, in declaration order. */

@@ -44,6 +44,7 @@ export interface ToneConstants {
   readonly intervalRatios: readonly ToneRatio[];
   readonly defaultNote: number;
   readonly defaultLevel: number;
+  readonly noSetting: number;
   readonly queueCalls: number;
   readonly note: RangeBound;
   readonly level: RangeBound;

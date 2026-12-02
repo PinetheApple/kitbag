@@ -5,8 +5,6 @@ import type { TuningRepository } from '@kitbag/core-db';
 import { KB_RESULT, KB_TUNER_AUTO_STRING } from '@kitbag/core-native';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 
-import { a4Store, type A4Store } from '../a4/store.ts';
-
 import {
   busyRetryDelay,
   createCommandQueue,
@@ -53,7 +51,6 @@ export function allStringsTuned(state: TunerState): boolean {
 export interface TunerStoreDeps {
   readonly runtime?: () => TunerRuntime;
   readonly tunings?: () => TuningRepository;
-  readonly a4?: () => StoreApi<A4Store>;
   readonly wait?: Wait;
 }
 
@@ -62,7 +59,6 @@ export function createTunerStore(
 ): StoreApi<TunerStore> {
   const runtime = deps.runtime ?? getTunerRuntime;
   const tunings = deps.tunings ?? getTunings;
-  const a4 = deps.a4 ?? (() => a4Store);
   const wait = deps.wait ?? busyRetryDelay;
   const queue = createCommandQueue();
 
@@ -121,11 +117,7 @@ export function createTunerStore(
     // Full config in engine order: set_tuning selects auto, so mode goes last.
     const pushConfig = () => {
       const { tuning, mode } = get();
-      const { a4Hz } = a4().getState();
       if (tuning !== null) sendTuning(tuning);
-      if (a4Hz !== null) {
-        void sendSetter('tunerSetA4', (c) => c.tunerSetA4(a4Hz));
-      }
       sendMode(mode);
     };
 

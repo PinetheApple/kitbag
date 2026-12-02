@@ -1,7 +1,7 @@
 // Polled realtime reads (SPEC §13.3): properties, not methods, so a worklet
 // read allocates nothing. Never route these through React state.
 
-import type { ToneDetuneHost, ToneSoundingHost } from './toneHost.ts';
+import type { ToneDetuneHost, ToneReadHost } from './toneHost.ts';
 
 export interface KitbagHostObject {
   /** kb_metronome_bar_phase — position within the bar, [0, 1). Beat sweep. */
@@ -112,11 +112,16 @@ type InstalledHost = KitbagHostObject &
   EngineClockHost &
   BoottimeClockHost &
   MixdownHost &
-  ToneSoundingHost &
+  ToneReadHost &
   ToneDetuneHost;
 
 export interface HostGlobal {
   [KITBAG_HOST_OBJECT_KEY]?: InstalledHost;
+}
+
+export function installedHostOrUndefined(): InstalledHost | undefined {
+  'worklet';
+  return (globalThis as HostGlobal)[KITBAG_HOST_OBJECT_KEY];
 }
 
 /** JS-thread setup only; worklets read the global property directly. */

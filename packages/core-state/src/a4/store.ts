@@ -20,7 +20,7 @@ export interface A4State {
 }
 
 export interface A4Actions {
-  /** Retunes the Tuner and the tone voices alike: kb_tuner_set_a4 feeds both. */
+  /** See kb_tuner_set_a4. */
   setA4: (hz: number) => void;
   /** Sends the A4 in force. Call at startup: the engine outlives a JS reload. */
   push: () => Promise<void>;

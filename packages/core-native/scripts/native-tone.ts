@@ -1,96 +1,48 @@
 import {
-  fail,
+  parseCounted,
+  parseDefineGroup,
   parseDefineInt,
+  parseDefineIntList,
   parseDefineNumber,
+  parseDefineStringList,
   parseEnum,
   parseRangeAfter,
 } from './native-parsers.ts';
-import type { EnumMember, ToneConstants, ToneRatio } from './native-types.ts';
+import type { ToneConstants, ToneRatio } from './native-types.ts';
 
-function defineList(header: string, name: string): string[] {
-  const match = new RegExp(`#define\\s+${name}\\s+\\{([^}]*)\\}`).exec(header);
-  if (match === null) fail(`#define ${name} {...}`);
-  return (match[1] ?? '')
-    .split(',')
-    .map((entry) => entry.trim())
-    .filter((entry) => entry.length > 0);
-}
-
-export function parseDefineIntList(header: string, name: string): number[] {
-  const entries = defineList(header, name);
-  if (entries.length === 0 || !entries.every((e) => /^-?\d+$/.test(e))) {
-    fail(`the integers of ${name}`);
-  }
-  return entries.map(Number);
-}
-
-export function parseDefineStringList(header: string, name: string): string[] {
-  const entries = defineList(header, name);
-  const strings = entries.map((e) => /^"([^"]*)"$/.exec(e)?.[1]);
-  if (strings.length === 0 || strings.some((s) => s === undefined)) {
-    fail(`the strings of ${name}`);
-  }
-  return strings as string[];
-}
-
-export function parseDefineGroup(header: string, prefix: string): EnumMember[] {
-  const pattern = new RegExp(
-    `#define\\s+(${prefix}[A-Z0-9_]+)\\s+(-?\\d+)\\b`,
-    'g',
-  );
-  const members = [...header.matchAll(pattern)].map((m) => ({
-    name: m[1] ?? '',
-    value: Number(m[2]),
-  }));
-  if (members.length === 0) fail(`#define ${prefix}*`);
-  return members;
-}
-
-function counted<T>(header: string, countName: string, items: T[]): T[] {
-  const count = parseDefineInt(header, countName);
-  if (items.length !== count) {
-    fail(
-      `${String(count)} entries to match ${countName}, found ${String(items.length)}`,
-    );
-  }
-  return items;
-}
+const INTERVAL_TABLES = [
+  'KB_TONE_INTERVAL_NUMERATORS',
+  'KB_TONE_INTERVAL_DENOMINATORS',
+] as const;
 
 function intervalRatios(header: string): ToneRatio[] {
-  const numerators = parseDefineIntList(header, 'KB_TONE_INTERVAL_NUMERATORS');
-  const denominators = parseDefineIntList(
-    header,
-    'KB_TONE_INTERVAL_DENOMINATORS',
+  const [numerators = [], denominators = []] = INTERVAL_TABLES.map((name) =>
+    parseCounted(header, 'KB_TONE_INTERVALS', parseDefineIntList(header, name)),
   );
-  counted(header, 'KB_TONE_INTERVALS', denominators);
-  return counted(
-    header,
-    'KB_TONE_INTERVALS',
-    numerators.map((numerator, i) => ({
-      numerator,
-      denominator: denominators[i] ?? 0,
-    })),
-  );
+  return numerators.map((numerator, i) => ({
+    numerator,
+    denominator: denominators[i] ?? 0,
+  }));
 }
 
 export function collectTone(header: string): ToneConstants {
   return {
-    voice: counted(
+    voice: parseCounted(
       header,
       'KB_TONE_VOICES',
       parseDefineGroup(header, 'KB_TONE_VOICE_'),
     ),
-    voicing: counted(
+    voicing: parseCounted(
       header,
       'KB_TONE_VOICINGS',
       parseEnum(header, 'kb_tone_voicing'),
     ),
-    timbre: counted(
+    timbre: parseCounted(
       header,
       'KB_TONE_TIMBRES',
       parseEnum(header, 'kb_tone_timbre'),
     ),
-    timbreNames: counted(
+    timbreNames: parseCounted(
       header,
       'KB_TONE_TIMBRES',
       parseDefineStringList(header, 'KB_TONE_TIMBRE_NAMES'),
@@ -98,6 +50,7 @@ export function collectTone(header: string): ToneConstants {
     intervalRatios: intervalRatios(header),
     defaultNote: parseDefineInt(header, 'KB_TONE_DEFAULT_NOTE'),
     defaultLevel: parseDefineNumber(header, 'KB_TONE_DEFAULT_LEVEL'),
+    noSetting: parseDefineNumber(header, 'KB_TONE_NO_SETTING'),
     queueCalls: parseDefineInt(header, 'KB_TONE_QUEUE_CALLS'),
     note: parseRangeAfter(header, 'Root as a MIDI note,'),
     level: parseRangeAfter(header, 'Linear level, clamped to'),

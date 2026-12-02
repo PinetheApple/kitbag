@@ -1,16 +1,28 @@
-import type { KB_TONE_VOICE } from '../generated/nativeConstants.gen.ts';
-import { KITBAG_HOST_OBJECT_KEY, type HostGlobal } from './KitbagHostObject.ts';
+import {
+  KB_TONE_DETUNE_CENTS_BOUNDS,
+  type KB_TONE_VOICE,
+} from '../generated/nativeConstants.gen.ts';
+import { installedHostOrUndefined } from './KitbagHostObject.ts';
 
-/** Must equal kToneSounding in cpp/KitbagHostObject.cpp. */
-export const TONE_SOUNDING_PREFIX = 'tone_sounding_';
+/** Must equal kToneProps in cpp/KitbagHostObject.cpp. */
+export const TONE_FIELD = {
+  sounding: 'tone_sounding_',
+  note: 'tone_note_',
+  interval: 'tone_interval_',
+  voicing: 'tone_voicing_',
+  timbre: 'tone_timbre_',
+  level: 'tone_level_',
+} as const;
+export type ToneField = keyof typeof TONE_FIELD;
+
 /** Must equal kToneDetuneCents in cpp/KitbagHostObject.cpp. */
 export const TONE_DETUNE_CENTS_PREFIX = 'tone_detune_cents_';
 
-/** kb_tone_is_sounding per voice: 1 while audible, release included. */
-export type ToneSoundingHost = Readonly<
-  Record<`${typeof TONE_SOUNDING_PREFIX}${string}`, number>
+/** kb_tone_is_sounding and kb_tone_get_*. */
+export type ToneReadHost = Readonly<
+  Record<`${(typeof TONE_FIELD)[ToneField]}${string}`, number>
 >;
-/** kb_tone_set_detune_cents per voice; write-only, lock-free. */
+/** kb_tone_set_detune_cents. */
 export type ToneDetuneHost = Record<
   `${typeof TONE_DETUNE_CENTS_PREFIX}${string}`,
   number
@@ -18,23 +30,29 @@ export type ToneDetuneHost = Record<
 
 const NOT_SOUNDING = 0;
 
-function installedTone(): HostGlobal[typeof KITBAG_HOST_OBJECT_KEY] {
+/** The voice's kb_tone_is_sounding or kb_tone_get_* value; undefined before the HostObject is installed. */
+export function readToneField(
+  field: ToneField,
+  voice: KB_TONE_VOICE,
+): number | undefined {
   'worklet';
-  return (globalThis as HostGlobal)[KITBAG_HOST_OBJECT_KEY];
+  return installedHostOrUndefined()?.[
+    `${TONE_FIELD[field]}${String(voice)}` as const
+  ];
 }
 
 export function readToneSounding(voice: KB_TONE_VOICE): boolean {
   'worklet';
-  const host = installedTone();
-  const sounding =
-    host?.[`${TONE_SOUNDING_PREFIX}${String(voice)}` as const] ?? NOT_SOUNDING;
-  return sounding !== NOT_SOUNDING;
+  return (readToneField('sounding', voice) ?? NOT_SOUNDING) !== NOT_SOUNDING;
 }
 
-/** Glides the voice to `cents` of detune; nothing before the HostObject is installed. */
+/** Glides the voice to `cents`, clamped to KB_TONE_DETUNE_CENTS_BOUNDS. */
 export function writeToneDetune(voice: KB_TONE_VOICE, cents: number): void {
   'worklet';
-  const host = installedTone();
-  if (host !== undefined)
-    host[`${TONE_DETUNE_CENTS_PREFIX}${String(voice)}` as const] = cents;
+  const host = installedHostOrUndefined();
+  if (host === undefined) return;
+  host[`${TONE_DETUNE_CENTS_PREFIX}${String(voice)}` as const] = Math.min(
+    KB_TONE_DETUNE_CENTS_BOUNDS.max,
+    Math.max(KB_TONE_DETUNE_CENTS_BOUNDS.min, cents),
+  );
 }

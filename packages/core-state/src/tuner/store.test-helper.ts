@@ -142,7 +142,6 @@ export function createHarness(): Harness {
   const store = createTunerStore({
     runtime: () => fakes.runtime,
     tunings: () => repo.repository,
-    a4: () => a4,
     wait,
   });
   return { fakes, repo, store, a4, wait, s: () => store.getState() };

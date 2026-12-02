@@ -79,7 +79,7 @@ describe('modes', () => {
     expect(fakes.calls).toEqual([]);
   });
 
-  it('sends only the shared A4 while the screen is closed; enter pushes it all', async () => {
+  it('sends only the shared A4 while the screen is closed, and enter adds none', async () => {
     s().leave();
     await settle();
     fakes.calls.length = 0;
@@ -89,7 +89,7 @@ describe('modes', () => {
     expect(fakes.calls).toEqual([['tunerSetA4', 432]]);
     s().enter(GUITAR);
     await settle();
-    expect(fakes.calls).toContainEqual(['tunerSetA4', 432]);
+    expect(fakes.names().filter((n) => n === 'tunerSetA4')).toHaveLength(1);
   });
 });
 

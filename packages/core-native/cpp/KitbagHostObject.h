@@ -23,7 +23,6 @@ class KitbagHostObject : public facebook::jsi::HostObject {
   facebook::jsi::Value get(
       facebook::jsi::Runtime& rt,
       const facebook::jsi::PropNameID& name) override;
-  // Skips the command lock: kb_tone_set_detune_cents is safe from any thread.
   void set(
       facebook::jsi::Runtime& rt,
       const facebook::jsi::PropNameID& name,

@@ -78,6 +78,9 @@ export const KB_TONE_DEFAULT_NOTE = ${String(t.defaultNote)};
 /** Level a voice sounds at until set (KB_TONE_DEFAULT_LEVEL). */
 export const KB_TONE_DEFAULT_LEVEL = ${String(t.defaultLevel)};
 
+/** kb_tone_get_* for a null engine or bad voice (KB_TONE_NO_SETTING). */
+export const KB_TONE_NO_SETTING = ${String(t.noSetting)};
+
 /** Tone setter calls the queue holds before KB_ERROR_BUSY (KB_TONE_QUEUE_CALLS). */
 export const KB_TONE_QUEUE_CALLS = ${String(t.queueCalls)};
 

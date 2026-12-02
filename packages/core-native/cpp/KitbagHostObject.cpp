@@ -133,8 +133,25 @@ constexpr EngineProp kEngineProps[] = {
      [](const kb_engine* e) { return static_cast<double>(kb_mixdown_current_state(e)); }},
 };
 
-// Must equal TONE_SOUNDING_PREFIX and TONE_DETUNE_CENTS_PREFIX in src/host/toneHost.ts.
-constexpr std::string_view kToneSounding = "tone_sounding_";
+// Must equal TONE_FIELD and TONE_DETUNE_CENTS_PREFIX in src/host/toneHost.ts.
+struct ToneProp {
+  std::string_view prefix;
+  double (*read)(const kb_engine*, int32_t);
+};
+
+constexpr ToneProp kToneProps[] = {
+    {"tone_sounding_",
+     [](const kb_engine* e, int32_t v) { return static_cast<double>(kb_tone_is_sounding(e, v)); }},
+    {"tone_note_",
+     [](const kb_engine* e, int32_t v) { return static_cast<double>(kb_tone_get_note(e, v)); }},
+    {"tone_interval_",
+     [](const kb_engine* e, int32_t v) { return static_cast<double>(kb_tone_get_interval(e, v)); }},
+    {"tone_voicing_",
+     [](const kb_engine* e, int32_t v) { return static_cast<double>(kb_tone_get_voicing(e, v)); }},
+    {"tone_timbre_",
+     [](const kb_engine* e, int32_t v) { return static_cast<double>(kb_tone_get_timbre(e, v)); }},
+    {"tone_level_", [](const kb_engine* e, int32_t v) { return kb_tone_get_level(e, v); }},
+};
 constexpr std::string_view kToneDetuneCents = "tone_detune_cents_";
 constexpr int32_t kOneDigitVoices = 10;
 static_assert(KB_TONE_VOICES <= kOneDigitVoices, "a tone property names its voice in one digit");
@@ -181,8 +198,8 @@ double Read(kb_engine* engine, const std::string& prop, bool* found) {
   if (const EngineProp* entry = FindProp(kEngineProps, prop)) {
     return entry->read(engine);
   }
-  if (const auto voice = ToneVoice(prop, kToneSounding)) {
-    return kb_tone_is_sounding(engine, *voice);
+  for (const ToneProp& entry : kToneProps) {
+    if (const auto voice = ToneVoice(prop, entry.prefix)) return entry.read(engine, *voice);
   }
   if (const TunerProp* tuner = FindProp(kTunerProps, prop)) {
     kb_tuner_state state{};
@@ -233,7 +250,9 @@ std::vector<PropNameID> KitbagHostObject::getPropertyNames(Runtime& rt) {
   }
   for (int32_t voice = 0; voice < KB_TONE_VOICES; ++voice) {
     const std::string digit = std::to_string(voice);
-    names.push_back(PropNameID::forUtf8(rt, std::string(kToneSounding) + digit));
+    for (const ToneProp& entry : kToneProps) {
+      names.push_back(PropNameID::forUtf8(rt, std::string(entry.prefix) + digit));
+    }
     names.push_back(PropNameID::forUtf8(rt, std::string(kToneDetuneCents) + digit));
   }
   names.push_back(PropNameID::forUtf8(rt, kFrameAtBoottimeMs));

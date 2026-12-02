@@ -42,15 +42,11 @@ describe('§13.3 no realtime values in the store', () => {
 
 describe('enter', () => {
   it('pushes config with the mic off, resets note presence, then starts', async () => {
-    a4.getState().setA4(442);
-    await settle();
-    fakes.calls.length = 0;
     s().enter(GUITAR);
     await settle();
 
     expect(fakes.calls).toEqual([
       ['tunerSetTuning', GUITAR.instrument, GUITAR.notes],
-      ['tunerSetA4', 442],
       ['tunerSetTargetString', KB_TUNER_AUTO_STRING],
       ['tunerResetNotePresence', 0],
       ['tunerStart'],
@@ -60,11 +56,13 @@ describe('enter', () => {
     expect(fakes.micPermission.request).toHaveBeenCalledTimes(1);
   });
 
-  it('leaves A4 to the engine default until the user sets one', async () => {
+  it('leaves every A4 send to the shared A4 store', async () => {
+    a4.getState().setA4(442);
+    await settle();
+    fakes.calls.length = 0;
     s().enter(GUITAR);
     await settle();
     expect(fakes.names()).not.toContain('tunerSetA4');
-    expect(a4.getState().a4Hz).toBeNull();
   });
 
   it('keeps the session tuning over the default on re-entry', async () => {

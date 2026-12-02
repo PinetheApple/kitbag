@@ -321,6 +321,7 @@ export const KB_TONE_VOICING = {
   KB_TONE_VOICING_ROOT_FIFTH: 1,
   KB_TONE_VOICING_MAJOR: 2,
   KB_TONE_VOICING_MINOR: 3,
+  KB_TONE_VOICING_DIMINISHED: 4,
 } as const;
 export type KB_TONE_VOICING = (typeof KB_TONE_VOICING)[keyof typeof KB_TONE_VOICING];
 
@@ -358,6 +359,9 @@ export const KB_TONE_DEFAULT_NOTE = 57;
 
 /** Level a voice sounds at until set (KB_TONE_DEFAULT_LEVEL). */
 export const KB_TONE_DEFAULT_LEVEL = 0.5;
+
+/** kb_tone_get_* for a null engine or bad voice (KB_TONE_NO_SETTING). */
+export const KB_TONE_NO_SETTING = -1;
 
 /** Tone setter calls the queue holds before KB_ERROR_BUSY (KB_TONE_QUEUE_CALLS). */
 export const KB_TONE_QUEUE_CALLS = 63;
