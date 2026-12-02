@@ -1,0 +1,105 @@
+export const KEY_TONICS = [
+  'C',
+  'C♯',
+  'D',
+  'E♭',
+  'E',
+  'F',
+  'F♯',
+  'G',
+  'A♭',
+  'A',
+  'B♭',
+  'B',
+] as const;
+export type KeyTonic = (typeof KEY_TONICS)[number];
+
+export const MODES = ['major', 'minor'] as const;
+export type Mode = (typeof MODES)[number];
+
+export interface Key {
+  readonly tonic: KeyTonic;
+  readonly mode: Mode;
+}
+
+const MAJOR_STEPS = { 1: 0, 2: 2, 3: 4, 4: 5, 5: 7, 6: 9, 7: 11 } as const;
+const MINOR_STEPS = { 1: 0, 2: 2, 3: 3, 4: 5, 5: 7, 6: 8, 7: 10 } as const;
+export type Degree = keyof typeof MAJOR_STEPS;
+
+const SCALE_STEPS: Readonly<Record<Mode, Readonly<Record<Degree, number>>>> = {
+  major: MAJOR_STEPS,
+  minor: MINOR_STEPS,
+};
+
+export const DEGREES: readonly Degree[] = Object.keys(MAJOR_STEPS).map(
+  (degree) => Number(degree) as Degree,
+);
+
+export const SEMITONES_PER_OCTAVE = 12;
+const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const;
+export type Letter = (typeof LETTERS)[number];
+export const LETTER_PITCH_CLASSES: Readonly<Record<Letter, number>> = {
+  C: 0,
+  D: 2,
+  E: 4,
+  F: 5,
+  G: 7,
+  A: 9,
+  B: 11,
+};
+const ACCIDENTALS: Readonly<Record<number, string>> = {
+  [-1]: '♭',
+  0: '',
+  1: '♯',
+};
+const HALF_OCTAVE = SEMITONES_PER_OCTAVE / 2;
+
+export function modulo(value: number, divisor: number): number {
+  return ((value % divisor) + divisor) % divisor;
+}
+
+function signedSemitones(semitones: number): number {
+  return modulo(semitones + HALF_OCTAVE, SEMITONES_PER_OCTAVE) - HALF_OCTAVE;
+}
+
+function degreeAt(index: number): Degree {
+  const degree = DEGREES[modulo(index, DEGREES.length)];
+  if (degree === undefined) throw new Error(`No degree at ${String(index)}`);
+  return degree;
+}
+
+export function degreeAbove(degree: Degree, steps: number): Degree {
+  return degreeAt(degree - 1 + steps);
+}
+
+export function semitonesAbove(key: Key, degree: Degree): number {
+  return SCALE_STEPS[key.mode][degree];
+}
+
+function letterIndexOf(tonic: KeyTonic): number {
+  return LETTERS.findIndex((letter) => tonic.startsWith(letter));
+}
+
+export function spellDegree(key: Key, degree: Degree): string {
+  const letter =
+    LETTERS[modulo(letterIndexOf(key.tonic) + degree - 1, LETTERS.length)];
+  if (letter === undefined) throw new Error(`Not a tonic: ${key.tonic}`);
+  const pitchClass =
+    KEY_TONICS.indexOf(key.tonic) + semitonesAbove(key, degree);
+  const accidental =
+    ACCIDENTALS[signedSemitones(pitchClass - LETTER_PITCH_CLASSES[letter])];
+  if (accidental === undefined) {
+    throw new Error(
+      `No single-accidental name for ${String(degree)} in ${keyName(key)}`,
+    );
+  }
+  return `${letter}${accidental}`;
+}
+
+export function scaleOf(key: Key): readonly string[] {
+  return DEGREES.map((degree) => spellDegree(key, degree));
+}
+
+export function keyName(key: Key): string {
+  return `${key.tonic} ${key.mode}`;
+}

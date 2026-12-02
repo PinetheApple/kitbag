@@ -330,6 +330,7 @@ export {
 export { useTuner } from './tuner/useTuner.ts';
 export { useA4 } from './a4/useA4.ts';
 export {
+  a4InForce,
   a4Store,
   createA4Store,
   type A4Actions,

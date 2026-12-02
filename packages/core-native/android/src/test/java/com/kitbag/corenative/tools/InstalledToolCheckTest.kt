@@ -90,4 +90,24 @@ class InstalledToolCheckTest {
       assertEquals(TestTool.VERSION, state.manifest?.version)
     }
   }
+
+  @Test
+  fun `a tool built against this host API major and any earlier minor fits`() {
+    for (minMinor in 0..RULES.hostApiMinor) {
+      val manifest = TestTool.manifest(key.keyId)
+      manifest.getJSONObject("hostApi").put("minMinor", minMinor)
+      put(TestTool.signed(key, manifest))
+
+      assertNull("${RULES.hostApiMajor}.$minMinor", check.check(TestTool.ID).problem)
+    }
+  }
+
+  @Test
+  fun `a tool that needs a newer host API minor is incompatible`() {
+    val manifest = TestTool.manifest(key.keyId)
+    manifest.getJSONObject("hostApi").put("minMinor", RULES.hostApiMinor + 1)
+    put(TestTool.signed(key, manifest))
+
+    assertEquals(ToolRejection.INCOMPATIBLE, check.check(TestTool.ID).problem)
+  }
 }

@@ -1,12 +1,63 @@
-import { KITBAG_HOST_OBJECT_KEY } from '@kitbag/core-native';
-import { afterEach, describe, expect, it } from 'vitest';
+import {
+  KB_RESULT,
+  KB_TONE_DEFAULT_LEVEL,
+  KB_TONE_DEFAULT_NOTE,
+  KB_TONE_DETUNE_CENTS_BOUNDS,
+  KB_TONE_INTERVAL_RATIOS,
+  KB_TONE_NO_SETTING,
+  KB_TONE_TIMBRE,
+  KB_TONE_TIMBRE_NAMES,
+  KB_TONE_VOICE,
+  KB_TONE_VOICING,
+  KB_TUNER_A4_HZ,
+  KB_TUNER_NO_NOTE,
+  KITBAG_HOST_OBJECT_KEY,
+} from '@kitbag/core-native';
+import { a4Store } from '@kitbag/core-state';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { toolHost } from './toolHost.ts';
 
+const commands = vi.hoisted(() => ({
+  calls: [] as unknown[][],
+  result: 0,
+}));
+
+vi.mock('@kitbag/core-native', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@kitbag/core-native')>()),
+  getKitbagCommands: () =>
+    new Proxy(
+      {},
+      {
+        get:
+          (_, name) =>
+          (...args: unknown[]) => {
+            commands.calls.push([name, ...args]);
+            return Promise.resolve(commands.result);
+          },
+      },
+    ),
+}));
+
 const TRANSPORT = { bar_phase: 0.75, current_beat: 2, current_bpm: 101 };
+const NOTE = KB_TONE_VOICE.KB_TONE_VOICE_NOTE;
+const DRONE = KB_TONE_VOICE.KB_TONE_VOICE_DRONE;
+const ROOT = 50;
+const FIFTH = 7;
+const LEVEL = 0.25;
+const LENGTH_MS = 800;
+const DETUNE_CENTS = -20;
+const BAROQUE_A4 = 415;
+const TUNER = {
+  tuner_error_cents: 7.5,
+  tuner_measured_midi: 55.075,
+  tuner_target_midi: 55,
+  tuner_can_hear_note: 1,
+};
 
 afterEach(() => {
   Reflect.deleteProperty(globalThis, KITBAG_HOST_OBJECT_KEY);
+  commands.calls.length = 0;
 });
 
 describe('toolHost', () => {
@@ -16,5 +67,143 @@ describe('toolHost', () => {
     expect([reads.barPhase(), reads.currentBeat(), reads.currentBpm()]).toEqual(
       [TRANSPORT.bar_phase, TRANSPORT.current_beat, TRANSPORT.current_bpm],
     );
+  });
+});
+
+describe('toolHost.tone', () => {
+  const { tone } = toolHost;
+
+  it('sends each command to its TurboModule method', async () => {
+    await Promise.all([
+      tone.start(DRONE),
+      tone.play(NOTE, LENGTH_MS),
+      tone.stop(DRONE),
+      tone.setNote(NOTE, ROOT),
+      tone.setInterval(NOTE, FIFTH),
+      tone.setVoicing(DRONE, KB_TONE_VOICING.KB_TONE_VOICING_MAJOR),
+      tone.setTimbre(DRONE, KB_TONE_TIMBRE.KB_TONE_TIMBRE_REED),
+      tone.setFineCents(DRONE, DETUNE_CENTS),
+      tone.setLevel(NOTE, LEVEL),
+    ]);
+    expect(commands.calls).toEqual([
+      ['toneStart', DRONE],
+      ['tonePlay', NOTE, LENGTH_MS],
+      ['toneStop', DRONE],
+      ['toneSetNote', NOTE, ROOT],
+      ['toneSetInterval', NOTE, FIFTH],
+      ['toneSetVoicing', DRONE, KB_TONE_VOICING.KB_TONE_VOICING_MAJOR],
+      ['toneSetTimbre', DRONE, KB_TONE_TIMBRE.KB_TONE_TIMBRE_REED],
+      ['toneSetFineCents', DRONE, DETUNE_CENTS],
+      ['toneSetLevel', NOTE, LEVEL],
+    ]);
+  });
+
+  it('resolves the engine result', async () => {
+    commands.result = KB_RESULT.KB_ERROR_BUSY;
+    await expect(tone.setNote(NOTE, ROOT)).resolves.toBe(
+      KB_RESULT.KB_ERROR_BUSY,
+    );
+    commands.result = KB_RESULT.KB_OK;
+  });
+
+  it('reads the voice from the HostObject', () => {
+    Reflect.set(globalThis, KITBAG_HOST_OBJECT_KEY, {
+      tone_sounding_1: 1,
+      tone_note_1: ROOT,
+    });
+    expect(tone.reads.sounding(NOTE)).toBe(true);
+    expect(tone.reads.field('note', NOTE)).toBe(ROOT);
+  });
+
+  it('reads no setting before the HostObject is installed', () => {
+    expect(tone.reads.sounding(DRONE)).toBe(false);
+    expect(tone.reads.field('level', DRONE)).toBe(KB_TONE_NO_SETTING);
+  });
+
+  it('writes the detune to the HostObject without a command', () => {
+    const host: Record<string, number> = {};
+    Reflect.set(globalThis, KITBAG_HOST_OBJECT_KEY, host);
+    tone.writeDetune(NOTE, DETUNE_CENTS);
+    expect(host).toEqual({ tone_detune_cents_1: DETUNE_CENTS });
+    expect(commands.calls).toEqual([]);
+  });
+
+  it.each([tone.reads.sounding, tone.reads.field, tone.writeDetune])(
+    '%o is worklet-marked',
+    (fn) => {
+      expect(String(fn)).toMatch(/^function \w+\([^)]*\) \{\s*['"]worklet['"]/);
+    },
+  );
+
+  it('names every engine voice, voicing and timbre', () => {
+    const { constants } = tone;
+    expect(Object.values(constants.voices).sort()).toEqual(
+      Object.values(KB_TONE_VOICE).sort(),
+    );
+    expect(Object.values(constants.voicings).sort()).toEqual(
+      Object.values(KB_TONE_VOICING).sort(),
+    );
+    expect(constants.timbres).toEqual(
+      Object.values(KB_TONE_TIMBRE).map((id) => ({
+        id,
+        name: KB_TONE_TIMBRE_NAMES[id],
+      })),
+    );
+  });
+
+  it('gives the engine bounds and sentinels', () => {
+    expect(tone.constants).toMatchObject({
+      voices: { drone: DRONE, note: NOTE },
+      detuneCentsBounds: KB_TONE_DETUNE_CENTS_BOUNDS,
+      intervalCount: KB_TONE_INTERVAL_RATIOS.length,
+      defaultNote: KB_TONE_DEFAULT_NOTE,
+      defaultLevel: KB_TONE_DEFAULT_LEVEL,
+      noSetting: KB_TONE_NO_SETTING,
+      ok: KB_RESULT.KB_OK,
+    });
+  });
+});
+
+describe('toolHost.tuner', () => {
+  const { tuner } = toolHost;
+
+  it('reads the held note from the HostObject', () => {
+    Reflect.set(globalThis, KITBAG_HOST_OBJECT_KEY, TUNER);
+    const { reads } = tuner;
+    expect([
+      reads.cents(),
+      reads.measuredNote(),
+      reads.targetNote(),
+      reads.canHear(),
+    ]).toEqual([
+      TUNER.tuner_error_cents,
+      TUNER.tuner_measured_midi,
+      TUNER.tuner_target_midi,
+      true,
+    ]);
+  });
+
+  it('names the no-note sentinel the target read returns', () => {
+    expect(tuner.noNote).toBe(KB_TUNER_NO_NOTE);
+    expect(tuner.reads.targetNote()).toBe(tuner.noNote);
+  });
+});
+
+describe('toolHost.a4', () => {
+  const { a4 } = toolHost;
+
+  afterEach(() => {
+    a4Store.setState({ a4Hz: null });
+  });
+
+  it('reads the default A4 until one is set', () => {
+    expect(a4.getHz()).toBe(KB_TUNER_A4_HZ.default);
+    expect(a4.range).toEqual(KB_TUNER_A4_HZ);
+  });
+
+  it('sets the shared A4', () => {
+    a4.setHz(BAROQUE_A4);
+    expect(a4.getHz()).toBe(BAROQUE_A4);
+    expect(a4Store.getState().a4Hz).toBe(BAROQUE_A4);
   });
 });

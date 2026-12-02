@@ -160,11 +160,97 @@ export interface ToolMetronome {
   readonly useCustomSoundViews: () => readonly MetronomeCustomSound[];
 }
 
+export type ToneVoice = number;
+export type ToneField =
+  'sounding' | 'note' | 'interval' | 'voicing' | 'timbre' | 'level';
+export type ToneCommand = (voice: ToneVoice) => Promise<number>;
+export type ToneSetter = (voice: ToneVoice, value: number) => Promise<number>;
+
+export interface Bounds {
+  readonly min: number;
+  readonly max: number;
+}
+
+export interface ToneTimbre {
+  readonly id: number;
+  readonly name: string;
+}
+
+export interface ToneConstants {
+  readonly voices: { readonly drone: ToneVoice; readonly note: ToneVoice };
+  readonly voicings: {
+    readonly root: number;
+    readonly rootFifth: number;
+    readonly major: number;
+    readonly minor: number;
+    readonly diminished: number;
+  };
+  readonly timbres: readonly ToneTimbre[];
+  readonly noteBounds: Bounds;
+  readonly levelBounds: Bounds;
+  readonly fineCentsBounds: Bounds;
+  readonly detuneCentsBounds: Bounds;
+  readonly intervalCount: number;
+  readonly defaultNote: number;
+  readonly defaultLevel: number;
+  readonly maxNoteMs: number;
+  readonly noSetting: number;
+  readonly ok: number;
+}
+
+export interface ToneReads {
+  readonly sounding: (voice: ToneVoice) => boolean;
+  readonly field: (field: ToneField, voice: ToneVoice) => number;
+}
+
+// reads and writeDetune are worklets; the commands stay off the UI thread
+// because a tone setter can wait on the engine lock.
+export interface ToolTone {
+  readonly start: ToneCommand;
+  readonly play: ToneSetter;
+  readonly stop: ToneCommand;
+  readonly setNote: ToneSetter;
+  readonly setInterval: ToneSetter;
+  readonly setVoicing: ToneSetter;
+  readonly setTimbre: ToneSetter;
+  readonly setFineCents: ToneSetter;
+  readonly setLevel: ToneSetter;
+  readonly reads: ToneReads;
+  readonly writeDetune: (voice: ToneVoice, cents: number) => void;
+  readonly constants: ToneConstants;
+}
+
+export interface ToolTunerReads {
+  readonly cents: WorkletRead;
+  readonly measuredNote: WorkletRead;
+  readonly targetNote: WorkletRead;
+  readonly canHear: () => boolean;
+}
+
+export interface ToolTuner {
+  readonly reads: ToolTunerReads;
+  readonly noNote: number;
+}
+
+export interface A4Range extends Bounds {
+  readonly default: number;
+}
+
+export interface ToolA4 {
+  readonly useHz: () => number;
+  readonly getHz: () => number;
+  readonly setHz: (hz: number) => void;
+  readonly range: A4Range;
+}
+
 export interface ToolHost<Listening = ToolListening> {
   readonly engine: ToolEngine;
   readonly store: ToolStoreFactory;
   readonly listening: Listening;
   readonly metronome: ToolMetronome;
+  readonly tone: ToolTone;
+  readonly tuner: ToolTuner;
+  readonly a4: ToolA4;
 }
 
 export type RegisterTool = (host: ToolHost) => ToolPlugin;
@@ -176,3 +262,5 @@ export interface ToolRegistry {
   readonly module: (specifier: string) => unknown;
   readonly register: (id: string, register: RegisterTool) => void;
 }
+
+export * from './theory.ts';

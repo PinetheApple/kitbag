@@ -1,3 +1,5 @@
+import { SEMITONES_PER_OCTAVE } from '@kitbag/core-plugin-api';
+
 // Note names for MIDI note numbers. Worklet-safe: the frame callback names the
 // target note on the UI thread.
 
@@ -16,7 +18,6 @@ const PITCH_CLASSES = [
   'B',
 ] as const;
 
-const SEMITONES_PER_OCTAVE = 12;
 // MIDI 60 is C4, so octave 0 starts at MIDI 12.
 const OCTAVE_OF_MIDI_ZERO = -1;
 

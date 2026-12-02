@@ -1,4 +1,8 @@
 import type { StemSetRecord } from '@kitbag/core-db';
+import {
+  LETTER_PITCH_CLASSES,
+  SEMITONES_PER_OCTAVE,
+} from '@kitbag/core-plugin-api';
 
 import { MANUAL_TEMPO_LABEL } from '../manualTempo/manualTempo.ts';
 import { UNSHIFTED_KEY } from './mix.ts';
@@ -49,16 +53,8 @@ export interface PlaybackShift {
   readonly key: number;
 }
 
-const SEMITONES_PER_OCTAVE = 12;
-const NATURAL_SEMITONES: Readonly<Record<string, number>> = {
-  C: 0,
-  D: 2,
-  E: 4,
-  F: 5,
-  G: 7,
-  A: 9,
-  B: 11,
-};
+const NATURAL_SEMITONES: Readonly<Record<string, number>> =
+  LETTER_PITCH_CLASSES;
 const ACCIDENTAL_SEMITONES: Readonly<Record<string, number>> = {
   '': 0,
   '#': 1,

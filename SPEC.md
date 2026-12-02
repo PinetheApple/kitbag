@@ -1749,7 +1749,10 @@ only door to the rest of the app: named engine commands and worklet reads,
 `createToolStore` (§13.4), the listening slice (the library lists, the song and
 stem mini-player, the queue sheet, the up-next row and the mixer frame hook, which
 the core renders and tools reuse), the metronome slice (`countInLabel`,
-`polyRatioLabel`, `useCustomSoundViews`), its own data rows, navigation scoped to its routes,
+`polyRatioLabel`, `useCustomSoundViews`), the tone slice (the tone voices'
+commands, worklet reads and worklet detune write), the tuner's worklet reads
+(cents, measured and target note, can-hear), the shared A4 (read, hook and set),
+its own data rows, navigation scoped to its routes,
 its bundle's assets, and the permissions and domain services its manifest names.
 
 `core-plugin-api` depends on nothing but types, `ToolHost`'s included. No runtime

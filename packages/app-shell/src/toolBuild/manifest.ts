@@ -1,5 +1,6 @@
 import type { HostApiVersion } from '@kitbag/core-plugin-api';
 
+import type { HostApiNeed } from '../toolHost/hostApi.ts';
 import { BUNDLE_RULES } from './bundleRules.ts';
 import { Problems } from './problems.ts';
 
@@ -65,7 +66,7 @@ export interface ToolMetadata {
 export interface ToolManifest extends ToolMetadata {
   readonly schema: typeof SCHEMA_VERSION;
   readonly version: string;
-  readonly hostApi: { readonly major: number; readonly minMinor: number };
+  readonly hostApi: HostApiNeed;
   readonly host: {
     readonly minVersionCode: number;
     readonly maxVersionCode: number | null;
