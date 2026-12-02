@@ -1,0 +1,2 @@
+• The queue now says Paused when the current track is paused.
+• Settings > Tools shows each downloaded tool's size on the phone, its permissions and a broken install's state, and remembers which downloaded tools you switched off.
