@@ -15,9 +15,10 @@ import {
 
 let fakes: Harness['fakes'];
 let s: Harness['s'];
+let a4: Harness['a4'];
 
 beforeEach(() => {
-  ({ fakes, s } = createHarness());
+  ({ fakes, s, a4 } = createHarness());
 });
 
 describe('modes', () => {
@@ -78,14 +79,14 @@ describe('modes', () => {
     expect(fakes.calls).toEqual([]);
   });
 
-  it('sends nothing while the screen is closed; enter pushes it all', async () => {
+  it('sends only the shared A4 while the screen is closed; enter pushes it all', async () => {
     s().leave();
     await settle();
     fakes.calls.length = 0;
-    s().setA4(432);
+    a4.getState().setA4(432);
     s().setChromatic();
     await settle();
-    expect(fakes.calls).toEqual([]);
+    expect(fakes.calls).toEqual([['tunerSetA4', 432]]);
     s().enter(GUITAR);
     await settle();
     expect(fakes.calls).toContainEqual(['tunerSetA4', 432]);

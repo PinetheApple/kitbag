@@ -3,6 +3,7 @@ import type {
   EnumMember,
   NativeConstants,
   StringConstant,
+  ToneConstants,
   TunerField,
 } from './native-types.ts';
 
@@ -43,6 +44,57 @@ function renderFixedRoutes(routes: NativeConstants['fixedOutputRoutes']) {
   return routes
     .map(({ id, kind }) => `  { id: '${id}', kind: '${kind}' },`)
     .join('\n');
+}
+
+function symmetric(max: number): Bounds {
+  return { min: -max, max };
+}
+
+function renderTone(t: ToneConstants): string {
+  const names = t.timbreNames.map((n) => `'${n}'`).join(', ');
+  const ratios = t.intervalRatios
+    .map(
+      (r) =>
+        `  { numerator: ${String(r.numerator)}, denominator: ${String(r.denominator)} },`,
+    )
+    .join('\n');
+  return `/** Tone voices (KB_TONE_VOICE_*); every kb_tone_* call names one. */
+${renderEnum('KB_TONE_VOICE', t.voice)}
+/** kb_tone_voicing enum: the chord over the (raised) root. */
+${renderEnum('KB_TONE_VOICING', t.voicing)}
+/** kb_tone_timbre enum. */
+${renderEnum('KB_TONE_TIMBRE', t.timbre)}
+/** Display names by KB_TONE_TIMBRE value (KB_TONE_TIMBRE_NAMES). */
+export const KB_TONE_TIMBRE_NAMES = [${names}] as const;
+
+/** Pure interval ratios by semitones above the root, unison to octave (KB_TONE_INTERVAL_NUMERATORS / KB_TONE_INTERVAL_DENOMINATORS). */
+export const KB_TONE_INTERVAL_RATIOS = [
+${ratios}
+] as const;
+
+/** Root a voice sounds until set (KB_TONE_DEFAULT_NOTE). */
+export const KB_TONE_DEFAULT_NOTE = ${String(t.defaultNote)};
+
+/** Level a voice sounds at until set (KB_TONE_DEFAULT_LEVEL). */
+export const KB_TONE_DEFAULT_LEVEL = ${String(t.defaultLevel)};
+
+/** Tone setter calls the queue holds before KB_ERROR_BUSY (KB_TONE_QUEUE_CALLS). */
+export const KB_TONE_QUEUE_CALLS = ${String(t.queueCalls)};
+
+/** MIDI root range kb_tone_set_note accepts. */
+${renderBounds('KB_TONE_NOTE_BOUNDS', t.note)}
+/** Linear level range kb_tone_set_level clamps to. */
+${renderBounds('KB_TONE_LEVEL_BOUNDS', t.level)}
+/** Fine-tune range in cents (KB_TONE_MAX_CENTS). */
+${renderBounds('KB_TONE_FINE_CENTS_BOUNDS', symmetric(t.maxFineCents))}
+/** Detune range in cents (KB_TONE_MAX_DETUNE_CENTS). */
+${renderBounds('KB_TONE_DETUNE_CENTS_BOUNDS', symmetric(t.maxDetuneCents))}
+/** Rate a detune change glides at (KB_TONE_DETUNE_CENTS_PER_SECOND). */
+export const KB_TONE_DETUNE_CENTS_PER_SECOND = ${String(t.detuneCentsPerSecond)};
+
+/** Longest kb_tone_play note, in ms (KB_TONE_MAX_NOTE_MS). */
+export const KB_TONE_MAX_NOTE_MS = ${String(t.maxNoteMs)};
+`;
 }
 
 /** Deterministic, prettier-free (`.gen.ts` is prettier-ignored) TS source. */
@@ -250,6 +302,7 @@ ${renderEnum('KB_TUNER_INSTRUMENT', c.tunerInstrument)}
 ${renderEnum('KB_TUNING_STATUS', c.tuningStatus)}
 /** kb_wrong_string enum: side of the target the heard string lies on. */
 ${renderEnum('KB_WRONG_STRING', c.wrongString)}
+${renderTone(c.tone)}
 /** The JSI global that evaluates a verified tool by id (kEvalVerifiedToolKey). */
 export const KB_EVAL_VERIFIED_TOOL_KEY = '${c.evalVerifiedToolKey}';
 

@@ -5,6 +5,7 @@ import { vi } from 'vitest';
 import type { TunerCommands } from './commands.ts';
 import type { PermissionAnswer } from '../permission.ts';
 
+import { createA4Store } from '../a4/store.ts';
 import type { AppActivity, TunerRuntime } from './runtime.ts';
 import { createTunerStore } from './store.ts';
 import type { TunerStore, TunerTuning } from './types.ts';
@@ -128,6 +129,7 @@ export interface Harness {
   readonly fakes: ReturnType<typeof makeFakes>;
   readonly repo: ReturnType<typeof makeRepo>;
   readonly store: ReturnType<typeof createTunerStore>;
+  readonly a4: ReturnType<typeof createA4Store>;
   readonly wait: ReturnType<typeof vi.fn<() => Promise<void>>>;
   readonly s: () => TunerStore;
 }
@@ -136,10 +138,12 @@ export function createHarness(): Harness {
   const fakes = makeFakes();
   const repo = makeRepo();
   const wait = vi.fn(() => Promise.resolve());
+  const a4 = createA4Store({ commands: () => fakes.runtime.commands, wait });
   const store = createTunerStore({
     runtime: () => fakes.runtime,
     tunings: () => repo.repository,
+    a4: () => a4,
     wait,
   });
-  return { fakes, repo, store, wait, s: () => store.getState() };
+  return { fakes, repo, store, a4, wait, s: () => store.getState() };
 }

@@ -249,6 +249,39 @@ export interface Spec extends TurboModule {
   tunerSetA4(a4Hz: CodegenTypes.Double): Promise<number>;
   tunerResetNotePresence(pauseMs: CodegenTypes.Double): Promise<number>;
 
+  // Tone (kitbag_tone_api.h): async for the same one-app-thread rule. Each takes a
+  // KB_TONE_VOICE; the detune is a HostObject write, safe from a worklet.
+  toneStart(voice: CodegenTypes.Int32): Promise<number>;
+  tonePlay(
+    voice: CodegenTypes.Int32,
+    lengthMs: CodegenTypes.Double,
+  ): Promise<number>;
+  toneStop(voice: CodegenTypes.Int32): Promise<number>;
+  toneSetNote(
+    voice: CodegenTypes.Int32,
+    midiNote: CodegenTypes.Int32,
+  ): Promise<number>;
+  toneSetInterval(
+    voice: CodegenTypes.Int32,
+    interval: CodegenTypes.Int32,
+  ): Promise<number>;
+  toneSetVoicing(
+    voice: CodegenTypes.Int32,
+    voicing: CodegenTypes.Int32,
+  ): Promise<number>;
+  toneSetTimbre(
+    voice: CodegenTypes.Int32,
+    timbre: CodegenTypes.Int32,
+  ): Promise<number>;
+  toneSetFineCents(
+    voice: CodegenTypes.Int32,
+    cents: CodegenTypes.Double,
+  ): Promise<number>;
+  toneSetLevel(
+    voice: CodegenTypes.Int32,
+    level: CodegenTypes.Double,
+  ): Promise<number>;
+
   transportShow(state: TransportShowState): void;
   transportHide(): void;
   transportHandOver(): void;

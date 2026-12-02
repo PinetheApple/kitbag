@@ -566,6 +566,42 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
     promise.resolve(nativeTunerResetNotePresence(pauseMs))
   }
 
+  override fun toneStart(voice: Double, promise: Promise) {
+    promise.resolve(nativeToneStart(voice))
+  }
+
+  override fun tonePlay(voice: Double, lengthMs: Double, promise: Promise) {
+    promise.resolve(nativeTonePlay(voice, lengthMs))
+  }
+
+  override fun toneStop(voice: Double, promise: Promise) {
+    promise.resolve(nativeToneStop(voice))
+  }
+
+  override fun toneSetNote(voice: Double, midiNote: Double, promise: Promise) {
+    promise.resolve(nativeToneSetNote(voice, midiNote))
+  }
+
+  override fun toneSetInterval(voice: Double, interval: Double, promise: Promise) {
+    promise.resolve(nativeToneSetInterval(voice, interval))
+  }
+
+  override fun toneSetVoicing(voice: Double, voicing: Double, promise: Promise) {
+    promise.resolve(nativeToneSetVoicing(voice, voicing))
+  }
+
+  override fun toneSetTimbre(voice: Double, timbre: Double, promise: Promise) {
+    promise.resolve(nativeToneSetTimbre(voice, timbre))
+  }
+
+  override fun toneSetFineCents(voice: Double, cents: Double, promise: Promise) {
+    promise.resolve(nativeToneSetFineCents(voice, cents))
+  }
+
+  override fun toneSetLevel(voice: Double, level: Double, promise: Promise) {
+    promise.resolve(nativeToneSetLevel(voice, level))
+  }
+
   private external fun nativeInstall(runtimePtr: Long)
   private external fun nativeStart(): Int
   private external fun nativeStop()
@@ -655,6 +691,15 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
   private external fun nativeTunerSetChromatic(): Int
   private external fun nativeTunerSetA4(a4Hz: Double): Int
   private external fun nativeTunerResetNotePresence(pauseMs: Double): Int
+  private external fun nativeToneStart(voice: Double): Int
+  private external fun nativeTonePlay(voice: Double, lengthMs: Double): Int
+  private external fun nativeToneStop(voice: Double): Int
+  private external fun nativeToneSetNote(voice: Double, midiNote: Double): Int
+  private external fun nativeToneSetInterval(voice: Double, interval: Double): Int
+  private external fun nativeToneSetVoicing(voice: Double, voicing: Double): Int
+  private external fun nativeToneSetTimbre(voice: Double, timbre: Double): Int
+  private external fun nativeToneSetFineCents(voice: Double, cents: Double): Int
+  private external fun nativeToneSetLevel(voice: Double, level: Double): Int
 
   companion object {
     private const val E_UNSAFE_PATH = "E_UNSAFE_PATH"

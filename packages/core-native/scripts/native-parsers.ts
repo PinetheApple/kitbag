@@ -7,7 +7,7 @@ import type {
   TunerFields,
 } from './native-types.ts';
 
-function fail(what: string): never {
+export function fail(what: string): never {
   throw new Error(
     `native-constants: could not extract ${what} from the engine source. ` +
       `The header layout changed; update the parser rather than the generated ` +
