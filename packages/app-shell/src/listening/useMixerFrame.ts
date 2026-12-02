@@ -1,4 +1,8 @@
-import { KITBAG_HOST_OBJECT_KEY, type HostGlobal } from '@kitbag/core-native';
+import {
+  KITBAG_HOST_OBJECT_KEY,
+  playingOrCounting,
+  type HostGlobal,
+} from '@kitbag/core-native';
 import type {
   MixerFrameOptions,
   MixerFrameValues,
@@ -15,7 +19,6 @@ import { useFrameCallback, useSharedValue } from 'react-native-reanimated';
 const NO_SECOND = -1;
 const NOT_HELD = -1;
 const NO_LOOP = -1;
-const NO_COUNT = -1;
 const MS_PER_SECOND = 1000;
 // The mixer publishes its head once per device block; the playhead runs on
 // between publishes, never further than this.
@@ -67,7 +70,7 @@ export function useMixerFrame(
   const rate = useSharedValue(engineRate);
   const duration = useSharedValue(durationFrames);
   const loopEnd = useSharedValue(loopEndFrames ?? NO_LOOP);
-  const countEnd = useSharedValue(countEndFrame ?? NO_COUNT);
+  const countEnd = useSharedValue(countEndFrame);
   const published = useSharedValue(NO_SECOND);
   const publishedAt = useSharedValue(0);
   const lastShown = useSharedValue(0);
@@ -103,7 +106,7 @@ export function useMixerFrame(
 
   useEffect(() => {
     wake();
-    countEnd.value = countEndFrame ?? NO_COUNT;
+    countEnd.value = countEndFrame;
   }, [wake, countEndFrame, countEnd]);
 
   const showFrame = useCallback(
@@ -150,9 +153,13 @@ export function useMixerFrame(
     if (host === undefined) return;
     const position = host.mixer_position;
     const isPlaying = host.mixer_playing;
-    const counting =
-      countEnd.value !== NO_COUNT && host.frames_rendered < countEnd.value;
-    const started = isPlaying !== 0 || counting ? 1 : 0;
+    const started = playingOrCounting(
+      isPlaying,
+      host.frames_rendered,
+      countEnd.value,
+    )
+      ? 1
+      : 0;
     if (playing.value !== started) playing.value = started;
     const moved = position !== published.value;
     const idle = isIdle(

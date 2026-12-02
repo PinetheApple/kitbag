@@ -1,8 +1,7 @@
-import type { SongTransportRequest } from '@kitbag/core-native';
+import { countPending, type SongTransportRequest } from '@kitbag/core-native';
 import type { StoreApi } from 'zustand/vanilla';
 
 import type { MixerRuntime } from './runtime.ts';
-import { countPending } from './songStart.ts';
 import { songTransportShown, type SongCardOwner } from './songTransport.ts';
 import type { StemPlayerStore } from './store.ts';
 

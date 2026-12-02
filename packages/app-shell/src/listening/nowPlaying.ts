@@ -1,6 +1,7 @@
 import { usePlayingEdge } from '@kitbag/core-design';
 import {
   KITBAG_HOST_OBJECT_KEY,
+  playingOrCounting,
   type KitbagHostObject,
 } from '@kitbag/core-native';
 import {
@@ -19,7 +20,6 @@ type HostGlobal = Record<
   KitbagHostObject | undefined
 >;
 
-const NO_COUNT = -1;
 const STOPPED = 0;
 const STARTED = 1;
 
@@ -28,10 +28,9 @@ function installedHost(): KitbagHostObject | undefined {
   return (globalThis as unknown as HostGlobal)[KITBAG_HOST_OBJECT_KEY];
 }
 
-function isStarted(host: KitbagHostObject, countEnd: number): boolean {
+function isStarted(host: KitbagHostObject, countEnd: number | null): boolean {
   'worklet';
-  const counting = countEnd !== NO_COUNT && host.frames_rendered < countEnd;
-  return host.mixer_playing !== 0 || counting;
+  return playingOrCounting(host.mixer_playing, host.frames_rendered, countEnd);
 }
 
 export function useIsCurrentRow(row: LibraryRow): boolean {
@@ -40,10 +39,10 @@ export function useIsCurrentRow(row: LibraryRow): boolean {
   return row.id === (row.kind === 'stems' ? setId : songId);
 }
 
-function useShownCountEnd(kind: LibraryRow['kind']): number {
+function useShownCountEnd(kind: LibraryRow['kind']): number | null {
   const song = useLiveSongPlayer((s) => s.countEndFrame);
   const stems = useLiveStemPlayer((s) => s.countEndFrame);
-  return (kind === 'stems' ? stems : song) ?? NO_COUNT;
+  return kind === 'stems' ? stems : song;
 }
 
 function useAdvancing(kind: LibraryRow['kind']): boolean {
