@@ -1,10 +1,13 @@
 import { TOOL_ID as ID } from '@kitbag/core-plugin-api';
 
-import { TOOL_ROUTE_PREFIX as ROUTE_PREFIX } from '../toolHost/bundleContract.ts';
+import {
+  ROUTE_PARAM_SEGMENT,
+  TOOL_ROUTE_PREFIX,
+} from '../toolHost/bundleContract.ts';
 import { HOST_API } from '../toolHost/hostApi.ts';
 
-const ASSET_SEGMENT = '[A-Za-z0-9_-][A-Za-z0-9._-]*';
-const ROUTE_SEGMENT = '[A-Za-z0-9\\[\\]._-]+';
+const PATH_SEGMENT = '[A-Za-z0-9_-][A-Za-z0-9._-]*';
+const ROUTE_SEGMENT = `(${PATH_SEGMENT}|${ROUTE_PARAM_SEGMENT})`;
 const TOOL_ROLE = 'tools';
 const REVOCATION_ROLE = 'revocation';
 const STATUS = {
@@ -37,10 +40,10 @@ export const BUNDLE_RULES = {
     keyId: `^${ID}$`,
     semver: '^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$',
     sha256: '^[0-9a-f]{64}$',
-    filePath: `^(bundle\\.hbc|assets(/${ASSET_SEGMENT})+)$`,
-    route: `^${ROUTE_PREFIX}${ID}(/${ROUTE_SEGMENT})*$`,
+    filePath: `^(bundle\\.hbc|assets(/${PATH_SEGMENT})+)$`,
+    route: `^${TOOL_ROUTE_PREFIX}${ID}(/${ROUTE_SEGMENT})*$`,
   },
-  routePrefix: ROUTE_PREFIX,
+  routePrefix: TOOL_ROUTE_PREFIX,
   hostApi: HOST_API,
   release: {
     host: RELEASE_HOST,
