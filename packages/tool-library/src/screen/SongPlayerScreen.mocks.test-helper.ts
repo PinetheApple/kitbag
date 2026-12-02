@@ -24,6 +24,7 @@ export const display = {
   viewing: false,
   playing: null as string | null,
   heldFrame: 0,
+  countEndFrame: null as number | null,
   speed: 1,
   scaled: false,
   upNextCount: 0,
@@ -91,6 +92,7 @@ export function resetScreenState() {
   display.viewing = false;
   display.playing = null;
   display.speed = 1;
+  display.countEndFrame = null;
   display.scaled = false;
   display.upNextCount = 0;
   display.status = 'ready';
@@ -369,6 +371,7 @@ export async function coreStateMock(original: <T>() => Promise<T>) {
     select({
       status: display.status,
       speed: display.speed,
+      countEndFrame: display.countEndFrame,
       ...display.song,
       click: false,
       durationFrames: SONG_SECONDS * ENGINE_RATE,
