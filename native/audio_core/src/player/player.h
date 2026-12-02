@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "media/streaming_track.h"
+#include "rt/cancel_epoch.h"
 #include "rt/frame_clock.h"
 #include "rt/spsc_ring.h"
 
@@ -18,6 +19,8 @@ namespace kitbag {
 /// cleared, so the two compose additively in Engine::Render.
 class Player {
  public:
+  static constexpr size_t kCommandRingSize = 64;
+
   /// [engine_rate] is the device rate the source is resampled to on load, so
   /// Render never sees a rate mismatch. scratch_ is sized once here for the
   /// widest supported block and never reallocated.
@@ -110,9 +113,8 @@ class Player {
   struct Command {
     CommandType type;
     uint64_t frame = 0;  // engine-clock target for kSeek
+    uint32_t stop_epoch = 0;
   };
-
-  static constexpr size_t kCommandRingSize = 64;
 
   void Enqueue(const Command& command);
 
@@ -131,6 +133,7 @@ class Player {
   std::atomic<uint64_t> read_frame_{0};
   std::atomic<bool> playing_{false};
   SpscRing<Command, kCommandRingSize> commands_;
+  CancelEpoch stops_;
   // App thread only. Counts commands dropped because the ring was full.
   uint64_t dropped_commands_ = 0;
 };

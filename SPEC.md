@@ -165,8 +165,8 @@ moot. Two entries survive as instructions rather than deletions:
 
 - **Do not port a second plugin registry.** The Flutter build has two —
   a hardcoded list and a generated manifest that knows 2 of 5 tools and is
-  consumed by nothing. §9.2 keeps one registry; its only generator is
-  `compiledTools.ts`.
+  consumed by nothing. §9.2 keeps one registry; its one generator (#732)
+  writes `src/compiledTools.ts` and `src/toolManifests.ts`.
 - **Do not port speculative exports.** `PracticeDao.deleteSession`/`deleteAll`,
   `getSetById`/`getSetCount`/`deleteStemsForSet`, `activeTrackCount`/
   `trackFrames`, the AcousticBrainz stub, `mediaSessionPollerProvider`,
@@ -1733,7 +1733,7 @@ export interface ToolPlugin {
   readonly settingsSchema?: SettingsSchema;
   readonly requires?: readonly string[];
   readonly miniPlayer?: MiniPlayerContribution;
-  readonly homeSubtext?: HomeSubtextContribution;
+  readonly useHomeSubtext?: HomeSubtextContribution;
   readonly settingsSection?: SettingsSectionContribution;
   readonly metronomeEntry?: MetronomeEntryDescriptor;
 }
@@ -1748,7 +1748,8 @@ after evaluating the bundle (§9.5). Both pass the same `ToolHost`, the tool's
 only door to the rest of the app: named engine commands and worklet reads,
 `createToolStore` (§13.4), the listening slice (the library lists, the song and
 stem mini-player, the queue sheet, the up-next row and the mixer frame hook, which
-the core renders and tools reuse), its own data rows, navigation scoped to its routes,
+the core renders and tools reuse), the metronome slice (`countInLabel`,
+`polyRatioLabel`, `useCustomSoundViews`), its own data rows, navigation scoped to its routes,
 its bundle's assets, and the permissions and domain services its manifest names.
 
 `core-plugin-api` depends on nothing but types, `ToolHost`'s included. No runtime
@@ -1762,13 +1763,17 @@ The Flutter build has two: a hardcoded list of five plugins, and a generated
 manifest that knows two and is consumed by nothing. Do not port that generator.
 **Kitbag keeps one registry**, `HOME_TOOLS`: the compiled-in tools plus, on the
 `github` build, the downloaded tools, listed from their verified manifests
-without evaluating their code (§9.5). Home, Settings and the router read only it.
+without evaluating their code (§9.5). Home, Settings and the router read the
+tool list only from it; contributions (`useHomeSubtext`, `miniPlayer`, screens)
+come from `register()` through the compiled-tools context.
 Tools are not a fixed set, so one generator is allowed: `src/compiledTools.ts`,
 outside `src/app` because every file there becomes an expo-router route: the
 static imports of every tool package that the `fdroid` and debug builds compile
-in. `HOME_TOOLS` is built from it, never kept as a second list. It is hand-written until #732 generates it; from then
-`generate:check` drift-checks it like every generated file, and no guard is
-loosened meanwhile.
+in. `HOME_TOOLS` is built from `src/toolManifests.ts`, which imports only each
+tool's data-only `@kitbag/tool-x/manifest`, so `HOME_TOOLS`' readers load no
+tool UI; it is never kept as a second list. Both files are hand-written until
+#732's one generator writes them; from then `generate:check` drift-checks both
+like every generated file, and no guard is loosened meanwhile.
 
 ### 9.3 Tools manager
 
@@ -2066,6 +2071,7 @@ One migration note that is not obvious from the table:
 | `kitbag-home-arrange.html` | **Option B only** ("Chosen (owner, 2026-10-31)"; #113). Supersedes the "long-press any tile for edit mode" bullet in `kitbag-ui.html` §04 Home and §12.4's customizable-layout bullet as to *how* editing works: Edit, or a long-press on a tile, opens the Arrange sheet. Options A and C are rejected alternatives, kept as reference in `docs/research/mockups/113/`. Recorded in `docs/decisions.md`, 2026-10-31. Its B1 and B5 frames, which drew the More tools row and sheet (#617), are superseded by `kitbag-tools.html`. |
 | `kitbag-tools.html` | **Downloadable tools** (owner-approved 2026-11-27; #657). Draws Home and the More tools row and sheet with tools to download, Settings → Tools, a tool's page before and after install, installing and its failures, the downloads opt-in and its off confirm, removal with data kept, offline and downloads-off states, the `fdroid` build's Tools screen, tools that need an update after an app update, and the upgrade that moves today's tools out of the app (the one-time notice and the fallback card). Supersedes the More tools row and sheet in `kitbag-home-arrange.html` B1 and B5 and in `kitbag-ui.html` §04, and the Tools manager in `kitbag-settings.html` and `kitbag-ui.html` §04. Versions, sizes and counts in it are illustrative. Recorded in `docs/decisions.md`, 2026-11-27. |
 | `kitbag-undo-replace.html` | **Undo a Replace** (owner-approved 2026-11-28; #718). Adds to `kitbag-settings.html` the Replace done screen's Undo replace button and kept-copy line, the Settings → Data row Undo last replace (shown only while a copy exists), and the kept copy opened in the Restore review as a Replace; draws the failed outcome when the copy cannot be kept. Counts, dates and sizes in it are illustrative. |
+| `kitbag-pitch-trainer.html` | **Pitch trainers and the Drone** (owner-approved 2026-12-02; #819, #656). Draws the Drone panel (root, A4 shared with the Tuner, timbre), the Intonation trainer in two modes (Sing or play, scored by the tuner detector against a ±15 → ±10 → ±5 ¢ band; Tune by ear, a no-microphone slider drill over a detuned tone), the Ear trainer (notes and chords by scale degree over the drone), their session summaries, history and progress, and the permission, speaker-route and missing-Drone states. Targets are pure intervals over the drone root, from the file's ratio table. Intonation trainer and Ear trainer are separate downloadable tools; their entries in `kitbag-tools.html` follow it. |
 
 ### 12.1 Principles (kitbag-ui §01)
 
@@ -2469,7 +2475,7 @@ Flutter ones, because §9.4 was never about Dart.
 
 | Package | Role | May import |
 |---|---|---|
-| `app-shell` | Expo entrypoint, router, plugin registry, home hub, the `ToolHost` object, the listening UI | everything; only `src/app`, `src/compiledTools.ts` and `runtime/transportRuntime.ts` (for the Metronome) import tool packages |
+| `app-shell` | Expo entrypoint, router, plugin registry, home hub, the `ToolHost` object, the listening UI | everything; only `src/app`, `src/compiledTools.ts`, `src/toolManifests.ts` (data-only manifests, so `HOME_TOOLS`' readers load no UI) and `runtime/transportRuntime.ts` (for the Metronome) import tool packages |
 | `core-plugin-api` | Abstract plugin contract and `ToolHost` — types only | nothing |
 | `core-native` | **The only** package that touches JSI/TurboModules | `core-plugin-api` |
 | `core-state` | Zustand stores, tool-owned ones through `createToolStore` (§13.4); the concrete DI layer | `core-native`, `core-db`, `core-plugin-api` |

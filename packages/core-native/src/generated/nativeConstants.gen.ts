@@ -443,6 +443,8 @@ export const KB_TOOL_REJECTION = {
   notHttps: 'E_TOOL_NOT_HTTPS',
   tooManyRedirects: 'E_TOOL_TOO_MANY_REDIRECTS',
   tooLarge: 'E_TOOL_TOO_LARGE',
+  status: 'E_TOOL_STATUS',
+  revoked: 'E_TOOL_REVOKED',
 } as const;
 export type KB_TOOL_REJECTION = (typeof KB_TOOL_REJECTION)[keyof typeof KB_TOOL_REJECTION];
 

@@ -13,19 +13,23 @@ export function toolsPersistence(
   stored: (key: string) => StoredPreference,
   roster: readonly string[],
 ): ToolsPersistence {
-  const switches = roster.map((toolId) => ({
-    toolId,
-    preference: stored(toolEnabledKey(toolId)),
-  }));
+  const switches = new Map<string, StoredPreference>();
+  const switchFor = (toolId: string): StoredPreference => {
+    const known = switches.get(toolId);
+    if (known !== undefined) return known;
+    const added = stored(toolEnabledKey(toolId));
+    switches.set(toolId, added);
+    return added;
+  };
+  const offAmong = (toolIds: readonly string[]) =>
+    toolIds.filter((toolId) => switchFor(toolId).read() === OFF);
   return {
-    load: () =>
-      switches
-        .filter(({ preference }) => preference.read() === OFF)
-        .map(({ toolId }) => toolId),
+    load: () => offAmong(roster),
+    loadFor: offAmong,
     save: (off) => {
-      for (const { toolId, preference } of switches) {
-        preference.write(off.includes(toolId) ? OFF : ON);
-      }
+      const toolIds = new Set([...roster, ...off, ...switches.keys()]);
+      for (const toolId of toolIds)
+        switchFor(toolId).write(off.includes(toolId) ? OFF : ON);
     },
   };
 }

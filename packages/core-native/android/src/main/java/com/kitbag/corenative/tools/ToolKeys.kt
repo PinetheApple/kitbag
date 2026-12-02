@@ -30,6 +30,11 @@ internal class ToolKeyRing(
     }?.publicKey
   }
 
+  fun revocationSigner(keyId: String): PublicKey? =
+    keys.firstOrNull { it.keyId == keyId && it.role == rules.revocationRole && keyId !in revokedKeyIds }?.publicKey
+
+  fun revoking(more: Set<String>): ToolKeyRing = ToolKeyRing(keys, revokedKeyIds + more, rules)
+
   fun verify(data: ByteArray, signature: ByteArray, key: PublicKey): Boolean =
     try {
       Signature.getInstance(jcaAlgorithm(rules)).run {

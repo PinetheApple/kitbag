@@ -11,6 +11,7 @@
 #include "kitbag_song_start_api.h"
 #include "metronome/metronome.h"
 #include "mixer/mixer.h"
+#include "player/player.h"
 #include "wav_fixture.h"
 
 namespace abi_test {
@@ -21,8 +22,9 @@ using kitbag_test::Check;
 constexpr int32_t kStandalone = KB_METRONOME_SLOT_STANDALONE;
 constexpr auto kMostQueued = static_cast<int>(
     std::max(
-        kitbag::Metronome::kCommandRingSize,
-        kitbag::Mixer::kCommandRingSize
+        {kitbag::Metronome::kCommandRingSize,
+         kitbag::Mixer::kCommandRingSize,
+         kitbag::Player::kCommandRingSize}
     ) +
     1
 );
@@ -40,6 +42,7 @@ struct RefusedStart {
   void (*undo)(kb_engine*);
   bool (*sounding)(const kb_engine*);
   const char* song = nullptr;
+  kb_result (*load)(kb_engine*, const char*) = nullptr;
 };
 
 void QueueTempo(kb_engine* engine) {
@@ -79,6 +82,12 @@ void CountInNow(kb_engine* engine) {
       1
   );
 }
+kb_result LoadMixerTrack(kb_engine* engine, const char* path) {
+  return kb_mixer_load_track(engine, 0, path);
+}
+void QueueSeek(kb_engine* engine) {
+  kb_player_seek(engine, 0);
+}
 void PlayAtNow(kb_engine* engine) {
   kb_mixer_play_at(engine, kb_engine_frames_rendered(engine));
 }
@@ -93,6 +102,9 @@ bool ClickRunning(const kb_engine* engine) {
 }
 bool MixerPlaying(const kb_engine* engine) {
   return kb_mixer_is_playing(engine) != 0;
+}
+bool PlayerPlaying(const kb_engine* engine) {
+  return kb_player_is_playing(engine) != 0;
 }
 
 void Recover(kb_engine* engine) {
@@ -136,7 +148,7 @@ struct Labels {
 void ExpectNoSurprise(const RefusedStart& path, const Labels& labels) {
   kb_engine* engine = nullptr;
   if (kb_engine_create(&engine) != KB_OK) return;
-  if (path.song != nullptr) kb_mixer_load_track(engine, 0, path.song);
+  if (path.load != nullptr) path.load(engine, path.song);
   path.start(engine);
   Recover(engine);
   Check(path.sounding(engine), labels.starts);
@@ -197,22 +209,43 @@ void RunSlotRefusals() {
   );
 }
 
-void RunMixerRefusals() {
-  const std::string song = media_test::UniqueTempPath("kitbag_abi_refused");
-  media_test::WriteWav(song, kSongFrames);
+void RunMixerRefusals(const std::string& song) {
   ExpectNoSurprise(
-      {QueueGain, kb_mixer_play, kb_mixer_pause, MixerPlaying, song.c_str()},
+      {QueueGain,
+       kb_mixer_play,
+       kb_mixer_pause,
+       MixerPlaying,
+       song.c_str(),
+       LoadMixerTrack},
       {"refused start: mixer play plays once recovered",
        "refused start: a full ring never loses mixer play's pause",
        "refused start: mixer play after a cancelled one still plays"}
   );
   ExpectNoSurprise(
-      {QueueGain, PlayAtNow, kb_mixer_pause, MixerPlaying, song.c_str()},
+      {QueueGain,
+       PlayAtNow,
+       kb_mixer_pause,
+       MixerPlaying,
+       song.c_str(),
+       LoadMixerTrack},
       {"refused start: mixer play_at plays once recovered",
        "refused start: a full ring never loses play_at's pause",
        "refused start: play_at after a cancelled one still plays"}
   );
-  std::filesystem::remove(song);
+}
+
+void RunPlayerRefusals(const std::string& song) {
+  ExpectNoSurprise(
+      {QueueSeek,
+       kb_player_play,
+       kb_player_pause,
+       PlayerPlaying,
+       song.c_str(),
+       kb_player_load},
+      {"refused start: player play plays once recovered",
+       "refused start: a full ring never loses player play's pause",
+       "refused start: player play after a cancelled one still plays"}
+  );
 }
 
 }  // namespace
@@ -221,7 +254,11 @@ void RunRefusedStartAbiTests() {
   ExpectFillsShareTheStartsSlot();
   RunMetronomeRefusals();
   RunSlotRefusals();
-  RunMixerRefusals();
+  const std::string song = media_test::UniqueTempPath("kitbag_abi_refused");
+  media_test::WriteWav(song, kSongFrames);
+  RunMixerRefusals(song);
+  RunPlayerRefusals(song);
+  std::filesystem::remove(song);
 }
 
 }  // namespace abi_test

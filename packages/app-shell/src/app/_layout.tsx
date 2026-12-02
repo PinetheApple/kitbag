@@ -9,7 +9,6 @@ import '@/runtime/stemPlayerRuntime';
 import '@/runtime/songPlayerRuntime';
 import '@/runtime/dataFolderRuntime';
 import '@/runtime/tunerRuntime';
-import '@/runtime/mediaSessionsRuntime';
 import '@/runtime/getSongBpmKeyRuntime';
 import '@/runtime/tempoLadderRuntime';
 import '@/runtime/lastToolRuntime';
@@ -60,6 +59,7 @@ import {
 import { StyleSheet, useColorScheme } from 'react-native';
 
 import { launchDatabaseError } from '@/boot/databaseGate';
+import { compiledTools } from '@/compiledTools';
 import { DatabaseErrorScreen } from '@/boot/DatabaseErrorScreen';
 import { resolveThemeMode } from '@/runtime/appearance';
 import { applyAppearance } from '@/runtime/appearanceRuntime';
@@ -67,8 +67,11 @@ import { useKitbagRuntime } from '@/runtime/bootstrapRuntime';
 import { NotificationPromptSheet } from '@/notifications/NotificationPromptSheet';
 import { useIntake } from '@/intake/useIntake';
 import { designFonts } from '@/runtime/designFonts';
+import { startMediaSessions } from '@/runtime/mediaSessionsRuntime';
 import { useSongLibraryAnalysis } from '@/runtime/songLibraryRuntime';
+import { CompiledToolsContext } from '@/tools/compiledToolsContext';
 
+startMediaSessions(compiledTools.sync.mediaSession.choose);
 void SplashScreen.preventAutoHideAsync();
 
 const CSS_VARIABLES: Readonly<Record<ThemeMode, Record<string, string>>> = {
@@ -146,11 +149,13 @@ function AppStack({
   useSongLibraryAnalysis();
   const intakeNotice = useIntake();
   return (
-    <InsetSheetHost>
-      <Stack screenOptions={screenOptions} />
-      <NotificationPromptSheet />
-      {intakeNotice}
-    </InsetSheetHost>
+    <CompiledToolsContext.Provider value={compiledTools}>
+      <InsetSheetHost>
+        <Stack screenOptions={screenOptions} />
+        <NotificationPromptSheet />
+        {intakeNotice}
+      </InsetSheetHost>
+    </CompiledToolsContext.Provider>
   );
 }
 

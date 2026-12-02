@@ -1,5 +1,6 @@
 import {
   Badge,
+  type BadgeTone,
   Button,
   Card,
   createThemedStyles,
@@ -17,7 +18,9 @@ import {
 } from '@kitbag/core-design';
 import type { ToolCatalogue, ToolCatalogueTool } from '@kitbag/core-native';
 import {
+  addsToMetronome,
   isBrokenInstall,
+  isIncompatible,
   isInstalled,
   isListed,
   type ToolDataUsage,
@@ -26,12 +29,14 @@ import {
 import { Text, View } from 'react-native';
 
 import { formatBytes } from './bytes.ts';
+import { ToolAbout } from './ToolPageAbout.tsx';
 import {
-  toolIcon,
+  catalogueToolIcon,
   type PageCard,
   type ToolPageModel,
 } from './toolPageModel.ts';
 import {
+  ADDS_TO_METRONOME,
   BUILT_FOR_LABEL,
   builtForValue,
   cardText,
@@ -48,13 +53,21 @@ import {
   ON_THIS_PHONE_LABEL,
   SIGNED_BY_LABEL,
   SIGNED_BY_VALUE,
+  SIZE_ON_PHONE_LABEL,
   SOURCE_LABEL,
   SOURCE_VALUE,
   TOOL_SIZE_LABEL,
   VERSION_LABEL,
 } from './toolPageText.ts';
 import { useToolScreenStyles } from './toolScreenStyles.ts';
-import { FAILED_CHECK, NOT_INSTALLED, toolName } from './toolsText.ts';
+import {
+  FAILED_CHECK,
+  NEEDS_UPDATE,
+  NOT_INSTALLED,
+  sizeOnPhoneBytes,
+  toolName,
+  toolSummary,
+} from './toolsText.ts';
 
 const useStyles = createThemedStyles((theme) => ({
   hero: { flexDirection: 'row', alignItems: 'center', gap: space.sectionGap },
@@ -92,6 +105,38 @@ function shownVersion(tool: ToolCatalogueTool): string {
   return tool.installedVersion ?? tool.version ?? '';
 }
 
+interface StatusBadge {
+  readonly tone: BadgeTone;
+  readonly label: string;
+  readonly withVersion: boolean;
+}
+
+function statusBadge(tool: ToolCatalogueTool, installed: boolean): StatusBadge {
+  if (installed)
+    return { tone: 'success', label: INSTALLED_BADGE, withVersion: true };
+  if (isIncompatible(tool))
+    return { tone: 'warning', label: NEEDS_UPDATE, withVersion: true };
+  if (isBrokenInstall(tool))
+    return { tone: 'danger', label: FAILED_CHECK, withVersion: false };
+  return { tone: 'default', label: NOT_INSTALLED, withVersion: false };
+}
+
+function StatusBadges({
+  tool,
+  installed,
+}: {
+  readonly tool: ToolCatalogueTool;
+  readonly installed: boolean;
+}) {
+  const badge = statusBadge(tool, installed);
+  return (
+    <>
+      <Badge tone={badge.tone} label={badge.label} />
+      {badge.withVersion ? <Badge label={shownVersion(tool)} /> : null}
+    </>
+  );
+}
+
 function Hero({
   tool,
   installed,
@@ -102,18 +147,10 @@ function Hero({
   const styles = useStyles();
   return (
     <View style={styles.hero}>
-      <RowIcon icon={toolIcon(tool.icon)} />
+      <RowIcon icon={catalogueToolIcon(tool)} />
       <View style={styles.badges}>
-        {installed ? (
-          <>
-            <Badge tone="success" label={INSTALLED_BADGE} />
-            <Badge label={shownVersion(tool)} />
-          </>
-        ) : isBrokenInstall(tool) ? (
-          <Badge tone="danger" label={FAILED_CHECK} />
-        ) : (
-          <Badge label={NOT_INSTALLED} />
-        )}
+        <StatusBadges tool={tool} installed={installed} />
+        {addsToMetronome(tool) ? <Badge label={ADDS_TO_METRONOME} /> : null}
       </View>
     </View>
   );
@@ -130,14 +167,17 @@ function OnThisPhone({
   readonly data: ToolDataUsage;
   readonly onSwitch: (on: boolean) => void;
 }) {
+  const size = sizeOnPhoneBytes(tool);
   return (
     <>
       <SectionHeader label={ON_THIS_PHONE_LABEL} />
       <EditGroup>
         <EditSwitchRow label={ON_LABEL} value={on} onValueChange={onSwitch} />
-        <EditRow label={TOOL_SIZE_LABEL}>
-          <EditValue>{formatBytes(tool.installedBytes)}</EditValue>
-        </EditRow>
+        {size === null ? null : (
+          <EditRow label={TOOL_SIZE_LABEL}>
+            <EditValue>{formatBytes(size)}</EditValue>
+          </EditRow>
+        )}
         <EditRow label={DATA_LABEL}>
           <EditValue>{dataValue(data)}</EditValue>
         </EditRow>
@@ -184,6 +224,25 @@ function builtForThisRelease(
   return sameBuild ? builtForValue(host) : null;
 }
 
+function SizeRows({ tool }: { readonly tool: ToolCatalogueTool }) {
+  if (isInstalled(tool)) return null;
+  const onPhone = sizeOnPhoneBytes(tool);
+  return (
+    <>
+      {isListed(tool) ? (
+        <EditRow label={DOWNLOAD_SIZE_LABEL}>
+          <EditValue>{formatBytes(tool.sizeBytes)}</EditValue>
+        </EditRow>
+      ) : null}
+      {onPhone === null ? null : (
+        <EditRow label={SIZE_ON_PHONE_LABEL}>
+          <EditValue>{formatBytes(onPhone)}</EditValue>
+        </EditRow>
+      )}
+    </>
+  );
+}
+
 function Details({
   tool,
   catalogue,
@@ -202,11 +261,7 @@ function Details({
             <EditValue>{version}</EditValue>
           </EditRow>
         )}
-        {isInstalled(tool) || !isListed(tool) ? null : (
-          <EditRow label={DOWNLOAD_SIZE_LABEL}>
-            <EditValue>{formatBytes(tool.sizeBytes)}</EditValue>
-          </EditRow>
-        )}
+        <SizeRows tool={tool} />
         {builtFor === null ? null : (
           <EditRow label={BUILT_FOR_LABEL}>
             <Icon name="success" size="control" color="green" />
@@ -247,15 +302,14 @@ export function PageBody({
   onDeleteData,
 }: PageBodyProps) {
   const shared = useToolScreenStyles();
+  const summary = toolSummary(tool);
   return (
     <>
       {model.card === null ? null : (
         <StatusCard card={model.card} name={toolName(tool)} job={job} />
       )}
       <Hero tool={tool} installed={model.installed} />
-      {tool.summary === null ? null : (
-        <Text style={shared.body}>{tool.summary}</Text>
-      )}
+      {summary === null ? null : <Text style={shared.body}>{summary}</Text>}
       {isInstalled(tool) ? (
         <OnThisPhone tool={tool} on={on} data={data} onSwitch={onSwitch} />
       ) : null}
@@ -263,6 +317,7 @@ export function PageBody({
         <KeptData data={model.keptData} onDelete={onDeleteData} />
       )}
       <Details tool={tool} catalogue={catalogue} />
+      <ToolAbout tool={tool} />
     </>
   );
 }

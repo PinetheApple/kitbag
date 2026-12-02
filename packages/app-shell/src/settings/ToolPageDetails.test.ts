@@ -1,0 +1,141 @@
+import { KB_TOOL_REJECTION, type ToolCatalogueTool } from '@kitbag/core-native';
+import { describe, expect, it } from 'vitest';
+
+import { installedManifest } from './catalogueTool.test-helper.ts';
+import {
+  badges,
+  BROKEN,
+  hasButton,
+  infoRows,
+  INSTALLED,
+  isHost,
+  mount,
+  rowLabels,
+  rowValue,
+  TOOL,
+} from './toolPage.test-helper.ts';
+import {
+  ADDS_LABEL,
+  ADDS_TO_METRONOME,
+  DOWNLOAD_SIZE_LABEL,
+  METRONOME_ENTRY,
+  METRONOME_ENTRY_DETAIL,
+  MICROPHONE,
+  NO_PERMISSIONS,
+  NO_PERMISSIONS_DETAIL,
+  PERMISSION_ASKED,
+  PERMISSIONS_LABEL,
+  REMOVE,
+  SIZE_ON_PHONE_LABEL,
+  TOOL_SIZE_LABEL,
+} from './toolPageText.ts';
+import { NEEDS_UPDATE } from './toolsText.ts';
+
+describe('what the tool page says about the tool', () => {
+  it('gives the download size as the size on the phone before install, since tools stay zipped (3a)', async () => {
+    const root = await mount({ ...TOOL, unpackedBytes: 4_100_000 });
+    expect(rowValue(root, SIZE_ON_PHONE_LABEL)).toBe('1.6 MB');
+  });
+
+  it('gives an installed tool its measured size, not what its manifest unpacks to (6a)', async () => {
+    const root = await mount({
+      ...INSTALLED,
+      unpackedBytes: 9_000_000,
+      installedManifest: installedManifest({ unpackedBytes: 4_400_000 }),
+    });
+    expect(rowValue(root, TOOL_SIZE_LABEL)).toBe('4.1 MB');
+    expect(rowLabels(root)).not.toContain(SIZE_ON_PHONE_LABEL);
+  });
+
+  it('keeps the download size but gives no size on the phone for a listed broken install (8b)', async () => {
+    const root = await mount(BROKEN);
+    expect(rowValue(root, DOWNLOAD_SIZE_LABEL)).toBe('1.6 MB');
+    expect(rowLabels(root)).not.toContain(SIZE_ON_PHONE_LABEL);
+  });
+
+  it('shows no size on the phone for a tool the index does not list', async () => {
+    const root = await mount({ ...BROKEN, version: null, sizeBytes: 0 });
+    expect(rowLabels(root)).not.toContain(SIZE_ON_PHONE_LABEL);
+  });
+
+  it('lists the permissions the index names (3a)', async () => {
+    const root = await mount({
+      ...TOOL,
+      capabilities: ['mic', 'engine.drone'],
+    });
+    expect(rowLabels(root)).toContain(PERMISSIONS_LABEL);
+    expect(infoRows(root)).toEqual([[MICROPHONE, PERMISSION_ASKED]]);
+  });
+
+  it('says a tool uses no permissions (3b)', async () => {
+    const root = await mount(TOOL);
+    expect(infoRows(root)).toEqual([[NO_PERMISSIONS, NO_PERMISSIONS_DETAIL]]);
+  });
+
+  it("reads an installed tool's permissions from its manifest", async () => {
+    const root = await mount({
+      ...INSTALLED,
+      capabilities: [],
+      installedManifest: installedManifest({ capabilities: ['mic'] }),
+    });
+    expect(infoRows(root)).toEqual([[MICROPHONE, PERMISSION_ASKED]]);
+  });
+
+  it('says nothing about permissions it has no source for', async () => {
+    const root = await mount({ ...BROKEN, version: null, sizeBytes: 0 });
+    expect(rowLabels(root)).not.toContain(PERMISSIONS_LABEL);
+  });
+
+  it('marks a metronome extra and says what it adds (3b)', async () => {
+    const root = await mount({
+      ...INSTALLED,
+      installedManifest: installedManifest({ homeTile: null }),
+    });
+    expect(badges(root)).toContain(ADDS_TO_METRONOME);
+    expect(rowLabels(root)).toContain(ADDS_LABEL);
+    expect(infoRows(root)).toContainEqual([
+      METRONOME_ENTRY,
+      METRONOME_ENTRY_DETAIL,
+    ]);
+  });
+
+  it('does not mark a tool with a Home tile', async () => {
+    const root = await mount({
+      ...INSTALLED,
+      installedManifest: installedManifest(),
+    });
+    expect(badges(root)).not.toContain(ADDS_TO_METRONOME);
+    expect(rowLabels(root)).not.toContain(ADDS_LABEL);
+  });
+});
+
+describe('an install that no longer fits this Kitbag', () => {
+  const INCOMPATIBLE: ToolCatalogueTool = {
+    ...TOOL,
+    name: null,
+    installedVersion: '0.8.0',
+    installedProblem: KB_TOOL_REJECTION.incompatible,
+    installedManifest: installedManifest({ name: 'Recorder (old)' }),
+  };
+
+  it('is named from its manifest and says it needs an update', async () => {
+    const root = await mount(INCOMPATIBLE);
+    expect(root.find((n) => isHost(n, 'SettingsFrame')).props.title).toBe(
+      'Recorder (old)',
+    );
+    expect(badges(root)).toEqual([NEEDS_UPDATE, '0.8.0']);
+  });
+
+  it('offers Reinstall and Remove', async () => {
+    const root = await mount(INCOMPATIBLE);
+    expect(hasButton(root, 'Reinstall · 1.6 MB')).toBe(true);
+    expect(hasButton(root, REMOVE)).toBe(true);
+    expect(rowLabels(root)).not.toContain(TOOL_SIZE_LABEL);
+  });
+
+  it('shows its download size but no size on the phone while it is listed (8b)', async () => {
+    const root = await mount(INCOMPATIBLE);
+    expect(rowValue(root, DOWNLOAD_SIZE_LABEL)).toBe('1.6 MB');
+    expect(rowLabels(root)).not.toContain(SIZE_ON_PHONE_LABEL);
+  });
+});
