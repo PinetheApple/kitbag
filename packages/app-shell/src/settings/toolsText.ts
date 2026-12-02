@@ -1,6 +1,9 @@
 import { KB_TOOL_DOWNLOADS, type ToolCatalogueTool } from '@kitbag/core-native';
 import {
   isBrokenInstall,
+  isIncompatible,
+  isInstalled,
+  isListed,
   switchTool,
   TOOL_SWITCH,
   type ToolCounts,
@@ -30,6 +33,7 @@ export const DOWNLOADS_OFF_NOTE =
 
 export const NOT_INSTALLED = 'Not installed';
 export const FAILED_CHECK = 'Failed its check';
+export const NEEDS_UPDATE = 'Needs update';
 
 export function joined(...parts: readonly string[]): string {
   return parts.join(` ${SEPARATOR} `);
@@ -45,11 +49,19 @@ export function toolsRowSummary(
     : on;
 }
 
+export function sizeOnPhoneBytes(tool: ToolCatalogueTool): number | null {
+  if (isInstalled(tool)) return tool.installedBytes;
+  return isListed(tool) && !isBrokenInstall(tool) ? tool.sizeBytes : null;
+}
+
+function installStatus(tool: ToolCatalogueTool): string {
+  if (isIncompatible(tool)) return NEEDS_UPDATE;
+  if (isBrokenInstall(tool)) return FAILED_CHECK;
+  return tool.installedVersion ?? '';
+}
+
 export function downloadedSubtitle(tool: ToolCatalogueTool): string {
-  const size = formatBytes(tool.installedBytes);
-  return isBrokenInstall(tool)
-    ? joined(FAILED_CHECK, size)
-    : joined(tool.installedVersion ?? '', size);
+  return joined(installStatus(tool), formatBytes(tool.installedBytes));
 }
 
 export function toDownloadSubtitle(
@@ -63,7 +75,11 @@ export function toDownloadSubtitle(
 }
 
 export function toolName(tool: ToolCatalogueTool): string {
-  return tool.name ?? tool.toolId;
+  return tool.installedManifest?.name ?? tool.name ?? tool.toolId;
+}
+
+export function toolSummary(tool: ToolCatalogueTool): string | null {
+  return tool.installedManifest?.summary ?? tool.summary;
 }
 
 export function removedNotice(name: string, dataKept: boolean): string {

@@ -1,6 +1,7 @@
 import { utf8ByteLength } from '@kitbag/core-db';
 import {
   KB_TOOL_DOWNLOADS,
+  KB_TOOL_REJECTION,
   type ToolCatalogue,
   type ToolCatalogueTool,
 } from '@kitbag/core-native';
@@ -41,7 +42,7 @@ export interface DownloadOffer {
 }
 
 export function isInstalled(tool: ToolCatalogueTool): boolean {
-  return tool.installedVersion !== null;
+  return tool.installedVersion !== null && tool.installedProblem === null;
 }
 
 export function isBrokenInstall(tool: ToolCatalogueTool): boolean {
@@ -50,6 +51,14 @@ export function isBrokenInstall(tool: ToolCatalogueTool): boolean {
 
 export function isListed(tool: ToolCatalogueTool): boolean {
   return tool.version !== null;
+}
+
+export function isIncompatible(tool: ToolCatalogueTool): boolean {
+  return tool.installedProblem === KB_TOOL_REJECTION.incompatible;
+}
+
+export function addsToMetronome(tool: ToolCatalogueTool): boolean {
+  return isInstalled(tool) && tool.installedManifest?.homeTile === null;
 }
 
 function isOnPhone(tool: ToolCatalogueTool): boolean {

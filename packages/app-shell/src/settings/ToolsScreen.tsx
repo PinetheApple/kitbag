@@ -53,7 +53,7 @@ import {
   TURN_OFF_BODY,
   TURN_OFF_TITLE,
 } from './toolDownloadsText.ts';
-import { toolIcon } from './toolPageModel.ts';
+import { catalogueToolIcon, toolIcon } from './toolPageModel.ts';
 import { useToolScreenStyles } from './toolScreenStyles.ts';
 import {
   BUILT_IN_LABEL,
@@ -161,7 +161,7 @@ function DownloadedRow({
   }, [onOpen, tool.toolId]);
   return (
     <ListRow
-      icon={toolIcon(tool.icon)}
+      icon={catalogueToolIcon(tool)}
       title={name}
       subtitle={subtitle}
       accessibilityLabel={rowLabel(name, subtitle)}

@@ -1,0 +1,96 @@
+import {
+  Card,
+  createThemedStyles,
+  RowIcon,
+  RowText,
+  SectionHeader,
+  space,
+  type IconName,
+} from '@kitbag/core-design';
+import type { ToolCatalogueTool } from '@kitbag/core-native';
+import { addsToMetronome } from '@kitbag/core-state';
+import { View } from 'react-native';
+
+import {
+  ADDS_LABEL,
+  METRONOME_ENTRY,
+  METRONOME_ENTRY_DETAIL,
+  NO_PERMISSIONS,
+  NO_PERMISSIONS_DETAIL,
+  PERMISSION_ASKED,
+  PERMISSIONS_LABEL,
+} from './toolPageText.ts';
+import { toolPermissions } from './toolPermissions.ts';
+
+const useStyles = createThemedStyles(() => ({
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.rowGap },
+}));
+
+function InfoRow({
+  icon,
+  title,
+  subtitle,
+}: {
+  readonly icon: IconName;
+  readonly title: string;
+  readonly subtitle: string;
+}) {
+  const styles = useStyles();
+  return (
+    <Card>
+      <View style={styles.row} accessible>
+        <RowIcon icon={icon} />
+        <RowText title={title} subtitle={subtitle} bodyLines />
+      </View>
+    </Card>
+  );
+}
+
+function Permissions({ tool }: { readonly tool: ToolCatalogueTool }) {
+  const permissions = toolPermissions(tool);
+  if (permissions === null) return null;
+  return (
+    <>
+      <SectionHeader label={PERMISSIONS_LABEL} />
+      {permissions.length === 0 ? (
+        <InfoRow
+          icon="trusted"
+          title={NO_PERMISSIONS}
+          subtitle={NO_PERMISSIONS_DETAIL}
+        />
+      ) : (
+        permissions.map((permission) => (
+          <InfoRow
+            key={permission.title}
+            icon={permission.icon}
+            title={permission.title}
+            subtitle={PERMISSION_ASKED}
+          />
+        ))
+      )}
+    </>
+  );
+}
+
+function Adds({ tool }: { readonly tool: ToolCatalogueTool }) {
+  if (!addsToMetronome(tool)) return null;
+  return (
+    <>
+      <SectionHeader label={ADDS_LABEL} />
+      <InfoRow
+        icon="metronome"
+        title={METRONOME_ENTRY}
+        subtitle={METRONOME_ENTRY_DETAIL}
+      />
+    </>
+  );
+}
+
+export function ToolAbout({ tool }: { readonly tool: ToolCatalogueTool }) {
+  return (
+    <>
+      <Permissions tool={tool} />
+      <Adds tool={tool} />
+    </>
+  );
+}
