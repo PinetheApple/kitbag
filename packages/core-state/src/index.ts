@@ -261,10 +261,12 @@ export {
   type ToolInstallerDeps,
 } from './tools/installer.ts';
 export {
+  addsToMetronome,
   DOWNLOAD_OFFER,
   downloadOffer,
   findTool,
   isBrokenInstall,
+  isIncompatible,
   isInstalled,
   isListed,
   NO_TOOL_DATA,
@@ -295,6 +297,7 @@ export {
   type ToolInstallStore,
   type ToolJob,
 } from './tools/installStore.ts';
+export { followDownloadedSwitches } from './tools/downloadedSwitches.ts';
 export { useToolCatalogue } from './tools/useToolCatalogue.ts';
 export { useToolInstall } from './tools/useToolInstall.ts';
 export { PLAY_ALONG_NAME } from './tools/playAlongName.ts';
