@@ -17,15 +17,14 @@ import {
   useLastTool,
   useMetronome,
   useSongLibrary,
-  useTuner,
   visibleTiles,
 } from '@kitbag/core-state';
-import { useLockedSubtext } from '@kitbag/tool-sync';
-import { DEFAULT_TUNING, tuningLabel } from '@kitbag/tool-tuner';
 import { useRouter, type Href } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { useCompiledTools } from '@/tools/compiledToolsContext';
 
 import { MovePausedBanner } from '../dataFolder/MovePausedBanner.tsx';
 import { HomeDock } from '../miniPlayer/HomeDock.tsx';
@@ -101,10 +100,11 @@ function useMetronomeSummary(): MetronomeSummary {
 // show as upcoming rather than with a made-up number.
 function useLiveText(practice: string): Readonly<Record<string, LiveText>> {
   const metronome = useMetronomeSummary();
-  const tuning = tuningLabel(useTuner((s) => s.tuning) ?? DEFAULT_TUNING);
+  const tools = useCompiledTools();
+  const tuning = tools.tuner.useHomeSubtext();
   const libraryRows = useSongLibrary((s) => s.rows);
   const libraryFailed = useSongLibrary((s) => s.failed);
-  const playAlong = useLockedSubtext() ?? PLAY_ALONG_SUBTEXT;
+  const playAlong = tools.sync.useHomeSubtext() ?? PLAY_ALONG_SUBTEXT;
   return useMemo(() => {
     const library = summarize(libraryRows);
     const songs = libraryFailed

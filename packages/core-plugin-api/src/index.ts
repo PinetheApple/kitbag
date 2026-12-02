@@ -20,12 +20,30 @@ export interface HomeTileDescriptor {
   readonly route: string;
 }
 
+export interface CompiledToolManifest {
+  readonly id: string;
+  readonly name: string;
+  readonly icon: IconName;
+  readonly routes: { readonly home: string } & Readonly<Record<string, string>>;
+  readonly summary?: string;
+}
+
 export type SettingsSchema = Readonly<Record<string, unknown>>;
 
-// Placeholder shapes: the work that first renders each contribution fixes it.
-export type MiniPlayerContribution = PluginScreen;
-export type HomeSubtextContribution = PluginScreen;
+// Placeholder shape: the work that first renders the Settings section fixes it.
 export type SettingsSectionContribution = PluginScreen;
+
+export interface MiniPlayerProps {
+  readonly bottomInset: number;
+  readonly onOpen: () => void;
+}
+
+export interface MiniPlayerContribution {
+  readonly Player: ComponentType<MiniPlayerProps>;
+  readonly useShown: () => boolean;
+}
+
+export type HomeSubtextContribution = () => string | undefined;
 export type MetronomeEntryDescriptor = HomeTileDescriptor;
 
 export interface ToolPlugin {
@@ -37,7 +55,7 @@ export interface ToolPlugin {
   readonly settingsSchema?: SettingsSchema;
   readonly requires?: readonly string[];
   readonly miniPlayer?: MiniPlayerContribution;
-  readonly homeSubtext?: HomeSubtextContribution;
+  readonly useHomeSubtext?: HomeSubtextContribution;
   readonly settingsSection?: SettingsSectionContribution;
   readonly metronomeEntry?: MetronomeEntryDescriptor;
 }
@@ -124,10 +142,29 @@ export interface ToolListening<Notice = unknown, LeftSetlist = unknown> {
   readonly QueueSheet: ComponentType<QueueSheetProps<Notice, LeftSetlist>>;
 }
 
+export interface PolyRatio {
+  readonly polyBeats: number;
+  readonly against: number;
+  readonly beatsPerBar: number;
+}
+
+export interface MetronomeCustomSound {
+  readonly id: number;
+  readonly sound: { readonly name: string };
+  readonly available: boolean;
+}
+
+export interface ToolMetronome {
+  readonly countInLabel: (bars: number) => string;
+  readonly polyRatioLabel: (ratio: PolyRatio) => string;
+  readonly useCustomSoundViews: () => readonly MetronomeCustomSound[];
+}
+
 export interface ToolHost<Listening = ToolListening> {
   readonly engine: ToolEngine;
   readonly store: ToolStoreFactory;
   readonly listening: Listening;
+  readonly metronome: ToolMetronome;
 }
 
 export type RegisterTool = (host: ToolHost) => ToolPlugin;

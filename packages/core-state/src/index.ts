@@ -124,6 +124,7 @@ export {
   normalizePolyAgainst,
   stepPolyAgainst,
 } from './metronome/polyAgainst.ts';
+export { polyRatioLabel, type PolyRatio } from './metronome/polyRatio.ts';
 export type {
   EngineBpm,
   MetronomeCommands,
@@ -297,7 +298,6 @@ export {
 } from './tools/installStore.ts';
 export { useToolCatalogue } from './tools/useToolCatalogue.ts';
 export { useToolInstall } from './tools/useToolInstall.ts';
-export { PLAY_ALONG_NAME } from './tools/playAlongName.ts';
 export { createToolStore } from './toolStore/createToolStore.ts';
 export { creditLinkText, type SourceCredit } from './creditLink.ts';
 export { useAppearance } from './appearance/useAppearance.ts';

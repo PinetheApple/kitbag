@@ -1,6 +1,8 @@
 import { MiniPlayerBar } from '@kitbag/core-design';
-import { PLAY_ALONG_NAME, type PlayAlongLock } from '@kitbag/core-state';
+import type { MiniPlayerProps } from '@kitbag/core-plugin-api';
+import type { PlayAlongLock } from '@kitbag/core-state';
 
+import { manifest } from '../manifest.ts';
 import {
   lockedSubtext,
   lockedTitle,
@@ -10,11 +12,6 @@ import { useFollowedSession, usePlayAlong } from './playAlongHooks.ts';
 import { useLastSeen } from './useLastSeen.ts';
 import { usePlayAlongProgress } from './usePlayAlongProgress.ts';
 import { usePlayingValue } from './usePlayingValue.ts';
-
-export interface PlayAlongMiniPlayerProps {
-  readonly bottomInset: number;
-  readonly onOpen: () => void;
-}
 
 export function usePlayAlongMiniShown(): boolean {
   return usePlayAlong((s) => s.lock !== undefined);
@@ -26,7 +23,7 @@ export function useLockedSubtext(): string | undefined {
   return locked ? lockedSubtext(appLabel) : undefined;
 }
 
-interface LockedProps extends PlayAlongMiniPlayerProps {
+interface LockedProps extends MiniPlayerProps {
   readonly lock: PlayAlongLock;
 }
 
@@ -45,7 +42,7 @@ function LockedMiniPlayer({ lock, bottomInset, onOpen }: LockedProps) {
       detail={lockedToLine(lastSeen?.appLabel)}
       progress={progress}
       playing={playing}
-      openLabel={`Open ${PLAY_ALONG_NAME}`}
+      openLabel={`Open ${manifest.name}`}
       playLabel={`Play ${title}`}
       pauseLabel={`Pause ${title}`}
       closeLabel={`Stop following ${title}`}
@@ -57,7 +54,7 @@ function LockedMiniPlayer({ lock, bottomInset, onOpen }: LockedProps) {
   );
 }
 
-export function PlayAlongMiniPlayer(props: PlayAlongMiniPlayerProps) {
+export function PlayAlongMiniPlayer(props: MiniPlayerProps) {
   const lock = usePlayAlong((s) => s.lock);
   return lock === undefined ? null : (
     <LockedMiniPlayer lock={lock} {...props} />
