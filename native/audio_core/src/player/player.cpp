@@ -11,10 +11,13 @@ void Player::Enqueue(const Command& command) {
 
 void Player::Play() {
   stream_.StartAndPrime();
-  Enqueue({CommandType::kPlay});
+  Command command{CommandType::kPlay};
+  command.stop_epoch = stops_.epoch();
+  Enqueue(command);
 }
 
 void Player::Pause() {
+  stops_.Cancel();
   Enqueue({CommandType::kPause});
   stream_.StopSource();
 }

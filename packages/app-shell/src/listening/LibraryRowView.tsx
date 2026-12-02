@@ -42,7 +42,6 @@ import {
   rowSubtitle,
   showsGridIcon,
   spokenRow,
-  type NowPlaying,
   type RowPlace,
 } from './rowText.ts';
 import { useIsCurrentRow, useShownPlaying } from './nowPlaying.ts';
@@ -133,14 +132,10 @@ function rowStatus(row: LibraryRow): SongBadge {
   return row.hasGrid ? 'grid' : 'noGrid';
 }
 
-const TILE_ICON: Record<NowPlaying, IconName> = {
-  playing: 'pause',
-  paused: 'play',
-};
-
-function tileIcon(stems: boolean, playState: NowPlaying | null): IconName {
+function tileIcon(stems: boolean, playState: boolean | null): IconName {
   if (stems) return 'stems';
-  return playState === null ? 'song' : TILE_ICON[playState];
+  if (playState === null) return 'song';
+  return playState ? 'pause' : 'play';
 }
 
 function RowTile({
@@ -150,7 +145,7 @@ function RowTile({
 }: {
   readonly stems: boolean;
   readonly muted: boolean;
-  readonly playState: NowPlaying | null;
+  readonly playState: boolean | null;
 }) {
   const styles = useStyles();
   const theme = useTheme();
@@ -205,7 +200,7 @@ export function LibraryRowView(props: LibraryRowViewProps) {
 
 function CurrentRow(props: LibraryRowViewProps) {
   const playing = useShownPlaying(props.row.kind);
-  return <RowView {...props} playState={playing ? 'playing' : 'paused'} />;
+  return <RowView {...props} playState={playing} />;
 }
 
 function RowView({
@@ -217,7 +212,7 @@ function RowView({
   onOpenStemSet,
   onOpenSong,
   onUnavailable,
-}: LibraryRowViewProps & { readonly playState: NowPlaying | null }) {
+}: LibraryRowViewProps & { readonly playState: boolean | null }) {
   const styles = useStyles();
   const { fontScale, width } = useWindowDimensions();
   const { dividerInset } = listEdges(width);

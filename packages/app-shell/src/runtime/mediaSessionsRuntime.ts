@@ -8,24 +8,25 @@ import {
 import {
   configureMediaSessions,
   getMediaSessionsStore,
+  type SessionChooser,
 } from '@kitbag/core-state';
-import { chooseSession } from '@kitbag/tool-sync';
 
 import { onAppForeground } from './appState.ts';
 import { listenerExplainerFlag } from './listenerExplainerFlag';
 
-configureMediaSessions({
-  source: {
-    subscribe: subscribeMediaSessions,
-    command: mediaSessionCommand,
-    listenerEnabled: isNotificationListenerEnabled,
-    openListenerSettings: openNotificationListenerSettings,
-    rearm: rearmMediaSessions,
-  },
-  choose: chooseSession,
-  explainerDeclined: listenerExplainerFlag,
-});
-
-onAppForeground(() => {
-  void getMediaSessionsStore().getState().refresh();
-});
+export function startMediaSessions(choose: SessionChooser) {
+  configureMediaSessions({
+    source: {
+      subscribe: subscribeMediaSessions,
+      command: mediaSessionCommand,
+      listenerEnabled: isNotificationListenerEnabled,
+      openListenerSettings: openNotificationListenerSettings,
+      rearm: rearmMediaSessions,
+    },
+    choose,
+    explainerDeclined: listenerExplainerFlag,
+  });
+  onAppForeground(() => {
+    void getMediaSessionsStore().getState().refresh();
+  });
+}

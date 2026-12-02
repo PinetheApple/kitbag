@@ -29,8 +29,23 @@ class InstalledToolLoaderTest {
   private val root: File = Files.createTempDirectory("kitbag-tools").toFile().apply { deleteOnExit() }
   private val installed = InstalledTools(root, RULES)
   private val key = TestToolKey.generate("loader")
+  private val revocation = TestToolKey.generate("revocation-1")
   private val native = RecordingHandOff()
-  private val loader = InstalledToolLoader(installed, RULES, { TestPins.ring(TestPins.tool(key, TestPins.RETIRED)) }, native)
+
+  private fun loader(baked: ToolStatus = status()): InstalledToolLoader {
+    val pins = TestPins.json(TestStatus.revocation(revocation), TestPins.tool(key, TestPins.RETIRED))
+    val trust = ToolTrust(pins, RULES, baked, MemoryStatusStore())
+    return InstalledToolLoader(installed, RULES, trust, native)
+  }
+
+  private val loader = loader()
+
+  private fun status(revokedKeys: List<String> = emptyList(), revokedTools: List<RevokedToolBuild> = emptyList()) =
+    TestStatus.parsed(TestStatus.json(revocation.keyId, revokedKeys = revokedKeys, revokedTools = revokedTools))
+
+  private fun build(manifestSha256: String) = RevokedToolBuild(TestTool.ID, TestTool.VERSION, manifestSha256)
+
+  private fun installedSha(): String = TestTool.sha256(TestTool.manifest(key.keyId).toString().toByteArray())
 
   private fun install(kbt: ByteArray) {
     installed.kbtFile(TestTool.ID).apply { parentFile!!.mkdirs() }.writeBytes(kbt)
@@ -87,5 +102,35 @@ class InstalledToolLoaderTest {
 
     assertEquals(ToolRejection.HANDOFF, rejectedWith { loader.load(TestTool.ID) }?.rejection)
     assertEquals(listOf(TestTool.ID), native.dropped)
+  }
+
+  @Test
+  fun `a build the baked-in status revokes hands nothing off and drops any earlier bundle`() {
+    install(TestTool.signed(key))
+
+    val revoked = loader(status(revokedTools = listOf(build(installedSha()))))
+
+    assertEquals(ToolRejection.REVOKED, rejectedWith { revoked.load(TestTool.ID) }?.rejection)
+    assertTrue(native.handedOff.isEmpty())
+    assertEquals(listOf(TestTool.ID), native.dropped)
+  }
+
+  @Test
+  fun `revoking another build of the same version leaves this build loading`() {
+    install(TestTool.signed(key))
+
+    loader(status(revokedTools = listOf(build("0".repeat(64))))).load(TestTool.ID)
+
+    assertEquals(1, native.handedOff.size)
+  }
+
+  @Test
+  fun `a tool signed by a key the baked-in status revokes is not loaded`() {
+    install(TestTool.signed(key))
+
+    val revoked = loader(status(revokedKeys = listOf(key.keyId)))
+
+    assertEquals(ToolRejection.UNTRUSTED_KEY, rejectedWith { revoked.load(TestTool.ID) }?.rejection)
+    assertTrue(native.handedOff.isEmpty())
   }
 }

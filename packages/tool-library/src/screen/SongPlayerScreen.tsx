@@ -170,8 +170,12 @@ function Body({
   const rate = useSongPlayer((s) => s.engineRate);
   const frames = useSongPlayer((s) => s.durationFrames);
   const loopEnd = useSongPlayer(loopEndFrames);
+  const countEnd = useSongPlayer((s) => s.countEndFrame);
   const held = useSongHeldFrame(viewing);
-  const playhead = usePlayhead(rate, frames, loopEnd, { heldFrame: held });
+  const playhead = usePlayhead(rate, frames, loopEnd, {
+    countEndFrame: countEnd,
+    heldFrame: held,
+  });
   const scrub = useLoopScrub(useSongPlayer);
   const handles = useLoopHandles();
   const tempo = useSetTempo({

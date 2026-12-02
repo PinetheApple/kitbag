@@ -130,7 +130,7 @@ function isInt(value: unknown, min = Number.MIN_SAFE_INTEGER): value is number {
   return Number.isSafeInteger(value) && (value as number) >= min;
 }
 
-function isText(
+export function isText(
   value: unknown,
   pattern?: RegExp,
   max?: number,
@@ -142,7 +142,10 @@ function isText(
   );
 }
 
-function isTextList(value: unknown, pattern?: RegExp): value is string[] {
+export function isTextList(
+  value: unknown,
+  pattern?: RegExp,
+): value is string[] {
   return Array.isArray(value) && value.every((item) => isText(item, pattern));
 }
 

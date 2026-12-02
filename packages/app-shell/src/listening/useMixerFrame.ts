@@ -1,4 +1,8 @@
-import { KITBAG_HOST_OBJECT_KEY, type HostGlobal } from '@kitbag/core-native';
+import {
+  hostStarted,
+  KITBAG_HOST_OBJECT_KEY,
+  type HostGlobal,
+} from '@kitbag/core-native';
 import type {
   MixerFrameOptions,
   MixerFrameValues,
@@ -15,7 +19,8 @@ import { useFrameCallback, useSharedValue } from 'react-native-reanimated';
 const NO_SECOND = -1;
 const NOT_HELD = -1;
 const NO_LOOP = -1;
-const NO_COUNT = -1;
+const STOPPED = 0;
+const STARTED = 1;
 const MS_PER_SECOND = 1000;
 // The mixer publishes its head once per device block; the playhead runs on
 // between publishes, never further than this.
@@ -29,13 +34,13 @@ const IDLE_AFTER_MS = 250;
 export const IDLE_POLL_MS = 100;
 
 function isIdle(
-  started: number,
+  started: boolean,
   moved: boolean,
   holding: boolean,
   countingIn: number,
 ): boolean {
   'worklet';
-  return started === 0 && !moved && !holding && countingIn === 0;
+  return !started && !moved && !holding && countingIn === 0;
 }
 
 function idleFrom(idle: boolean, idleSince: number, now: number): number {
@@ -60,14 +65,14 @@ export function useMixerFrame(
   { countEndFrame = null, heldFrame = null }: MixerFrameOptions = {},
 ): MixerFrameValues {
   const progress = useSharedValue(0);
-  const playing = useSharedValue(0);
+  const playing = useSharedValue(STOPPED);
   const elapsed = useSharedValue(formatClock(0, engineRate));
   const second = useSharedValue(NO_SECOND);
   const songSec = useSharedValue(0);
   const rate = useSharedValue(engineRate);
   const duration = useSharedValue(durationFrames);
   const loopEnd = useSharedValue(loopEndFrames ?? NO_LOOP);
-  const countEnd = useSharedValue(countEndFrame ?? NO_COUNT);
+  const countEnd = useSharedValue(countEndFrame);
   const published = useSharedValue(NO_SECOND);
   const publishedAt = useSharedValue(0);
   const lastShown = useSharedValue(0);
@@ -103,7 +108,7 @@ export function useMixerFrame(
 
   useEffect(() => {
     wake();
-    countEnd.value = countEndFrame ?? NO_COUNT;
+    countEnd.value = countEndFrame;
   }, [wake, countEndFrame, countEnd]);
 
   const showFrame = useCallback(
@@ -126,7 +131,7 @@ export function useMixerFrame(
     viewed.value = heldFrame ?? NOT_HELD;
     if (heldFrame === null) return;
     held.value = NOT_HELD;
-    playing.value = 0;
+    playing.value = STOPPED;
     second.value = NO_SECOND;
     showFrame(heldFrame, engineRate);
   }, [wake, heldFrame, engineRate, viewed, held, playing, second, showFrame]);
@@ -150,10 +155,9 @@ export function useMixerFrame(
     if (host === undefined) return;
     const position = host.mixer_position;
     const isPlaying = host.mixer_playing;
-    const counting =
-      countEnd.value !== NO_COUNT && host.frames_rendered < countEnd.value;
-    const started = isPlaying !== 0 || counting ? 1 : 0;
-    if (playing.value !== started) playing.value = started;
+    const started = hostStarted(host, countEnd.value);
+    const playState = started ? STARTED : STOPPED;
+    if (playing.value !== playState) playing.value = playState;
     const moved = position !== published.value;
     const idle = isIdle(
       started,

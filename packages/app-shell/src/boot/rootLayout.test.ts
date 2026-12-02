@@ -20,7 +20,9 @@ vi.mock('@/runtime/stemPlayerRuntime', () => ({}));
 vi.mock('@/runtime/songPlayerRuntime', () => ({}));
 vi.mock('@/runtime/dataFolderRuntime', () => ({}));
 vi.mock('@/runtime/tunerRuntime', () => ({}));
-vi.mock('@/runtime/mediaSessionsRuntime', () => ({}));
+vi.mock('@/runtime/mediaSessionsRuntime', () => ({
+  startMediaSessions: () => undefined,
+}));
 vi.mock('@/runtime/getSongBpmKeyRuntime', () => ({}));
 vi.mock('@/runtime/tempoLadderRuntime', () => ({}));
 vi.mock('@/runtime/lastToolRuntime', () => ({}));
@@ -37,6 +39,9 @@ vi.mock('@/runtime/readerFocusRuntime', () => ({}));
 vi.mock('@/settings/rigRuntime', () => ({}));
 vi.mock('@/settings/toolsRuntime', () => ({}));
 vi.mock('@/global.css', () => ({}));
+vi.mock('@/compiledTools', () => ({
+  compiledTools: { sync: { mediaSession: { choose: () => undefined } } },
+}));
 
 vi.mock('@kitbag/core-design', () => ({
   contentColumnStyle: { maxWidth: 'column cap' },
@@ -46,7 +51,6 @@ vi.mock('@kitbag/core-design', () => ({
   useTheme: () => ({ color: { bg: 'bg' } }),
 }));
 vi.mock('@kitbag/core-state', () => ({
-  PLAY_ALONG_NAME: 'Play along',
   useAppearance: (select: (state: { theme: string }) => unknown) =>
     select({ theme: 'system' }),
 }));

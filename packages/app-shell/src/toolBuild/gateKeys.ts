@@ -8,9 +8,15 @@ import {
   TEST_KEY_PREFIX,
   type PinnedKey,
 } from './manifest.ts';
+import type { ToolStatusFile } from './gateStatus.ts';
 import { BuildError } from './paths.ts';
 import { Problems } from './problems.ts';
 import { isP256Spki, verifyEs256 } from './signature.ts';
+
+export interface KeyTrust {
+  readonly keys: readonly PinnedKey[];
+  readonly status: ToolStatusFile;
+}
 
 export interface Signed {
   readonly label: string;
@@ -91,11 +97,17 @@ export function readKeys(keysFile: string, problems: Problems): PinnedKey[] {
 
 export function verifySigned(
   signed: Signed,
-  keys: readonly PinnedKey[],
+  trust: KeyTrust,
   problems: Problems,
 ): void {
   const { label, keyId } = signed;
-  const key = keys.find(
+  if (trust.status.revokedKeys.has(keyId)) {
+    problems.add(
+      `${label} is signed by ${keyId}, which ${trust.status.file} revokes`,
+    );
+    return;
+  }
+  const key = trust.keys.find(
     (k) =>
       k.keyId === keyId &&
       k.role === toolRole &&

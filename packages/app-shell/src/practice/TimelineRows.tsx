@@ -11,8 +11,9 @@ import {
   type TimelineEntry,
   type TimelineStretch,
 } from '@kitbag/core-state';
-import { useCustomSoundViews } from '@kitbag/tool-metronome';
 import { Text, View } from 'react-native';
+
+import { useCompiledTools } from '@/tools/compiledToolsContext';
 
 import { CLICK_ONLY } from './historyText.ts';
 import {
@@ -20,6 +21,8 @@ import {
   playClock,
   positionText,
   stretchBadges,
+  type BadgeLabels,
+  type CustomSounds,
   stretchFacts,
 } from './timelineText.ts';
 
@@ -102,16 +105,16 @@ const useStyles = createThemedStyles((theme) => ({
 
 export type SetlistSize = (setlistUuid: string) => number | undefined;
 
-type CustomSounds = ReturnType<typeof useCustomSoundViews>;
-
 function StretchRow({
   entry,
   setlistSize,
   custom,
+  labels,
 }: {
   readonly entry: TimelineStretch;
   readonly setlistSize: SetlistSize;
   readonly custom: CustomSounds;
+  readonly labels: BadgeLabels;
 }) {
   const styles = useStyles();
   const { song, setlist } = entry.stretch;
@@ -134,7 +137,7 @@ function StretchRow({
           {place === null ? null : <Text style={styles.place}>{place}</Text>}
         </View>
         <Text style={styles.facts}>{stretchFacts(entry, custom)}</Text>
-        <Badges labels={stretchBadges(entry)} />
+        <Badges labels={stretchBadges(entry, labels)} />
       </View>
       <Text style={styles.length}>{playClock(entry.playedMs)}</Text>
     </View>
@@ -172,7 +175,8 @@ export interface TimelineRowsProps {
 }
 
 export function TimelineRows({ entries, setlistSize }: TimelineRowsProps) {
-  const custom = useCustomSoundViews();
+  const { metronome } = useCompiledTools().host;
+  const custom = metronome.useCustomSoundViews();
   return (
     <View>
       {entries.map((entry, index) =>
@@ -184,6 +188,7 @@ export function TimelineRows({ entries, setlistSize }: TimelineRowsProps) {
             entry={entry}
             setlistSize={setlistSize}
             custom={custom}
+            labels={metronome}
           />
         ),
       )}

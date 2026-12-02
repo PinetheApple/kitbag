@@ -14,6 +14,8 @@ const STATUS = {
 } as const;
 const MIB = 1_048_576;
 const MAX_INFLATED_MIB = 64;
+const KIB = 1_024;
+const STATUS_MAX_KIB = 32;
 const RELEASE_HOST = 'github.com';
 const RELEASE_REPO = 'PinetheApple/kitbag';
 
@@ -57,6 +59,24 @@ export const BUNDLE_RULES = {
       react: 'react',
       reanimated: 'react-native-reanimated',
       worklets: 'react-native-worklets',
+    },
+  },
+  statusSchema: {
+    version: 1,
+    maxBytes: STATUS_MAX_KIB * KIB,
+    issuedAt: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$',
+    fields: {
+      schema: 'schema',
+      issuedAt: 'issuedAt',
+      signature: 'signature',
+      revokedKeys: 'revokedKeys',
+      revokedTools: 'revokedTools',
+      disabledTools: 'disabledTools',
+    },
+    revokedToolFields: {
+      id: 'id',
+      version: 'version',
+      manifestSha256: 'manifestSha256',
     },
   },
   pinFields: {

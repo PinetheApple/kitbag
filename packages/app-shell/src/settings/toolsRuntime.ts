@@ -2,7 +2,9 @@ import { nativeToolInstaller } from '@kitbag/core-native';
 import {
   configureToolInstall,
   configureToolsPersistence,
+  followDownloadedSwitches,
   getPlayAlongStore,
+  getToolInstallStore,
   getToolsStore,
   songPlayerStore,
   stemPlayerStore,
@@ -28,6 +30,12 @@ configureToolInstall({
   native: nativeToolInstaller(),
   toolData: getDatabase().toolData,
 });
+
+followDownloadedSwitches(
+  BUILT_TOOL_IDS,
+  getToolInstallStore(),
+  getToolsStore(),
+);
 
 stopWhenSwitchedOff(
   getToolsStore(),

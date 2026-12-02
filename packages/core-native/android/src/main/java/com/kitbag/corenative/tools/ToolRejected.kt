@@ -27,6 +27,8 @@ internal enum class ToolRejection {
   NOT_HTTPS,
   TOO_MANY_REDIRECTS,
   TOO_LARGE,
+  STATUS,
+  REVOKED,
   ;
 
   val code: String get() = "$CODE_PREFIX$name"
