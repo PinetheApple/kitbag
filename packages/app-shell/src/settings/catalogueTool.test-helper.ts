@@ -1,4 +1,7 @@
-import type { ToolCatalogueTool } from '@kitbag/core-native';
+import type {
+  ToolCatalogueTool,
+  ToolInstalledManifest,
+} from '@kitbag/core-native';
 
 export function catalogueTool(
   toolId: string,
@@ -20,6 +23,24 @@ export function catalogueTool(
     installedProblem: null,
     highWaterVersion: null,
     installedManifest: null,
+    ...overrides,
+  };
+}
+
+export function installedManifest(
+  overrides: Partial<ToolInstalledManifest> = {},
+): ToolInstalledManifest {
+  return {
+    name: 'Practice recorder',
+    icon: 'mic',
+    summary: null,
+    routes: ['/t/recorder'],
+    homeTile: { label: 'Practice recorder', route: '/t/recorder' },
+    requires: [],
+    capabilities: [],
+    unpackedBytes: 0,
+    builtWith: '0.31.0',
+    changelog: null,
     ...overrides,
   };
 }

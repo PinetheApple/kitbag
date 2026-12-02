@@ -11,7 +11,11 @@ const tools = vi.hoisted(() => ({ off: [] as readonly string[] }));
 vi.mock('@kitbag/core-state', async (original) => ({
   ...(await original<Record<string, unknown>>()),
   useTools: <T>(selector: (state: ToolsStore) => T) =>
-    selector({ off: tools.off, setOff: () => undefined }),
+    selector({
+      off: tools.off,
+      setOff: () => undefined,
+      loadSwitches: () => undefined,
+    }),
 }));
 
 vi.mock('expo-router', () => ({

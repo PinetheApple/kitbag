@@ -1,9 +1,12 @@
-import { KB_TOOL_DOWNLOADS } from '@kitbag/core-native';
+import { KB_TOOL_DOWNLOADS, KB_TOOL_REJECTION } from '@kitbag/core-native';
 import { describe, expect, it } from 'vitest';
 
 import { TOOL_ID } from '../home/registry.ts';
 
-import { catalogueTool } from './catalogueTool.test-helper.ts';
+import {
+  catalogueTool,
+  installedManifest,
+} from './catalogueTool.test-helper.ts';
 import {
   downloadedSubtitle,
   LAST_ON_REASON,
@@ -11,6 +14,7 @@ import {
   TOOLS_INTRO,
   TOOLS_NOTE,
   toDownloadSubtitle,
+  toolName,
   toolsRowSummary,
   toolSwitchStep,
 } from './toolsText.ts';
@@ -61,6 +65,29 @@ describe('row subtitles', () => {
     ).toBe('Failed its check · 2.6 MB');
   });
 
+  it('gives a downloaded tool its measured size, not what its manifest unpacks to', () => {
+    expect(
+      downloadedSubtitle({
+        ...RECORDER,
+        installedVersion: '0.9.0',
+        installedBytes: 1_600_000,
+        installedManifest: installedManifest({ unpackedBytes: 4_100_000 }),
+      }),
+    ).toBe('0.9.0 · 1.6 MB');
+  });
+
+  it('says an install that no longer fits this Kitbag needs an update', () => {
+    expect(
+      downloadedSubtitle({
+        ...RECORDER,
+        installedVersion: '0.9.0',
+        installedBytes: 1_600_000,
+        installedProblem: KB_TOOL_REJECTION.incompatible,
+        installedManifest: installedManifest({ unpackedBytes: 4_100_000 }),
+      }),
+    ).toBe('Needs update · 1.6 MB');
+  });
+
   it('gives a tool to download its size and summary', () => {
     expect(toDownloadSubtitle(RECORDER, { bytes: 0, items: 0 })).toBe(
       '1.6 MB · Record with the click, play it back',
@@ -72,6 +99,16 @@ describe('row subtitles', () => {
       '1.6 MB · Not installed · data kept, 38 MB',
     );
   });
+});
+
+it('names an installed tool from its manifest when the index does not list it', () => {
+  expect(
+    toolName({
+      ...catalogueTool('drone', { name: null, version: null }),
+      installedVersion: '1.0.2',
+      installedManifest: installedManifest({ name: 'Drone' }),
+    }),
+  ).toBe('Drone');
 });
 
 it('says whether a removed tool kept its data', () => {

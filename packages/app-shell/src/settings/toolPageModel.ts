@@ -51,6 +51,10 @@ export function toolIcon(icon: string | null): IconName {
     : FALLBACK_ICON;
 }
 
+export function catalogueToolIcon(tool: ToolCatalogueTool): IconName {
+  return toolIcon(tool.installedManifest?.icon ?? tool.icon);
+}
+
 const RUNNING_DOCK: Readonly<Record<string, PageDock>> = {
   [KB_TOOL_INSTALL_STAGE.downloading]: PAGE_DOCK.downloading,
   [KB_TOOL_INSTALL_STAGE.retrying]: PAGE_DOCK.downloading,
