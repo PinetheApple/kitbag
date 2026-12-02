@@ -244,6 +244,7 @@ export interface ToolTuner {
   readonly setTargetNote: (midiNote: number) => Promise<number>;
   readonly reads: ToolTunerReads;
   readonly noNote: number;
+  readonly micDenied: number;
 }
 
 export interface A4Range extends Bounds {

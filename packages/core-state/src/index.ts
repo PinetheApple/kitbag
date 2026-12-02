@@ -374,6 +374,7 @@ export {
 export {
   configureTunerRuntime,
   configureTunings,
+  getTunerRuntime,
   type AppActivity,
   type AppActivitySource,
   type MicPermissionSource,

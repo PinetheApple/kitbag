@@ -13,7 +13,11 @@ import {
   KB_TUNER_NO_NOTE,
   KITBAG_HOST_OBJECT_KEY,
 } from '@kitbag/core-native';
-import { a4Store } from '@kitbag/core-state';
+import {
+  a4Store,
+  configureTunerRuntime,
+  type TunerCommands,
+} from '@kitbag/core-state';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { toolHost } from './toolHost.ts';
@@ -40,6 +44,23 @@ vi.mock('@kitbag/core-native', async (importOriginal) => ({
     ),
 }));
 
+const mic: { answer: 'granted' | 'denied' | 'blocked'; throws: boolean } = {
+  answer: 'granted',
+  throws: false,
+};
+
+configureTunerRuntime({
+  commands: {} as TunerCommands,
+  micPermission: {
+    check: () => Promise.resolve('granted'),
+    request: () =>
+      mic.throws
+        ? Promise.reject(new Error('no activity'))
+        : Promise.resolve(mic.answer),
+  },
+  appActivity: { current: () => 'active', subscribe: () => () => undefined },
+});
+
 const TRANSPORT = { bar_phase: 0.75, current_beat: 2, current_bpm: 101 };
 const NOTE = KB_TONE_VOICE.KB_TONE_VOICE_NOTE;
 const DRONE = KB_TONE_VOICE.KB_TONE_VOICE_DRONE;
@@ -64,6 +85,8 @@ afterEach(() => {
   Reflect.deleteProperty(globalThis, KITBAG_HOST_OBJECT_KEY);
   commands.calls.length = 0;
   commands.script.length = 0;
+  mic.answer = 'granted';
+  mic.throws = false;
 });
 
 describe('toolHost', () => {
@@ -198,6 +221,21 @@ describe('toolHost.tuner', () => {
       ['tunerSetChromatic'],
       ['tunerStop'],
     ]);
+  });
+
+  it.each(['denied', 'blocked'] as const)(
+    'refuses to start when the microphone is %s',
+    async (answer) => {
+      mic.answer = answer;
+      await expect(tuner.start()).resolves.toBe(tuner.micDenied);
+      expect(commands.calls).toEqual([]);
+    },
+  );
+
+  it('refuses to start when the permission request fails', async () => {
+    mic.throws = true;
+    await expect(tuner.start()).resolves.toBe(tuner.micDenied);
+    expect(commands.calls).toEqual([]);
   });
 
   it('targets one note as a one-string tuning', async () => {
