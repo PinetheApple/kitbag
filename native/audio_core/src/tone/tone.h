@@ -40,8 +40,8 @@ class Tone {
   double level(int32_t voice) const;
 
   void Render(float* output, uint32_t frame_count, uint32_t channels);
-  // The ring's one consumer: Render while the device runs, otherwise the
-  // control thread under the engine's lifecycle lock (Engine::SendTone).
+  // One consumer: Render from the callback, or from kb_engine_render's caller
+  // (verify only); else the control thread under the lifecycle lock.
   void ApplyCommands();
 
  private:

@@ -28,6 +28,10 @@ extern "C" {
  * setter made while it is full changes nothing and returns KB_ERROR_BUSY. While
  * it is stopped they apply before returning, and are never busy. A bad voice
  * or value returns KB_ERROR_INVALID_ARGUMENT and changes nothing.
+ * A dead or frozen stream still reads as running until the watchdog recovers
+ * it, so setters can return KB_ERROR_BUSY meanwhile.
+ * Setters may block on the engine lifecycle lock while the device opens,
+ * starts or stops: never call them from the UI thread.
  *
  * kb_tone_start and kb_tone_play set play intent (kitbag_engine_hold_api.h),
  * so call kb_engine_start after them; the device then stays open until the
