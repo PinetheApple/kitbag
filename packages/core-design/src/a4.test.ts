@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { a4RangeText, stepA4 } from './a4.ts';
+import { a4HzText, a4RangeText, a4RowLabel, stepA4 } from './a4.ts';
 
 const RANGE = { min: 415, max: 466, default: 440 };
 
@@ -13,5 +13,10 @@ describe('A4', () => {
 
   it('names the range in hertz', () => {
     expect(a4RangeText(RANGE)).toBe('415–466 Hz');
+  });
+
+  it('shows the value in hertz and speaks the row in full', () => {
+    expect(a4HzText(442)).toBe('442 Hz');
+    expect(a4RowLabel(442)).toBe('A4 reference, 442 hertz');
   });
 });

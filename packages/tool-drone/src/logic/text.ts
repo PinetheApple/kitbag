@@ -21,7 +21,3 @@ export function fineTuneText(cents: number): string {
   const sign = cents > 0 ? PLUS : MINUS;
   return `${sign}${String(Math.abs(cents))} ¢`;
 }
-
-export function a4Text(hz: number): string {
-  return `${String(hz)} Hz`;
-}

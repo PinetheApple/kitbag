@@ -11,10 +11,5 @@ export const ROW_LABEL = {
   timbre: 'Timbre',
   octave: 'Octave',
   fineTune: 'Fine tune',
-  a4: 'A4 reference',
   volume: 'Volume',
 } as const;
-
-export function a4RowLabel(hz: number): string {
-  return `${ROW_LABEL.a4}, ${String(hz)} hertz`;
-}

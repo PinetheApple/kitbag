@@ -1,6 +1,12 @@
 import { useCallback } from 'react';
 
-import { a4RangeText, stepA4, type A4Range } from '../a4.ts';
+import {
+  A4_REFERENCE,
+  a4HzText,
+  a4RangeText,
+  stepA4,
+  type A4Range,
+} from '../a4.ts';
 import { space } from '../roles.ts';
 import { FACT_SEPARATOR } from '../separator.ts';
 import { SHEET_TOUCH_ROOM } from '../sheetRoom.ts';
@@ -56,7 +62,7 @@ export function A4Sheet({
   return (
     <Sheet
       visible={visible}
-      title="A4 reference"
+      title={A4_REFERENCE}
       hint={hint}
       dismissLabel="Close A4 reference"
       bottomInset={bottomInset}
@@ -64,13 +70,13 @@ export function A4Sheet({
     >
       <StepControl
         variant="inline"
-        label="A4 reference"
-        value={`${String(hz)} Hz`}
+        label={A4_REFERENCE}
+        value={a4HzText(hz)}
         neighbourGapDp={STEPPER_GAPS}
         onStep={handleStep}
       />
       <Button
-        label={`Reset to ${String(range.default)} Hz`}
+        label={`Reset to ${a4HzText(range.default)}`}
         variant="ghost"
         disabled={hz === range.default}
         neighbourGapDp={RESET_GAPS}

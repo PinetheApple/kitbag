@@ -1,4 +1,7 @@
 import {
+  A4_REFERENCE,
+  a4HzText,
+  a4RowLabel,
   createThemedStyles,
   EditGroup,
   EditRow,
@@ -13,9 +16,9 @@ import { useCallback, useMemo } from 'react';
 import { View } from 'react-native';
 
 import { octaveOf, pitchClassOf } from '../logic/pitch.ts';
-import { a4Text, fineTuneText } from '../logic/text.ts';
+import { fineTuneText } from '../logic/text.ts';
 import { DRONE_VOICINGS, type DroneVoicing } from '../logic/voicings.ts';
-import { a4RowLabel, ROW_LABEL } from './droneCopy.ts';
+import { ROW_LABEL } from './droneCopy.ts';
 import { useDrone } from './DroneContext.tsx';
 import { RootKeys } from './RootKeys.tsx';
 import { VolumeRow } from './VolumeRow.tsx';
@@ -107,12 +110,12 @@ export function DroneControls({ onOpenA4 }: DroneControlsProps) {
           />
         </EditRow>
         <EditRow
-          label={ROW_LABEL.a4}
+          label={A4_REFERENCE}
           singleLine
           accessibilityLabel={a4RowLabel(a4Hz)}
           onPress={onOpenA4}
         >
-          <EditValue>{a4Text(a4Hz)}</EditValue>
+          <EditValue>{a4HzText(a4Hz)}</EditValue>
         </EditRow>
         <VolumeRow />
       </EditGroup>

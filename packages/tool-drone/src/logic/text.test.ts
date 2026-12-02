@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { a4Text, fineTuneText, homeSubtext, readoutCaption } from './text.ts';
+import { fineTuneText, homeSubtext, readoutCaption } from './text.ts';
 import { DRONE_VOICINGS } from './voicings.ts';
 
 const A3 = 57;
@@ -28,9 +28,5 @@ describe('drone text', () => {
     expect(fineTuneText(0)).toBe('0 ¢');
     expect(fineTuneText(5)).toBe('+5 ¢');
     expect(fineTuneText(-5)).toBe('−5 ¢');
-  });
-
-  it('shows A4 in whole hertz', () => {
-    expect(a4Text(442)).toBe('442 Hz');
   });
 });
