@@ -6,7 +6,10 @@ import type { ReactTestRenderer } from 'react-test-renderer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { runFrame } from '@kitbag/core-state/src/testing/reanimatedDriver.ts';
-import { mount } from '@kitbag/tool-library/src/screen/SongPlayerScreen.mount.test-helper.ts';
+import {
+  mount,
+  screen,
+} from '@kitbag/tool-library/src/screen/SongPlayerScreen.mount.test-helper.ts';
 import {
   display,
   resetScreenState,
@@ -40,16 +43,20 @@ vi.mock('@kitbag/core-state', async (original) => {
 });
 
 const COUNT_END = 96_000;
+const BEFORE_COUNT_END = COUNT_END / 2;
+const PLAYING = 1;
 const NOT_PLAYING = 0;
+const COUNTING_IN = 1;
+const NOT_COUNTING_IN = 0;
 
 let live: ReactTestRenderer | undefined;
 
-function setHost(framesRendered: number) {
+function setHost(framesRendered: number, countingIn: number) {
   (globalThis as unknown as Record<string, unknown>)[KITBAG_HOST_OBJECT_KEY] = {
     mixer_position: 0,
     mixer_playing: NOT_PLAYING,
     frames_rendered: framesRendered,
-    counting_in: 0,
+    counting_in: countingIn,
   };
 }
 
@@ -59,11 +66,19 @@ function frame() {
   });
 }
 
-function playButton(): { value: number } {
-  live = mount(true, { usePlayhead: useMixerFrame });
-  return live.root.findByType('PlayerTransport' as never).props.playing as {
+function routes() {
+  return { usePlayhead: useMixerFrame };
+}
+
+function playingOf(tree: ReactTestRenderer): { value: number } {
+  return tree.root.findByType('PlayerTransport' as never).props.playing as {
     value: number;
   };
+}
+
+function mountScreen(): ReactTestRenderer {
+  live = mount(true, routes());
+  return live;
 }
 
 beforeEach(resetScreenState);
@@ -79,12 +94,26 @@ afterEach(() => {
 describe('the single-song player through a count-in', () => {
   it('shows pause until the count ends', () => {
     display.countEndFrame = COUNT_END;
-    setHost(0);
-    const playing = playButton();
+    setHost(0, COUNTING_IN);
+    const playing = playingOf(mountScreen());
     frame();
-    expect(playing.value).toBe(1);
-    setHost(COUNT_END);
+    expect(playing.value).toBe(PLAYING);
+    setHost(COUNT_END, NOT_COUNTING_IN);
     frame();
-    expect(playing.value).toBe(0);
+    expect(playing.value).toBe(NOT_PLAYING);
+  });
+
+  it('shows play once the count is paused before it ends', () => {
+    display.countEndFrame = COUNT_END;
+    setHost(0, COUNTING_IN);
+    const tree = mountScreen();
+    frame();
+    display.countEndFrame = null;
+    setHost(BEFORE_COUNT_END, NOT_COUNTING_IN);
+    act(() => {
+      tree.update(screen(true, routes()));
+    });
+    frame();
+    expect(playingOf(tree).value).toBe(NOT_PLAYING);
   });
 });
