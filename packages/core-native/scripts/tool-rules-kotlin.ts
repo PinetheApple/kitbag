@@ -4,16 +4,36 @@ const KOTLIN_ESCAPES: Readonly<Record<string, string>> = {
   $: '\\$',
 };
 
-export function renderToolRulesKotlin(rulesJson: string): string {
-  const compact = JSON.stringify(JSON.parse(rulesJson));
+function renderKotlinJsonConstant(
+  source: string,
+  name: string,
+  json: string,
+): string {
+  const compact = JSON.stringify(JSON.parse(json));
   const literal = compact.replace(
     /[\\"$]/g,
     (char) => KOTLIN_ESCAPES[char] ?? char,
   );
-  return `// GENERATED from packages/app-shell/tool-bundle-rules.json — DO NOT EDIT.
+  return `// GENERATED from ${source} — DO NOT EDIT.
 // Regenerate: pnpm --filter @kitbag/core-native generate
 package com.kitbag.corenative.tools
 
-internal const val TOOL_BUNDLE_RULES_JSON = "${literal}"
+internal const val ${name} = "${literal}"
 `;
+}
+
+export function renderToolRulesKotlin(rulesJson: string): string {
+  return renderKotlinJsonConstant(
+    'packages/app-shell/tool-bundle-rules.json',
+    'TOOL_BUNDLE_RULES_JSON',
+    rulesJson,
+  );
+}
+
+export function renderBakedToolStatusKotlin(statusJson: string): string {
+  return renderKotlinJsonConstant(
+    'tools/status.json',
+    'BAKED_TOOL_STATUS_JSON',
+    statusJson,
+  );
 }

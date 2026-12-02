@@ -8,6 +8,7 @@ import com.facebook.react.bridge.WritableMap
 import com.kitbag.corenative.library.JsonStateFile
 import com.kitbag.corenative.tools.AssetToolIndexSource
 import com.kitbag.corenative.tools.BytecodeHandOff
+import com.kitbag.corenative.tools.FileToolStatusStore
 import com.kitbag.corenative.tools.InstalledToolCheck
 import com.kitbag.corenative.tools.InstalledToolLoader
 import com.kitbag.corenative.tools.InstalledTools
@@ -23,10 +24,11 @@ import com.kitbag.corenative.tools.ToolInstallRequest
 import com.kitbag.corenative.tools.ToolInstaller
 import com.kitbag.corenative.tools.ToolInstallerState
 import com.kitbag.corenative.tools.ToolJob
-import com.kitbag.corenative.tools.ToolKeyRing
 import com.kitbag.corenative.tools.ToolRejected
 import com.kitbag.corenative.tools.ToolRejection
 import com.kitbag.corenative.tools.ToolSpace
+import com.kitbag.corenative.tools.ToolStatus
+import com.kitbag.corenative.tools.ToolTrust
 import com.kitbag.corenative.tools.VerifiedToolHandoff
 import com.kitbag.corenative.tools.reject
 import java.io.File
@@ -49,7 +51,7 @@ class KitbagToolsModule(reactContext: ReactApplicationContext) : NativeKitbagToo
     @Synchronized
     fun state(file: File, rules: ToolBundleRules): ToolInstallerState =
       state ?: ToolInstallerState(
-        file = JsonStateFile(file, UNREADABLE_STATE) { message, cause -> Log.w(TAG, message, cause) },
+        file = JsonStateFile(file, UNREADABLE_STATE, warn),
         rules = rules,
       ).also { state = it }
   }
@@ -60,14 +62,17 @@ class KitbagToolsModule(reactContext: ReactApplicationContext) : NativeKitbagToo
   private val rules = ToolBundleRules.bundled
   private val installed = InstalledTools(reactContext.noBackupFilesDir, rules)
   private val hostVersionCode by lazy { AppChrome.versionCode(reactContext) }
-  private val keys by lazy { ToolKeyRing.parse(readPins(), emptySet(), rules) }
-  private val loader by lazy { InstalledToolLoader(installed, rules, { keys }, NativeHandOff) }
+  private val trust by lazy {
+    val statusFile = JsonStateFile(File(installed.toolsDir, STATUS_FILE), UNREADABLE_STATUS, warn)
+    ToolTrust(readPins(), rules, ToolStatus.baked(rules), FileToolStatusStore(statusFile))
+  }
+  private val loader by lazy { InstalledToolLoader(installed, rules, trust, NativeHandOff) }
   private val state by lazy { Installs.state(File(installed.toolsDir, STATE_FILE), rules) }
   private val installer by lazy {
     ToolInstaller(
       installed = installed,
       rules = rules,
-      keys = { keys },
+      trust = trust,
       index = AssetToolIndexSource(reactContext.assets, rules),
       hostVersionCode = hostVersionCode,
       state = state,
@@ -77,7 +82,7 @@ class KitbagToolsModule(reactContext: ReactApplicationContext) : NativeKitbagToo
   }
   private val catalogue by lazy {
     ToolCatalogueReader(
-      installed = InstalledToolCheck(installed, rules, ToolCompatibility(rules, hostVersionCode)) { keys },
+      installed = InstalledToolCheck(installed, rules, ToolCompatibility(rules, hostVersionCode)) { trust.keys },
       installer = installer,
       state = state,
     )
@@ -223,10 +228,13 @@ class KitbagToolsModule(reactContext: ReactApplicationContext) : NativeKitbagToo
 
   private companion object {
     const val TAG = "KitbagTools"
+    val warn: (String, Exception) -> Unit = { message, cause -> Log.w(TAG, message, cause) }
     const val IO_THREAD_NAME = "kitbag-tools-io"
     const val INSTALL_THREAD_NAME = "kitbag-tools-install"
     const val STATE_FILE = ".installer.json"
     const val UNREADABLE_STATE = "tool downloads stay off until it is replaced"
+    const val STATUS_FILE = ".status.json"
+    const val UNREADABLE_STATUS = "only the baked-in tool status applies"
     const val TORN_DOWN = "the tools module was torn down"
   }
 }

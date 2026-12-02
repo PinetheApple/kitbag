@@ -8,7 +8,9 @@ import {
   checkReleasePins,
   readKeys,
   verifySigned,
+  type KeyTrust,
 } from './gateKeys.ts';
+import { readToolStatus } from './gateStatus.ts';
 import {
   INDEX_FILE,
   INDEX_SIG_FILE,
@@ -23,6 +25,7 @@ import { kbtFiles, type HostRelease } from './toolSet.ts';
 export interface GateRequest {
   readonly dir: string;
   readonly keysFile: string;
+  readonly statusFile: string;
   readonly host: HostRelease;
   readonly release: boolean;
 }
@@ -79,6 +82,7 @@ export function gateToolSet(request: GateRequest): string[] {
   const problems = new Problems();
   const keys = readKeys(request.keysFile, problems);
   if (request.release) checkReleasePins(keys, problems);
+  const trust: KeyTrust = { keys, status: readToolStatus(request.statusFile) };
   const indexPath = path.join(request.dir, INDEX_FILE);
   const sigPath = path.join(request.dir, INDEX_SIG_FILE);
   if (!existsSync(indexPath) || !existsSync(sigPath)) {
@@ -95,12 +99,12 @@ export function gateToolSet(request: GateRequest): string[] {
   const { keyId } = index.signature;
   verifySigned(
     { label: INDEX_FILE, bytes, signature: readFileSync(sigPath), keyId },
-    keys,
+    trust,
     problems,
   );
   if (request.release) checkNotTestKey(INDEX_FILE, keyId, problems);
   checkStrayKbts(request.dir, index, problems);
-  const context = { dir: request.dir, index, keys, release: request.release };
+  const context = { dir: request.dir, index, trust, release: request.release };
   for (const entry of index.tools) gateBundle(context, entry, problems);
   return problems.list;
 }

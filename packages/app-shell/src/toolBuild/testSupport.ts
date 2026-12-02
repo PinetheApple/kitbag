@@ -3,6 +3,7 @@ import { cpSync, mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
+import { BUNDLE_RULES } from './bundleRules';
 import type { ToolManifest } from './manifest';
 import { readZip } from './zip';
 
@@ -22,6 +23,27 @@ const SCRIPT_TIMEOUT_MS = 120000;
 const OVERHEAD_PER_SCRIPT_MS = 10000;
 export const ONE_SCRIPT_TIMEOUT_MS = SCRIPT_TIMEOUT_MS + OVERHEAD_PER_SCRIPT_MS;
 export const TWO_SCRIPT_TIMEOUT_MS = 2 * ONE_SCRIPT_TIMEOUT_MS;
+
+const STATUS = BUNDLE_RULES.statusSchema;
+export const STATUS_FIELD = STATUS.fields;
+export const REVOKED_TOOL_FIELD = STATUS.revokedToolFields;
+
+export function toolStatus(
+  overrides: Record<string, unknown> = {},
+): Record<string, unknown> {
+  return {
+    [STATUS_FIELD.schema]: STATUS.version,
+    [STATUS_FIELD.issuedAt]: '2026-11-30T00:00:00Z',
+    [STATUS_FIELD.signature]: {
+      alg: BUNDLE_RULES.signatureAlg,
+      keyId: 'test-revocation-1',
+    },
+    [STATUS_FIELD.revokedKeys]: [],
+    [STATUS_FIELD.revokedTools]: [],
+    [STATUS_FIELD.disabledTools]: [],
+    ...overrides,
+  };
+}
 
 export interface Run {
   readonly status: number | null;

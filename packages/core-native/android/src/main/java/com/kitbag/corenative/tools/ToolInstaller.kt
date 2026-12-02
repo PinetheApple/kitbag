@@ -43,7 +43,7 @@ internal class ToolRetry(val tries: Int = TRIES, val firstBackoffMs: Long = FIRS
 internal class ToolInstaller(
   private val installed: InstalledTools,
   private val rules: ToolBundleRules,
-  private val keys: () -> ToolKeyRing,
+  private val trust: ToolTrustState,
   private val index: ToolIndexSource,
   private val hostVersionCode: Long,
   private val state: ToolInstallerState,
@@ -57,11 +57,11 @@ internal class ToolInstaller(
 
   private val source = ToolReleaseSource(rules)
   private val compatibility = ToolCompatibility(rules, hostVersionCode)
-  private val check = InstalledToolCheck(installed, rules, compatibility, keys)
+  private val check = InstalledToolCheck(installed, rules, compatibility) { trust.keys }
 
   fun verifiedIndex(): ToolIndex {
     val signed = index.read() ?: reject(ToolRejection.INDEX, "this build embeds no ${rules.indexFile}")
-    return ToolIndexVerifier(rules, keys(), hostVersionCode).verify(signed)
+    return ToolIndexVerifier(rules, trust.keys, hostVersionCode).verify(signed)
   }
 
   fun setDownloads(downloads: ToolDownloads) =
@@ -176,7 +176,7 @@ internal class ToolInstaller(
     if (DurableFiles.sha256(kbt) != entry.kbtSha256) {
       reject(ToolRejection.NOT_AS_INDEXED, "${entry.asset} does not match the kbtSha256 the index lists")
     }
-    val tool = ToolVerifier(rules, keys()).verify(kbt, entry.id, ToolKeyUse.INSTALL)
+    val tool = ToolVerifier(rules, trust.keys).verify(kbt, entry.id, ToolKeyUse.INSTALL)
     val manifest = tool.manifest
     if (tool.manifestSha256 != entry.manifestSha256 || manifest.version != entry.version) {
       reject(ToolRejection.NOT_AS_INDEXED, "${entry.id}'s manifest is not the one the index lists")
@@ -185,6 +185,7 @@ internal class ToolInstaller(
       reject(ToolRejection.NOT_AS_INDEXED, "${entry.id}'s index entry disagrees with its manifest's size or requires")
     }
     compatibility.check(manifest)
+    trust.refuseRevoked(tool)
     return tool
   }
 

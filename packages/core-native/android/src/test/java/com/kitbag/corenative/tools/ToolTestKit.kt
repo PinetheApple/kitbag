@@ -148,6 +148,58 @@ internal object TestPins {
   fun tool(key: TestToolKey, status: String) = Pin(key.keyId, key.spkiBase64, status = status)
 }
 
+internal object TestStatus {
+  const val ISSUED_AT = "2026-11-30T00:00:00Z"
+  const val LATER = "2026-12-01T00:00:00Z"
+  const val LATEST = "2026-12-02T00:00:00Z"
+  const val EARLIER = "2026-11-29T00:00:00Z"
+
+  fun revocation(key: TestToolKey) = Pin(key.keyId, key.spkiBase64, TestPins.REVOCATION_ROLE, status = null)
+
+  fun json(
+    keyId: String,
+    issuedAt: String = ISSUED_AT,
+    revokedKeys: List<String> = emptyList(),
+    revokedTools: List<RevokedToolBuild> = emptyList(),
+  ): JSONObject =
+    JSONObject()
+      .put(RULES.statusSchemaField, RULES.statusSchemaVersion)
+      .put(RULES.statusIssuedAtField, issuedAt)
+      .put(RULES.statusSignatureField, JSONObject().put("alg", RULES.signatureAlg).put("keyId", keyId))
+      .put(RULES.statusRevokedKeysField, JSONArray(revokedKeys))
+      .put(
+        RULES.statusRevokedToolsField,
+        JSONArray(
+          revokedTools.map {
+            JSONObject().put(RULES.revokedToolIdField, it.id).put(RULES.revokedToolVersionField, it.version)
+              .put(RULES.revokedToolManifestSha256Field, it.manifestSha256)
+          },
+        ),
+      )
+      .put(RULES.statusDisabledToolsField, JSONArray())
+
+  fun signed(key: TestToolKey, json: JSONObject): SignedToolStatus {
+    val bytes = json.toString().toByteArray()
+    return SignedToolStatus(bytes, key.sign(bytes))
+  }
+
+  fun parsed(json: JSONObject): ToolStatus = ToolStatusParser(RULES).parse(json.toString().toByteArray())
+
+  fun ms(issuedAt: String): Long = parsed(json("test-any", issuedAt)).issuedAtMs
+}
+
+internal class MemoryStatusStore(var saved: SignedToolStatus? = null) : ToolStatusStore {
+  override fun read(): SignedToolStatus? = saved
+
+  override fun write(signed: SignedToolStatus) {
+    saved = signed
+  }
+}
+
+internal class FixedTrust(override val keys: ToolKeyRing, private val revoked: (VerifiedTool) -> Boolean = { false }) : ToolTrustState {
+  override fun revokes(tool: VerifiedTool): Boolean = revoked(tool)
+}
+
 internal object TestTool {
   const val ID = "sample"
   const val VERSION = "1.2.3"
@@ -204,7 +256,7 @@ internal object TestTool {
     return kbt(bytes, key.sign(bytes), files)
   }
 
-  fun sha256(data: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it) }
+  fun sha256(data: ByteArray): String = hex(MessageDigest.getInstance("SHA-256").digest(data))
 }
 
 internal fun rejectedWith(block: () -> Unit): ToolRejected? =

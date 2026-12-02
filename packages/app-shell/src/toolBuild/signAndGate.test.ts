@@ -21,9 +21,12 @@ import {
   opensslSign,
   OTHER_HOST_VERSION,
   readManifest,
+  REVOKED_TOOL_FIELD,
   run,
   scratchDir,
+  STATUS_FIELD,
   testKey,
+  toolStatus,
   TWO_SCRIPT_TIMEOUT_MS,
   type Run,
   type TestKey,
@@ -74,6 +77,12 @@ function gate(dir: string, keys: string, ...extra: string[]): Run {
     ...extra,
     dir,
   ]);
+}
+
+function statusFile(name: string, overrides: Record<string, unknown>): string {
+  const file = path.join(scratchDir(scratch, 'status'), name);
+  writeFileSync(file, JSON.stringify(toolStatus(overrides)));
+  return file;
 }
 
 function readIndex(dir: string): ToolIndex {
@@ -444,5 +453,86 @@ describe('tools-gate.sh pin file', () => {
     const result = gate(signed, file);
     expect(result.status).toBe(EXIT_REJECTED);
     expect(result.output).toContain(message);
+  });
+});
+
+describe('tools-gate.sh status file', () => {
+  const indexKey = stranger;
+  const twoKeys = pinFile('two-keys.json', [
+    { key: revocation, role: 'revocation' },
+    { key: tools, role: 'tools', status: 'current' },
+    { key: indexKey, role: 'tools', status: 'next' },
+  ]);
+  let split = '';
+
+  beforeAll(() => {
+    split = copySet(signed, 'split-signers');
+    const { input, output } = writeIndex(split, indexKey.keyId, {
+      versionName: HOST_VERSION,
+      versionCode: HOST_VERSION_CODE,
+    });
+    opensslSign(indexKey.key, input, output);
+  });
+
+  function gateWithStatus(revokedKeys: readonly string[]): Run {
+    const status = statusFile(`${revokedKeys.join('_') || 'none'}.json`, {
+      [STATUS_FIELD.revokedKeys]: revokedKeys,
+    });
+    return gate(split, twoKeys, '--status', status);
+  }
+
+  function gateRevokingBuild(name: string, manifestSha256: string): Run {
+    const [entry] = readIndex(split).tools;
+    const build = {
+      [REVOKED_TOOL_FIELD.id]: entry?.id,
+      [REVOKED_TOOL_FIELD.version]: entry?.version,
+      [REVOKED_TOOL_FIELD.manifestSha256]: manifestSha256,
+    };
+    const status = statusFile(name, { [STATUS_FIELD.revokedTools]: [build] });
+    return gate(split, twoKeys, '--status', status);
+  }
+
+  it('rejects a set whose index lists a build the status file revokes', () => {
+    const sha = readIndex(split).tools[0]?.manifestSha256 ?? '';
+    const result = gateRevokingBuild('revoked-build.json', sha);
+    expect(result.status).toBe(EXIT_REJECTED);
+    expect(result.output).toContain(`${ASSET} is a build `);
+  });
+
+  it('passes a set when the status file revokes another build of the same version', () => {
+    const result = gateRevokingBuild('other-build.json', '0'.repeat(64));
+    expect(result.status, result.output).toBe(EXIT_OK);
+  });
+
+  it('passes a set whose signers the status file does not revoke', () => {
+    const result = gateWithStatus(['test-tools-7']);
+    expect(result.status, result.output).toBe(EXIT_OK);
+  });
+
+  it('rejects a manifest signed by a key the status file revokes', () => {
+    const result = gateWithStatus([tools.keyId]);
+    expect(result.status).toBe(EXIT_REJECTED);
+    expect(result.output).toContain(
+      `${ASSET}: manifest.sig is signed by test-tools-1, which`,
+    );
+    expect(result.output).not.toContain('tools-index.json is signed by');
+  });
+
+  it('rejects an index signed by a key the status file revokes', () => {
+    const result = gateWithStatus([indexKey.keyId]);
+    expect(result.status).toBe(EXIT_REJECTED);
+    expect(result.output).toContain(
+      'tools-index.json is signed by test-tools-9, which',
+    );
+    expect(result.output).not.toContain('manifest.sig is signed by');
+  });
+
+  it('refuses a malformed status file before checking the set', () => {
+    const file = statusFile('bad-keys.json', {
+      [STATUS_FIELD.revokedKeys]: ['Tools 1'],
+    });
+    const result = gate(split, twoKeys, '--status', file);
+    expect(result.status).toBe(EXIT_REJECTED);
+    expect(result.output).toContain('revokedKeys is not a list of key ids');
   });
 });
