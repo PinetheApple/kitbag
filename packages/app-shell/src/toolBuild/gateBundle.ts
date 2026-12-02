@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { checkNotTestKey, verifySigned } from './gateKeys.ts';
+import { checkNotTestKey, verifySigned, type KeyTrust } from './gateKeys.ts';
+import { revokesBuild } from './gateStatus.ts';
 import {
   hbcBytecodeVersion,
   hermescBytecodeVersion,
@@ -13,7 +14,6 @@ import {
   MANIFEST_FILE,
   MANIFEST_SIG_FILE,
   manifestProblems,
-  type PinnedKey,
   type ToolIndex,
   type ToolIndexEntry,
   type ToolManifest,
@@ -25,7 +25,7 @@ import { readZip, ZipError, type ZipEntry } from './zip.ts';
 export interface BundleContext {
   readonly dir: string;
   readonly index: ToolIndex;
-  readonly keys: readonly PinnedKey[];
+  readonly trust: KeyTrust;
   readonly release: boolean;
 }
 
@@ -240,6 +240,10 @@ export function gateBundle(
   entry: ToolIndexEntry,
   problems: Problems,
 ): void {
+  problems.check(
+    !revokesBuild(context.trust.status, entry),
+    `${entry.asset} is a build ${context.trust.status.file} revokes`,
+  );
   const opened = openBundle(context.dir, entry, problems);
   if (opened === undefined) return;
   const { asset } = entry;
@@ -247,7 +251,7 @@ export function gateBundle(
   const label = `${asset}: ${MANIFEST_SIG_FILE}`;
   verifySigned(
     { label, bytes: opened.manifestBytes, signature: opened.signature, keyId },
-    context.keys,
+    context.trust,
     problems,
   );
   if (context.release) checkNotTestKey(label, keyId, problems);

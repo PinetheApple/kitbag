@@ -58,4 +58,15 @@ class ToolKeyRingTest {
   fun `an unknown key id has no signer`() {
     assertNull(TestPins.ring(TestPins.tool(key, TestPins.CURRENT)).signer("test-unknown", ToolKeyUse.LOAD))
   }
+
+  @Test
+  fun `only an unrevoked revocation key signs a status file`() {
+    val revocation = TestToolKey.generate("revocation-1")
+    val ring = TestPins.ring(TestStatus.revocation(revocation), TestPins.tool(key, TestPins.CURRENT))
+
+    assertNotNull(ring.revocationSigner(revocation.keyId))
+    assertNull(ring.revocationSigner(key.keyId))
+    assertNull(ring.revoking(setOf(revocation.keyId)).revocationSigner(revocation.keyId))
+    assertNull(ring.revoking(setOf(key.keyId)).signer(key.keyId, ToolKeyUse.LOAD))
+  }
 }

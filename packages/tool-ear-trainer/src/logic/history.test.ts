@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  addSession,
+  groupByDay,
+  historyTotals,
+  removeSession,
+  toRecord,
+} from './history.ts';
+import { daysAgo, record } from './history.test-helper.ts';
+import {
+  answerQuestion,
+  endSession,
+  idleSession,
+  startSession,
+} from './session.ts';
+import type { EarSettings } from './settings.ts';
+
+const SETTINGS: EarSettings = {
+  key: { tonic: 'D', mode: 'major' },
+  reference: 'cadence',
+  kind: 'chords',
+  degrees: [1, 4, 5],
+  labels: 'solfege',
+  length: 50,
+};
+
+describe('toRecord', () => {
+  it('keeps the settings and the first-attempt tally', () => {
+    const session = answerQuestion(
+      startSession(idleSession(SETTINGS), () => 0),
+      5,
+    );
+    const saved = toRecord(session, { id: 's1', startedAt: 10, endedAt: 20 });
+    expect(saved).toMatchObject({
+      ...SETTINGS,
+      id: 's1',
+      startedAt: 10,
+      endedAt: 20,
+      asked: 1,
+      right: 0,
+      bestStreak: 0,
+      byDegree: [{ degree: 1, asked: 1, right: 0 }],
+      confusions: [{ degree: 1, heardAs: 5, count: 1 }],
+    });
+  });
+});
+
+describe('toRecord with nothing answered', () => {
+  it('records nothing for a session ended before any answer', () => {
+    const times = { id: 's0', startedAt: 10, endedAt: 20 };
+    const unanswered = startSession(idleSession(SETTINGS), () => 0);
+    expect(toRecord(idleSession(SETTINGS), times)).toBeNull();
+    expect(toRecord(endSession(unanswered), times)).toBeNull();
+  });
+});
+
+describe('history reducers', () => {
+  it('keeps newest first and replaces a record with the same id', () => {
+    const older = record('a', daysAgo(2));
+    const newer = record('b', daysAgo(1));
+    const history = addSession(addSession([], older), newer);
+    expect(history.map((r) => r.id)).toEqual(['b', 'a']);
+    expect(
+      addSession(history, { ...older, right: 1 }).find((r) => r.id === 'a')
+        ?.right,
+    ).toBe(1);
+  });
+
+  it('removes a record and hands it back for undo', () => {
+    const newest = record('b', daysAgo(1));
+    const history = [newest, record('a', daysAgo(2))];
+    const { history: left, removed } = removeSession(history, 'b');
+    expect(left.map((r) => r.id)).toEqual(['a']);
+    expect(removed).toBe(newest);
+    expect(addSession(left, newest).map((r) => r.id)).toEqual(['b', 'a']);
+    expect(removeSession(history, 'zz').removed).toBeNull();
+  });
+});
+
+describe('historyTotals', () => {
+  it('sums right over asked and keeps the best streak', () => {
+    const history = [
+      record('a', daysAgo(0), { right: 18, asked: 20, bestStreak: 11 }),
+      record('b', daysAgo(4), { right: 15, asked: 20, bestStreak: 14 }),
+    ];
+    expect(historyTotals(history)).toEqual({
+      sessions: 2,
+      percent: 83,
+      bestStreak: 14,
+    });
+    expect(historyTotals([])).toEqual({
+      sessions: 0,
+      percent: null,
+      bestStreak: 0,
+    });
+  });
+});
+
+describe('groupByDay', () => {
+  it('groups sessions under their day with the question count', () => {
+    const history = [
+      record('a', daysAgo(0)),
+      record('b', daysAgo(4)),
+      record('c', daysAgo(4) - 3_600_000),
+    ];
+    const dayOf = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+    expect(
+      groupByDay(history, dayOf).map((g) => [
+        g.day,
+        g.sessions.length,
+        g.questions,
+      ]),
+    ).toEqual([
+      ['2026-12-02', 1, 20],
+      ['2026-11-28', 2, 40],
+    ]);
+  });
+});

@@ -2,13 +2,18 @@
 /* eslint-disable @typescript-eslint/no-deprecated */
 import { act, createElement } from 'react';
 import { create, type ReactTestRenderer } from 'react-test-renderer';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { KITBAG_HOST_OBJECT_KEY } from '@kitbag/core-native';
+import { runFrame } from '../../../core-state/src/testing/reanimatedDriver.ts';
+import { useMixerFrame } from './useMixerFrame.ts';
 
 const SONG_ID = 7;
 const SET_ID = 11;
 const QUEUED_ID = 12;
 const GIG_ID = 3;
 const ITEM_ID = 31;
+const COUNT_END = 96_000;
 
 const players = vi.hoisted(() => ({
   song: {},
@@ -62,6 +67,9 @@ vi.mock('@kitbag/core-state', async (original) => {
     useStemSongs: () =>
       new Map([[QUEUED_ID, { id: QUEUED_ID, title: 'King of Kings' }]]),
     useLibrarySongs: () => players.librarySongs,
+    ...(await import('../../../core-state/src/stemPlayer/time.ts')),
+    ...(await import('../../../core-state/src/stemPlayer/songStarting.ts')),
+    ...(await import('../../../core-state/src/stemPlayer/mixerSeeked.ts')),
   };
 });
 
@@ -100,6 +108,7 @@ function givenSong(change: Record<string, unknown> = {}) {
     speed: 1,
     engineRate: 48_000,
     durationFrames: 480_000,
+    countEndFrame: null,
     togglePlay: players.togglePlay,
     ...change,
   };
@@ -114,6 +123,7 @@ function givenStemSong(change: Record<string, unknown> = {}) {
     artist: 'Charity Gayle',
     engineRate: 44_100,
     durationFrames: 441_000,
+    countEndFrame: null,
     advancedTo: null,
     togglePlay: players.togglePlay,
     ...change,
@@ -199,7 +209,9 @@ describe('the mini-player', () => {
 
   it('draws the engine playhead, never a store copy', () => {
     const shown = bar(mount());
-    expect(usePlayhead).toHaveBeenCalledWith(48_000, 480_000, null);
+    expect(usePlayhead).toHaveBeenCalledWith(48_000, 480_000, null, {
+      countEndFrame: null,
+    });
     expect(shown.progress).toBe(frame.progress);
     expect(shown.playing).toBe(frame.playing);
   });
@@ -253,7 +265,9 @@ describe('the mini-player for a stem song', () => {
       title: 'Echo',
       detail: 'Charity Gayle',
     });
-    expect(usePlayhead).toHaveBeenCalledWith(44_100, 441_000, null);
+    expect(usePlayhead).toHaveBeenCalledWith(44_100, 441_000, null, {
+      countEndFrame: null,
+    });
   });
 
   it('names the song up next', () => {
@@ -315,6 +329,59 @@ describe('the mini-player for a stem song', () => {
   it('draws nothing while the stem song is still opening', () => {
     givenStemSong({ status: 'loading' });
     expect(mount().toJSON()).toBeNull();
+  });
+});
+
+describe('the mini-player through a count-in', () => {
+  const NOT_PLAYING = 0;
+  let live: ReactTestRenderer | undefined;
+
+  function setHost(framesRendered: number) {
+    (globalThis as unknown as Record<string, unknown>)[KITBAG_HOST_OBJECT_KEY] =
+      {
+        mixer_position: 0,
+        mixer_playing: NOT_PLAYING,
+        frames_rendered: framesRendered,
+        counting_in: 0,
+      };
+  }
+
+  function playingFrame(): { value: number } {
+    act(() => {
+      live = create(
+        createElement(MiniPlayer, { ...props, usePlayhead: useMixerFrame }),
+      );
+    });
+    if (live === undefined) throw new Error('not mounted');
+    return bar(live).playing as { value: number };
+  }
+
+  function expectPlayingUntilCountEnds() {
+    setHost(0);
+    const playing = playingFrame();
+    runFrame();
+    expect(playing.value).toBe(1);
+    setHost(COUNT_END);
+    runFrame();
+    expect(playing.value).toBe(0);
+  }
+
+  afterEach(() => {
+    act(() => {
+      live?.unmount();
+    });
+    live = undefined;
+    Reflect.deleteProperty(globalThis, KITBAG_HOST_OBJECT_KEY);
+  });
+
+  it('shows a song as playing until its count ends', () => {
+    givenSong({ countEndFrame: COUNT_END });
+    expectPlayingUntilCountEnds();
+  });
+
+  it('shows a stem song as playing until its count ends', () => {
+    givenStemSong({ countEndFrame: COUNT_END });
+    expectPlayingUntilCountEnds();
   });
 });
 

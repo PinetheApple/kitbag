@@ -148,6 +148,11 @@ export {
   readCurrentBpm,
 } from './host/workletReads.ts';
 export {
+  countPending,
+  hostStarted,
+  playingOrCounting,
+} from './host/countIn.ts';
+export {
   type TunerReading,
   unpackTunerSnapshot,
   tunerNote,

@@ -55,10 +55,11 @@ class ToolInstallerTest {
     space: ToolSpace = ToolSpace { Long.MAX_VALUE },
     commit: (File, File) -> Boolean = File::renameTo,
     source: ToolIndexSource = ToolIndexSource { index },
+    trust: ToolTrustState = FixedTrust(ring),
   ) = ToolInstaller(
     installed = installed,
     rules = RULES,
-    keys = { ring },
+    trust = trust,
     index = source,
     hostVersionCode = TestIndex.HOST_VERSION_CODE,
     state = state,
@@ -87,7 +88,7 @@ class ToolInstallerTest {
 
   private fun loadedBytecode(): ByteArray {
     val handOff = KeptHandOff()
-    InstalledToolLoader(installed, RULES, { ring }, handOff).load(TestTool.ID)
+    InstalledToolLoader(installed, RULES, FixedTrust(ring), handOff).load(TestTool.ID)
     return handOff.bytecode.single()
   }
 
@@ -202,6 +203,19 @@ class ToolInstallerTest {
 
     assertEquals(ToolRejection.UNTRUSTED_KEY, listener.last.failure)
     assertNull(installedBytes())
+    assertTrue(stagingEmpty())
+  }
+
+  @Test
+  fun `a build the tool status revokes is refused before it is written or raises the high-water mark`() {
+    val revoked = FixedTrust(ring) { it.manifestSha256 == TestIndex.manifestSha(v1) }
+    val listener = RecordingListener()
+
+    installer(TestIndex.of(key, TestIndex.entry(v1)), serving(v1), trust = revoked).install(request(), ToolJob(), listener)
+
+    assertEquals(ToolRejection.REVOKED, listener.last.failure)
+    assertNull(installedBytes())
+    assertNull(state.highWater(TestTool.ID))
     assertTrue(stagingEmpty())
   }
 

@@ -43,6 +43,24 @@
       "worklets": "react-native-worklets"
     }
   },
+  "statusSchema": {
+    "version": 1,
+    "maxBytes": 32768,
+    "issuedAt": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$",
+    "fields": {
+      "schema": "schema",
+      "issuedAt": "issuedAt",
+      "signature": "signature",
+      "revokedKeys": "revokedKeys",
+      "revokedTools": "revokedTools",
+      "disabledTools": "disabledTools"
+    },
+    "revokedToolFields": {
+      "id": "id",
+      "version": "version",
+      "manifestSha256": "manifestSha256"
+    }
+  },
   "pinFields": {
     "schema": "schema",
     "keys": "keys",

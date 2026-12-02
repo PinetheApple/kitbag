@@ -17,6 +17,7 @@ const OPTIONS = {
   out: { type: 'string' },
   work: { type: 'string' },
   keys: { type: 'string' },
+  status: { type: 'string' },
   'key-id': { type: 'string' },
   'host-version': { type: 'string' },
   'host-version-code': { type: 'string' },
@@ -87,6 +88,7 @@ async function main(argv: string[]): Promise<void> {
       const problems = gateToolSet({
         dir,
         keysFile: required(values, 'keys'),
+        statusFile: required(values, 'status'),
         host: host(values),
         release: values.release,
       });
