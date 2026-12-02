@@ -3,6 +3,7 @@
 import type { ToolData } from '@kitbag/core-db';
 import {
   KB_TOOL_DOWNLOADS,
+  KB_TOOL_REJECTION,
   type NativeToolInstaller,
 } from '@kitbag/core-native';
 import { configureToolInstall, getToolInstallStore } from '@kitbag/core-state';
@@ -14,12 +15,16 @@ import {
 } from 'react-test-renderer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { catalogueTool } from './catalogueTool.test-helper.ts';
+import {
+  catalogueTool,
+  installedManifest,
+} from './catalogueTool.test-helper.ts';
 import { TOOL_DOWNLOADS_TITLE, TURN_OFF } from './toolDownloadsText.ts';
 import {
   DOWNLOADED_LABEL,
   DOWNLOADS_OFF_NOTE,
   FAILED_CHECK,
+  NEEDS_UPDATE,
   TO_DOWNLOAD_LABEL,
 } from './toolsText.ts';
 
@@ -281,6 +286,33 @@ describe('Settings, Tools', () => {
     expect(labels).not.toContain(TO_DOWNLOAD_LABEL);
     expect(rowsWithSwitch(root)).toEqual([false]);
     expect(rendered()).toContain(FAILED_CHECK);
+  });
+
+  it('lists an install that no longer fits under Downloaded, named from its manifest, with no switch', async () => {
+    native.catalogue.mockResolvedValue({
+      hostVersionName: '0.31.0',
+      indexProblem: null,
+      highWaterProblem: null,
+      tools: [
+        {
+          ...catalogueTool('drone', { name: null, version: null }),
+          installedVersion: '1.0.2',
+          installedBytes: 2_600_000,
+          installedProblem: KB_TOOL_REJECTION.incompatible,
+          installedManifest: installedManifest({ name: 'Drone' }),
+        },
+      ],
+    });
+    const root = await mount(KB_TOOL_DOWNLOADS.on);
+    const labels = root
+      .findAll((n) => isHost(n, 'SectionHeader'))
+      .map((n) => n.props.label as unknown);
+    expect(labels).toContain(DOWNLOADED_LABEL);
+    expect(labels).not.toContain(TO_DOWNLOAD_LABEL);
+    expect(rowsWithSwitch(root)).toEqual([false]);
+    const row = root.find((n) => isHost(n, 'ListRow'));
+    expect(row.props.title).toBe('Drone');
+    expect(row.props.subtitle).toBe(`${NEEDS_UPDATE} · 2.6 MB`);
   });
 
   it('asks before turning downloads off (2b)', async () => {

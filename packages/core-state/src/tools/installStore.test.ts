@@ -1,15 +1,18 @@
-import type { ToolData, ToolDataRepository } from '@kitbag/core-db';
 import {
   KB_TOOL_DOWNLOADS,
   KB_TOOL_INSTALL_STAGE,
   KB_TOOL_REJECTION,
-  type NativeToolInstaller,
   type ToolCatalogue,
   type ToolInstallUpdate,
 } from '@kitbag/core-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createToolInstallStore, INSTALL_START } from './installStore.ts';
+import {
+  fakeInstaller,
+  fakeToolData,
+  installUpdate,
+} from './installStore.test-helper.ts';
 
 const ID = 'recorder';
 const TOTAL = 1_600_000;
@@ -40,20 +43,12 @@ const CATALOGUE: ToolCatalogue = {
   ],
 };
 
-let listener: ((update: ToolInstallUpdate) => void) | undefined;
 let clock = 0;
-const list = vi.fn<ToolData['list']>();
-const clear = vi.fn<ToolData['clear']>();
-const forTool = vi.fn<ToolDataRepository['forTool']>();
-const native = {
-  downloads: vi.fn<NativeToolInstaller['downloads']>(),
-  setDownloads: vi.fn<NativeToolInstaller['setDownloads']>(),
-  catalogue: vi.fn<NativeToolInstaller['catalogue']>(),
-  install: vi.fn<NativeToolInstaller['install']>(),
-  cancel: vi.fn<NativeToolInstaller['cancel']>(),
-  remove: vi.fn<NativeToolInstaller['remove']>(),
-  onUpdate: vi.fn<NativeToolInstaller['onUpdate']>(),
-} satisfies NativeToolInstaller;
+let native: ReturnType<typeof fakeInstaller>['native'];
+let send: ReturnType<typeof fakeInstaller>['send'];
+let list: ReturnType<typeof fakeToolData>['list'];
+let clear: ReturnType<typeof fakeToolData>['clear'];
+let forTool: ReturnType<typeof fakeToolData>['forTool'];
 
 function store() {
   return createToolInstallStore({
@@ -67,36 +62,13 @@ function emit(
   stage: ToolInstallUpdate['stage'],
   fields: Partial<ToolInstallUpdate> = {},
 ) {
-  listener?.({
-    toolId: ID,
-    stage,
-    receivedBytes: 0,
-    totalBytes: TOTAL,
-    attempt: 1,
-    failure: null,
-    detail: null,
-    neededBytes: 0,
-    freeBytes: 0,
-    ...fields,
-  });
+  send(installUpdate(ID, stage, { totalBytes: TOTAL, ...fields }));
 }
 
 beforeEach(() => {
-  vi.clearAllMocks();
-  listener = undefined;
   clock = 0;
-  native.onUpdate.mockImplementation((next) => {
-    listener = next;
-    return () => undefined;
-  });
-  native.downloads.mockResolvedValue(KB_TOOL_DOWNLOADS.on);
-  native.setDownloads.mockResolvedValue(undefined);
-  native.catalogue.mockResolvedValue(CATALOGUE);
-  native.install.mockResolvedValue(true);
-  native.remove.mockResolvedValue(undefined);
-  list.mockResolvedValue([]);
-  clear.mockResolvedValue(undefined);
-  forTool.mockReturnValue({ list, clear } as unknown as ToolData);
+  ({ native, send } = fakeInstaller(() => CATALOGUE));
+  ({ list, clear, forTool } = fakeToolData());
 });
 
 describe('downloads switch', () => {

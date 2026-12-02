@@ -1,14 +1,20 @@
 import {
   KB_TOOL_DOWNLOADS,
+  KB_TOOL_REJECTION,
   type ToolCatalogue,
   type ToolCatalogueTool,
 } from '@kitbag/core-native';
 import { describe, expect, it } from 'vitest';
 
+import { manifest, tool } from './catalogue.test-helper.ts';
+
 import {
+  addsToMetronome,
   DOWNLOAD_OFFER,
   downloadOffer,
   findTool,
+  isBrokenInstall,
+  isInstalled,
   isListed,
   onToolIds,
   toolCounts,
@@ -17,29 +23,6 @@ import {
 } from './catalogue.ts';
 
 const BUILT = ['metronome', 'tuner'];
-
-function tool(
-  toolId: string,
-  installedVersion: string | null = null,
-): ToolCatalogueTool {
-  return {
-    toolId,
-    name: toolId,
-    icon: null,
-    summary: null,
-    version: '1.0.0',
-    sizeBytes: 1000,
-    capabilities: [],
-    unpackedBytes: 0,
-    requires: [],
-    installedVersion,
-    installedManifestSha256: null,
-    installedBytes: installedVersion === null ? 0 : 3000,
-    installedProblem: null,
-    highWaterVersion: null,
-    installedManifest: null,
-  };
-}
 
 function catalogue(tools: readonly ToolCatalogueTool[]): ToolCatalogue {
   return {
@@ -112,6 +95,59 @@ describe('tool sections', () => {
       expect(onToolIds(sections, [])).toEqual([...BUILT, 'drone']);
       expect(toolCounts(sections, [])).toEqual({ on: 3, toDownload: 0 });
     });
+  });
+});
+
+describe('an install that no longer fits this Kitbag', () => {
+  const incompatible: ToolCatalogueTool = {
+    ...tool('drone', '1.0.2'),
+    installedProblem: KB_TOOL_REJECTION.incompatible,
+    installedManifest: manifest(),
+  };
+  const withIncompatible = catalogue([incompatible, tool('chords')]);
+
+  it('is a broken install even though its version and manifest are kept', () => {
+    expect(isInstalled(incompatible)).toBe(false);
+    expect(isBrokenInstall(incompatible)).toBe(true);
+  });
+
+  it('sits under Downloaded and counts neither as on nor as to download', () => {
+    const sections = toolSections(BUILT, withIncompatible);
+    expect(sections.downloaded.map((t) => t.toolId)).toEqual(['drone']);
+    expect(onToolIds(sections, [])).toEqual(BUILT);
+    expect(toolCounts(sections, [])).toEqual({ on: 2, toDownload: 1 });
+  });
+
+  it('is never offered for download', () => {
+    const offer = downloadOffer(BUILT, withIncompatible, KB_TOOL_DOWNLOADS.on);
+    expect(offer?.tools.map((t) => t.toolId)).toEqual(['chords']);
+  });
+});
+
+describe('a metronome extra', () => {
+  it('is an installed tool whose manifest has no Home tile', () => {
+    const extra = {
+      ...tool('clicks', '1.0.0'),
+      installedManifest: manifest({ homeTile: null }),
+    };
+    expect(addsToMetronome(extra)).toBe(true);
+  });
+
+  it('is not a tool with a Home tile, one nothing is known about, or an install that no longer fits', () => {
+    expect(
+      addsToMetronome({
+        ...tool('drone', '1.0.2'),
+        installedManifest: manifest(),
+      }),
+    ).toBe(false);
+    expect(addsToMetronome(tool('clicks'))).toBe(false);
+    expect(
+      addsToMetronome({
+        ...tool('clicks', '1.0.0'),
+        installedProblem: KB_TOOL_REJECTION.incompatible,
+        installedManifest: manifest({ homeTile: null }),
+      }),
+    ).toBe(false);
   });
 });
 

@@ -8,6 +8,7 @@ import {
   useLiveStemPlayer,
   useShownSongId,
   useShownStemSetId,
+  stemAdvancing,
   type LibraryRow,
 } from '@kitbag/core-state';
 import { useEffect, useState } from 'react';
@@ -45,7 +46,13 @@ function useShownCountEnd(kind: LibraryRow['kind']): number {
   return (kind === 'stems' ? stems : song) ?? NO_COUNT;
 }
 
+function useAdvancing(kind: LibraryRow['kind']): boolean {
+  const advancing = useLiveStemPlayer(stemAdvancing);
+  return kind === 'stems' && advancing;
+}
+
 export function useShownPlaying(kind: LibraryRow['kind']): boolean {
+  const advancing = useAdvancing(kind);
   const countEndFrame = useShownCountEnd(kind);
   const [seed] = useState(() => {
     const host = installedHost();
@@ -63,5 +70,5 @@ export function useShownPlaying(kind: LibraryRow['kind']): boolean {
     const started = isStarted(host, countEnd.value) ? STARTED : STOPPED;
     if (playing.value !== started) playing.value = started;
   });
-  return usePlayingEdge(playing, seed);
+  return usePlayingEdge(playing, seed) || advancing;
 }

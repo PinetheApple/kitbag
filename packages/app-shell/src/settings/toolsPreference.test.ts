@@ -42,4 +42,22 @@ describe('tool switches in preferences', () => {
     persistence.save([]);
     expect(persistence.load()).toEqual([]);
   });
+
+  it('keeps a downloaded tool switched off across a restart', () => {
+    const { stored } = memory();
+    toolsPersistence(stored, ROSTER).save(['drone']);
+    const restarted = toolsPersistence(stored, ROSTER);
+    expect(restarted.load()).toEqual([]);
+    expect(restarted.loadFor(['drone', 'chords'])).toEqual(['drone']);
+  });
+
+  it('turns a downloaded tool back on', () => {
+    const { data, stored } = memory();
+    const persistence = toolsPersistence(stored, ROSTER);
+    persistence.loadFor(['drone']);
+    persistence.save(['drone']);
+    persistence.save([]);
+    expect(data.get(toolEnabledKey('drone'))).toBe('true');
+    expect(toolsPersistence(stored, ROSTER).loadFor(['drone'])).toEqual([]);
+  });
 });

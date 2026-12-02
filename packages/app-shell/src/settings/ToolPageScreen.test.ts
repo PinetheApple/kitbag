@@ -1,26 +1,28 @@
-// react-test-renderer is deprecated, but it alone exposes host props with no DOM.
-/* eslint-disable @typescript-eslint/no-deprecated */
-import type { ToolData } from '@kitbag/core-db';
-import {
-  KB_TOOL_DOWNLOADS,
-  KB_TOOL_INSTALL_STAGE,
-  KB_TOOL_REJECTION,
-  type NativeToolInstaller,
-  type ToolCatalogue,
-  type ToolCatalogueTool,
-  type ToolInstallUpdate,
-} from '@kitbag/core-native';
-import { configureToolInstall, getToolInstallStore } from '@kitbag/core-state';
-import { act, createElement, type ReactNode } from 'react';
-import {
-  create,
-  type ReactTestInstance,
-  type ReactTestRenderer,
-} from 'react-test-renderer';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { KB_TOOL_DOWNLOADS, KB_TOOL_REJECTION } from '@kitbag/core-native';
+import { act } from 'react';
+import { describe, expect, it } from 'vitest';
 
-import { catalogueTool } from './catalogueTool.test-helper.ts';
 import { CANCEL } from './dataFolderText.ts';
+import {
+  BROKEN,
+  button,
+  clear,
+  emit,
+  hasButton,
+  ID,
+  INSTALLED,
+  isHost,
+  list,
+  mount,
+  native,
+  onOptIn,
+  onRemoved,
+  press,
+  rendered,
+  rowLabels,
+  STAGE,
+  TOOL,
+} from './toolPage.test-helper.ts';
 import {
   ALSO_DELETE_DATA,
   BUILT_FOR_LABEL,
@@ -34,211 +36,6 @@ import {
   TRY_AGAIN,
   VERSION_LABEL,
 } from './toolPageText.ts';
-
-type Props = Record<string, unknown> & { readonly children?: ReactNode };
-
-vi.mock('react-native', () => ({ View: 'View', Text: 'Text' }));
-vi.mock('expo-router', async () => {
-  const { useEffect } = await import('react');
-  return {
-    useFocusEffect: (effect: () => void) => {
-      useEffect(effect, [effect]);
-    },
-  };
-});
-vi.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
-}));
-vi.mock('./SettingsFrame.tsx', async () => {
-  const { createElement: h } = await import('react');
-  return {
-    SettingsFrame: (props: Props) =>
-      h('SettingsFrame', null, props.children, props.overlay as ReactNode),
-  };
-});
-vi.mock('@kitbag/core-design', async (original) => {
-  const { createElement: h } = await import('react');
-  const host = (name: string) => (props: Props) => h(name, props);
-  return {
-    ...(await original<Record<string, unknown>>()),
-    Badge: host('Badge'),
-    Button: host('Button'),
-    Card: host('Card'),
-    EditCheckRow: host('EditCheckRow'),
-    EditGroup: host('EditGroup'),
-    EditRow: host('EditRow'),
-    EditSwitchRow: host('EditSwitchRow'),
-    EditValue: host('EditValue'),
-    Icon: host('Icon'),
-    LinearProgress: host('LinearProgress'),
-    RowIcon: host('RowIcon'),
-    SectionHeader: host('SectionHeader'),
-    Sheet: (props: Props) =>
-      props.visible === true ? h('Sheet', props, props.children) : null,
-    NoticeSnackbar: (props: {
-      readonly notice: { readonly shown: { readonly message: string } | null };
-    }) =>
-      props.notice.shown === null
-        ? null
-        : h('NoticeSnackbar', { message: props.notice.shown.message }),
-    createThemedStyles: () => () => ({}),
-    useTheme: () => ({ accentInk: 'accent' }),
-  };
-});
-
-const { ToolPageScreen } = await import('./ToolPageScreen.tsx');
-
-(
-  globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
-).IS_REACT_ACT_ENVIRONMENT = true;
-
-const ID = 'recorder';
-const TOTAL = 1_600_000;
-const STAGE = KB_TOOL_INSTALL_STAGE;
-
-const TOOL = catalogueTool(ID, {
-  name: 'Practice recorder',
-  icon: 'mic',
-  summary: 'Record yourself playing with the click.',
-  version: '0.9.0',
-  sizeBytes: TOTAL,
-});
-const INSTALLED: ToolCatalogueTool = {
-  ...TOOL,
-  installedVersion: '0.9.0',
-  installedBytes: 4_100_000,
-};
-
-const BROKEN: ToolCatalogueTool = {
-  ...TOOL,
-  installedBytes: 4_100_000,
-  installedProblem: KB_TOOL_REJECTION.signature,
-};
-
-function catalogue(tool: ToolCatalogueTool): ToolCatalogue {
-  return {
-    hostVersionName: '0.31.0',
-    indexProblem: null,
-    highWaterProblem: null,
-    tools: [tool],
-  };
-}
-
-let listener: ((update: ToolInstallUpdate) => void) | undefined;
-const list = vi.fn<ToolData['list']>();
-const clear = vi.fn<ToolData['clear']>();
-const native = {
-  downloads: vi.fn<NativeToolInstaller['downloads']>(),
-  setDownloads: vi.fn<NativeToolInstaller['setDownloads']>(),
-  catalogue: vi.fn<NativeToolInstaller['catalogue']>(),
-  install: vi.fn<NativeToolInstaller['install']>(),
-  cancel: vi.fn<NativeToolInstaller['cancel']>(),
-  remove: vi.fn<NativeToolInstaller['remove']>(),
-  onUpdate: (next: (update: ToolInstallUpdate) => void) => {
-    listener = next;
-    return () => undefined;
-  },
-} satisfies NativeToolInstaller;
-
-configureToolInstall({
-  native,
-  toolData: { forTool: () => ({ list, clear }) as unknown as ToolData },
-});
-
-const onOptIn = vi.fn<(toolId: string) => void>();
-const onRemoved = vi.fn<(toolId: string) => void>();
-let mounted: ReactTestRenderer | undefined;
-
-function emit(
-  stage: ToolInstallUpdate['stage'],
-  fields: Partial<ToolInstallUpdate> = {},
-) {
-  act(() => {
-    listener?.({
-      toolId: ID,
-      stage,
-      receivedBytes: 0,
-      totalBytes: TOTAL,
-      attempt: 1,
-      failure: null,
-      detail: null,
-      neededBytes: 0,
-      freeBytes: 0,
-      ...fields,
-    });
-  });
-}
-
-async function mount(tool: ToolCatalogueTool): Promise<ReactTestInstance> {
-  native.catalogue.mockResolvedValue(catalogue(tool));
-  await act(async () => {
-    mounted = create(
-      createElement(ToolPageScreen, {
-        toolId: ID,
-        onBack: () => undefined,
-        onOptIn,
-        onRemoved,
-      }),
-    );
-    await Promise.resolve();
-  });
-  if (mounted === undefined) throw new Error('not mounted');
-  return mounted.root;
-}
-
-function isHost(node: ReactTestInstance, name: string): boolean {
-  return (node.type as unknown) === name;
-}
-
-function button(root: ReactTestInstance, label: string): ReactTestInstance {
-  return root.find(
-    (node) =>
-      isHost(node, 'Button') &&
-      typeof node.props.label === 'string' &&
-      node.props.label.startsWith(label),
-  );
-}
-
-function hasButton(root: ReactTestInstance, label: string): boolean {
-  return (
-    root.findAll((node) => isHost(node, 'Button') && node.props.label === label)
-      .length > 0
-  );
-}
-
-async function press(node: ReactTestInstance): Promise<void> {
-  await act(async () => {
-    (node.props.onPress as () => void)();
-    await Promise.resolve();
-  });
-}
-
-function rowLabels(root: ReactTestInstance): unknown[] {
-  return root
-    .findAll((n) => isHost(n, 'EditRow') || isHost(n, 'SectionHeader'))
-    .map((n) => n.props.label as unknown);
-}
-
-function rendered(): string {
-  return JSON.stringify(mounted?.toJSON());
-}
-
-beforeEach(() => {
-  vi.clearAllMocks();
-  native.downloads.mockResolvedValue(KB_TOOL_DOWNLOADS.on);
-  native.setDownloads.mockResolvedValue(undefined);
-  native.install.mockResolvedValue(true);
-  native.remove.mockResolvedValue(undefined);
-  list.mockResolvedValue([]);
-  clear.mockResolvedValue(undefined);
-});
-
-afterEach(() => {
-  act(() => {
-    mounted?.unmount();
-  });
-  getToolInstallStore().setState({ jobs: {}, catalogue: null, data: {} });
-});
 
 describe('installing from the tool page', () => {
   it('opens the opt-in instead of installing while downloads were never asked', async () => {

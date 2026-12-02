@@ -431,6 +431,24 @@ export default tseslint.config(
     },
   },
 
+  {
+    files: [PKG.shell],
+    ignores: [
+      'packages/app-shell/src/app/**',
+      'packages/app-shell/src/compiledTools.ts',
+      'packages/app-shell/src/toolManifests.ts',
+      'packages/app-shell/src/runtime/transportRuntime.ts',
+      '**/*.test.{ts,tsx}',
+      '**/*.test-helper.{ts,tsx}',
+    ],
+    rules: {
+      'no-restricted-imports': restrictImports(
+        IMP.tool,
+        'SPEC §13.1: only the route tree and the assembly files import tool packages',
+      ),
+    },
+  },
+
   // Worklet function declarations are not hoisted, so a worklet calling one
   // declared below it throws at module load.
   {
