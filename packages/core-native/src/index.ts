@@ -161,6 +161,11 @@ export {
   writeToneDetune,
 } from './host/toneHost.ts';
 export {
+  countPending,
+  hostStarted,
+  playingOrCounting,
+} from './host/countIn.ts';
+export {
   type TunerReading,
   unpackTunerSnapshot,
   tunerNote,
