@@ -2,6 +2,7 @@
 /* eslint-disable @typescript-eslint/no-deprecated */
 import {
   NUDGE_MS,
+  REANALYZE_LABEL,
   SET_TEMPO_STEP,
   type PreviewClickProps,
   type SetTempo,
@@ -12,7 +13,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SET_TEMPO_TEXT } from '../logic/manualTempoText.ts';
 import { METER_FAILED } from '../logic/songMeterText.ts';
-import { REANALYZE_LABEL } from '../logic/viewText.ts';
 import {
   mount,
   pressBarAction,

@@ -562,6 +562,11 @@ export {
   type SongBadge,
 } from './songLibrary/logic.ts';
 export { playerSongBadge } from './songLibrary/badge.ts';
+export {
+  canReanalyze,
+  UNAVAILABLE_TEXT,
+  type FailureText,
+} from './songLibrary/failureText.ts';
 export { rowFilesOf } from './songLibrary/availability.ts';
 export { rowKey } from './songLibrary/rowKey.ts';
 export {
@@ -1082,6 +1087,7 @@ export {
   formatName,
   joinedFormatNames,
   PICKER_FAILED_TEXT,
+  unsupportedFormatText,
   unsupportedImportText,
 } from './importText.ts';
 export {

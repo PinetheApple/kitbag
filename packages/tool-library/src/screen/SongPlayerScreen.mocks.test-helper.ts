@@ -287,8 +287,9 @@ export async function coreStateMock(original: <T>() => Promise<T>) {
     correctedBpm,
     TEMPO_CORRECTION,
     TEMPO_CORRECTIONS,
-    formatName,
-    joinedFormatNames,
+    canReanalyze,
+    UNAVAILABLE_TEXT,
+    unsupportedFormatText,
     SOUND_OPTIONS,
     SOUND_ROLE,
     SOUND_ROLE_OPTIONS,
@@ -320,8 +321,9 @@ export async function coreStateMock(original: <T>() => Promise<T>) {
     correctedBpm: unknown;
     TEMPO_CORRECTION: unknown;
     TEMPO_CORRECTIONS: unknown;
-    formatName: unknown;
-    joinedFormatNames: unknown;
+    canReanalyze: unknown;
+    UNAVAILABLE_TEXT: unknown;
+    unsupportedFormatText: unknown;
     SOUND_OPTIONS: unknown;
     SOUND_ROLE: unknown;
     SOUND_ROLE_OPTIONS: unknown;
@@ -426,8 +428,9 @@ export async function coreStateMock(original: <T>() => Promise<T>) {
     correctedBpm,
     TEMPO_CORRECTION,
     TEMPO_CORRECTIONS,
-    formatName,
-    joinedFormatNames,
+    canReanalyze,
+    UNAVAILABLE_TEXT,
+    unsupportedFormatText,
     SOUND_OPTIONS,
     SOUND_ROLE,
     SOUND_ROLE_OPTIONS,

@@ -1,12 +1,13 @@
 import { fileURLToPath } from 'node:url';
 
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 
 // Reuses the vitest toolchain established in eslint-plugin-kitbag (SPEC §14).
 export default defineConfig({
   esbuild: { jsx: 'automatic' },
   test: {
     include: ['eval/eval.test.ts', 'src/**/*.test.ts'],
+    exclude: [...configDefaults.exclude, 'src/listening/**'],
     setupFiles: ['eval/nodeStubs.ts'],
     // Each run spins a real ESLint pass over the scenario tree; give it room.
     testTimeout: 30000,

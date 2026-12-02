@@ -27,7 +27,7 @@ vi.mock('@kitbag/core-state', () => ({
   useLastTool: (select: (s: unknown) => unknown) =>
     select({ markUsed: () => undefined }),
 }));
-vi.mock('@kitbag/tool-library', () => ({
+vi.mock('@/listening/LibraryScreen', () => ({
   LibraryScreen: (props: Record<string, unknown>) => {
     state.props = props;
     return null;

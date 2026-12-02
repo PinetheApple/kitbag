@@ -9,7 +9,7 @@ import { act, createElement, useEffect, type ReactNode } from 'react';
 import { create, type ReactTestRenderer } from 'react-test-renderer';
 import { describe, expect, it, vi } from 'vitest';
 
-import { REANALYZE_LABEL } from '../logic/viewText.ts';
+import { REANALYZE_LABEL } from '@kitbag/core-design';
 
 type Props = Record<string, unknown> & { readonly children?: ReactNode };
 

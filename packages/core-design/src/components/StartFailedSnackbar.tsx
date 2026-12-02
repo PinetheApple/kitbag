@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 
-import { START_FAILED_MESSAGE, TRY_AGAIN_LABEL } from '../startFailedText.ts';
+import { TRY_AGAIN_LABEL } from '../actionLabels.ts';
+import { START_FAILED_MESSAGE } from '../startFailedText.ts';
 import { Snackbar } from './Snackbar.tsx';
 
 export interface StartFailure {

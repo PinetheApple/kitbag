@@ -9,9 +9,9 @@ const SHARED_FRAME = 'core-design/src/screenFrame.ts';
 
 const BAR_USERS = [
   'app-shell/src/home/HomeScreen.tsx',
+  'app-shell/src/listening/LibraryScreen.tsx',
   'app-shell/src/settings/CalibrationScreen.tsx',
   'app-shell/src/settings/SettingsFrame.tsx',
-  'tool-library/src/screen/LibraryScreen.tsx',
   'tool-library/src/screen/SongAppBar.tsx',
   'tool-metronome/src/library/AllSongsScreen.tsx',
   'tool-metronome/src/library/PresetEditorScreen.tsx',
@@ -24,9 +24,9 @@ const BAR_USERS = [
 
 const STATUS_BAR_FRAMES = [
   'app-shell/src/home/HomeScreen.tsx',
+  'app-shell/src/listening/LibraryScreen.tsx',
   'app-shell/src/settings/CalibrationScreen.tsx',
   'app-shell/src/settings/SettingsFrame.tsx',
-  'tool-library/src/screen/LibraryScreen.tsx',
   'tool-library/src/screen/SongPlayerScreen.tsx',
   'tool-metronome/src/library/ScreenFrame.tsx',
   'tool-metronome/src/screen/MetronomeScreen.tsx',
