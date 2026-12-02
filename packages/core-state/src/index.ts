@@ -364,7 +364,13 @@ export {
   stemSetClickViolation,
   type ClickRate,
 } from '@kitbag/core-db';
-export { MAX_BUSY_RETRIES, type TunerCommands } from './tuner/commands.ts';
+export {
+  busyRetryDelay,
+  createCommandQueue,
+  MAX_BUSY_RETRIES,
+  sendWithBusyRetry,
+  type TunerCommands,
+} from './tuner/commands.ts';
 export {
   configureTunerRuntime,
   configureTunings,

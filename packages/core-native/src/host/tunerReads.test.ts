@@ -44,13 +44,21 @@ describe('tuner worklet reads', () => {
     expect(readTunerCanHear()).toBe(false);
   });
 
+  it('read no measured note while the engine measures none', () => {
+    Reflect.set(globalThis, KITBAG_HOST_OBJECT_KEY, {
+      ...HELD,
+      tuner_measured_midi: 0,
+    });
+    expect(readTunerMeasuredNote()).toBe(KB_TUNER_NO_NOTE);
+  });
+
   it('read silence before the HostObject is installed', () => {
     expect([
       readTunerCents(),
       readTunerMeasuredNote(),
       readTunerTargetNote(),
       readTunerCanHear(),
-    ]).toEqual([0, 0, KB_TUNER_NO_NOTE, false]);
+    ]).toEqual([0, KB_TUNER_NO_NOTE, KB_TUNER_NO_NOTE, false]);
   });
 
   it.each([

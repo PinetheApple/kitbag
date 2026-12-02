@@ -2,9 +2,16 @@ import { describe, expect, it } from 'vitest';
 
 import { HOST_API, hostApiFits } from './hostApi.ts';
 
-const TONE_MINOR = 3;
 const OLDEST_MINOR = 0;
-const PUBLISHED_MINORS = [OLDEST_MINOR, 1, 2, TONE_MINOR];
+const LISTENING_MINOR = 1;
+const METRONOME_MINOR = 2;
+const TONE_MINOR = 3;
+const PUBLISHED_MINORS = [
+  OLDEST_MINOR,
+  LISTENING_MINOR,
+  METRONOME_MINOR,
+  TONE_MINOR,
+];
 
 describe('host API', () => {
   it('is 1.3, the tone, tuner and A4 slices', () => {

@@ -1,7 +1,6 @@
-import { SEMITONES_PER_OCTAVE } from '@kitbag/core-plugin-api';
+import { modulo, SEMITONES_PER_OCTAVE } from '@kitbag/core-plugin-api';
 
-// Note names for MIDI note numbers. Worklet-safe: the frame callback names the
-// target note on the UI thread.
+// Worklet-safe: the frame callback names the target note on the UI thread.
 
 const PITCH_CLASSES = [
   'C',
@@ -23,11 +22,7 @@ const OCTAVE_OF_MIDI_ZERO = -1;
 
 function pitchClassIndex(midi: number): number {
   'worklet';
-  const rounded = Math.round(midi);
-  return (
-    ((rounded % SEMITONES_PER_OCTAVE) + SEMITONES_PER_OCTAVE) %
-    SEMITONES_PER_OCTAVE
-  );
+  return modulo(Math.round(midi), SEMITONES_PER_OCTAVE);
 }
 
 /** Letter and accidental only, e.g. "G" or "F♯". */

@@ -164,7 +164,17 @@ export type ToneVoice = number;
 export type ToneField =
   'sounding' | 'note' | 'interval' | 'voicing' | 'timbre' | 'level';
 export type ToneCommand = (voice: ToneVoice) => Promise<number>;
-export type ToneSetter = (voice: ToneVoice, value: number) => Promise<number>;
+export type ToneValueCommand = (
+  voice: ToneVoice,
+  value: number,
+) => Promise<number>;
+export type WorkletFlagRead = () => boolean;
+export type WorkletVoiceFlagRead = (voice: ToneVoice) => boolean;
+export type WorkletVoiceFieldRead = (
+  field: ToneField,
+  voice: ToneVoice,
+) => number;
+export type WorkletVoiceWrite = (voice: ToneVoice, value: number) => void;
 
 export interface Bounds {
   readonly min: number;
@@ -199,24 +209,23 @@ export interface ToneConstants {
 }
 
 export interface ToneReads {
-  readonly sounding: (voice: ToneVoice) => boolean;
-  readonly field: (field: ToneField, voice: ToneVoice) => number;
+  readonly sounding: WorkletVoiceFlagRead;
+  readonly field: WorkletVoiceFieldRead;
 }
 
-// reads and writeDetune are worklets; the commands stay off the UI thread
-// because a tone setter can wait on the engine lock.
+// Commands stay off the UI thread: a setter can wait on the engine lock.
 export interface ToolTone {
   readonly start: ToneCommand;
-  readonly play: ToneSetter;
+  readonly play: ToneValueCommand;
   readonly stop: ToneCommand;
-  readonly setNote: ToneSetter;
-  readonly setInterval: ToneSetter;
-  readonly setVoicing: ToneSetter;
-  readonly setTimbre: ToneSetter;
-  readonly setFineCents: ToneSetter;
-  readonly setLevel: ToneSetter;
+  readonly setNote: ToneValueCommand;
+  readonly setInterval: ToneValueCommand;
+  readonly setVoicing: ToneValueCommand;
+  readonly setTimbre: ToneValueCommand;
+  readonly setFineCents: ToneValueCommand;
+  readonly setLevel: ToneValueCommand;
   readonly reads: ToneReads;
-  readonly writeDetune: (voice: ToneVoice, cents: number) => void;
+  readonly writeDetune: WorkletVoiceWrite;
   readonly constants: ToneConstants;
 }
 
@@ -224,10 +233,15 @@ export interface ToolTunerReads {
   readonly cents: WorkletRead;
   readonly measuredNote: WorkletRead;
   readonly targetNote: WorkletRead;
-  readonly canHear: () => boolean;
+  readonly canHear: WorkletFlagRead;
 }
 
+// Commands stay off the UI thread: a setter can wait on the engine lock.
 export interface ToolTuner {
+  readonly start: () => Promise<number>;
+  readonly stop: () => Promise<void>;
+  readonly setChromatic: () => Promise<number>;
+  readonly setTargetNote: (midiNote: number) => Promise<number>;
   readonly reads: ToolTunerReads;
   readonly noNote: number;
 }

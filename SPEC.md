@@ -1755,7 +1755,9 @@ commands, worklet reads and worklet detune write), the tuner's worklet reads
 its own data rows, navigation scoped to its routes,
 its bundle's assets, and the permissions and domain services its manifest names.
 
-`core-plugin-api` depends on nothing but types, `ToolHost`'s included. No runtime
+`core-plugin-api` depends on nothing but types, `ToolHost`'s included, and owns
+the shared music-theory primitives (key tonics per mode, note spelling,
+`SEMITONES_PER_OCTAVE`) as dependency-free runtime code. No runtime
 React, no store import, no native import; type-only React and Reanimated imports
 (`ComponentType`, `SharedValue`) may type the listening slice. If it needs more,
 the contract is wrong.

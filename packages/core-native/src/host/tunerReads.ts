@@ -2,7 +2,7 @@ import { KB_TUNER_NO_NOTE } from '../generated/nativeConstants.gen.ts';
 import { installedHostOrUndefined } from './KitbagHostObject.ts';
 
 const NO_ERROR_CENTS = 0;
-const NO_MEASURED_MIDI = 0;
+const ENGINE_NO_MEASURED_MIDI = 0;
 const NOT_HEARD = 0;
 
 export function readTunerCents(): number {
@@ -12,7 +12,9 @@ export function readTunerCents(): number {
 
 export function readTunerMeasuredNote(): number {
   'worklet';
-  return installedHostOrUndefined()?.tuner_measured_midi ?? NO_MEASURED_MIDI;
+  const midi =
+    installedHostOrUndefined()?.tuner_measured_midi ?? ENGINE_NO_MEASURED_MIDI;
+  return midi === ENGINE_NO_MEASURED_MIDI ? KB_TUNER_NO_NOTE : midi;
 }
 
 export function readTunerTargetNote(): number {

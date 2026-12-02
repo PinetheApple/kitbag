@@ -6,10 +6,10 @@ import {
   KB_TONE_INTERVAL_RATIOS,
   KB_TONE_NO_SETTING,
   KB_TONE_TIMBRE,
-  KB_TONE_TIMBRE_NAMES,
   KB_TONE_VOICE,
   KB_TONE_VOICING,
   KB_TUNER_A4_HZ,
+  KB_TUNER_INSTRUMENT,
   KB_TUNER_NO_NOTE,
   KITBAG_HOST_OBJECT_KEY,
 } from '@kitbag/core-native';
@@ -21,6 +21,7 @@ import { toolHost } from './toolHost.ts';
 const commands = vi.hoisted(() => ({
   calls: [] as unknown[][],
   result: 0,
+  script: [] as number[],
 }));
 
 vi.mock('@kitbag/core-native', async (importOriginal) => ({
@@ -33,7 +34,7 @@ vi.mock('@kitbag/core-native', async (importOriginal) => ({
           (_, name) =>
           (...args: unknown[]) => {
             commands.calls.push([name, ...args]);
-            return Promise.resolve(commands.result);
+            return Promise.resolve(commands.script.shift() ?? commands.result);
           },
       },
     ),
@@ -48,6 +49,10 @@ const LEVEL = 0.25;
 const LENGTH_MS = 800;
 const DETUNE_CENTS = -20;
 const BAROQUE_A4 = 415;
+const TARGET_MIDI = 57;
+const ONLY_STRING = 0;
+const OTHER = KB_TUNER_INSTRUMENT.KB_TUNER_INSTRUMENT_OTHER;
+const { KB_OK, KB_ERROR_BUSY, KB_ERROR_INVALID_ARGUMENT } = KB_RESULT;
 const TUNER = {
   tuner_error_cents: 7.5,
   tuner_measured_midi: 55.075,
@@ -58,6 +63,7 @@ const TUNER = {
 afterEach(() => {
   Reflect.deleteProperty(globalThis, KITBAG_HOST_OBJECT_KEY);
   commands.calls.length = 0;
+  commands.script.length = 0;
 });
 
 describe('toolHost', () => {
@@ -143,12 +149,12 @@ describe('toolHost.tone', () => {
     expect(Object.values(constants.voicings).sort()).toEqual(
       Object.values(KB_TONE_VOICING).sort(),
     );
-    expect(constants.timbres).toEqual(
-      Object.values(KB_TONE_TIMBRE).map((id) => ({
-        id,
-        name: KB_TONE_TIMBRE_NAMES[id],
-      })),
-    );
+    expect(constants.timbres).toEqual([
+      { id: 0, name: 'Sine' },
+      { id: 1, name: 'Soft' },
+      { id: 2, name: 'Reed' },
+      { id: 3, name: 'Organ' },
+    ]);
   });
 
   it('gives the engine bounds and sentinels', () => {
@@ -181,6 +187,44 @@ describe('toolHost.tuner', () => {
       TUNER.tuner_target_midi,
       true,
     ]);
+  });
+
+  it('starts, stops and listens chromatically through the TurboModule', async () => {
+    await expect(tuner.start()).resolves.toBe(KB_OK);
+    await tuner.setChromatic();
+    await tuner.stop();
+    expect(commands.calls).toEqual([
+      ['tunerStart'],
+      ['tunerSetChromatic'],
+      ['tunerStop'],
+    ]);
+  });
+
+  it('targets one note as a one-string tuning', async () => {
+    await expect(tuner.setTargetNote(TARGET_MIDI)).resolves.toBe(KB_OK);
+    expect(commands.calls).toEqual([
+      ['tunerSetTuning', OTHER, [TARGET_MIDI]],
+      ['tunerSetTargetString', ONLY_STRING],
+    ]);
+  });
+
+  it('retries a busy setter and keeps later commands behind it', async () => {
+    commands.script.push(KB_ERROR_BUSY);
+    await Promise.all([tuner.setTargetNote(TARGET_MIDI), tuner.setChromatic()]);
+    expect(commands.calls).toEqual([
+      ['tunerSetTuning', OTHER, [TARGET_MIDI]],
+      ['tunerSetTuning', OTHER, [TARGET_MIDI]],
+      ['tunerSetTargetString', ONLY_STRING],
+      ['tunerSetChromatic'],
+    ]);
+  });
+
+  it('stops a target note at a refused tuning', async () => {
+    commands.script.push(KB_ERROR_INVALID_ARGUMENT);
+    await expect(tuner.setTargetNote(TARGET_MIDI)).resolves.toBe(
+      KB_ERROR_INVALID_ARGUMENT,
+    );
+    expect(commands.calls).toEqual([['tunerSetTuning', OTHER, [TARGET_MIDI]]]);
   });
 
   it('names the no-note sentinel the target read returns', () => {
