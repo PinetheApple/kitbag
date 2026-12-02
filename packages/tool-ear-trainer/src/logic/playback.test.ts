@@ -1,15 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
+import { DEGREES, KEYS, SEMITONES_PER_OCTAVE } from '@kitbag/core-plugin-api';
+
 import { CHORD_QUALITIES } from './chords.ts';
 import { cadencePlayback, playbackFor, type Playback } from './playback.ts';
 import { effectiveReference, isComplete } from './settings.ts';
-import { DEGREES, KEY_TONICS, MODES, SEMITONES_PER_OCTAVE } from './theory.ts';
 
 const A_MAJOR = { tonic: 'A', mode: 'major' } as const;
 const ENGINE_VOICINGS = new Set(['root', 'major', 'minor', 'diminished']);
-const ALL_KEYS = KEY_TONICS.flatMap((tonic) =>
-  MODES.map((mode) => ({ tonic, mode })),
-);
 
 function voicing(playback: Playback): string {
   return playback.chord ?? 'root';
@@ -28,13 +26,12 @@ describe('playbackFor', () => {
   });
 
   it('stays inside one octave above the root', () => {
-    for (const tonic of KEY_TONICS)
-      for (const mode of MODES)
-        for (const degree of DEGREES) {
-          const { interval } = playbackFor({ tonic, mode }, 'notes', degree);
-          expect(interval).toBeGreaterThanOrEqual(0);
-          expect(interval).toBeLessThan(SEMITONES_PER_OCTAVE);
-        }
+    for (const key of KEYS)
+      for (const degree of DEGREES) {
+        const { interval } = playbackFor(key, 'notes', degree);
+        expect(interval).toBeGreaterThanOrEqual(0);
+        expect(interval).toBeLessThan(SEMITONES_PER_OCTAVE);
+      }
   });
 });
 
@@ -67,7 +64,7 @@ describe('cadence fallback', () => {
 
 describe('engine voicings', () => {
   it('only asks the engine for voicings it plays', () => {
-    const emitted = ALL_KEYS.flatMap((key) => [
+    const emitted = KEYS.flatMap((key) => [
       ...cadencePlayback(key),
       ...DEGREES.flatMap((degree) => [
         playbackFor(key, 'notes', degree),

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
+import { DEGREES } from '@kitbag/core-plugin-api';
+
 import { degreeLabel, degreesText, padCells } from './labels.ts';
 import type { EarSettings } from './settings.ts';
-import { DEGREES } from './theory.ts';
 
 const SETTINGS: EarSettings = {
   key: { tonic: 'A', mode: 'major' },
