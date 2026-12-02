@@ -10,7 +10,10 @@ import {
   type NativeSources,
 } from './native-constants.ts';
 import { renderToolRulesCpp } from './tool-rules-cpp.ts';
-import { renderToolRulesKotlin } from './tool-rules-kotlin.ts';
+import {
+  renderBakedToolStatusKotlin,
+  renderToolRulesKotlin,
+} from './tool-rules-kotlin.ts';
 
 const pkgRoot = join(import.meta.dirname, '..');
 const repoRoot = join(pkgRoot, '..', '..');
@@ -22,6 +25,8 @@ const rulesFile = join(
   'app-shell',
   'tool-bundle-rules.json',
 );
+
+const statusFile = join(repoRoot, 'tools', 'status.json');
 
 const read = (...parts: string[]): string =>
   readFileSync(join(nativeRoot, ...parts), 'utf8');
@@ -69,6 +74,10 @@ const outputs: readonly (readonly [string, string])[] = [
   [
     join(kotlinRoot, 'tools', 'ToolBundleRules.gen.kt'),
     renderToolRulesKotlin(readFileSync(rulesFile, 'utf8')),
+  ],
+  [
+    join(kotlinRoot, 'tools', 'ToolStatus.gen.kt'),
+    renderBakedToolStatusKotlin(readFileSync(statusFile, 'utf8')),
   ],
   [
     join(pkgRoot, 'cpp', 'ToolBundleRules.gen.h'),

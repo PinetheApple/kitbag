@@ -3,7 +3,10 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { renderToolRulesKotlin } from './tool-rules-kotlin.ts';
+import {
+  renderBakedToolStatusKotlin,
+  renderToolRulesKotlin,
+} from './tool-rules-kotlin.ts';
 
 const RULES_FILE = join(
   import.meta.dirname,
@@ -12,8 +15,15 @@ const RULES_FILE = join(
   'app-shell',
   'tool-bundle-rules.json',
 );
-const KOTLIN_STRING =
-  /internal const val TOOL_BUNDLE_RULES_JSON = "((?:[^"\\]|\\.)*)"/;
+const STATUS_FILE = join(
+  import.meta.dirname,
+  '..',
+  '..',
+  '..',
+  'tools',
+  'status.json',
+);
+const KOTLIN_STRING = /internal const val \w+ = "((?:[^"\\]|\\.)*)"/;
 
 function unescapeKotlin(literal: string): string {
   return literal.replace(/\\(.)/g, (_, char: string) =>
@@ -23,7 +33,7 @@ function unescapeKotlin(literal: string): string {
 
 function embedded(kotlin: string): unknown {
   const literal = KOTLIN_STRING.exec(kotlin)?.[1];
-  if (literal === undefined) throw new Error('no TOOL_BUNDLE_RULES_JSON');
+  if (literal === undefined) throw new Error('no JSON string constant');
   return JSON.parse(unescapeKotlin(literal));
 }
 
@@ -41,5 +51,14 @@ describe('renderToolRulesKotlin', () => {
 
   it('refuses text that is not JSON', () => {
     expect(() => renderToolRulesKotlin('{')).toThrow();
+  });
+});
+
+describe('renderBakedToolStatusKotlin', () => {
+  it('embeds tools/status.json unchanged as the baked-in status', () => {
+    const json = readFileSync(STATUS_FILE, 'utf8');
+    const kotlin = renderBakedToolStatusKotlin(json);
+    expect(kotlin).toContain('internal const val BAKED_TOOL_STATUS_JSON = "');
+    expect(embedded(kotlin)).toEqual(JSON.parse(json));
   });
 });
