@@ -44,6 +44,7 @@ struct MetronomeCommand {
   uint64_t frame = 0;
   uint64_t word = 0;
   uint32_t epoch = 0;
+  uint32_t stop_epoch = 0;
 };
 
 }  // namespace kitbag

@@ -4,7 +4,8 @@ import { act, type ReactElement } from 'react';
 import { create, type ReactTestRenderer } from 'react-test-renderer';
 import { describe, expect, it, vi } from 'vitest';
 
-import { START_FAILED_MESSAGE, TRY_AGAIN_LABEL } from '../startFailedText.ts';
+import { TRY_AGAIN_LABEL } from '../actionLabels.ts';
+import { START_FAILED_MESSAGE } from '../startFailedText.ts';
 import { ThemeProvider } from '../ThemeProvider.tsx';
 
 const timer = vi.hoisted(() => ({ started: vi.fn(() => () => undefined) }));

@@ -53,6 +53,8 @@ export * from './manualTempoRoles.ts';
 export * from './beatStripWindow.ts';
 export * from './textPlaceholder.ts';
 export * from './queueText.ts';
+export * from './songText.ts';
+export * from './actionLabels.ts';
 export * from './queueRoles.ts';
 export * from './setlistPickText.ts';
 export * from './setTempo/draft.ts';

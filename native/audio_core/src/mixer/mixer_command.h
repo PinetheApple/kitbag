@@ -23,6 +23,7 @@ struct MixerCommand {
   int32_t track = 0;
   float fvalue = 0.0f;
   uint64_t frame = 0;
+  uint32_t stop_epoch = 0;
 };
 
 }  // namespace kitbag

@@ -271,16 +271,26 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
     nativeMetronomePause()
   }
 
-  override fun metronomeSelectSlot(slot: Double) {
-    nativeMetronomeSelectSlot(slot.toInt())
+  override fun metronomeSelectSlot(slot: Double, promise: Promise) {
+    promise.resolve(nativeMetronomeSelectSlot(slot.toInt()))
   }
 
-  override fun metronomeAnchorExternal(songPosSec: Double, atFrame: Double, bpm: Double) {
-    nativeMetronomeAnchorExternal(songPosSec, atFrame, bpm)
+  override fun metronomeAnchorExternal(
+    songPosSec: Double,
+    atFrame: Double,
+    bpm: Double,
+    promise: Promise,
+  ) {
+    promise.resolve(nativeMetronomeAnchorExternal(songPosSec, atFrame, bpm))
   }
 
-  override fun metronomeAnchorGrid(songPosSec: Double, atFrame: Double, rate: Double) {
-    nativeMetronomeAnchorGrid(songPosSec, atFrame, rate)
+  override fun metronomeAnchorGrid(
+    songPosSec: Double,
+    atFrame: Double,
+    rate: Double,
+    promise: Promise,
+  ) {
+    promise.resolve(nativeMetronomeAnchorGrid(songPosSec, atFrame, rate))
   }
 
   override fun setTempo(bpm: Double) {
@@ -573,9 +583,9 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
   private external fun nativeRigClickStop()
   private external fun nativeRigClickIsActive(): Boolean
   private external fun nativeMetronomePause()
-  private external fun nativeMetronomeSelectSlot(slot: Int)
-  private external fun nativeMetronomeAnchorExternal(songPosSec: Double, atFrame: Double, bpm: Double)
-  private external fun nativeMetronomeAnchorGrid(songPosSec: Double, atFrame: Double, rate: Double)
+  private external fun nativeMetronomeSelectSlot(slot: Int): Int
+  private external fun nativeMetronomeAnchorExternal(songPosSec: Double, atFrame: Double, bpm: Double): Int
+  private external fun nativeMetronomeAnchorGrid(songPosSec: Double, atFrame: Double, rate: Double): Int
   private external fun nativeSetTempo(bpm: Double)
   private external fun nativeSetGrid(
     beatTimesSec: DoubleArray,

@@ -10,6 +10,7 @@ void RunSubdivisionAccentAbiTests();
 void RunGridClickAbiTests();
 void RunRigClickAbiTests();
 void RunMetronomeSlotAbiTests();
+void RunRefusedStartAbiTests();
 
 }  // namespace abi_test
 

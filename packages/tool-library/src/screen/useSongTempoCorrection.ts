@@ -1,4 +1,8 @@
-import type { MeterSheetNotice } from '@kitbag/core-design';
+import {
+  TRY_AGAIN_LABEL,
+  UNDO_LABEL,
+  type MeterSheetNotice,
+} from '@kitbag/core-design';
 import {
   useLiveSongPlayer,
   useSongLibrary,
@@ -14,13 +18,11 @@ import {
   type RefObject,
 } from 'react';
 
-import { UNDO_LABEL } from '../logic/songMeterText.ts';
 import {
   TEMPO_CORRECTION_COPY,
   tempoSetText,
   type TempoCorrectionText,
 } from '../logic/tempoCorrectionText.ts';
-import { TRY_AGAIN_LABEL } from '../logic/viewText.ts';
 
 type TempoNoticeState =
   | {

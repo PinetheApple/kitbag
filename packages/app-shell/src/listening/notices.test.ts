@@ -1,8 +1,7 @@
-import type { BundleRefusalReason } from '@kitbag/core-state';
+import { canReanalyze, type BundleRefusalReason } from '@kitbag/core-state';
 import { describe, expect, it } from 'vitest';
 
 import {
-  canReanalyze,
   copyingText,
   failureText,
   noticeLook,

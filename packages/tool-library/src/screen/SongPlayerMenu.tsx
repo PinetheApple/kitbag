@@ -4,6 +4,7 @@ import {
   meterCopy,
   MeterRow,
   QueueMenuRows,
+  REANALYZE_LABEL,
   Sheet,
   TempoModeRow,
   useQueueNotices,
@@ -13,6 +14,7 @@ import {
 } from '@kitbag/core-design';
 import { KB_MIXER_UNITY_RATE } from '@kitbag/core-native';
 import {
+  canReanalyze,
   speedPercentText,
   tempoModeLabel,
   tempoUnavailable,
@@ -31,17 +33,12 @@ import { useCallback, useMemo } from 'react';
 
 import { countInOptionLabel } from '../logic/clickChipText.ts';
 import { lockBadgeOf } from '../logic/lockText.ts';
-import { canReanalyze } from '../logic/notices.ts';
 import { METER_FAILED, meterGridState } from '../logic/songMeterText.ts';
 import {
   TEMPO_CORRECTION_COPY,
   tempoCorrectionValue,
 } from '../logic/tempoCorrectionText.ts';
-import {
-  PLAYER_MENU_TEXT,
-  REANALYZE_LABEL,
-  SONG_SPEED_TEXT,
-} from '../logic/viewText.ts';
+import { PLAYER_MENU_TEXT, SONG_SPEED_TEXT } from '../logic/viewText.ts';
 import { SetTempoRow, UseAnalysedRow } from './ManualTempoRows.tsx';
 import { useSongFailure } from './rowFailureHooks.ts';
 

@@ -18,6 +18,7 @@
 #include "metronome/sample_voices.h"
 #include "metronome/tempo_ramp.h"
 #include "metronome/trainer_mirrors.h"
+#include "rt/cancel_epoch.h"
 #include "rt/rt_publisher.h"
 #include "rt/spsc_ring.h"
 
@@ -326,6 +327,7 @@ class Metronome {
   void PublishGridMirrors(const BeatGrid& grid, double song_seconds);
 
   SpscRing<Command, kCommandRingSize> commands_;
+  CancelEpoch stops_;
 
   // RT-owned: touched only inside Render.
   bool running_ = false;

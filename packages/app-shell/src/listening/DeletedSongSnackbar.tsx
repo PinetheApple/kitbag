@@ -1,8 +1,11 @@
-import { deletedText, snackbar, TimedSnackbar } from '@kitbag/core-design';
+import {
+  deletedText,
+  snackbar,
+  TimedSnackbar,
+  UNDO_LABEL,
+} from '@kitbag/core-design';
 import { useSongLibrary } from '@kitbag/core-state';
 import { useCallback, useEffect } from 'react';
-
-import { UNDO_LABEL } from '../logic/songMeterText.ts';
 
 function useDismissOnUnmount(dismiss: () => void): void {
   useEffect(() => dismiss, [dismiss]);

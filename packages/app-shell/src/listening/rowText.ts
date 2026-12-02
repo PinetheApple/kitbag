@@ -3,8 +3,8 @@ import {
   FACT_SEPARATOR,
   PAUSED,
   PLAYING,
-  type BadgeTone,
-  type IconName,
+  songStatusBadge,
+  type BadgeSpec,
 } from '@kitbag/core-design';
 import {
   bpmFact,
@@ -12,13 +12,12 @@ import {
   clockParts,
   formatClockSeconds,
   keyFact,
+  UNAVAILABLE_TEXT,
   type AnalysisFailure,
   type LibraryRow,
   type SongBadge,
   type SongFact,
 } from '@kitbag/core-state';
-
-import { UNAVAILABLE_TEXT } from './notices.ts';
 
 export function spokenLength(totalSeconds: number): string {
   const { hours, minutes, seconds } = clockParts(totalSeconds);
@@ -29,50 +28,6 @@ export function spokenLength(totalSeconds: number): string {
   ];
   return parts.filter((part) => part !== '').join(' ');
 }
-
-export interface BadgeSpec {
-  readonly key: string;
-  readonly label: string;
-  readonly spoken: string;
-  readonly tone: BadgeTone;
-  readonly icon?: IconName;
-}
-
-const STATUS_BADGES: Readonly<Record<SongBadge, BadgeSpec>> = {
-  pending: {
-    key: 'status',
-    label: 'NOT ANALYZED',
-    spoken: 'Not analyzed yet',
-    tone: 'default',
-  },
-  analyzing: {
-    key: 'status',
-    label: 'ANALYZING',
-    icon: 'analyzing',
-    spoken: 'Analyzing',
-    tone: 'warning',
-  },
-  grid: {
-    key: 'status',
-    label: 'GRID',
-    icon: 'check',
-    spoken: 'Beat grid ready',
-    tone: 'success',
-  },
-  noGrid: {
-    key: 'status',
-    label: 'NO GRID',
-    spoken: 'No beat grid found',
-    tone: 'default',
-  },
-  failed: {
-    key: 'status',
-    label: 'FAILED',
-    icon: 'error',
-    spoken: 'Analysis failed',
-    tone: 'danger',
-  },
-};
 
 export type RowPlace = 'here' | 'moving' | 'unavailable';
 
@@ -106,17 +61,13 @@ function unbroken(part: string): string {
   return part.replaceAll(WORD_GAP, NO_BREAK_SPACE);
 }
 
-export function songStatusBadge(badge: SongBadge): BadgeSpec {
-  return STATUS_BADGES[badge];
-}
-
 export function rowBadges(
   row: LibraryRow,
   status: SongBadge,
   place: RowPlace = 'here',
 ): BadgeSpec[] {
   if (place !== 'here') return [PLACE_BADGES[place]];
-  return row.kind === 'song' ? [STATUS_BADGES[status]] : [];
+  return row.kind === 'song' ? [songStatusBadge(status)] : [];
 }
 
 function stemsHere(row: LibraryRow, place: RowPlace): boolean {
@@ -134,7 +85,9 @@ function spokenStatus(
 ): string[] {
   if (!stemsHere(row, place))
     return rowBadges(row, status, place).map((badge) => badge.spoken);
-  return [STATUS_BADGES[showsGridIcon(row, place) ? 'grid' : 'noGrid'].spoken];
+  return [
+    songStatusBadge(showsGridIcon(row, place) ? 'grid' : 'noGrid').spoken,
+  ];
 }
 
 function rowFacts(row: LibraryRow): SongFact[] {
