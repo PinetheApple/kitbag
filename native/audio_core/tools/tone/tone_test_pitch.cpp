@@ -46,7 +46,7 @@ const VoicingCase kVoicingCases[] = {
     {KB_TONE_VOICING_MINOR, 3, {1.0, 6.0 / 5.0, 3.0 / 2.0}, "minor"},
 };
 
-const char* const kTimbreLabels[] = {"Sine", "Soft", "Reed", "Organ"};
+const char* const kTimbreLabels[] = KB_TONE_TIMBRE_NAMES;
 
 std::vector<float> Settled(kb_engine* engine) {
   RenderMono(engine, kSettleSeconds);

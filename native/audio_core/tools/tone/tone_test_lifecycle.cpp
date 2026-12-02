@@ -16,7 +16,7 @@ constexpr double kNoteMs = 250.0;
 void TestShortNote() {
   kb_engine* engine = NewEngine();
   if (engine == nullptr) return;
-  kb_tone_set_level(engine, kNote, 0.5);
+  kb_tone_set_level(engine, kNote, KB_TONE_DEFAULT_LEVEL);
   Check(kb_tone_play(engine, kNote, kNoteMs) == KB_OK, "note: play accepted");
   const std::vector<float> mono = RenderMono(engine, 0.5);
   Check(Peak(mono, Frames(0.05), Frames(0.1)) > 0.45, "note: full level");
@@ -48,8 +48,7 @@ void TestStreamHold() {
   kb_engine_destroy(engine);
 }
 
-void TestRejects(kb_engine* engine) {
-  const double nan = std::numeric_limits<double>::quiet_NaN();
+void TestRejectedIndices(kb_engine* engine) {
   constexpr kb_result kBad = KB_ERROR_INVALID_ARGUMENT;
   Check(kb_tone_start(engine, -1) == kBad, "reject: voice -1");
   Check(
@@ -58,15 +57,42 @@ void TestRejects(kb_engine* engine) {
   );
   Check(kb_tone_set_note(engine, kDrone, 128) == kBad, "reject: note 128");
   Check(kb_tone_set_note(engine, kDrone, -1) == kBad, "reject: note -1");
-  Check(kb_tone_set_interval(engine, kDrone, 13) == kBad, "reject: interval");
-  Check(kb_tone_set_voicing(engine, kDrone, 4) == kBad, "reject: voicing");
-  Check(kb_tone_set_timbre(engine, kDrone, 4) == kBad, "reject: timbre");
-  Check(kb_tone_set_fine_cents(engine, kDrone, 50.1) == kBad, "reject: fine");
-  Check(kb_tone_set_detune_cents(engine, kDrone, -50.1) == kBad, "reject: det");
+  Check(
+      kb_tone_set_interval(engine, kDrone, KB_TONE_INTERVALS) == kBad,
+      "reject: interval"
+  );
+  Check(
+      kb_tone_set_voicing(engine, kDrone, KB_TONE_VOICINGS) == kBad,
+      "reject: voicing"
+  );
+  Check(
+      kb_tone_set_timbre(engine, kDrone, KB_TONE_TIMBRES) == kBad,
+      "reject: timbre"
+  );
+}
+
+void TestRejectedAmounts(kb_engine* engine) {
+  const double nan = std::numeric_limits<double>::quiet_NaN();
+  constexpr kb_result kBad = KB_ERROR_INVALID_ARGUMENT;
+  Check(
+      kb_tone_set_fine_cents(engine, kDrone, KB_TONE_MAX_CENTS + 0.1) == kBad,
+      "reject: fine"
+  );
+  Check(
+      kb_tone_set_detune_cents(
+          engine,
+          kDrone,
+          -KB_TONE_MAX_DETUNE_CENTS - 0.1
+      ) == kBad,
+      "reject: det"
+  );
   Check(kb_tone_set_detune_cents(engine, kDrone, nan) == kBad, "reject: NaN");
   Check(kb_tone_set_level(engine, kDrone, nan) == kBad, "reject: NaN level");
   Check(kb_tone_play(engine, kNote, 0.0) == kBad, "reject: empty note");
-  Check(kb_tone_play(engine, kNote, 10001.0) == kBad, "reject: long note");
+  Check(
+      kb_tone_play(engine, kNote, KB_TONE_MAX_NOTE_MS + 1.0) == kBad,
+      "reject: long note"
+  );
   Check(kb_tuner_set_a4(engine, nan) == kBad, "reject: NaN A4");
   Check(kb_tone_start(nullptr, kDrone) == kBad, "reject: null engine");
   Check(kb_tone_is_sounding(nullptr, kDrone) == 0, "reject: null mirror");
@@ -78,7 +104,7 @@ void TestQueueFull(kb_engine* engine) {
   while (accepted < 1000 && kb_tone_set_level(engine, kDrone, 0.3) == KB_OK) {
     ++accepted;
   }
-  Check(accepted == 63, "queue: holds 63 calls");
+  Check(accepted == KB_TONE_QUEUE_CALLS, "queue: holds its documented calls");
   Check(kb_tone_start(engine, kDrone) == KB_ERROR_BUSY, "queue: full is busy");
   Check(kb_engine_idle(engine) == 1, "queue: a busy start sets no intent");
   RenderMono(engine, 0.01);
@@ -92,7 +118,8 @@ void RunLifecycleTests() {
   TestStreamHold();
   kb_engine* engine = NewEngine();
   if (engine == nullptr) return;
-  TestRejects(engine);
+  TestRejectedIndices(engine);
+  TestRejectedAmounts(engine);
   TestQueueFull(engine);
   kb_engine_destroy(engine);
 }

@@ -14,7 +14,20 @@ constexpr uint32_t kBlockFrames = 480;
 constexpr int32_t kDrone = KB_TONE_VOICE_DRONE;
 constexpr int32_t kNote = KB_TONE_VOICE_NOTE;
 
+constexpr double kSteadySeconds = 0.3;
+constexpr double kChangeSeconds = 0.3;
+constexpr double kStepMargin = 1.5;
+
+struct Steady {
+  double step;
+  float last;
+};
+
 kb_engine* NewEngine();
+Steady SteadyState(kb_engine* engine);
+double SteadyStep(kb_engine* engine);
+std::vector<float> After(const Steady& before, kb_engine* engine);
+void CheckStep(double step, double bound, const char* what);
 std::vector<float> RenderMono(kb_engine* engine, double seconds);
 size_t Frames(double seconds);
 
@@ -28,12 +41,22 @@ void CheckPitch(
 );
 double WorstPitchCents();
 
+double MagnitudeAt(
+    const std::vector<float>& mono,
+    size_t from,
+    double seconds,
+    double hz
+);
+double CycleHzAt(const std::vector<float>& mono, size_t from);
+
 double MaxStep(const std::vector<float>& mono, size_t from, size_t to);
 double Peak(const std::vector<float>& mono, size_t from, size_t to);
 
 void RunPitchTests();
 void RunClickTests();
 void RunLifecycleTests();
+void RunDetuneTests();
+void RunArticulationTests();
 void RunAllocationTests();
 
 }  // namespace tone_test

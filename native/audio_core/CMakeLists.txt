@@ -561,9 +561,11 @@ if(KITBAG_BUILD_TOOLS)
     tools/tone/tone_measure.cpp
     tools/tone/tone_test_pitch.cpp
     tools/tone/tone_test_clicks.cpp
-    tools/tone/tone_test_lifecycle.cpp)
+    tools/tone/tone_test_lifecycle.cpp
+    tools/tone/tone_test_detune.cpp
+    tools/tone/tone_test_articulation.cpp)
   target_include_directories(tone_verify PRIVATE tools)
-  target_link_libraries(tone_verify PRIVATE kitbag_core m)
+  target_link_libraries(tone_verify PRIVATE kitbag_core Threads::Threads m)
 
   add_library(click_soak_lib STATIC
     tools/soak/onset_detector.cpp

@@ -11,9 +11,11 @@ namespace kitbag {
 
 namespace {
 
-bool ValidCents(double cents) {
-  return std::isfinite(cents) && std::fabs(cents) <= KB_TONE_MAX_CENTS;
+bool ValidCents(double cents, double limit) {
+  return std::isfinite(cents) && std::fabs(cents) <= limit;
 }
+
+constexpr int32_t kArticulate = 1;
 
 bool InRange(int32_t value, int32_t count) {
   return value >= 0 && value < count;
@@ -26,7 +28,7 @@ Tone::Tone(uint32_t sample_rate) : sample_rate_(sample_rate) {
 }
 
 kb_result Tone::Start(int32_t voice) {
-  return Begin(voice, ToneVoice::kSustain);
+  return Begin(voice, ToneVoice::kSustain, 0);
 }
 
 kb_result Tone::Play(int32_t voice, double length_ms) {
@@ -35,7 +37,8 @@ kb_result Tone::Play(int32_t voice, double length_ms) {
     return KB_ERROR_INVALID_ARGUMENT;
   }
   const double frames = length_ms * sample_rate_ / std::milli::den;
-  return Begin(voice, static_cast<uint64_t>(std::llround(frames)));
+  const auto hold_frames = static_cast<uint64_t>(std::llround(frames));
+  return Begin(voice, hold_frames, kArticulate);
 }
 
 kb_result Tone::Stop(int32_t voice) {
@@ -47,13 +50,14 @@ kb_result Tone::Stop(int32_t voice) {
 
 // Intent goes up before the push, or an idle check between the two would take
 // a queued start for idle; a failed push hands the old intent back.
-kb_result Tone::Begin(int32_t voice, uint64_t hold_frames) {
+kb_result Tone::Begin(int32_t voice, uint64_t hold_frames, int32_t articulate) {
   if (!ValidVoice(voice)) return KB_ERROR_INVALID_ARGUMENT;
   const uint32_t token = NextToken();
   const uint32_t previous = intents_[voice].exchange(token);
   const Command command{
       .kind = Command::Kind::kBegin,
       .voice = voice,
+      .value = articulate,
       .token = token,
       .hold_frames = hold_frames
   };
@@ -86,13 +90,16 @@ kb_result Tone::SetTimbre(int32_t voice, int32_t timbre) {
 }
 
 kb_result Tone::SetFineCents(int32_t voice, double cents) {
-  if (!ValidCents(cents)) return KB_ERROR_INVALID_ARGUMENT;
+  if (!ValidCents(cents, KB_TONE_MAX_CENTS)) return KB_ERROR_INVALID_ARGUMENT;
   return SendAmount(Command::Kind::kFineCents, voice, cents);
 }
 
 kb_result Tone::SetDetuneCents(int32_t voice, double cents) {
-  if (!ValidCents(cents)) return KB_ERROR_INVALID_ARGUMENT;
-  return SendAmount(Command::Kind::kDetuneCents, voice, cents);
+  if (!ValidVoice(voice) || !ValidCents(cents, KB_TONE_MAX_DETUNE_CENTS)) {
+    return KB_ERROR_INVALID_ARGUMENT;
+  }
+  detune_cents_[voice].store(cents, std::memory_order_relaxed);
+  return KB_OK;
 }
 
 kb_result Tone::SetLevel(int32_t voice, double level) {
@@ -138,9 +145,14 @@ bool Tone::is_sounding(int32_t voice) const {
   return ValidVoice(voice) && sounding_[voice].load(std::memory_order_acquire);
 }
 
+// Detune is read after the drain: a detune stored before a queued start is
+// then visible, and the start snaps to it.
 void Tone::Render(float* output, uint32_t frame_count, uint32_t channels) {
   ApplyCommands();
   for (int32_t voice = 0; voice < kVoices; ++voice) {
+    voices_[voice].SetDetuneTarget(
+        detune_cents_[voice].load(std::memory_order_relaxed)
+    );
     voices_[voice].Render(output, frame_count, channels);
     Publish(voice);
   }
@@ -164,13 +176,17 @@ void Tone::Apply(const Command& command) {
     ApplyToVoice(voices_[command.voice], command);
     return;
   }
-  for (ToneVoice& voice : voices_) voice.SetA4(command.amount);
+  for (ToneVoice& voice : voices_) ApplyToVoice(voice, command);
 }
 
 void Tone::ApplyToVoice(ToneVoice& voice, const Command& command) {
   switch (command.kind) {
     case Command::Kind::kBegin:
-      return voice.Begin(command.token, command.hold_frames);
+      return voice.Begin(
+          command.token,
+          command.hold_frames,
+          command.value == kArticulate
+      );
     case Command::Kind::kStop:
       return voice.Stop();
     case Command::Kind::kNote:
@@ -183,8 +199,6 @@ void Tone::ApplyToVoice(ToneVoice& voice, const Command& command) {
       return voice.SetTimbre(command.value);
     case Command::Kind::kFineCents:
       return voice.SetFineCents(command.amount);
-    case Command::Kind::kDetuneCents:
-      return voice.SetDetuneCents(command.amount);
     case Command::Kind::kLevel:
       return voice.SetLevel(command.amount);
     case Command::Kind::kA4:

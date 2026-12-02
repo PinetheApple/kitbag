@@ -134,6 +134,61 @@ void CheckPitch(
   kitbag_test::Check(error <= kMaxPitchCents, message);
 }
 
+Steady SteadyState(kb_engine* engine) {
+  RenderMono(engine, kSteadySeconds);
+  const std::vector<float> steady = RenderMono(engine, kSteadySeconds);
+  return {MaxStep(steady, 0, steady.size()), steady.back()};
+}
+
+double SteadyStep(kb_engine* engine) {
+  return SteadyState(engine).step;
+}
+
+// A change lands on a block's first sample, so the step into it is measured
+// from the last sample rendered before it.
+std::vector<float> After(const Steady& before, kb_engine* engine) {
+  std::vector<float> mono = RenderMono(engine, kChangeSeconds);
+  mono.insert(mono.begin(), before.last);
+  return mono;
+}
+
+void CheckStep(double step, double bound, const char* what) {
+  char message[160];
+  std::snprintf(
+      message,
+      sizeof message,
+      "click: %s steps at most %.4f (largest %.4f)",
+      what,
+      bound,
+      step
+  );
+  kitbag_test::Check(step <= bound, message);
+}
+
+double MagnitudeAt(
+    const std::vector<float>& mono,
+    size_t from,
+    double seconds,
+    double hz
+) {
+  const std::vector<double> window = Hann(seconds);
+  if (from + window.size() > mono.size()) return 0.0;
+  return std::abs(Dtft(mono.data() + from, hz, window));
+}
+
+double CycleHzAt(const std::vector<float>& mono, size_t from) {
+  size_t found = 0;
+  double crossings[2] = {0.0, 0.0};
+  for (size_t i = std::max<size_t>(from, 1); i < mono.size() && found < 2;
+       ++i) {
+    if (mono[i - 1] < 0.0F && mono[i] >= 0.0F) {
+      const double fraction = mono[i - 1] / (mono[i - 1] - mono[i]);
+      crossings[found++] = static_cast<double>(i - 1) + fraction;
+    }
+  }
+  return found < 2 ? 0.0 : kRate / (crossings[1] - crossings[0]);
+}
+
 double WorstPitchCents() {
   return g_worst_cents;
 }

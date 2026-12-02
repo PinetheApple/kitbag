@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstddef>
 #include <numbers>
 
 #include "tuner/tuning_rules.h"
@@ -14,25 +13,31 @@ namespace {
 constexpr double kTau = 2.0 * std::numbers::pi;
 constexpr double kAttackSeconds = 0.015;
 constexpr double kReleaseSeconds = 0.06;
+constexpr double kDipSeconds = 0.005;
 constexpr double kRampSeconds = 0.03;
 
 }  // namespace
 
-void ToneVoice::Crossfade::Retarget(const tone::Partials& target) {
+template <size_t Size>
+void ToneVoice::Crossfade<Size>::Retarget(
+    const std::array<double, Size>& target
+) {
   from = now;
   to = target;
   progress = 0.0;
 }
 
-void ToneVoice::Crossfade::Step(double step) {
+template <size_t Size>
+void ToneVoice::Crossfade<Size>::Step(double step) {
   if (progress >= 1.0) return;
   progress = std::min(1.0, progress + step);
-  for (size_t i = 0; i < now.size(); ++i) {
+  for (size_t i = 0; i < Size; ++i) {
     now[i] = from[i] + (to[i] - from[i]) * progress;
   }
 }
 
-void ToneVoice::Crossfade::Finish() {
+template <size_t Size>
+void ToneVoice::Crossfade<Size>::Finish() {
   now = to;
   progress = 1.0;
 }
@@ -43,14 +48,21 @@ void ToneVoice::Init(double sample_rate) {
   ramp_step_ = 1.0 / (kRampSeconds * sample_rate);
   attack_step_ = 1.0 / (kAttackSeconds * sample_rate);
   release_step_ = 1.0 / (kReleaseSeconds * sample_rate);
+  dip_rate_ = 1.0 / (kDipSeconds * sample_rate);
   detune_step_ = KB_TONE_DETUNE_CENTS_PER_SECOND / sample_rate;
   partials_.Retarget(tone::kTimbreTable[KB_TONE_TIMBRE_SINE]);
   RetargetGains();
   SnapToTargets();
 }
 
-void ToneVoice::Begin(uint32_t token, uint64_t hold_frames) {
-  if (!sounding()) SnapToTargets();
+void ToneVoice::Begin(uint32_t token, uint64_t hold_frames, bool articulate) {
+  if (!sounding()) {
+    Adopt();
+    SnapToTargets();
+  } else if (articulate) {
+    dipping_ = true;
+    dip_step_ = envelope_ * dip_rate_;
+  }
   gate_ = true;
   hold_frames_ = hold_frames;
   token_ = token;
@@ -66,32 +78,34 @@ void ToneVoice::SetA4(double a4_hz) {
 }
 
 void ToneVoice::SetNote(int32_t midi_note) {
-  note_ = midi_note;
-  retune_ = true;
+  next_.note = midi_note;
+  AdoptIfSilent();
 }
 
 void ToneVoice::SetInterval(int32_t interval) {
-  interval_ = interval;
-  retune_ = true;
+  next_.interval = interval;
+  AdoptIfSilent();
 }
 
 void ToneVoice::SetVoicing(int32_t voicing) {
-  voicing_ = voicing;
-  retune_ = true;
-  RetargetGains();
+  next_.voicing = voicing;
+  AdoptIfSilent();
+}
+
+void ToneVoice::SetFineCents(double cents) {
+  next_.fine_cents = cents;
+  AdoptIfSilent();
 }
 
 void ToneVoice::SetTimbre(int32_t timbre) {
   partials_.Retarget(tone::kTimbreTable[timbre]);
 }
 
-void ToneVoice::SetFineCents(double cents) {
-  fine_cents_ = cents;
-  retune_ = true;
-}
-
-void ToneVoice::SetDetuneCents(double cents) {
+void ToneVoice::SetDetuneTarget(double cents) {
   detune_target_ = cents;
+  if (!snap_detune_ || detune_cents_ == cents) return;
+  detune_cents_ = cents;
+  retune_ = true;
 }
 
 void ToneVoice::SetLevel(double level) {
@@ -99,31 +113,47 @@ void ToneVoice::SetLevel(double level) {
   RetargetGains();
 }
 
+void ToneVoice::AdoptIfSilent() {
+  if (!sounding()) Adopt();
+}
+
+void ToneVoice::Adopt() {
+  if (pitch_ == next_) return;
+  const bool revoiced = pitch_.voicing != next_.voicing;
+  pitch_ = next_;
+  retune_ = true;
+  if (revoiced) RetargetGains();
+}
+
 void ToneVoice::RetargetGains() {
-  const int32_t tones = tone::kVoicingTable[voicing_].tones;
-  tone::Partials target{};
+  const int32_t tones = tone::kVoicingTable[pitch_.voicing].tones;
+  Gains target{};
   for (int32_t t = 0; t < tones; ++t) target[t] = level_ / tones;
   gains_.Retarget(target);
 }
 
-// A silent voice starts on its targets: a trainer's detuned note must not glide
-// in from the last one.
+// A voice starting from silence takes its targets outright: a trainer's
+// detuned note must not glide in from the last one.
 void ToneVoice::SnapToTargets() {
+  snap_detune_ = true;
   detune_cents_ = detune_target_;
   gains_.Finish();
   partials_.Finish();
   retune_ = true;
 }
 
+// Tones past the voicing keep their increment while they fade out, or a fading
+// fifth would drop onto the root and comb with it.
 void ToneVoice::Retune() {
-  const double cents = fine_cents_ + detune_cents_;
-  const double root_hz = tuning_rules::HzForMidi(
-                             note_ + cents / tuning_rules::kCentsPerSemitone,
-                             a4_hz_
-                         ) *
-                         tone::IntervalRatio(interval_);
-  const tone::Voicing& voicing = tone::kVoicingTable[voicing_];
-  for (int32_t t = 0; t < tone::kMaxChordTones; ++t) {
+  const double cents = pitch_.fine_cents + detune_cents_;
+  const double root_hz =
+      tuning_rules::HzForMidi(
+          pitch_.note + cents / tuning_rules::kCentsPerSemitone,
+          a4_hz_
+      ) *
+      tone::IntervalRatio(pitch_.interval);
+  const tone::Voicing& voicing = tone::kVoicingTable[pitch_.voicing];
+  for (int32_t t = 0; t < voicing.tones; ++t) {
     const double hz = root_hz * tone::IntervalRatio(voicing.intervals[t]);
     increment_[t] = hz / sample_rate_;
     const double below_nyquist = std::floor(nyquist_hz_ / hz);
@@ -134,7 +164,19 @@ void ToneVoice::Retune() {
   retune_ = false;
 }
 
+void ToneVoice::StepDip() {
+  envelope_ = std::max(0.0, envelope_ - dip_step_);
+  if (envelope_ > 0.0) return;
+  dipping_ = false;
+  Adopt();
+  SnapToTargets();
+}
+
+// A held voice takes a pitch change on its next sample, after the whole drain,
+// so a play queued behind it dips first; a releasing tail never bends.
 void ToneVoice::StepEnvelope() {
+  if (dipping_) return StepDip();
+  if (gate_) Adopt();
   if (gate_ && hold_frames_ != kSustain) {
     if (hold_frames_ == 0) {
       gate_ = false;
@@ -144,9 +186,11 @@ void ToneVoice::StepEnvelope() {
   }
   envelope_ = gate_ ? std::min(1.0, envelope_ + attack_step_)
                     : std::max(0.0, envelope_ - release_step_);
+  if (!sounding()) Adopt();
 }
 
 void ToneVoice::StepDetune() {
+  snap_detune_ = false;
   if (detune_cents_ == detune_target_) return;
   const double gap = detune_target_ - detune_cents_;
   detune_cents_ += std::clamp(gap, -detune_step_, detune_step_);

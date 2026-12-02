@@ -37,7 +37,7 @@ void RunAllocationTests() {
 
 namespace {
 
-constexpr int kExpectedChecks = 110;
+constexpr int kExpectedChecks = 126;
 
 }  // namespace
 
@@ -47,6 +47,8 @@ int main() {
   tone_test::RunPitchTests();
   tone_test::RunClickTests();
   tone_test::RunLifecycleTests();
+  tone_test::RunDetuneTests();
+  tone_test::RunArticulationTests();
   tone_test::RunAllocationTests();
   std::printf(
       "tone_verify: worst pitch error %.6f cents\n",

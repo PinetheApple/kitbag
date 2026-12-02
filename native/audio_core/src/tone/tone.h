@@ -13,8 +13,6 @@
 
 namespace kitbag {
 
-// Setters run on one app thread and reach the voices through the ring; the
-// callback publishes sounding_ once per block. Thread contract: kitbag_tone_api.h.
 class Tone {
  public:
   static constexpr int32_t kVoices = KB_TONE_VOICES;
@@ -39,7 +37,8 @@ class Tone {
   void Render(float* output, uint32_t frame_count, uint32_t channels);
 
  private:
-  static constexpr size_t kCommandCapacity = 64;
+  static constexpr size_t kCommandCapacity = KB_TONE_QUEUE_CALLS + 1;
+  static_assert(std::atomic<double>::is_always_lock_free);
 
   struct Command {
     enum class Kind : uint8_t {
@@ -50,7 +49,6 @@ class Tone {
       kVoicing,
       kTimbre,
       kFineCents,
-      kDetuneCents,
       kLevel,
       kA4
     };
@@ -65,7 +63,7 @@ class Tone {
   static bool ValidVoice(int32_t voice) {
     return voice >= 0 && voice < kVoices;
   }
-  kb_result Begin(int32_t voice, uint64_t hold_frames);
+  kb_result Begin(int32_t voice, uint64_t hold_frames, int32_t articulate);
   kb_result Send(const Command& command);
   kb_result SendValue(Command::Kind kind, int32_t voice, int32_t value);
   kb_result SendAmount(Command::Kind kind, int32_t voice, double amount);
@@ -81,6 +79,7 @@ class Tone {
   uint32_t last_token_ = ToneVoice::kNoToken;
   std::array<std::atomic<uint32_t>, kVoices> intents_{};
   std::array<std::atomic<bool>, kVoices> sounding_{};
+  std::array<std::atomic<double>, kVoices> detune_cents_{};
 };
 
 }  // namespace kitbag
