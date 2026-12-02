@@ -231,6 +231,7 @@ class Engine {
   bool ReopenDevice();
   bool StartOrReopen();
   bool StartDevice();
+  void MarkStopped();
   void ResolveDeviceIdReader();
   void RefreshOutputDeviceId();
   int64_t Suspended() const;
