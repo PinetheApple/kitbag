@@ -258,6 +258,24 @@ export interface ToolA4 {
   readonly range: A4Range;
 }
 
+export interface DroneSheetProps {
+  readonly onClose: () => void;
+}
+
+export interface DroneActions {
+  readonly play: () => void;
+  readonly stop: () => void;
+  readonly setRoot: (pitchClass: number) => void;
+}
+
+export interface ToolDrone {
+  readonly Sheet: ComponentType<DroneSheetProps>;
+  readonly actions: DroneActions;
+  readonly useOn: () => boolean;
+  readonly useRootMidi: () => number;
+  readonly useSummary: () => string;
+}
+
 export interface ToolHost<Listening = ToolListening> {
   readonly engine: ToolEngine;
   readonly store: ToolStoreFactory;
@@ -266,6 +284,7 @@ export interface ToolHost<Listening = ToolListening> {
   readonly tone: ToolTone;
   readonly tuner: ToolTuner;
   readonly a4: ToolA4;
+  readonly drone?: ToolDrone;
 }
 
 export type RegisterTool = (host: ToolHost) => ToolPlugin;
