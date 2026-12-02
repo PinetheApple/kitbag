@@ -341,6 +341,27 @@ describe('transportRuntime', () => {
     expect(lastCard()).toMatchObject({ playback: 'playing', bpm: 120 });
   });
 
+  it('records nothing when the engine refuses a Play replayed from an older card', async () => {
+    await import('./transportRuntime');
+    const held = playingOnACurrentCard(120);
+    metronomeStore.getState().pause();
+    native.metronomeStart.mockResolvedValueOnce(
+      KB_RESULT.KB_ERROR_DEVICE_START_FAILED,
+    );
+
+    native.emitTransport({
+      ...notification,
+      action: 'play',
+      playback: 'playing',
+      bpm: 120,
+      cardNumber: held,
+    });
+    await vi.waitFor(() => {
+      expect(metronomeStore.getState().running).toBe(false);
+    });
+    expect(metronomeStore.getState().startFailedAt).toBeNull();
+  });
+
   it('a tempo step that beats the new song card steps from the new song tempo', async () => {
     await import('./transportRuntime');
     const held = pausedByTheService(120);

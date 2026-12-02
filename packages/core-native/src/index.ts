@@ -51,6 +51,7 @@ export type {
   ToolCatalogue,
   ToolCatalogueTool,
   ToolInstallEvent,
+  ToolInstalledManifest,
 } from './NativeKitbagTools';
 export {
   loadTool,

@@ -4,10 +4,13 @@ import {
   textRoles,
   textStyle,
 } from '@kitbag/core-design';
-import type { StemPlayerStatus } from '@kitbag/core-state';
+import {
+  UNAVAILABLE_TEXT,
+  unsupportedFormatText,
+  type StemPlayerStatus,
+} from '@kitbag/core-state';
 import { Text } from 'react-native';
 
-import { UNAVAILABLE_TEXT, unsupportedFormatText } from '../logic/notices.ts';
 import { BACK_TO_SONGS } from '../logic/viewText.ts';
 import { useSongFailure, useSongFiles } from './rowFailureHooks.ts';
 

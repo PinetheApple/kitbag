@@ -3,6 +3,7 @@
 import {
   meterCopy,
   QUEUE_TEXT,
+  REANALYZE_LABEL,
   screenBar,
   tempoSheetCopy,
   space,
@@ -15,7 +16,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SONG_CLICK_TEXT } from '../logic/clickChipText.ts';
 import { METER_FAILED } from '../logic/songMeterText.ts';
-import { REANALYZE_LABEL, SONG_SPEED_TEXT } from '../logic/viewText.ts';
+import { SONG_SPEED_TEXT } from '../logic/viewText.ts';
 import {
   barActions,
   mount,

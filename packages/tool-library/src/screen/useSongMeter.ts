@@ -1,4 +1,8 @@
-import type { MeterSheetNotice } from '@kitbag/core-design';
+import {
+  TRY_AGAIN_LABEL,
+  UNDO_LABEL,
+  type MeterSheetNotice,
+} from '@kitbag/core-design';
 import {
   isGridMeter,
   NO_METER_OVERRIDE,
@@ -14,9 +18,7 @@ import {
   DETECTED_RESTORED,
   METER_SAVE_FAILED,
   meterSetText,
-  UNDO_LABEL,
 } from '../logic/songMeterText.ts';
-import { TRY_AGAIN_LABEL } from '../logic/viewText.ts';
 
 type MeterNoticeState =
   | {

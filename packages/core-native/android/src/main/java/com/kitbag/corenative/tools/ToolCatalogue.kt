@@ -4,10 +4,10 @@ import java.io.IOException
 
 internal class InstalledToolState(
   val id: String,
-  val version: String?,
   val manifestSha256: String?,
   val bytes: Long,
   val problem: ToolRejection?,
+  val manifest: ToolManifest?,
 )
 
 internal class ToolCatalogue(
@@ -23,6 +23,7 @@ internal class ToolCatalogue(
 internal class InstalledToolCheck(
   private val installed: InstalledTools,
   private val rules: ToolBundleRules,
+  private val compatibility: ToolCompatibility,
   private val keys: () -> ToolKeyRing,
 ) {
   fun all(): List<InstalledToolState> = installed.installedIds().map(::check)
@@ -30,17 +31,25 @@ internal class InstalledToolCheck(
   fun check(id: String): InstalledToolState {
     val file = installed.kbtFile(id)
     val bytes = file.length()
-    fun rejected(rejection: ToolRejection) = InstalledToolState(id, null, null, bytes, rejection)
+    fun rejected(rejection: ToolRejection) = InstalledToolState(id, null, bytes, rejection, null)
     if (bytes > rules.inflatedMaxBytes) return rejected(ToolRejection.ZIP)
     return try {
       val tool = ToolVerifier(rules, keys()).verify(file.readBytes(), id, ToolKeyUse.LOAD)
-      InstalledToolState(id, tool.manifest.version, tool.manifestSha256, bytes, null)
+      InstalledToolState(id, tool.manifestSha256, bytes, incompatibility(tool.manifest), tool.manifest)
     } catch (error: ToolRejected) {
       rejected(error.rejection)
     } catch (error: IOException) {
       rejected(ToolRejection.IO)
     }
   }
+
+  private fun incompatibility(manifest: ToolManifest): ToolRejection? =
+    try {
+      compatibility.check(manifest)
+      null
+    } catch (error: ToolRejected) {
+      error.rejection
+    }
 }
 
 internal class ToolCatalogueReader(

@@ -29,8 +29,8 @@ import type { TrackPresets } from './trackPreset.ts';
 
 export type PlayAlongCommands = Pick<
   KitbagCommandsSpec,
-  | 'engineHold'
-  | 'engineRelease'
+  | 'playAlongHold'
+  | 'playAlongRelease'
   | 'metronomeSelectSlot'
   | 'metronomeAnchorExternal'
   | 'metronomeAnchorGrid'

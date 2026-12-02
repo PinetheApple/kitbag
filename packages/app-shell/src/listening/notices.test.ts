@@ -1,8 +1,7 @@
-import type { BundleRefusalReason } from '@kitbag/core-state';
+import { canReanalyze, type BundleRefusalReason } from '@kitbag/core-state';
 import { describe, expect, it } from 'vitest';
 
 import {
-  canReanalyze,
   copyingText,
   failureText,
   noticeLook,
@@ -81,6 +80,19 @@ describe('format refused', () => {
       tone: 'warning',
       icon: 'warning',
     });
+  });
+});
+
+describe('could not be opened', () => {
+  const unopened = { kind: 'openFailed', name: '1234' } as const;
+
+  it('says the file could not be opened, not that its format is unsupported', () => {
+    const { status, text } = noticeText(unopened);
+    expect(text).toBe(
+      '“1234” could not be opened, so nothing was added. Share or pick it again.',
+    );
+    expect(status).not.toContain('format');
+    expect(noticeLook(unopened).tone).toBe('danger');
   });
 });
 

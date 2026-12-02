@@ -229,6 +229,23 @@ describe('import helpers', () => {
     });
   });
 
+  it.each([
+    ['1234', '', { supported: false, unreadable: true }],
+    ['Everlong.mp3', 'audio/mpeg', { supported: false, unreadable: true }],
+    ['x.wma', '', { supported: false, format: 'wma' }],
+  ] as const)(
+    'reads %s (%j) that could not be opened by its extension first',
+    (name, mimeType, check) => {
+      expect(
+        checkAudioFormat(
+          { name, mimeType },
+          SHARED_CODES,
+          SHARED_CODES.sniffUnreadable,
+        ),
+      ).toEqual(check);
+    },
+  );
+
   it('reads the format from the stored file name', () => {
     expect(audioFormat('songs/abc/Everlong.MP3')).toBe('mp3');
     expect(audioFormat('songs/abc/.hidden')).toBe('');

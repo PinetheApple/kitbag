@@ -75,23 +75,28 @@ class AudioHeaderTest {
   }
 
   @Test
-  fun leavesAFileThatCannotBeOpenedToTheCopy() {
-    assertNull(AudioHeader.sniff { null })
+  fun sniffsNothingInAReadableFileOfAnotherFormat() {
+    assertEquals("", AudioHeader.sniff { ByteArrayInputStream(ascii("fLaC", 0x00, 0x00, 0x00, 0x22)) })
+  }
+
+  @Test
+  fun namesAFileThatCannotBeOpenedUnreadable() {
+    assertEquals(AudioHeader.UNREADABLE, AudioHeader.sniff { null })
     listOf(
       SecurityException("no grant"),
       IllegalArgumentException("bad uri"),
       IllegalStateException("provider gone"),
       FileNotFoundException("deleted"),
-    ).forEach { failure -> assertNull(AudioHeader.sniff { throw failure }) }
+    ).forEach { failure -> assertEquals(AudioHeader.UNREADABLE, AudioHeader.sniff { throw failure }) }
   }
 
   @Test
-  fun leavesAStreamThatFailsMidReadToTheCopy() {
+  fun namesAStreamThatFailsMidReadUnreadable() {
     val failing = object : InputStream() {
       override fun read(): Int = throw IOException("read failed")
       override fun read(b: ByteArray, off: Int, len: Int): Int = throw IOException("read failed")
     }
-    assertNull(AudioHeader.sniff { failing })
+    assertEquals(AudioHeader.UNREADABLE, AudioHeader.sniff { failing })
   }
 
   @Test

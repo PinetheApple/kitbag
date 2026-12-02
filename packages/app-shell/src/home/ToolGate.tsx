@@ -1,6 +1,7 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, type ComponentType } from 'react';
 
+import { HOME_ROUTE } from './toolRoutes.ts';
 import { useToolOn } from './toolsOn.ts';
 
 // Focus, not mount: a tool switched off under Settings leaves its screen in the
@@ -11,7 +12,7 @@ export function gated(toolId: string, Body: ComponentType) {
     const router = useRouter();
     useFocusEffect(
       useCallback(() => {
-        if (!on) router.dismissTo('/');
+        if (!on) router.dismissTo(HOME_ROUTE);
       }, [on, router]),
     );
     return on ? <Body /> : null;

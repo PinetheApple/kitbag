@@ -159,6 +159,8 @@ internal object TestTool {
 
   fun files(): List<ZipItem> = listOf(ZipItem(RULES.entryFile, BYTECODE), ZipItem(ASSET, ASSET_DATA))
 
+  fun unpackedSize(): Long = files().sumOf { it.data.size }.toLong()
+
   fun manifest(keyId: String, files: List<ZipItem> = files(), id: String = ID): JSONObject {
     val route = RULES.routePrefix + id
     val listed = JSONArray(

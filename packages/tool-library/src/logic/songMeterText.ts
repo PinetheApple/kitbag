@@ -10,7 +10,6 @@ import type {
 } from '@kitbag/core-state';
 
 export const METER_FAILED = 'Needs a beat grid. Set tempo first.';
-export const UNDO_LABEL = 'Undo';
 export const METER_SAVE_FAILED = 'Could not save the meter.';
 export const DETECTED_RESTORED =
   'Back to the detected meter. Saved for this song.';

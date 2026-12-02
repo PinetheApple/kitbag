@@ -112,6 +112,71 @@ describe('a stem song the engine cannot start', () => {
     expect(song.commands.songTransportShow).toHaveBeenCalledTimes(shown);
   });
 
+  it('counts in again on Try again after a refused count', async () => {
+    const song = await refusedCount();
+    song.commands.songCountIn.mockClear();
+    song.store.getState().retryStart();
+    expect(song.store.getState().startFailedAt).toBeNull();
+    expect(song.commands.songCountIn).toHaveBeenCalledOnce();
+    expect(cardPlaying(song)).toBe(true);
+  });
+
+  it('plays again on Try again after a refused play', async () => {
+    const song = await countingSong();
+    song.countInBars.mockReturnValue(KB_COUNT_IN_OFF);
+    song.commands.mixerPlay.mockResolvedValueOnce(REFUSED);
+    song.store.getState().togglePlay();
+    await vi.runAllTimersAsync();
+    song.store.getState().retryStart();
+    expect(song.commands.mixerPlay).toHaveBeenCalledTimes(2);
+    await vi.runAllTimersAsync();
+    expect(song.store.getState().startFailedAt).toBeNull();
+  });
+
+  it('only dismisses on Try again once the song is playing', async () => {
+    const song = await refusedCount();
+    song.engine.playing = true;
+    song.commands.songCountIn.mockClear();
+    song.store.getState().retryStart();
+    expect(song.commands.songCountIn).not.toHaveBeenCalled();
+    expect(song.commands.mixerPlay).not.toHaveBeenCalled();
+    expect(song.commands.mixerPause).not.toHaveBeenCalled();
+    expect(song.store.getState().startFailedAt).toBeNull();
+  });
+
+  it('clears the failure when Play is pressed again', async () => {
+    const song = await refusedCount();
+    song.store.getState().togglePlay();
+    expect(song.store.getState().startFailedAt).toBeNull();
+  });
+
+  it('clears the failure when dismissed', async () => {
+    const song = await refusedCount();
+    song.store.getState().dismissStartFailed();
+    expect(song.store.getState().startFailedAt).toBeNull();
+  });
+
+  it('records nothing for a card Play the engine refuses', async () => {
+    const song = await countingSong();
+    song.countInBars.mockReturnValue(KB_COUNT_IN_OFF);
+    song.commands.mixerPlay.mockResolvedValueOnce(REFUSED);
+    song.requestFromNotification({ action: 'play', frame: null });
+    await vi.runAllTimersAsync();
+    expect(song.commands.mixerPlay).toHaveBeenCalledOnce();
+    expect(cardPlaying(song)).toBe(false);
+    expect(song.store.getState().startFailedAt).toBeNull();
+  });
+
+  it('records nothing for a counted card Play the engine refuses', async () => {
+    const song = await countingSong();
+    song.commands.songCountIn.mockResolvedValueOnce(REFUSED);
+    song.requestFromNotification({ action: 'play', frame: null });
+    await vi.runAllTimersAsync();
+    expect(song.commands.songCountIn).toHaveBeenCalledOnce();
+    expect(cardPlaying(song)).toBe(false);
+    expect(song.store.getState().startFailedAt).toBeNull();
+  });
+
   it('records nothing when the engine starts', async () => {
     const song = await countingSong();
     song.countInBars.mockReturnValue(KB_COUNT_IN_OFF);

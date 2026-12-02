@@ -11,6 +11,7 @@ import {
 import {
   ARRIVAL,
   startAutoAdvance,
+  type AdvancingState,
   type Arrival,
   type ArrivalState,
   type AutoAdvanceDeps,
@@ -67,11 +68,13 @@ function harness(
   arrivals.subscribe(({ arrival }) => {
     if (arrival !== null) seen.push(arrival);
   });
+  const advancing = createStore<AdvancingState>(() => ({ advancing: false }));
   const stopAdvancing = vi.fn();
   const commitOpen = vi.fn<AutoAdvanceDeps['commitOpen']>(() =>
     Promise.resolve(true),
   );
   const handToMetronome = vi.fn();
+  const cardAdvanceTo = vi.fn((id: number) => advanceTo(id));
   const stems = {
     ...restingPlayer(),
     onSongEnd: (listener: AdvanceListener) => {
@@ -79,6 +82,7 @@ function harness(
       return unsubscribe;
     },
     advanceTo,
+    fromCard: { ...restingPlayer().fromCard, advanceTo: cardAdvanceTo },
     stillEnded,
     stopAdvancing,
     handToMetronome,
@@ -95,6 +99,7 @@ function harness(
     candidates: () => candidates,
     commitOpen,
     arrivals,
+    advancing,
     ...NO_BACK,
   });
   const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -114,7 +119,9 @@ function harness(
     commitNext,
     undo,
     advanceTo,
+    cardAdvanceTo,
     arrivals,
+    advancing,
     seen,
     stop,
     unsubscribe,
@@ -130,6 +137,30 @@ function harness(
 }
 
 describe('auto-advance at the end of a stem song', () => {
+  it('reads as advancing until the advance settles', async () => {
+    const h = harness([], [], 1);
+    let peeked: (step: SkipResult) => void = () => undefined;
+    h.peekNext.mockReturnValueOnce(
+      new Promise((resolve) => {
+        peeked = resolve;
+      }),
+    );
+    h.leave(ADVANCE_CAUSE.ended);
+    expect(h.advancing.getState().advancing).toBe(true);
+    peeked(end);
+    await h.settle();
+    expect(h.advancing.getState().advancing).toBe(false);
+  });
+
+  it('stops reading as advancing when the advance fails', async () => {
+    const h = harness([], [], 1);
+    h.peekNext.mockRejectedValueOnce(new Error('peek failed'));
+    h.leave(ADVANCE_CAUSE.ended);
+    expect(h.advancing.getState().advancing).toBe(true);
+    await h.settle();
+    expect(h.advancing.getState().advancing).toBe(false);
+  });
+
   it('plays the next stem song and says where it sits in the set', async () => {
     const h = harness([play(NIGHT_BUS)]);
     await h.songEnds();
@@ -443,6 +474,18 @@ describe('Next from the player', () => {
       kind: ARRIVAL.playing,
       inApp: true,
     });
+  });
+
+  it('starts a song the card moved to as a card press', async () => {
+    const card = harness([play(NIGHT_BUS)]);
+    await card.pressNext();
+    expect(card.cardAdvanceTo).toHaveBeenCalledExactlyOnceWith(NIGHT_BUS);
+    const inApp = harness([play(NIGHT_BUS)]);
+    await pressInApp(inApp);
+    const ended = harness([play(NIGHT_BUS)]);
+    await ended.songEnds();
+    expect(inApp.cardAdvanceTo).not.toHaveBeenCalled();
+    expect(ended.cardAdvanceTo).not.toHaveBeenCalled();
   });
 
   it('leaves the arrival of the card and of a song end unmarked', async () => {

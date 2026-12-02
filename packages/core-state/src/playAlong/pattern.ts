@@ -89,15 +89,25 @@ export function enterPlayAlongSlot(
   pattern: PlayAlongPattern,
   latencyOffsetMs: number,
   yieldStandalone: () => () => void,
+  selected: (started: Promise<number>) => void,
 ): () => void {
   const standaloneReturns = yieldStandalone();
-  const release = acquireEngineHold(commands);
-  commands.metronomeSelectSlot(KB_METRONOME_SLOT.KB_METRONOME_SLOT_PLAY_ALONG);
+  const release = acquireEngineHold({
+    engineHold: () => commands.playAlongHold(),
+    engineRelease: () => {
+      commands.playAlongRelease();
+    },
+  });
+  selected(
+    commands.metronomeSelectSlot(
+      KB_METRONOME_SLOT.KB_METRONOME_SLOT_PLAY_ALONG,
+    ),
+  );
   sendPattern(commands, pattern);
   commands.setLatencyOffset(latencyOffsetMs);
   return () => {
     commands.metronomeStop();
-    commands.metronomeSelectSlot(
+    void commands.metronomeSelectSlot(
       KB_METRONOME_SLOT.KB_METRONOME_SLOT_STANDALONE,
     );
     standaloneReturns();

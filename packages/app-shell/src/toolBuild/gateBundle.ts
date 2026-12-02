@@ -125,6 +125,13 @@ function checkHostFit(
   );
 }
 
+function sameList(
+  listed: readonly string[],
+  expected: readonly string[],
+): boolean {
+  return JSON.stringify(listed) === JSON.stringify(expected);
+}
+
 function checkListing(
   entry: ToolIndexEntry,
   opened: OpenedBundle,
@@ -147,9 +154,16 @@ function checkListing(
     );
   }
   problems.check(
-    JSON.stringify(entry.capabilities) ===
-      JSON.stringify(manifest.capabilities),
+    entry.unpackedSize === manifest.size,
+    `${asset}: index unpackedSize differs from the manifest size`,
+  );
+  problems.check(
+    sameList(entry.capabilities, manifest.capabilities),
     `${asset}: index capabilities differ from the manifest`,
+  );
+  problems.check(
+    sameList(entry.requires, manifest.requires ?? []),
+    `${asset}: index requires differ from the manifest`,
   );
 }
 

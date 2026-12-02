@@ -29,7 +29,10 @@ type CountState = Pick<
 >;
 
 type SongPlayerStoreApi = Pick<
-  StoreApi<SongPlayerState & Pick<SongPlayerActions, 'togglePlay' | 'seek'>>,
+  StoreApi<
+    SongPlayerState &
+      Pick<SongPlayerActions, 'togglePlay' | 'playFromCard' | 'seek'>
+  >,
   'getState' | 'subscribe'
 >;
 
@@ -96,6 +99,25 @@ function lendSoundsForCount(
   });
 }
 
+// A Play the engine refused never played, so its retry counts in again.
+function playedMark(session: () => number) {
+  let playedIn: number | null = null;
+  let before: number | null = null;
+  return {
+    here: () => playedIn === session(),
+    take: () => {
+      before = playedIn;
+      playedIn = session();
+    },
+    restore: () => {
+      playedIn = before;
+    },
+    forget: () => {
+      playedIn = null;
+    },
+  };
+}
+
 export function songCount(
   context: MixerSessionContext<SongPlayerState>,
   mixer: ReturnType<typeof mixerSession>,
@@ -105,6 +127,14 @@ export function songCount(
   now: () => number,
 ): SongStart {
   const { get, runtimeOf, session } = context;
+  const played = playedMark(session);
+  const refused = showStartRefused(
+    context.set,
+    get,
+    runtimeOf,
+    mixer.card,
+    now,
+  );
   const start = songStart({
     ...context,
     runtimeOf: () => ({
@@ -112,27 +142,29 @@ export function songCount(
       countInBars: () => get().clickSettings.countInBars,
     }),
     releaseClick: () => releaseClick(context),
-    startFailed: showStartRefused(context.set, get, runtimeOf, mixer.card, now),
+    startFailed: (origin) => {
+      played.restore();
+      refused(origin);
+    },
   });
-  let playedIn: number | null = null;
   const atTop = (head: number) =>
-    playedIn !== session() && head <= firstBarFrame(get());
+    !played.here() && head <= firstBarFrame(get());
   const count: SongStart = {
     ...start,
-    play: (head) => {
+    play: (head, origin) => {
       const fromTop = atTop(head);
-      playedIn = session();
+      played.take();
       if (fromTop) {
-        start.play(head);
+        start.play(head, origin);
         return;
       }
       songStarting();
-      start.playWithoutCount();
+      start.playWithoutCount(origin);
     },
     cancel: () => {
       const cancelled = start.cancel();
       if (!cancelled) return false;
-      playedIn = null;
+      played.forget();
       sounds.countDropped();
       return true;
     },
@@ -144,7 +176,7 @@ export function songCount(
     },
     afterSeek: (frame) => {
       const idle = !runtimeOf().engine.playing() && !start.counting();
-      if (idle && frame <= firstBarFrame(get())) playedIn = null;
+      if (idle && frame <= firstBarFrame(get())) played.forget();
       start.afterSeek(frame);
     },
   };

@@ -43,10 +43,10 @@ import {
   type SetlistEntry,
   type SetlistSpot,
 } from '@kitbag/core-state';
-import { useShownPlaying } from '@kitbag/tool-library';
 import { useCallback, useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { useShownPlaying } from './nowPlaying.ts';
 import { setlistRowSubtitle } from './upNextText.ts';
 
 type PlayQueueEntry = PlayOrderStore['queue'][number];

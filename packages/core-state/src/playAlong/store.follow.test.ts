@@ -34,7 +34,7 @@ describe('Play along holding its own metronome slot', () => {
     const { calls } = locked();
     expect(calls.slice(0, 3)).toEqual([
       'yieldStandalone()',
-      'engineHold()',
+      'playAlongHold()',
       call('metronomeSelectSlot', PLAY_ALONG),
     ]);
     expect(calls).toEqual(
@@ -100,7 +100,7 @@ describe('Play along holding its own metronome slot', () => {
       'metronomeStop()',
       call('metronomeSelectSlot', STANDALONE),
       'standaloneReturned()',
-      'engineRelease()',
+      'playAlongRelease()',
     ]);
     expect(fake.store.getState().lock).toBeUndefined();
   });
@@ -109,7 +109,7 @@ describe('Play along holding its own metronome slot', () => {
     const fake = locked();
     fake.store.getState().unlock();
     fake.store.getState().unlock();
-    expect(fake.commands.engineRelease).toHaveBeenCalledOnce();
+    expect(fake.commands.playAlongRelease).toHaveBeenCalledOnce();
   });
 });
 

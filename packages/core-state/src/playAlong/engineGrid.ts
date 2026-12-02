@@ -74,11 +74,14 @@ export function engineGrid(commands: GridCommands) {
         if (++refusals >= DOWNBEAT_ATTEMPTS) reply.rejected();
       });
     },
-    anchor: (songMs: number, frame: number, rate: number): boolean => {
-      if (!ready) return false;
-      commands.metronomeAnchorGrid(songMs / MS_PER_SECOND, frame, rate);
-      return true;
-    },
+    anchor: (
+      songMs: number,
+      frame: number,
+      rate: number,
+    ): Promise<number> | undefined =>
+      ready
+        ? commands.metronomeAnchorGrid(songMs / MS_PER_SECOND, frame, rate)
+        : undefined,
     drop: () => {
       if (sent === undefined) return;
       generation++;

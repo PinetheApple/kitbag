@@ -18,6 +18,8 @@ internal class ToolIndexEntry(
   val summary: String?,
   val asset: String,
   val size: Long,
+  val unpackedSize: Long,
+  val requires: List<String>,
   val kbtSha256: String,
   val manifestSha256: String,
   val capabilities: List<String>,
@@ -70,14 +72,19 @@ internal class ToolIndexVerifier(
     val fields = value as? JSONObject ?: return null
     val size = whole(fields.opt(SIZE))?.takeIf { it in 1..rules.inflatedMaxBytes } ?: return null
     val summary = if (fields.has(SUMMARY)) text(fields.opt(SUMMARY), max = rules.summaryMax) ?: return null else null
+    val id = text(fields.opt(ID), rules.id) ?: return null
+    val unpackedSize = whole(fields.opt(UNPACKED_SIZE))?.takeIf { it in 0..rules.inflatedMaxBytes } ?: return null
+    val requires = textList(fields.opt(REQUIRES))?.takeIf { rules.requiresOthers(it, id) } ?: return null
     return ToolIndexEntry(
-      id = text(fields.opt(ID), rules.id) ?: return null,
+      id = id,
       version = text(fields.opt(VERSION), rules.semver) ?: return null,
       name = text(fields.opt(NAME), max = rules.nameMax) ?: return null,
       icon = text(fields.opt(ICON)) ?: return null,
       summary = summary,
       asset = text(fields.opt(ASSET))?.takeIf(::isSinglePathSegment) ?: return null,
       size = size,
+      unpackedSize = unpackedSize,
+      requires = requires,
       kbtSha256 = text(fields.opt(KBT_SHA256), rules.sha256) ?: return null,
       manifestSha256 = text(fields.opt(MANIFEST_SHA256), rules.sha256) ?: return null,
       capabilities = textList(fields.opt(CAPABILITIES)) ?: return null,
@@ -121,6 +128,8 @@ internal class ToolIndexVerifier(
     const val SUMMARY = "summary"
     const val ASSET = "asset"
     const val SIZE = "size"
+    const val UNPACKED_SIZE = "unpackedSize"
+    const val REQUIRES = "requires"
     const val KBT_SHA256 = "kbtSha256"
     const val MANIFEST_SHA256 = "manifestSha256"
     const val CAPABILITIES = "capabilities"

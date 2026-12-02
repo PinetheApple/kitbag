@@ -1,4 +1,9 @@
-import { ConfirmDialog, snackbar, Snackbar } from '@kitbag/core-design';
+import {
+  ConfirmDialog,
+  snackbar,
+  Snackbar,
+  UNDO_LABEL,
+} from '@kitbag/core-design';
 import {
   useLiveSongPlayer,
   useSongLibrary,
@@ -18,7 +23,6 @@ import {
   watchReanalysis,
   type ReanalysisPhase,
 } from '../logic/reanalysisWatch.ts';
-import { UNDO_LABEL } from '../logic/songMeterText.ts';
 import { NoteAnchor } from './NoteAnchor.tsx';
 import { useSongKeyed } from './useSongKeyed.ts';
 

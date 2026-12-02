@@ -3,6 +3,7 @@ import {
   Card,
   Chip,
   createThemedStyles,
+  REANALYZE_LABEL,
   RowIcon,
   songPlayer,
   textRoles,
@@ -23,7 +24,6 @@ import { Text, View } from 'react-native';
 
 import { lockBadgeOf, lockIcon, lockText } from '../logic/lockText.ts';
 import { playedBpm } from '../logic/playedBpm.ts';
-import { REANALYZE_LABEL } from '../logic/viewText.ts';
 import { useSongFailure } from './rowFailureHooks.ts';
 
 const NO_NEIGHBOURS = {};

@@ -17,6 +17,7 @@
 #include "mixer/mixer_snapshot.h"
 #include "mixer/mixer_track.h"
 #include "mixer/transport_plan.h"
+#include "rt/cancel_epoch.h"
 #include "rt/frame_clock.h"
 #include "rt/rt_publisher.h"
 #include "rt/spsc_ring.h"
@@ -42,9 +43,9 @@ class Mixer {
   // is picked (~12 ms for 4 buses on the host bench); a miss retries longer.
   static constexpr double kHandOverLeadSeconds = 0.15;
   static constexpr int kHandOverAttempts = 3;
+  static constexpr size_t kCommandRingSize = 64;
 
   explicit Mixer(uint32_t engine_rate);
-  ~Mixer() = default;
   Mixer(const Mixer&) = delete;
   Mixer& operator=(const Mixer&) = delete;
 
@@ -194,7 +195,6 @@ class Mixer {
   using CommandType = MixerCommandType;
   using Command = MixerCommand;
 
-  static constexpr size_t kCommandRingSize = 64;
   static constexpr size_t kUndoableCommandSlots = 2;
   static constexpr int kBanks = 2;
   // A pending rate waits this long after the last record, which bounds how
@@ -360,6 +360,7 @@ class Mixer {
   bool app_playing_ = false;
   int64_t crossfade_frames_;
   SpscRing<Command, kCommandRingSize> commands_;
+  CancelEpoch stops_;
   RtPublisher<KeyBusSlot> buses_[kBanks][kKeyBusCount];
   float sample_rate_;
   MixerAppMix<kMaxTracks> app_mix_;

@@ -5,6 +5,7 @@
 #include <limits>
 #include <mutex>
 #include <optional>
+#include <utility>
 
 #include "KitbagEngine.h"
 #include "kitbag_api.h"
@@ -25,6 +26,12 @@ struct LockedEngine {
 LockedEngine commandEngine() {
   assert(kitbagEngine() != nullptr && "command dispatched before kitbagInstall()");
   return {};
+}
+
+bool playAlongHeld = false;
+
+void releasePlayAlong(kb_engine* engine) {
+  if (std::exchange(playAlongHeld, false)) kb_engine_release(engine);
 }
 
 int32_t flag(bool value) { return value ? 1 : 0; }
@@ -56,12 +63,30 @@ int32_t queueSongCountIn(uint64_t end, double beatFrames, int32_t beatsPerBar, b
   if (queued != KB_OK) kb_metronome_slot_stop(engine, KB_METRONOME_SLOT_STANDALONE);
   return queued;
 }
+
+int32_t startSelectedClick(const LockedEngine& engine) {
+  const int32_t started = kb_engine_start(engine);
+  if (started != KB_OK) kb_metronome_pause(engine);
+  return started;
+}
 }  // namespace
 
 int32_t commandStart() { return kb_engine_start(commandEngine()); }
 void commandStop() { kb_engine_stop(commandEngine()); }
 int32_t commandHold() { return kb_engine_hold(commandEngine()); }
 void commandRelease() { kb_engine_release(commandEngine()); }
+void commandResetHolders() {
+  const LockedEngine engine = commandEngine();
+  kb_engine_reset_holders(engine);
+  playAlongHeld = false;
+}
+int32_t commandPlayAlongHold() {
+  const LockedEngine engine = commandEngine();
+  const int32_t held = kb_engine_hold(engine);
+  if (std::exchange(playAlongHeld, true)) kb_engine_release(engine);
+  return held;
+}
+void commandPlayAlongRelease() { releasePlayAlong(commandEngine()); }
 
 // Play intent first, then the device: kitbag_engine_hold_api.h's ordering rule.
 int32_t commandMetronomeStart(double anchorFrame) {
@@ -74,26 +99,26 @@ int32_t commandMetronomeStart(double anchorFrame) {
 void commandMetronomeStop() { kb_metronome_stop(commandEngine()); }
 void commandMetronomePause() { kb_metronome_pause(commandEngine()); }
 
-void commandMetronomeSelectSlot(int32_t slot) {
-  bool wantsDevice = false;
-  {
-    const LockedEngine engine = commandEngine();
-    kb_metronome_select_slot(engine, slot);
-    wantsDevice = kb_metronome_intends_to_play(engine) != 0;
-  }
-  if (wantsDevice) commandStart();
+int32_t commandMetronomeSelectSlot(int32_t slot) {
+  const LockedEngine engine = commandEngine();
+  kb_metronome_select_slot(engine, slot);
+  if (kb_metronome_intends_to_play(engine) == 0) return KB_OK;
+  return startSelectedClick(engine);
 }
-void commandMetronomeAnchorExternal(double songPosSec, double atFrame, double bpm) {
+int32_t commandMetronomeAnchorExternal(double songPosSec, double atFrame, double bpm) {
   const auto frame = wholeFrame(atFrame);
-  if (!frame || !std::isfinite(songPosSec) || !std::isfinite(bpm)) return;
-  kb_metronome_anchor_external(commandEngine(), songPosSec, *frame, bpm);
-  commandStart();
+  if (!frame || !std::isfinite(songPosSec) || !std::isfinite(bpm)) return KB_ERROR_INVALID_ARGUMENT;
+  const LockedEngine engine = commandEngine();
+  kb_metronome_anchor_external(engine, songPosSec, *frame, bpm);
+  return startSelectedClick(engine);
 }
-void commandMetronomeAnchorGrid(double songPosSec, double atFrame, double rate) {
+int32_t commandMetronomeAnchorGrid(double songPosSec, double atFrame, double rate) {
   const auto frame = wholeFrame(atFrame);
-  if (!frame || !std::isfinite(songPosSec) || !std::isfinite(rate) || rate <= 0.0) return;
-  kb_metronome_anchor_grid(commandEngine(), songPosSec, *frame, rate);
-  commandStart();
+  if (!frame || !std::isfinite(songPosSec) || !std::isfinite(rate) || rate <= 0.0)
+    return KB_ERROR_INVALID_ARGUMENT;
+  const LockedEngine engine = commandEngine();
+  kb_metronome_anchor_grid(engine, songPosSec, *frame, rate);
+  return startSelectedClick(engine);
 }
 
 // start_at only takes effect while stopped, so a stale Resume cannot restart a running
@@ -126,6 +151,7 @@ void commandPlayAlongEnd() {
   const LockedEngine engine = commandEngine();
   kb_metronome_slot_stop(engine, KB_METRONOME_SLOT_PLAY_ALONG);
   kb_metronome_select_slot(engine, KB_METRONOME_SLOT_STANDALONE);
+  releasePlayAlong(engine);
 }
 
 int32_t commandRigClickStart(double bpm, int32_t subdivision, double startFrame) {
