@@ -12,6 +12,7 @@ import { TOOL_ROUTES } from './toolRoutes.ts';
 import { toolOnTest } from './toolsOn.ts';
 
 const DRONE_ROUTE = '/drone';
+const NOTHING_STOPPED: readonly string[] = [];
 
 const ids = (tools: readonly { readonly id: string }[]) =>
   tools.map((tool) => tool.id);
@@ -35,13 +36,15 @@ describe('the Drone in the shell', () => {
       TOOL_ID.drone,
       ARRANGE_ACTION.hide,
     );
-    const shown = shownArrangement(hidden, toolOnTest([]));
+    const shown = shownArrangement(hidden, toolOnTest([], NOTHING_STOPPED));
     expect(ids(moreTools(shown))).toContain(TOOL_ID.drone);
   });
 
   it('shows on Home only while it is switched on', () => {
     const tiles = (off: string[]) =>
-      shownArrangement(undefined, toolOnTest(off)).map((tile) => tile.toolId);
+      shownArrangement(undefined, toolOnTest(off, NOTHING_STOPPED)).map(
+        (tile) => tile.toolId,
+      );
     expect(tiles([])).toContain(TOOL_ID.drone);
     expect(tiles([TOOL_ID.drone])).not.toContain(TOOL_ID.drone);
   });
