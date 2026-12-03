@@ -109,14 +109,12 @@ export interface PersistedToolStoreOptions {
   readonly persist: { readonly key: string };
 }
 
-export type ToolStoreOptions = Partial<PersistedToolStoreOptions>;
-
 export interface CreateToolStore {
   <S extends object>(
     initial: S,
     options: PersistedToolStoreOptions,
   ): PersistedToolStore<S>;
-  <S extends object>(initial: S, options?: ToolStoreOptions): ToolStore<S>;
+  <S extends object>(initial: S): ToolStore<S>;
 }
 
 export interface ToolStoreFactory {

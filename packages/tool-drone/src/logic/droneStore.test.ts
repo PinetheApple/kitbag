@@ -1,18 +1,22 @@
 import { describe, expect, it } from 'vitest';
 
-import { BUSY, CONSTANTS, fakeHost } from '../testing/fakeHost.test-helper.ts';
+import {
+  BUSY,
+  CONSTANTS,
+  fakeHost,
+  REED,
+} from '../testing/fakeHost.test-helper.ts';
 import { createDrone } from './droneStore.ts';
 
 const DRONE = CONSTANTS.voices.drone;
 const A3 = CONSTANTS.defaultNote;
 const C_PITCH_CLASS = 0;
 const OCTAVE = 12;
-const REED = 2;
 const HALF_UP = 0.75;
 const SHARP_A4 = 442;
 const SETTING_KINDS = [
-  'setNote',
   'setInterval',
+  'setNote',
   'setVoicing',
   'setTimbre',
   'setFineCents',
@@ -57,8 +61,8 @@ describe('play and stop', () => {
     expect(state().on).toBe(true);
     await fake.settle();
     expect(fake.calls).toEqual([
-      ['setNote', DRONE, A3],
       ['setInterval', DRONE, UNISON],
+      ['setNote', DRONE, A3],
       ['setVoicing', DRONE, CONSTANTS.voicings.rootFifth],
       ['setTimbre', DRONE, CONSTANTS.timbres[0]?.id],
       ['setFineCents', DRONE, 0],
@@ -119,19 +123,34 @@ describe('live changes', () => {
     ]);
   });
 
-  it('only set the drone while it is off, without starting it', async () => {
+  it('only store the setting while it is off, sending nothing', async () => {
     const { fake, drone, state } = setup();
     drone.actions.setVoicing('minor');
     await fake.settle();
     expect(state().voicing).toBe('minor');
     expect(state().on).toBe(false);
+    expect(fake.calls).toEqual([]);
+  });
+
+  it('reach the engine when the stored setting changes underneath', async () => {
+    const { fake, drone } = setup();
+    drone.actions.play();
+    await fake.settle();
+    fake.calls.length = 0;
+    drone.store.setState({ note: A3 + OCTAVE, voicing: 'minor', timbre: REED });
+    await fake.settle();
     expect(fake.calls).toEqual([
+      ['setNote', DRONE, A3 + OCTAVE],
       ['setVoicing', DRONE, CONSTANTS.voicings.minor],
+      ['setTimbre', DRONE, REED],
     ]);
   });
 
   it('send only the latest level of a drag while the engine is busy', async () => {
     const { fake, drone, state } = setup();
+    drone.actions.play();
+    await fake.settle();
+    fake.calls.length = 0;
     const release = fake.hold();
     for (const level of [0.05, 0.1, 0.2, 0.3]) drone.actions.setLevel(level);
     release();

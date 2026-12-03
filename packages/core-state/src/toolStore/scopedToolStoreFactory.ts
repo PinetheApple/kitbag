@@ -1,9 +1,9 @@
 import type {
-  CreateToolStore,
+  PersistedToolStore,
+  PersistedToolStoreOptions,
   ToolData,
   ToolStore,
   ToolStoreFactory,
-  ToolStoreOptions,
 } from '@kitbag/core-plugin-api';
 
 import { createToolStore } from './createToolStore.ts';
@@ -16,17 +16,23 @@ export function scopedToolStoreFactory(
   data: ToolData,
   onError: ToolStorePersistence['onError'],
 ): ToolStoreFactory {
-  const byKey = new Map<string, unknown>();
-  const create = <S extends object>(
+  const byKey = new Map<string, PersistedToolStore<object>>();
+  function create<S extends object>(
     initial: S,
-    options?: ToolStoreOptions,
-  ): ToolStore<S> => {
-    const key = options?.persist?.key;
-    if (key === undefined) return createToolStore(initial);
-    if (byKey.has(key)) return byKey.get(key) as ToolStore<S>;
+    options: PersistedToolStoreOptions,
+  ): PersistedToolStore<S>;
+  function create<S extends object>(initial: S): ToolStore<S>;
+  function create<S extends object>(
+    initial: S,
+    options?: PersistedToolStoreOptions,
+  ): ToolStore<S> {
+    if (options === undefined) return createToolStore(initial);
+    const { key } = options.persist;
+    const memo = byKey.get(key);
+    if (memo) return memo as PersistedToolStore<S>;
     const store = createPersistedToolStore(initial, { data, key, onError });
     byKey.set(key, store);
     return store;
-  };
-  return { createToolStore: create as CreateToolStore };
+  }
+  return { createToolStore: create };
 }

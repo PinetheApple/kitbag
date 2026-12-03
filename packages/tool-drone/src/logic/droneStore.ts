@@ -1,10 +1,11 @@
 import type {
   PersistedToolStore,
+  ToneConstants,
   ToolHost,
   ToolStore,
 } from '@kitbag/core-plugin-api';
 
-import { createCommandQueue } from './commandQueue.ts';
+import { createCommandQueue, type CommandQueue } from './commandQueue.ts';
 import { clampTo, octaveStepped, withPitchClass } from './pitch.ts';
 import type { DroneVoicing } from './voicings.ts';
 
@@ -45,63 +46,135 @@ export interface Drone {
   readonly actions: DroneCommands;
 }
 
-export function createDrone(host: DroneHost): Drone {
-  const { tone, a4 } = host;
-  const { constants } = tone;
-  const voice = constants.voices.drone;
+type PowerCommands = Pick<DroneCommands, 'play' | 'stop' | 'toggle'>;
+type SettingCommands = Omit<DroneCommands, keyof PowerCommands | 'setA4'>;
+
+type DroneField = keyof DroneState;
+
+type DroneSenders = {
+  readonly [Field in DroneField]: (value: DroneState[Field]) => void;
+};
+
+interface DroneParts {
+  readonly host: DroneHost;
+  readonly store: PersistedToolStore<DroneState>;
+  readonly power: ToolStore<DronePower>;
+  readonly queue: CommandQueue;
+}
+
+const DRONE_FIELDS = [
+  'note',
+  'voicing',
+  'timbre',
+  'fineCents',
+  'level',
+] as const satisfies readonly DroneField[];
+
+function defaultState(constants: ToneConstants): DroneState {
   const firstTimbre = constants.timbres[0];
   if (firstTimbre === undefined) throw new Error('The engine has no timbre');
+  return {
+    note: constants.defaultNote,
+    voicing: DEFAULT_VOICING,
+    timbre: firstTimbre.id,
+    fineCents: 0,
+    level: constants.defaultLevel,
+  };
+}
+
+function unisonOf(constants: ToneConstants): number {
   const unison = constants.intervals.findIndex(
     ({ numerator, denominator }) => numerator === denominator,
   );
   if (unison < 0) throw new Error('The engine has no unison');
+  return unison;
+}
 
-  const store = host.store.createToolStore<DroneState>(
-    {
-      note: constants.defaultNote,
-      voicing: DEFAULT_VOICING,
-      timbre: firstTimbre.id,
-      fineCents: 0,
-      level: constants.defaultLevel,
-    },
-    { persist: { key: SETTINGS_KEY } },
+function validState(
+  state: DroneState,
+  constants: ToneConstants,
+  defaults: DroneState,
+): DroneState {
+  const knownVoicing = Object.keys(constants.voicings).includes(state.voicing);
+  const knownTimbre = constants.timbres.some(({ id }) => id === state.timbre);
+  return {
+    note: clampTo(state.note, constants.noteBounds),
+    voicing: knownVoicing ? state.voicing : defaults.voicing,
+    timbre: knownTimbre ? state.timbre : defaults.timbre,
+    fineCents: clampTo(state.fineCents, constants.fineCentsBounds),
+    level: clampTo(state.level, constants.levelBounds),
+  };
+}
+
+function changedFields(next: DroneState, previous: DroneState): DroneField[] {
+  return DRONE_FIELDS.filter(
+    (field) => !Object.is(next[field], previous[field]),
   );
-  const power = host.store.createToolStore<DronePower>({ on: false });
-  const queue = createCommandQueue();
+}
 
-  const sendNote = (note: number) => {
-    queue.send('note', () => tone.setNote(voice, note));
+function droneSenders({ host, queue }: DroneParts): DroneSenders {
+  const { tone } = host;
+  const { constants } = tone;
+  const voice = constants.voices.drone;
+  return {
+    note: (note) => {
+      queue.send('note', () => tone.setNote(voice, note));
+    },
+    voicing: (voicing) => {
+      queue.send('voicing', () =>
+        tone.setVoicing(voice, constants.voicings[voicing]),
+      );
+    },
+    timbre: (timbre) => {
+      queue.send('timbre', () => tone.setTimbre(voice, timbre));
+    },
+    fineCents: (cents) => {
+      queue.send('fineCents', () => tone.setFineCents(voice, cents));
+    },
+    level: (level) => {
+      queue.send('level', () => tone.setLevel(voice, level));
+    },
   };
-  const sendVoicing = (voicing: DroneVoicing) => {
-    queue.send('voicing', () =>
-      tone.setVoicing(voice, constants.voicings[voicing]),
-    );
-  };
-  const sendTimbre = (timbre: number) => {
-    queue.send('timbre', () => tone.setTimbre(voice, timbre));
-  };
-  const sendFineCents = (cents: number) => {
-    queue.send('fineCents', () => tone.setFineCents(voice, cents));
-  };
-  const sendLevel = (level: number) => {
-    queue.send('level', () => tone.setLevel(voice, level));
-  };
+}
 
-  const fineCentsAfter = (step: number) =>
-    clampTo(
-      store.getState().fineCents + step * FINE_CENTS_STEP,
-      constants.fineCentsBounds,
-    );
+function sendField<Field extends DroneField>(
+  send: DroneSenders,
+  field: Field,
+  state: DroneState,
+): void {
+  send[field](state[field]);
+}
 
+function syncEngine(parts: DroneParts, defaults: DroneState): () => void {
+  const { host, store, power } = parts;
+  const send = droneSenders(parts);
+  let synced = store.getState();
+  const sendFields = (state: DroneState, fields: readonly DroneField[]) => {
+    for (const field of fields) sendField(send, field, state);
+    synced = state;
+  };
+  store.subscribe((next) => {
+    const valid = validState(next, host.tone.constants, defaults);
+    if (changedFields(valid, next).length > 0) store.setState(valid);
+    else if (power.getState().on) sendFields(next, changedFields(next, synced));
+  });
+  return () => {
+    sendFields(store.getState(), DRONE_FIELDS);
+  };
+}
+
+function powerCommands(
+  { host, power, queue }: DroneParts,
+  sendSettings: () => void,
+): PowerCommands {
+  const { tone } = host;
+  const { constants } = tone;
+  const voice = constants.voices.drone;
+  const unison = unisonOf(constants);
   const play = () => {
-    const state = store.getState();
     power.setState({ on: true });
-    sendNote(state.note);
     queue.send('interval', () => tone.setInterval(voice, unison));
-    sendVoicing(state.voicing);
-    sendTimbre(state.timbre);
-    sendFineCents(state.fineCents);
-    sendLevel(state.level);
+    sendSettings();
     queue.sendInOrder('start', async () => {
       const started = await tone.start(voice).catch(() => null);
       if (started !== constants.ok) power.setState({ on: false });
@@ -111,52 +184,59 @@ export function createDrone(host: DroneHost): Drone {
     power.setState({ on: false });
     queue.sendInOrder('stop', () => tone.stop(voice));
   };
-
-  const setNote = (note: number | null) => {
-    if (note === null || note === store.getState().note) return;
-    store.setState({ note });
-    sendNote(note);
+  const toggle = () => {
+    if (power.getState().on) stop();
+    else play();
   };
+  return { play, stop, toggle };
+}
 
-  const actions: DroneCommands = {
-    play,
-    stop,
-    toggle: () => {
-      if (power.getState().on) stop();
-      else play();
-    },
+function settingCommands({ host, store }: DroneParts): SettingCommands {
+  const { constants } = host.tone;
+  const current = () => store.getState();
+  const setNote = (note: number | null) => {
+    if (note !== null) store.setState({ note });
+  };
+  return {
     setRoot: (pitchClass) => {
-      setNote(
-        withPitchClass(store.getState().note, pitchClass, constants.noteBounds),
-      );
+      setNote(withPitchClass(current().note, pitchClass, constants.noteBounds));
     },
     stepOctave: (step) => {
-      setNote(octaveStepped(store.getState().note, step, constants.noteBounds));
+      setNote(octaveStepped(current().note, step, constants.noteBounds));
     },
     setVoicing: (voicing) => {
       store.setState({ voicing });
-      sendVoicing(voicing);
     },
     setTimbre: (timbre) => {
-      if (!constants.timbres.some((t) => t.id === timbre)) return;
-      store.setState({ timbre });
-      sendTimbre(timbre);
+      if (constants.timbres.some(({ id }) => id === timbre))
+        store.setState({ timbre });
     },
     stepFineCents: (step) => {
-      const fineCents = fineCentsAfter(step);
-      if (fineCents === store.getState().fineCents) return;
-      store.setState({ fineCents });
-      sendFineCents(fineCents);
+      const fineCents = current().fineCents + step * FINE_CENTS_STEP;
+      store.setState({
+        fineCents: clampTo(fineCents, constants.fineCentsBounds),
+      });
     },
-    setLevel: (requested) => {
-      const level = clampTo(requested, constants.levelBounds);
-      store.setState({ level });
-      sendLevel(level);
+    setLevel: (level) => {
+      store.setState({ level: clampTo(level, constants.levelBounds) });
     },
+  };
+}
+
+export function createDrone(host: DroneHost): Drone {
+  const { a4 } = host;
+  const defaults = defaultState(host.tone.constants);
+  const store = host.store.createToolStore(defaults, {
+    persist: { key: SETTINGS_KEY },
+  });
+  const power = host.store.createToolStore<DronePower>({ on: false });
+  const parts: DroneParts = { host, store, power, queue: createCommandQueue() };
+  const actions: DroneCommands = {
+    ...powerCommands(parts, syncEngine(parts, defaults)),
+    ...settingCommands(parts),
     setA4: (hz) => {
       a4.setHz(clampTo(hz, a4.range));
     },
   };
-
   return { store, power, actions };
 }

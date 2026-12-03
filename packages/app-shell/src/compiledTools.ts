@@ -26,7 +26,9 @@ type CompiledToolHost = ScopedToolHost<typeof shared> & {
 const hosts = new Map<string, CompiledToolHost>();
 
 function hostOf(toolId: string): CompiledToolHost {
-  const built = hosts.get(toolId) ?? attachDrone(hostFor(toolId, shared));
+  const cached = hosts.get(toolId);
+  if (cached) return cached;
+  const built = attachDrone(hostFor(toolId, shared));
   hosts.set(toolId, built);
   return built;
 }
