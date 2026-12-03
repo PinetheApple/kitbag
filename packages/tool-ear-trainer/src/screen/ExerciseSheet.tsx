@@ -18,8 +18,8 @@ import {
   type Degree,
   type KeyTonic,
   type Mode,
-  type ToneInstrument,
-} from '@kitbag/core-plugin-api';
+} from '@kitbag/core-theory';
+import type { ToneInstrument } from '@kitbag/core-plugin-api';
 import { useCallback, useMemo } from 'react';
 import { View } from 'react-native';
 

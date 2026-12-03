@@ -13,8 +13,7 @@ import {
   upNextTitle,
   useLibrarySongs,
   useSetlistSpot,
-  useShownSongId,
-  useShownStemSetId,
+  useShownSong,
   useLiveSongPlayer,
   useLiveStemPlayer,
   useStemSongs,
@@ -181,12 +180,13 @@ export function MiniPlayer({
   onOpenStemSet,
   ...bar
 }: MiniPlayerProps) {
-  const songId = useShownSongId();
-  const setId = useShownStemSetId();
-  if (songId !== null)
-    return <SongMiniPlayer songId={songId} onOpenSong={onOpenSong} {...bar} />;
-  if (setId === null) return null;
+  const shown = useShownSong();
+  if (shown === null) return null;
+  if (shown.kind === 'song')
+    return (
+      <SongMiniPlayer songId={shown.id} onOpenSong={onOpenSong} {...bar} />
+    );
   return (
-    <StemMiniPlayer setId={setId} onOpenStemSet={onOpenStemSet} {...bar} />
+    <StemMiniPlayer setId={shown.id} onOpenStemSet={onOpenStemSet} {...bar} />
   );
 }

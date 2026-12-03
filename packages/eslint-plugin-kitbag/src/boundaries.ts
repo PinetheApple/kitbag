@@ -58,8 +58,7 @@ export const boundariesElementTypes: ElementTypesOptions = {
         'tool',
       ],
     },
-    // core-plugin-api re-exports core-theory until #904.
-    { from: ['core-plugin-api'], allow: ['core-theory'] },
+    { from: ['core-plugin-api'], allow: [] },
     { from: ['core-theory'], allow: [] },
     { from: ['core-native'], allow: ['core-plugin-api', 'core-theory'] },
     {

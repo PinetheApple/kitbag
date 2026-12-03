@@ -1,4 +1,5 @@
-import type { Degree, Key, ToneConstants } from '@kitbag/core-plugin-api';
+import type { ToneConstants } from '@kitbag/core-plugin-api';
+import type { Degree, Key } from '@kitbag/core-theory';
 
 import {
   cadencePlayback,

@@ -1,4 +1,4 @@
-import type { Degree } from '@kitbag/core-plugin-api';
+import type { Degree } from '@kitbag/core-theory';
 
 import { isComplete, type EarSettings } from './settings.ts';
 import { EMPTY_TALLY, scoreAnswer, type Tally } from './tally.ts';

@@ -1,4 +1,5 @@
-import type { Degree, ToolHaptics, ToolTone } from '@kitbag/core-plugin-api';
+import type { ToolHaptics, ToolTone } from '@kitbag/core-plugin-api';
+import type { Degree } from '@kitbag/core-theory';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { Timer } from '../async.ts';

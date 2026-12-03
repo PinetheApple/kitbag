@@ -25,8 +25,6 @@ vi.mock('@kitbag/core-design', async () => {
 
 vi.mock('@kitbag/core-state', () => ({
   stemAdvancing: () => false,
-  useShownSongId: () => null,
-  useShownStemSetId: () => null,
   useLiveSongPlayer: (select: (state: unknown) => unknown) => select(song),
   useLiveStemPlayer: (select: (state: unknown) => unknown) =>
     select({ countEndFrame: null }),

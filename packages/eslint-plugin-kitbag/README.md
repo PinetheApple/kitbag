@@ -21,6 +21,7 @@ Downloadable-zone rules, enabled only by `downloadableZoneConfig(files)`:
 | Rule | Enforces |
 | --- | --- |
 | `no-import-outside-package` | A relative import resolves inside the file's own `packages/<name>/` directory — SPEC §13.1. |
+| `plugin-api-types-only` | A downloadable tool imports only types from `@kitbag/core-plugin-api` (`import type` or inline `type` specifiers); the module is empty in a downloaded bundle — SPEC §13.1. |
 | `no-engine-read-to-js-thread` | A UI-thread callback (`'worklet'` function, `useFrameCallback`, `useAnimatedReaction`, `useDerivedValue`, `useAnimatedStyle`, `useAnimatedProps`, `Gesture` callbacks) never passes a value derived from a `host.engine.reads` call to `scheduleOnRN`, `runOnJS`, a `useState` setter or a store's `setState` — SPEC §13.3, §13.4. |
 
 Rules are proven by `@typescript-eslint/rule-tester` with valid **and** failing
@@ -31,7 +32,7 @@ invalid cases (`src/rules/*.test.ts`). Run `pnpm --filter eslint-plugin-kitbag t
 A package whose `package.json` has `"kitbag": { "downloadable": true }` is in
 the zone. `downloadableZoneConfig(files, base)` builds its one config object:
 imports limited to the delivery allowlist and a curated `react-native`, no
-`require` or `import()`, and the two zone rules above. `base` carries the
+`require` or `import()`, and the zone rules above. `base` carries the
 caller's own `no-restricted-imports` and `no-restricted-syntax` entries, since
 the zone's options replace them for its files. The root `eslint.config.mjs`
 and the eval harness both call it, so the zone is enforced in `pnpm -w lint`

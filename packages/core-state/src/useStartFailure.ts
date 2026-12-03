@@ -1,5 +1,5 @@
 import { useMetronome } from './metronome/useMetronome.ts';
-import { useShownSongId } from './playOrder/nowPlaying.ts';
+import { useShownSong } from './playOrder/nowPlaying.ts';
 import { useLiveSongPlayer } from './songPlayer/useSongPlayer.ts';
 import { useLiveStemPlayer } from './stemPlayer/useStemPlayer.ts';
 
@@ -30,5 +30,5 @@ export function useStemStartFailure() {
 export function useMiniPlayerStartFailure() {
   const song = useSongStartFailure();
   const stem = useStemStartFailure();
-  return useShownSongId() === null ? stem : song;
+  return useShownSong()?.kind === 'song' ? song : stem;
 }

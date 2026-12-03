@@ -1,4 +1,4 @@
-import { DEGREES, type Degree } from '@kitbag/core-plugin-api';
+import { DEGREES, type Degree } from '@kitbag/core-theory';
 
 import {
   answerName,
