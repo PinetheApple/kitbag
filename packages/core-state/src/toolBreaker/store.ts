@@ -1,9 +1,6 @@
 import type { ToolStartState } from '@kitbag/core-native';
 
 import { configuredStore } from '../configuredStore.ts';
-import { withoutKey } from '../withoutKey.ts';
-
-export const RENDER_STRIKES_TO_STOP = 2;
 
 export interface ToolBreakerRuntime {
   readonly startState: () => Promise<ToolStartState>;
@@ -11,11 +8,9 @@ export interface ToolBreakerRuntime {
 }
 
 export interface ToolBreakerStore {
-  readonly renderStrikes: Readonly<Record<string, number>>;
   readonly stopped: readonly string[];
   readonly diedLoading: readonly string[];
   readonly loadCrashed: (toolId: string) => void;
-  readonly strikeRender: (toolId: string) => void;
   readonly reset: (toolId: string) => void;
 }
 
@@ -43,9 +38,6 @@ const breaker = configuredStore<ToolBreakerRuntime, ToolBreakerStore>(
   NO_NATIVE,
   ({ startState, forgetDeaths }, { getState, setState }) => {
     const resetThisSession = new Set<string>();
-    const stop = (toolId: string) => {
-      setState({ stopped: union(getState().stopped, [toolId]) });
-    };
     Promise.resolve()
       .then(startState)
       .then(
@@ -65,23 +57,16 @@ const breaker = configuredStore<ToolBreakerRuntime, ToolBreakerStore>(
         () => undefined,
       );
     return {
-      renderStrikes: {},
       stopped: [],
       diedLoading: [],
-      loadCrashed: stop,
-      strikeRender: (toolId) => {
-        const count = (getState().renderStrikes[toolId] ?? 0) + 1;
-        setState({
-          renderStrikes: { ...getState().renderStrikes, [toolId]: count },
-        });
-        if (count >= RENDER_STRIKES_TO_STOP) stop(toolId);
+      loadCrashed: (toolId) => {
+        setState({ stopped: union(getState().stopped, [toolId]) });
       },
       reset: (toolId) => {
         resetThisSession.add(toolId);
         forgetDeaths(toolId);
-        const { renderStrikes, stopped, diedLoading } = getState();
+        const { stopped, diedLoading } = getState();
         setState({
-          renderStrikes: withoutKey(renderStrikes, toolId),
           stopped: stopped.filter((id) => id !== toolId),
           diedLoading: diedLoading.filter((id) => id !== toolId),
         });

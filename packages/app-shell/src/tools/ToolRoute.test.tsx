@@ -252,16 +252,13 @@ describe('the downloaded-tool route', () => {
     expect(router.dismissTo).toHaveBeenCalledWith('/');
   });
 
-  it('ends the loading mark and clears render strikes once the screen has mounted', async () => {
-    state.getToolBreakerStore().getState().strikeRender(ID);
+  it('ends the loading mark once the screen has mounted', async () => {
     await open(ID);
 
     expect(loader.endToolLoading).toHaveBeenCalledWith(ID);
-    expect(state.getToolBreakerStore().getState().renderStrikes).toEqual({});
   });
 
-  it('keeps the loading mark and render strikes when the first screen throws', async () => {
-    state.getToolBreakerStore().getState().strikeRender(ID);
+  it('keeps the loading mark when the first screen throws', async () => {
     const thrown = new Error('render failed');
     function Broken(): never {
       throw thrown;
@@ -278,19 +275,12 @@ describe('the downloaded-tool route', () => {
 
     quiet.mockRestore();
     expect(loader.endToolLoading).not.toHaveBeenCalled();
-    expect(state.getToolBreakerStore().getState().renderStrikes).toEqual({
-      [ID]: 1,
-    });
   });
 
-  it('ends the loading mark but keeps render strikes when nothing is shown', async () => {
-    state.getToolBreakerStore().getState().strikeRender(ID);
+  it('ends the loading mark when nothing is shown', async () => {
     await open(ID, ['chord', 'c']);
 
     expect(loader.endToolLoading).toHaveBeenCalledWith(ID);
-    expect(state.getToolBreakerStore().getState().renderStrikes).toEqual({
-      [ID]: 1,
-    });
   });
 
   it('ends the loading mark after a failed load', async () => {

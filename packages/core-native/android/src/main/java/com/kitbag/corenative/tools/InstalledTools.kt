@@ -65,7 +65,7 @@ internal class InstalledToolLoader(
   private fun endMark(id: String, error: Throwable) {
     try {
       markers.markEnded(id)
-    } catch (ended: IOException) {
+    } catch (ended: Exception) {
       error.addSuppressed(ended)
     }
   }
