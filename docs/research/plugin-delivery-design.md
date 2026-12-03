@@ -685,8 +685,8 @@ when written): `git grep` over relative imports in `packages/core-state/src` and
 ### 8.1 Inert stubs
 
 An inert stub is native code that stays in the APK but that nothing in the core calls:
-only a tool reaches it, through a `ToolHost` slice its manifest names in
-`capabilities`. Permissions stay declared (Android reads them only at install time)
+only a tool reaches it, through a `ToolHost` slice. A slice will be gated by a separate
+feature-capability list, not `capabilities`. Permissions stay declared (Android reads them only at install time)
 and are requested only from the tool, through `host.permissions.request(...)`.
 
 | Tool | Native parts left as stubs | Permission, requested only from the tool |
