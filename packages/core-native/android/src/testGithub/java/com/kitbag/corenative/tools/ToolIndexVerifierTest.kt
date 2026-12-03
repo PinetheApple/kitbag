@@ -60,6 +60,18 @@ class ToolIndexVerifierTest {
   }
 
   @Test
+  fun `the signed host of a later release reads whatever its schema or tools`() {
+    val later = TestIndex.HOST_VERSION_CODE + 1
+    val json = TestIndex.json(current, versionCode = later).put("schema", RULES.schemaVersion + 1)
+    json.remove("tools")
+
+    val host = ToolIndexVerifier(RULES, ring, TestIndex.HOST_VERSION_CODE).verifyHost(TestIndex.signed(current, json))
+
+    assertEquals(later, host.versionCode)
+    assertEquals(TestIndex.HOST_VERSION_NAME, host.versionName)
+  }
+
+  @Test
   fun `a changed byte fails the signature`() {
     val signed = TestIndex.of(current, TestIndex.entry(kbt))
     val text = String(signed.bytes).replace(TestIndex.HOST_VERSION_NAME, "0.101.1")

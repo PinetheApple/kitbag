@@ -19,6 +19,7 @@ const MIB = 1_048_576;
 const MAX_INFLATED_MIB = 64;
 const KIB = 1_024;
 const STATUS_MAX_KIB = 32;
+const INDEX_MAX_KIB = 128;
 const ES256_DER_SIGNATURE_MAX_BYTES = 72;
 const RELEASE_HOST = 'github.com';
 const RELEASE_REPO = 'PinetheApple/kitbag';
@@ -121,6 +122,8 @@ export const BUNDLE_RULES = {
     changelogMax: 500,
     labelMax: 40,
     inflatedMaxBytes: MAX_INFLATED_MIB * MIB,
+    indexMaxBytes: INDEX_MAX_KIB * KIB,
+    indexSigMaxBytes: ES256_DER_SIGNATURE_MAX_BYTES,
   },
   keys: {
     testPrefix: 'test-',

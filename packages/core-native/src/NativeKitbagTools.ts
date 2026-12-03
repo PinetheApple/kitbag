@@ -53,6 +53,11 @@ export type ToolCatalogue = Readonly<{
   tools: readonly ToolCatalogueTool[];
 }>;
 
+export type ToolStatusCheckResult = Readonly<{
+  outcome: string;
+  newerKitbag: string | null;
+}>;
+
 export type ToolStartState = Readonly<{
   diedLoading: readonly string[];
   stopped: readonly string[];
@@ -69,7 +74,7 @@ export interface Spec extends TurboModule {
   installTool(toolId: string, allowOlder: boolean): Promise<boolean>;
   cancelToolInstall(toolId: string): void;
   removeTool(toolId: string): Promise<void>;
-  checkToolStatus(): Promise<string>;
+  checkToolStatus(): Promise<ToolStatusCheckResult>;
   readonly onToolInstall: CodegenTypes.EventEmitter<ToolInstallEvent>;
 }
 

@@ -73,6 +73,8 @@ internal class ToolBundleRules(json: JSONObject) {
   val changelogMax = limits.getInt("changelogMax")
   val labelMax = limits.getInt("labelMax")
   val inflatedMaxBytes = limits.getLong("inflatedMaxBytes")
+  val indexMaxBytes = limits.getInt("indexMaxBytes")
+  val indexSigMaxBytes = limits.getInt("indexSigMaxBytes")
 
   val testKeyPrefix: String = keys.getString("testPrefix")
   val toolRole: String = keys.getString("toolRole")

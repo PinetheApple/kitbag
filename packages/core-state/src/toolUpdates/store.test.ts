@@ -1,4 +1,8 @@
-import { KB_TOOL_DOWNLOADS, KB_TOOL_STATUS_CHECK } from '@kitbag/core-native';
+import {
+  KB_TOOL_DOWNLOADS,
+  KB_TOOL_STATUS_CHECK,
+  type ToolStatusOutcome,
+} from '@kitbag/core-native';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -13,13 +17,23 @@ function settle(): Promise<void> {
   });
 }
 
+const NEWER_KITBAG = '0.32.0';
+
+function result(
+  outcome: KB_TOOL_STATUS_CHECK,
+  newerKitbag: string | null = null,
+): ToolStatusOutcome {
+  return { outcome, newerKitbag };
+}
+
 function runtime(
   downloads: KB_TOOL_DOWNLOADS = KB_TOOL_DOWNLOADS.on,
   outcome: KB_TOOL_STATUS_CHECK = KB_TOOL_STATUS_CHECK.unchanged,
+  newerKitbag: string | null = null,
 ) {
   return {
     downloads: vi.fn(() => Promise.resolve(downloads)),
-    checkStatus: vi.fn(() => Promise.resolve(outcome)),
+    checkStatus: vi.fn(() => Promise.resolve(result(outcome, newerKitbag))),
     afterAccepted: vi.fn(() => Promise.resolve()),
   } satisfies ToolUpdateCheckRuntime;
 }
@@ -75,11 +89,11 @@ describe('the tool update check', () => {
   });
 
   it('shows checking while native works', async () => {
-    let answer: (outcome: KB_TOOL_STATUS_CHECK) => void = () => undefined;
+    let answer: (outcome: ToolStatusOutcome) => void = () => undefined;
     const deps = {
       ...runtime(),
       checkStatus: () =>
-        new Promise<KB_TOOL_STATUS_CHECK>((resolve) => {
+        new Promise<ToolStatusOutcome>((resolve) => {
           answer = resolve;
         }),
     };
@@ -89,7 +103,7 @@ describe('the tool update check', () => {
     await settle();
     expect(store.getState().check).toBe(UPDATE_CHECK.checking);
 
-    answer(KB_TOOL_STATUS_CHECK.offline);
+    answer(result(KB_TOOL_STATUS_CHECK.offline));
     await settle();
     expect(store.getState().check).toBe(UPDATE_CHECK.offline);
   });
@@ -142,12 +156,12 @@ describe('the tool update check', () => {
   });
 
   it('drops the last result as soon as the screen is focused again', async () => {
-    let answer: (outcome: KB_TOOL_STATUS_CHECK) => void = () => undefined;
+    let answer: (outcome: ToolStatusOutcome) => void = () => undefined;
     const deps = {
       ...runtime(),
       checkStatus: vi
-        .fn<() => Promise<KB_TOOL_STATUS_CHECK>>()
-        .mockResolvedValueOnce(KB_TOOL_STATUS_CHECK.unchanged)
+        .fn<() => Promise<ToolStatusOutcome>>()
+        .mockResolvedValueOnce(result(KB_TOOL_STATUS_CHECK.unchanged))
         .mockImplementationOnce(
           () =>
             new Promise((resolve) => {
@@ -165,8 +179,91 @@ describe('the tool update check', () => {
     expect(store.getState().check).toBe(UPDATE_CHECK.checking);
     await settle();
     expect(deps.checkStatus).toHaveBeenCalledTimes(2);
-    answer(KB_TOOL_STATUS_CHECK.offline);
+    answer(result(KB_TOOL_STATUS_CHECK.offline));
     await settle();
     expect(store.getState().check).toBe(UPDATE_CHECK.offline);
   });
+
+  it.each([
+    KB_TOOL_STATUS_CHECK.accepted,
+    KB_TOOL_STATUS_CHECK.unchanged,
+    KB_TOOL_STATUS_CHECK.offline,
+    KB_TOOL_STATUS_CHECK.rejected,
+  ])(
+    'shows the newer Kitbag the check found, whatever the status (%s)',
+    async (outcome) => {
+      const store = createToolUpdateCheckStore(
+        runtime(KB_TOOL_DOWNLOADS.on, outcome, NEWER_KITBAG),
+      );
+
+      store.getState().checkOnFocus();
+      await settle();
+
+      expect(store.getState().newerKitbag).toBe(NEWER_KITBAG);
+    },
+  );
+
+  it('shows no newer Kitbag when the check found none', async () => {
+    const store = createToolUpdateCheckStore(runtime());
+
+    store.getState().checkOnFocus();
+    await settle();
+
+    expect(store.getState().newerKitbag).toBeNull();
+  });
+
+  it('drops the newer Kitbag as soon as the screen is focused again', async () => {
+    let answer: (outcome: ToolStatusOutcome) => void = () => undefined;
+    const deps = {
+      ...runtime(),
+      checkStatus: vi
+        .fn<() => Promise<ToolStatusOutcome>>()
+        .mockResolvedValueOnce(
+          result(KB_TOOL_STATUS_CHECK.unchanged, NEWER_KITBAG),
+        )
+        .mockImplementationOnce(
+          () =>
+            new Promise((resolve) => {
+              answer = resolve;
+            }),
+        ),
+    };
+    const store = createToolUpdateCheckStore(deps);
+    store.getState().checkOnFocus();
+    await settle();
+    expect(store.getState().newerKitbag).toBe(NEWER_KITBAG);
+
+    store.getState().checkOnFocus();
+
+    expect(store.getState().newerKitbag).toBeNull();
+    answer(result(KB_TOOL_STATUS_CHECK.unchanged));
+    await settle();
+    expect(store.getState().newerKitbag).toBeNull();
+  });
+
+  it.each([KB_TOOL_DOWNLOADS.off, KB_TOOL_DOWNLOADS.unasked])(
+    'drops the newer Kitbag when downloads are %s by the next focus',
+    async (downloads) => {
+      const deps = {
+        ...runtime(
+          KB_TOOL_DOWNLOADS.on,
+          KB_TOOL_STATUS_CHECK.unchanged,
+          NEWER_KITBAG,
+        ),
+        downloads: vi
+          .fn<() => Promise<KB_TOOL_DOWNLOADS>>()
+          .mockResolvedValueOnce(KB_TOOL_DOWNLOADS.on)
+          .mockResolvedValueOnce(downloads),
+      };
+      const store = createToolUpdateCheckStore(deps);
+      store.getState().checkOnFocus();
+      await settle();
+
+      store.getState().checkOnFocus();
+      await settle();
+
+      expect(store.getState().newerKitbag).toBeNull();
+      expect(deps.checkStatus).toHaveBeenCalledOnce();
+    },
+  );
 });

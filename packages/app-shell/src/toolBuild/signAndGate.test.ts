@@ -4,6 +4,7 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { HOST_API } from '../toolHost/hostApi';
+import { BUNDLE_RULES } from './bundleRules';
 import type { ToolIndex, ToolManifest } from './manifest';
 import { sha256 } from './signature';
 import {
@@ -408,6 +409,18 @@ describe('tools-gate.sh', () => {
       expect(result.output).toContain(message);
     },
   );
+
+  it('rejects a re-signed index over the size an installed Kitbag reads', () => {
+    const dir = copySet(signed, 'big-index');
+    const file = path.join(dir, 'tools-index.json');
+    const { indexMaxBytes } = BUNDLE_RULES.limits;
+    const padding = 'x'.repeat(indexMaxBytes);
+    writeFileSync(file, JSON.stringify({ ...readIndex(dir), padding }));
+    opensslSign(tools.key, file, path.join(dir, 'tools-index.json.sig'));
+    const result = gate(dir, pins);
+    expect(result.status).toBe(EXIT_REJECTED);
+    expect(result.output).toContain(`larger than ${String(indexMaxBytes)}`);
+  });
 
   it('rejects a set with no index', () => {
     const dir = copySet(signed, 'no-index');

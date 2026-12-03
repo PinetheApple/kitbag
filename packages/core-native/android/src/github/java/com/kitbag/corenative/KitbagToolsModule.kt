@@ -102,7 +102,7 @@ class KitbagToolsModule(reactContext: ReactApplicationContext) : NativeKitbagToo
     )
   }
   private val statusChecker by lazy {
-    ToolStatusChecker(rules, ToolDownloader(SystemToolConnector), trust) { state.downloads() == ToolDownloads.ON }
+    ToolStatusChecker(rules, ToolDownloader(SystemToolConnector), trust, hostVersionCode) { state.downloads() == ToolDownloads.ON }
   }
   private val catalogue by lazy {
     ToolCatalogueReader(
@@ -176,7 +176,13 @@ class KitbagToolsModule(reactContext: ReactApplicationContext) : NativeKitbagToo
 
   override fun toolCatalogue(promise: Promise) = submit(io, promise) { ToolCatalogueMaps().catalogue(catalogue.read()) }
 
-  override fun checkToolStatus(promise: Promise) = submit(checks, promise) { statusChecker.check().code }
+  override fun checkToolStatus(promise: Promise) = submit(checks, promise) {
+    val result = statusChecker.check()
+    Arguments.createMap().apply {
+      putString("outcome", result.check.code)
+      putString("newerKitbag", result.newerKitbag)
+    }
+  }
 
   override fun installTool(toolId: String, allowOlder: Boolean, promise: Promise) {
     val job = ToolJob()
