@@ -116,6 +116,8 @@ void TestTunerSetters(kb_engine* engine) {
       {kb_tuner_set_band(engine, 900.0, 60.0), kBad, "band: inverted"},
       {kb_tuner_set_band(engine, 0.0, 900.0), kBad, "band: zero low"},
       {kb_tuner_set_band(nullptr, 60.0, 900.0), kBad, "band: null engine"},
+      {kb_tuner_set_target_note(engine, 64), KB_OK, "target note: accepted"},
+      {kb_tuner_set_target_note(nullptr, 64), kBad, "target note: null engine"},
       {kb_tuner_set_chromatic(engine), KB_OK, "chromatic: accepted"},
       {kb_tuner_set_chromatic(nullptr), kBad, "chromatic: null engine"},
       {kb_tuner_reset_note_presence(engine, -1.0), KB_OK, "reset: accepted"},

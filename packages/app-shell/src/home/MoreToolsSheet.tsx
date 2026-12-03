@@ -18,12 +18,12 @@ import {
 import { useCallback } from 'react';
 import { View } from 'react-native';
 
-import { toolIcon } from '../settings/toolPageModel.ts';
 import {
   TO_DOWNLOAD_LABEL,
   toDownloadSubtitle,
   toolName,
 } from '../settings/toolsText.ts';
+import { toolIcon } from '../toolIcon.ts';
 import type { BuiltTool } from './registry.ts';
 import {
   DOWNLOADS_OFF_SUBTEXT,
@@ -38,7 +38,7 @@ const useStyles = createThemedStyles(() => ({
 
 export interface MoreToolsItem {
   readonly tool: BuiltTool;
-  readonly subtitle: string;
+  readonly subtitle: string | undefined;
   readonly onPress: () => void;
 }
 

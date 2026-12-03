@@ -22,6 +22,7 @@ The C ABI is `include/kitbag_tuner_api.h`, included by `kitbag_api.h`.
 | `kb_tuner_start` / `kb_tuner_stop` | Begin / end consuming mic audio. |
 | `kb_tuner_set_tuning` | Install the open-string note list (MIDI, low string first) and the instrument; selects auto mode. |
 | `kb_tuner_set_target_string` | Manual mode on one string, or auto mode for `KB_TUNER_AUTO_STRING`. Changing mode clears smoothing history; the analysis range follows the tuning's lowest and highest string. |
+| `kb_tuner_set_target_note` | Manual mode on one note: a one-string tuning of that note, with the analysis range of P7. |
 | `kb_tuner_set_chromatic` | Chromatic mode (§3.1). |
 | `kb_tuner_set_a4` | Reference pitch, default 440 Hz, clamped to 415–466 Hz. All string targets follow it (equal temperament). |
 | `kb_tuner_reset_note_presence` | Clears note history; with a duration, listening is paused that long (rounded to whole analysis hops). |
@@ -95,7 +96,7 @@ Silent ──note onset──▶ Detecting ──string confidence > 0──▶ 
 | P2 | Analysis hop | half a frame → 2048 @ 48 kHz (42.7 ms) | H |
 | P3 | Mic-level window | 3 s | H |
 | P5 | Default A4 | 440 Hz | H |
-| P7 | Analysis note range (string modes) | 14 semitones below the lowest open string up to 7 semitones above the highest (guitar standard ≈ MIDI 26 … 71 / B4) | M |
+| P7 | Analysis note range (string modes) | 14 semitones below the lowest open string up to 7 semitones above the highest (guitar standard ≈ MIDI 26 … 71 / B4); a one-note target (`kb_tuner_set_target_note`) searches 14 semitones either side of its note | M |
 | P8 | Pitch smoothing | a new estimate within 70 cents of the smoothed value is blended in (new weight 0.25, old 0.75); a larger jump replaces it | H |
 | P9 | Hold value on release | median of the last 7 estimates | H |
 | P10 | String-confidence counter | integer 0…17, kept in every mode; +1 per hop the same string is heard (in manual and chromatic: per pitched hop), −2 per hop another string is, −1 per hop for any other pitch or no pitch; the string or note is cleared at 0 | M |

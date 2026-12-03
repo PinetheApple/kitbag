@@ -70,18 +70,19 @@ const isOfferFor = (offer: LibraryOffer, seen: MediaSessionSnapshot) =>
 const sameMatch = (a: LibraryMatch, b: LibraryMatch) =>
   a.kind === b.kind && a.id === b.id && a.bpm === b.bpm;
 
-const sameOfferTrack = (a: LibraryOffer, b: LibraryOffer) =>
-  a.sessionId === b.sessionId &&
-  a.track.title === b.track.title &&
-  a.track.artist === b.track.artist &&
-  a.track.durationMs === b.track.durationMs;
-
-function sameOffer(a: LibraryOffer | undefined, b: LibraryOffer | undefined) {
-  if (a === undefined || b === undefined) return a === b;
+function sameOffer(
+  shown: LibraryOffer | undefined,
+  next: LibraryOffer | undefined,
+  seen: MediaSessionSnapshot | undefined,
+) {
+  if (shown === undefined) return next === undefined;
   return (
-    sameOfferTrack(a, b) &&
-    sameMatch(a.match, b.match) &&
-    sameMeter(a.meter, b.meter)
+    next !== undefined &&
+    seen !== undefined &&
+    isOfferFor(shown, seen) &&
+    isOfferFor(next, seen) &&
+    sameMatch(shown.match, next.match) &&
+    sameMeter(shown.meter, next.meter)
   );
 }
 
@@ -128,7 +129,7 @@ export function libraryOffers(
     const seen = chosenSession(runtime);
     forgetStaleDismissal(seen);
     const offer = offerNow(seen);
-    if (!sameOffer(offer, getState().offer)) setState({ offer });
+    if (!sameOffer(getState().offer, offer, seen)) setState({ offer });
   };
 
   const lookUp = () => {
@@ -206,7 +207,7 @@ export function acceptAction(
     if (
       seen === undefined ||
       current === undefined ||
-      !sameOfferTrack(offer, current) ||
+      !isOfferFor(current, seen) ||
       !isOfferFor(offer, seen)
     )
       return refused(LOCK_REFUSAL.noOffer);

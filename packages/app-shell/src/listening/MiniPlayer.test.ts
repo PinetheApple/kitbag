@@ -38,16 +38,10 @@ vi.mock('@kitbag/core-design', async (original) => ({
 
 vi.mock('@kitbag/core-state', async (original) => {
   const actual = await original<typeof import('@kitbag/core-state')>();
+  const { shownSongFrom } = await import('./shownPlaying.test-helper.ts');
   return {
     ...actual,
-    useShownSongId: () =>
-      actual.songShown(players.song as never)
-        ? (players.song as { songId: number }).songId
-        : null,
-    useShownStemSetId: () =>
-      actual.stemShown(players.stem as never)
-        ? (players.stem as { setId: number }).setId
-        : null,
+    useShownSong: () => shownSongFrom(players.song, players.stem),
     useSetlistSpot: () => players.spot,
     useUpNextCount: () => players.upNextCount,
     loopEndFrames: () => null,

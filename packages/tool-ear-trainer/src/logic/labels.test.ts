@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEGREES } from '@kitbag/core-plugin-api';
+import { DEGREES } from '@kitbag/core-theory';
 
 import { degreeLabel, degreesText, padCells } from './labels.ts';
 import type { EarSettings } from './settings.ts';

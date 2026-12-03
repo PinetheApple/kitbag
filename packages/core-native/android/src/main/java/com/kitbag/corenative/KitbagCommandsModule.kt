@@ -57,8 +57,7 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
   // A reloaded JS has no follow, so a card still up from the old one would hold a click no one ends.
   private fun endOrphanedFollow(context: ReactApplicationContext) {
     if (!PlayAlongService.following) return
-    EngineTransport.endPlayAlong()
-    PlayAlongService.hide(context)
+    PlayAlongService.endFollow(context)
   }
 
   // A reloaded module's init can run before the old one's invalidate.
@@ -554,6 +553,10 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
     promise.resolve(nativeTunerSetTargetString(stringIndex.toInt()))
   }
 
+  override fun tunerSetTargetNote(midi: Double, promise: Promise) {
+    promise.resolve(nativeTunerSetTargetNote(midi.toInt()))
+  }
+
   override fun tunerSetChromatic(promise: Promise) {
     promise.resolve(nativeTunerSetChromatic())
   }
@@ -688,6 +691,7 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
   private external fun nativeTunerStop()
   private external fun nativeTunerSetTuning(instrument: Int, stringMidis: IntArray): Int
   private external fun nativeTunerSetTargetString(stringIndex: Int): Int
+  private external fun nativeTunerSetTargetNote(midi: Int): Int
   private external fun nativeTunerSetChromatic(): Int
   private external fun nativeTunerSetA4(a4Hz: Double): Int
   private external fun nativeTunerResetNotePresence(pauseMs: Double): Int

@@ -6,7 +6,7 @@ import {
   Icon,
   textStyle,
 } from '@kitbag/core-design';
-import type { Degree } from '@kitbag/core-plugin-api';
+import type { Degree } from '@kitbag/core-theory';
 import { useCallback } from 'react';
 import { Pressable, Text, View } from 'react-native';
 

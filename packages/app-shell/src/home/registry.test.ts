@@ -1,8 +1,19 @@
+import {
+  KB_TOOL_LIFECYCLE,
+  KB_TOOL_REJECTION,
+  type ToolCatalogue,
+  type ToolCatalogueTool,
+} from '@kitbag/core-native';
 import { describe, expect, it } from 'vitest';
 
 import {
+  catalogueTool,
+  installedManifest,
+} from '../settings/catalogueTool.test-helper.ts';
+import {
   BUILT_TOOL_IDS,
   continueTarget,
+  downloadedHomeTools,
   HOME_TOOLS,
   TOOL_ID,
   TOOL_IDS_BEFORE_SWITCH_TRACKING,
@@ -74,6 +85,92 @@ describe('TOOL_IDS_BEFORE_SWITCH_TRACKING', () => {
       'stems',
       'sync',
     ]);
+  });
+});
+
+describe('downloadedHomeTools', () => {
+  const SUMMARY = 'Record with the click, play it back';
+  const RECORDER = catalogueTool('recorder', {
+    installedVersion: '0.9.0',
+    installedManifest: installedManifest({ summary: SUMMARY }),
+  });
+
+  const tilesOf = (...tools: ToolCatalogueTool[]) => {
+    const catalogue: ToolCatalogue = {
+      hostVersionName: null,
+      indexProblem: null,
+      highWaterProblem: null,
+      tools,
+    };
+    return downloadedHomeTools(catalogue, BUILT_TOOL_IDS);
+  };
+
+  const idsOf = (...tools: ToolCatalogueTool[]) =>
+    tilesOf(...tools).map((t) => t.id);
+
+  it('gives an installed tool with a Home tile its name, route, icon and summary', () => {
+    expect(tilesOf(RECORDER)).toEqual([
+      {
+        id: 'recorder',
+        name: 'Practice recorder',
+        icon: 'mic',
+        routes: [{ path: '/t/recorder' }],
+        homeTile: { label: 'Practice recorder', route: '/t/recorder' },
+        layout: '1x1',
+        summary: SUMMARY,
+      },
+    ]);
+  });
+
+  it("falls back to the catalogue's summary, and has none when neither gives one", () => {
+    const listed = 'Reference tones under your playing';
+    const unsummarised = {
+      ...RECORDER,
+      installedManifest: installedManifest(),
+    };
+    const [fallback] = tilesOf({ ...unsummarised, summary: listed });
+    expect(fallback?.summary).toBe(listed);
+    const [bare] = tilesOf(unsummarised);
+    expect(bare).not.toHaveProperty('summary');
+  });
+
+  it('leaves out a metronome extra, which has no Home tile', () => {
+    const extra = {
+      ...RECORDER,
+      installedManifest: installedManifest({ homeTile: null }),
+    };
+    expect(idsOf(extra)).toEqual([]);
+  });
+
+  it('leaves out a broken install and one that no longer fits', () => {
+    const { signature, incompatible } = KB_TOOL_REJECTION;
+    const broken = { ...RECORDER, installedProblem: signature };
+    const stale = { ...RECORDER, installedProblem: incompatible };
+    expect(idsOf(broken, stale)).toEqual([]);
+  });
+
+  it('leaves out a tool Kitbag paused or withdrew with a replacement', () => {
+    const paused = { ...RECORDER, lifecycle: KB_TOOL_LIFECYCLE.pausedByKitbag };
+    const withdrawn = {
+      ...RECORDER,
+      lifecycle: KB_TOOL_LIFECYCLE.withdrawn,
+      replacementAvailable: true,
+    };
+    expect(idsOf(paused, withdrawn)).toEqual([]);
+  });
+
+  it('still lists a tool the breaker stopped, since Home hides it through the stopped list', () => {
+    const stopped = { ...RECORDER, lifecycle: KB_TOOL_LIFECYCLE.stopped };
+    expect(idsOf(stopped)).toEqual(['recorder']);
+  });
+
+  it('leaves out a tool that is only listed for download', () => {
+    expect(idsOf(catalogueTool('not-a-tool'))).toEqual([]);
+  });
+
+  it('leaves out a built-in tool the catalogue also carries', () => {
+    const tuner = { ...RECORDER, toolId: TOOL_ID.tuner };
+    expect(idsOf(tuner, RECORDER)).toEqual(['recorder']);
   });
 });
 

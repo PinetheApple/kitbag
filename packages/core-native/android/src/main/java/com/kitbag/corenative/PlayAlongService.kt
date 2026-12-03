@@ -142,6 +142,12 @@ class PlayAlongService : Service() {
       starts.start(context, intent)
     }
 
+    // Callers that run with no app listening have no one else to end the follow.
+    fun endFollow(context: Context) {
+      EngineTransport.endPlayAlong()
+      hide(context)
+    }
+
     fun hide(context: Context) {
       if (!starts.live) return
       context.startService(Intent(context, PlayAlongService::class.java).setAction(ACTION_HIDE))

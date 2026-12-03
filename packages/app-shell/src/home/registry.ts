@@ -1,10 +1,17 @@
 import type { IconName, ToolStatus, ToolTileSize } from '@kitbag/core-design';
+import type { ToolCatalogue } from '@kitbag/core-native';
 import type {
   CompiledToolManifest,
   HomeTileDescriptor,
   ToolPlugin,
 } from '@kitbag/core-plugin-api';
+import {
+  installedHomeTile,
+  toolSections,
+  type LastToolTile,
+} from '@kitbag/core-state';
 
+import { toolIcon } from '../toolIcon.ts';
 import { TOOL_MANIFESTS } from '../toolManifests.ts';
 import { TOOL_ID, TOOL_ROUTES } from './toolRoutes.ts';
 
@@ -30,10 +37,20 @@ export interface HomeToolEntry extends Pick<ToolPlugin, 'id' | 'name'> {
 }
 
 const CORE_SUMMARY = 'Core';
+const DOWNLOADED_LAYOUT: HomeLayout = '1x1';
 
 const routesOf = (
   group: Readonly<Record<string, string>>,
 ): readonly ToolRoute[] => Object.values(group).map((path) => ({ path }));
+
+export function withSummary<T extends object>(
+  value: T,
+  summary: string | null | undefined,
+): T | (T & { readonly summary: string }) {
+  return summary === null || summary === undefined
+    ? value
+    : { ...value, summary };
+}
 
 function manifestEntry(
   manifest: CompiledToolManifest & { readonly icon: IconName },
@@ -42,9 +59,7 @@ function manifestEntry(
   const { id, name, icon, routes } = manifest;
   const homeTile = { label: name, route: routes.home };
   const entry = { id, name, icon, routes: routesOf(routes), homeTile, layout };
-  return manifest.summary === undefined
-    ? entry
-    : { ...entry, summary: manifest.summary };
+  return withSummary(entry, manifest.summary);
 }
 
 export const HOME_TOOLS: readonly HomeToolEntry[] = [
@@ -89,6 +104,8 @@ export const BUILT_TOOLS: readonly BuiltTool[] = HOME_TOOLS.filter(
 
 export const BUILT_TOOL_IDS: readonly string[] = BUILT_TOOLS.map((t) => t.id);
 
+export const HOME_TOOL_IDS: readonly string[] = HOME_TOOLS.map((t) => t.id);
+
 // Frozen: the built tools of every version before switches were stored on first launch.
 export const TOOL_IDS_BEFORE_SWITCH_TRACKING: readonly string[] = [
   TOOL_ID.metronome,
@@ -97,6 +114,51 @@ export const TOOL_IDS_BEFORE_SWITCH_TRACKING: readonly string[] = [
   TOOL_ID.stems,
   TOOL_ID.sync,
 ];
+
+export function downloadedHomeTools(
+  catalogue: ToolCatalogue,
+  builtIds: readonly string[],
+): BuiltTool[] {
+  return toolSections(builtIds, catalogue).downloaded.flatMap((tool) => {
+    const homeTile = installedHomeTile(tool);
+    const manifest = tool.installedManifest;
+    if (homeTile === null || manifest === null) return [];
+    const entry = {
+      id: tool.toolId,
+      name: manifest.name,
+      icon: toolIcon(manifest.icon),
+      routes: manifest.routes.map((path) => ({ path })),
+      homeTile,
+      layout: DOWNLOADED_LAYOUT,
+    };
+    return [withSummary(entry, manifest.summary ?? tool.summary)];
+  });
+}
+
+export function lastToolTile(
+  catalogue: ToolCatalogue,
+  toolId: string,
+): LastToolTile | undefined {
+  const tool = downloadedHomeTools(catalogue, BUILT_TOOL_IDS).find(
+    (entry) => entry.id === toolId,
+  );
+  if (tool === undefined) return undefined;
+  const { name, icon, homeTile, summary } = tool;
+  return withSummary({ name, icon, route: homeTile.route }, summary);
+}
+
+function rememberedTool(toolId: string, tile: LastToolTile): BuiltTool {
+  const { name, route } = tile;
+  const entry = {
+    id: toolId,
+    name,
+    icon: toolIcon(tile.icon),
+    routes: [{ path: route }],
+    homeTile: { label: name, route },
+    layout: DOWNLOADED_LAYOUT,
+  };
+  return withSummary(entry, tile.summary);
+}
 
 export function hasHomeTile(tool: HomeToolEntry): tool is BuiltTool {
   return tool.homeTile !== undefined;
@@ -110,7 +172,12 @@ export function continueTarget(
   lastToolId: string | undefined,
   tools: readonly HomeToolEntry[],
   isOn: ToolOnTest,
+  remembered?: LastToolTile,
 ): HomeToolEntry | undefined {
   if (lastToolId === undefined || !isOn(lastToolId)) return undefined;
-  return tools.find((t) => t.id === lastToolId && t.homeTile !== undefined);
+  const listed = tools.find(
+    (t) => t.id === lastToolId && t.homeTile !== undefined,
+  );
+  if (listed !== undefined || remembered === undefined) return listed;
+  return rememberedTool(lastToolId, remembered);
 }

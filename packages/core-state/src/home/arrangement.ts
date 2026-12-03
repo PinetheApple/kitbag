@@ -103,6 +103,8 @@ export function showTile<Size extends string>(
   ];
 }
 
+// Saved tiles of tools the defaults lack are kept: a downloaded tool is missing
+// from them until its catalogue is read, and an edit then must not drop its place.
 export function reconcileArrangement<Size extends string>(
   saved: Arrangement<string> | undefined,
   defaults: Arrangement<Size>,
@@ -112,9 +114,11 @@ export function reconcileArrangement<Size extends string>(
   const known = new Map(defaults.map((t) => [t.toolId, t]));
   const kept = new Map<string, ArrangedTile<Size>>();
   for (const entry of saved) {
-    const fallback = known.get(entry.toolId);
-    if (fallback === undefined || kept.has(entry.toolId)) continue;
-    const size = isSize(entry.size) ? entry.size : fallback.size;
+    if (kept.has(entry.toolId)) continue;
+    const size = isSize(entry.size)
+      ? entry.size
+      : known.get(entry.toolId)?.size;
+    if (size === undefined) continue;
     kept.set(entry.toolId, {
       toolId: entry.toolId,
       size,

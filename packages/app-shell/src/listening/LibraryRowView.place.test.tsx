@@ -42,21 +42,25 @@ vi.mock('@kitbag/core-design', async (original) => {
   };
 });
 
-vi.mock('@kitbag/core-state', async (original) => ({
-  ...(await original<Record<string, unknown>>()),
-  useSongLibrary: (select: (state: { codes: unknown }) => unknown) =>
-    select({ codes: {} }),
-  songBadge: () => 'grid',
-  useRowFailure: () => null,
-  useRowFiles: (row: unknown) => (row === null ? null : library.files),
-  useLibrary: (select: (state: typeof library) => unknown) => select(library),
-  useShownSongId: () => null,
-  useShownStemSetId: () => library.player.setId,
-  useLiveSongPlayer: (select: (state: typeof library.song) => unknown) =>
-    select(library.song),
-  useLiveStemPlayer: (select: (state: typeof library.player) => unknown) =>
-    select(library.player),
-}));
+vi.mock('@kitbag/core-state', async (original) => {
+  const { shownSongOf } =
+    await import('../../../core-state/src/playOrder/nowPlaying.ts');
+  return {
+    ...(await original<Record<string, unknown>>()),
+    useSongLibrary: (select: (state: { codes: unknown }) => unknown) =>
+      select({ codes: {} }),
+    songBadge: () => 'grid',
+    useRowFailure: () => null,
+    useRowFiles: (row: unknown) => (row === null ? null : library.files),
+    useLibrary: (select: (state: typeof library) => unknown) => select(library),
+    sameQueuedSong: (await import('@kitbag/core-db')).sameQueuedSong,
+    useShownSong: () => shownSongOf(library.player.setId, null),
+    useLiveSongPlayer: (select: (state: typeof library.song) => unknown) =>
+      select(library.song),
+    useLiveStemPlayer: (select: (state: typeof library.player) => unknown) =>
+      select(library.player),
+  };
+});
 
 const { LibraryRowView } = await import('./LibraryRowView.tsx');
 const { opacity } = await import('@kitbag/core-design');

@@ -11,15 +11,21 @@ import { initialConfig } from '../metronome/store.ts';
 import { sameSong } from '../tempoLadder/store.ts';
 import { chosenSession } from './libraryOffer.ts';
 import {
+  compatibleIdentity,
   identityOf,
   presetForTrack,
-  sameIdentity,
   type TrackIdentity,
 } from './presetLookup.ts';
 import type { PlayAlongPattern } from './pattern.ts';
 import type { PlayAlongRuntime } from './runtime.ts';
 import type { PlayAlongStore } from './store.ts';
-import { findSession, sameTrack, songOf } from './track.ts';
+import {
+  durationArrived,
+  findSession,
+  sameSourceTrack,
+  sameTrack,
+  songOf,
+} from './track.ts';
 
 export const SAVE_REFUSAL = {
   notLocked: 'not-locked',
@@ -87,6 +93,7 @@ export function trackPresets(
   runtime: PlayAlongRuntime,
   { getState, setState }: StoreAccess<PlayAlongStore>,
 ) {
+  let followed: MediaSessionSnapshot | undefined;
   let recalledFor: TrackIdentity | undefined;
   let appliedId: number | undefined;
   let saving: Promise<SaveOutcome> = Promise.resolve(SAVED);
@@ -191,27 +198,28 @@ export function trackPresets(
 
   const onTrack = (force: boolean) => {
     const seen = chosenSession(runtime);
-    const identity = seen && identityOf(seen);
-    if (
-      !force &&
-      recalledFor !== undefined &&
-      sameIdentity(recalledFor, identity)
-    )
-      return;
-    if (!sameIdentity(recalledFor, identity)) {
-      appliedId = undefined;
-      setState({
-        hasSavedPreset: false,
-        savedPhaseMs: undefined,
-        presetRecalled: false,
-      });
+    const changed =
+      !sameSourceTrack(followed, seen) || durationArrived(followed, seen);
+    if (!changed && !force && recalledFor !== undefined) return;
+    if (changed) {
+      const identity = seen && identityOf(seen);
+      if (!compatibleIdentity(recalledFor, identity)) {
+        appliedId = undefined;
+        setState({
+          hasSavedPreset: false,
+          savedPhaseMs: undefined,
+          presetRecalled: false,
+        });
+      }
+      followed = seen;
+      recalledFor = identity;
     }
-    recalledFor = identity;
-    if (seen !== undefined && identity !== undefined)
-      void recall(seen, identity);
+    if (seen !== undefined && recalledFor !== undefined)
+      void recall(seen, recalledFor);
   };
 
   const watch = () => {
+    followed = undefined;
     recalledFor = undefined;
     const stopSessions = runtime.sessions().subscribe(() => {
       onTrack(false);

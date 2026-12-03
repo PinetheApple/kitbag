@@ -1,9 +1,11 @@
 import { utf8ByteLength } from '@kitbag/core-db';
 import {
   KB_TOOL_DOWNLOADS,
-  KB_TOOL_REJECTION,
+  KB_TOOL_LIFECYCLE,
+  toolLifecycle,
   type ToolCatalogue,
   type ToolCatalogueTool,
+  type ToolInstalledManifest,
 } from '@kitbag/core-native';
 
 import { toolsOn } from './switches.ts';
@@ -41,8 +43,37 @@ export interface DownloadOffer {
   readonly tools: readonly ToolCatalogueTool[];
 }
 
+const UNLOADABLE: readonly KB_TOOL_LIFECYCLE[] = [
+  KB_TOOL_LIFECYCLE.needsUpdate,
+  KB_TOOL_LIFECYCLE.pausedByKitbag,
+];
+
+const NOTHING_STOPPED: readonly string[] = [];
+
+export function isStopped(
+  tool: ToolCatalogueTool,
+  stopped = NOTHING_STOPPED,
+): boolean {
+  return (
+    stopped.includes(tool.toolId) ||
+    toolLifecycle(tool)?.state === KB_TOOL_LIFECYCLE.stopped
+  );
+}
+
+export function isRefusedToLoad(tool: ToolCatalogueTool): boolean {
+  const lifecycle = toolLifecycle(tool);
+  if (lifecycle === null) return false;
+  if (lifecycle.state === KB_TOOL_LIFECYCLE.withdrawn)
+    return lifecycle.replacementAvailable;
+  return UNLOADABLE.includes(lifecycle.state);
+}
+
 export function isInstalled(tool: ToolCatalogueTool): boolean {
-  return tool.installedVersion !== null && tool.installedProblem === null;
+  return (
+    tool.installedVersion !== null &&
+    tool.installedProblem === null &&
+    !isRefusedToLoad(tool)
+  );
 }
 
 export function isBrokenInstall(tool: ToolCatalogueTool): boolean {
@@ -53,16 +84,18 @@ export function isListed(tool: ToolCatalogueTool): boolean {
   return tool.version !== null;
 }
 
-export function isIncompatible(tool: ToolCatalogueTool): boolean {
-  return tool.installedProblem === KB_TOOL_REJECTION.incompatible;
-}
-
 export function addsToMetronome(tool: ToolCatalogueTool): boolean {
   return isInstalled(tool) && tool.installedManifest?.homeTile === null;
 }
 
-function isOnPhone(tool: ToolCatalogueTool): boolean {
-  return isInstalled(tool) || isBrokenInstall(tool);
+export function installedHomeTile(
+  tool: ToolCatalogueTool,
+): ToolInstalledManifest['homeTile'] {
+  return isInstalled(tool) ? (tool.installedManifest?.homeTile ?? null) : null;
+}
+
+export function isOnPhone(tool: ToolCatalogueTool): boolean {
+  return isInstalled(tool) || isBrokenInstall(tool) || isRefusedToLoad(tool);
 }
 
 function downloadable(
@@ -104,20 +137,24 @@ export function downloadOffer(
 export function onToolIds(
   sections: ToolSections,
   off: readonly string[],
+  stopped = NOTHING_STOPPED,
 ): readonly string[] {
   const downloaded = sections.downloaded
     .filter(isInstalled)
     .map((tool) => tool.toolId)
     .filter((toolId) => !off.includes(toolId));
-  return [...toolsOn(sections.builtIn, off), ...downloaded];
+  return [...toolsOn(sections.builtIn, off), ...downloaded].filter(
+    (toolId) => !stopped.includes(toolId),
+  );
 }
 
 export function toolCounts(
   sections: ToolSections,
   off: readonly string[],
+  stopped = NOTHING_STOPPED,
 ): ToolCounts {
   return {
-    on: onToolIds(sections, off).length,
+    on: onToolIds(sections, off, stopped).length,
     toDownload: sections.toDownload.length,
   };
 }

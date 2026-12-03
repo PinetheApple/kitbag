@@ -43,6 +43,16 @@ class ToolVerifierTest {
   }
 
   @Test
+  fun `a manifest naming a permission this host does not know is rejected`() {
+    val manifest = TestTool.manifest(current.keyId).put("capabilities", JSONArray(listOf("bluetooth")))
+
+    val rejected = rejectedWith { verify(TestTool.signed(current, manifest)) }
+
+    assertEquals(ToolRejection.MANIFEST, rejected?.rejection)
+    assertTrue("${rejected?.message}", rejected?.message?.contains("unknown permission bluetooth in capabilities") == true)
+  }
+
+  @Test
   fun `a key the pins do not hold is rejected`() {
     assertEquals(ToolRejection.UNTRUSTED_KEY, rejectedWith { verify(TestTool.signed(other)) }?.rejection)
   }

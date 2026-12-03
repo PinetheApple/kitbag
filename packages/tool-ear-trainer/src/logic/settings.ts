@@ -1,4 +1,4 @@
-import type { Degree, Key } from '@kitbag/core-plugin-api';
+import type { Degree, Key } from '@kitbag/core-theory';
 
 export const QUESTION_KINDS = ['notes', 'chords'] as const;
 export type QuestionKind = (typeof QUESTION_KINDS)[number];

@@ -27,8 +27,7 @@ import {
   setlistWraps,
   useLibrary,
   usePlayOrder,
-  useShownSongId,
-  useShownStemSetId,
+  useShownSong,
   useRepeatAllHintSeen,
   useRepeatMode,
   useStage,
@@ -308,9 +307,7 @@ function useRepeatAllHint(): string | undefined {
 }
 
 function useNothingPlaying(): boolean {
-  const songId = useShownSongId();
-  const setId = useShownStemSetId();
-  return songId === null && setId === null;
+  return useShownSong() === null;
 }
 
 export function QueueSheet(props: QueueSheetProps) {

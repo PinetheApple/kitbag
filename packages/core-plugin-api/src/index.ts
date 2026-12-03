@@ -383,5 +383,3 @@ export interface ToolRegistry {
   readonly module: (specifier: string) => unknown;
   readonly register: (id: string, register: RegisterTool) => void;
 }
-
-export * from '@kitbag/core-theory';

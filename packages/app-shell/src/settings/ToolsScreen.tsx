@@ -24,11 +24,12 @@ import {
 import { KB_TOOL_DOWNLOADS, type ToolCatalogueTool } from '@kitbag/core-native';
 import {
   findTool,
-  isBrokenInstall,
+  isInstalled,
+  isStopped,
   NO_TOOL_DATA,
+  useToolBreaker,
   useToolCatalogue,
   useToolInstall,
-  useTools,
   type ToolDataUsage,
 } from '@kitbag/core-state';
 import { useFocusEffect } from 'expo-router';
@@ -41,6 +42,7 @@ import {
   BUILT_TOOLS,
   type BuiltTool,
 } from '../home/registry.ts';
+import { toolIcon } from '../toolIcon.ts';
 import { CANCEL } from './dataFolderText.ts';
 import { SettingsFrame } from './SettingsFrame.tsx';
 import {
@@ -53,7 +55,7 @@ import {
   TURN_OFF_BODY,
   TURN_OFF_TITLE,
 } from './toolDownloadsText.ts';
-import { catalogueToolIcon, toolIcon } from './toolPageModel.ts';
+import { catalogueToolIcon } from './toolPageModel.ts';
 import { useToolScreenStyles } from './toolScreenStyles.ts';
 import {
   BUILT_IN_LABEL,
@@ -67,8 +69,8 @@ import {
   TOOLS_INTRO,
   TOOLS_NOTE,
   TOOLS_TITLE,
-  toolSwitchStep,
 } from './toolsText.ts';
+import { useSwitchTool } from './useSwitchTool.ts';
 
 const useStyles = createThemedStyles((theme) => {
   const small = {
@@ -140,16 +142,18 @@ function BuiltInSwitch({
 function DownloadedRow({
   tool,
   on,
+  stopped,
   onSwitch,
   onOpen,
 }: {
   readonly tool: ToolCatalogueTool;
   readonly on: boolean;
+  readonly stopped: boolean;
   readonly onSwitch: SwitchHandler;
   readonly onOpen: (toolId: string) => void;
 }) {
   const name = toolName(tool);
-  const subtitle = downloadedSubtitle(tool);
+  const subtitle = downloadedSubtitle(tool, stopped);
   const handleChange = useCallback(
     (value: boolean) => {
       onSwitch(tool.toolId, value);
@@ -167,13 +171,13 @@ function DownloadedRow({
       accessibilityLabel={rowLabel(name, subtitle)}
       onPress={handleOpen}
       trailing={
-        isBrokenInstall(tool) ? undefined : (
+        isInstalled(tool) ? (
           <Switch
             value={on}
             onValueChange={handleChange}
             accessibilityLabel={name}
           />
-        )
+        ) : undefined
       }
     />
   );
@@ -299,13 +303,13 @@ export function ToolsScreen({
 }: ToolsScreenProps) {
   const styles = useToolScreenStyles();
   const insets = useSafeAreaInsets();
-  const off = useTools((s) => s.off);
-  const setOff = useTools((s) => s.setOff);
+  const switchTool = useSwitchTool();
   const downloads = useToolInstall((s) => s.downloads);
   const data = useToolInstall((s) => s.data);
   const refresh = useToolInstall((s) => s.refresh);
   const turnOff = useToolInstall((s) => s.turnOff);
   const { sections, on: onIds } = useToolCatalogue(BUILT_TOOL_IDS);
+  const stopped = useToolBreaker((s) => s.stopped);
   const [note, setNote] = useState(TOOLS_NOTE);
   const [askingOff, setAskingOff] = useState(false);
   const notice = useNotice();
@@ -318,11 +322,9 @@ export function ToolsScreen({
   );
   const handleSwitch = useCallback(
     (toolId: string, on: boolean) => {
-      const step = toolSwitchStep(off, toolId, on);
-      setNote(step.note);
-      setOff(step.off);
+      setNote(switchTool(toolId, on));
     },
-    [off, setOff],
+    [switchTool],
   );
   const handleDownloads = useCallback(() => {
     if (downloads === KB_TOOL_DOWNLOADS.on) setAskingOff(true);
@@ -364,6 +366,7 @@ export function ToolsScreen({
           key={tool.toolId}
           tool={tool}
           on={onIds.includes(tool.toolId)}
+          stopped={isStopped(tool, stopped)}
           onSwitch={handleSwitch}
           onOpen={onOpenTool}
         />

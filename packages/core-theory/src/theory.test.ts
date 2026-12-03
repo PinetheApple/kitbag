@@ -248,6 +248,7 @@ describe('note names', () => {
     expect(noteName(63, SHARP_NAMES)).toBe('D♯4');
     expect(noteName(63)).toBe('E♭4');
     expect(noteName(56.4, SHARP_NAMES)).toBe('G♯3');
+    expect(noteName(61, KEY_TONICS.major)).toBe('D♭4');
   });
 
   it('name A4 as A4', () => {

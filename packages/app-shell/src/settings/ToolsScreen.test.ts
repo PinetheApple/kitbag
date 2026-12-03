@@ -3,11 +3,18 @@
 import type { ToolData } from '@kitbag/core-db';
 import {
   KB_TOOL_DOWNLOADS,
+  KB_TOOL_LIFECYCLE,
   KB_TOOL_REJECTION,
   type NativeToolInstaller,
+  type ToolCatalogue,
+  type ToolCatalogueTool,
 } from '@kitbag/core-native';
-import { configureToolInstall, getToolInstallStore } from '@kitbag/core-state';
-import { act, createElement, type ReactNode } from 'react';
+import {
+  configureToolInstall,
+  getToolBreakerStore,
+  getToolInstallStore,
+} from '@kitbag/core-state';
+import { act, createElement, type ReactElement, type ReactNode } from 'react';
 import {
   create,
   type ReactTestInstance,
@@ -25,7 +32,10 @@ import {
   DOWNLOADS_OFF_NOTE,
   FAILED_CHECK,
   NEEDS_UPDATE,
+  PAUSED_BY_KITBAG,
+  STOPPED,
   TO_DOWNLOAD_LABEL,
+  WITHDRAWN,
 } from './toolsText.ts';
 
 type Props = Record<string, unknown> & { readonly children?: ReactNode };
@@ -128,6 +138,11 @@ function isHost(node: ReactTestInstance, name: string): boolean {
   return (node.type as unknown) === name;
 }
 
+type SwitchElement = ReactElement<{
+  readonly value: boolean;
+  readonly onValueChange: (on: boolean) => void;
+}>;
+
 function rowsWithSwitch(root: ReactTestInstance): boolean[] {
   return root
     .findAll((n) => isHost(n, 'ListRow'))
@@ -142,6 +157,23 @@ function downloadsRow(root: ReactTestInstance): ReactTestInstance {
   return root.find(
     (n) => isHost(n, 'EditRow') && n.props.label === TOOL_DOWNLOADS_TITLE,
   );
+}
+
+async function settle(): Promise<void> {
+  await act(async () => {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+  });
+}
+
+function catalogueOf(...tools: ToolCatalogueTool[]): ToolCatalogue {
+  return {
+    hostVersionName: '0.31.0',
+    indexProblem: null,
+    highWaterProblem: null,
+    tools,
+  };
 }
 
 async function press(node: ReactTestInstance): Promise<void> {
@@ -240,6 +272,76 @@ describe('Settings, Tools', () => {
     expect(rowsWithSwitch(root)).toEqual([true]);
   });
 
+  it('shows a tool the breaker stopped as off, and switching it on clears the stop', async () => {
+    native.catalogue.mockResolvedValue({
+      hostVersionName: '0.31.0',
+      indexProblem: null,
+      highWaterProblem: null,
+      tools: [{ ...NOT_A_TOOL, installedVersion: '0.9.0' }],
+    });
+    getToolBreakerStore().setState({ stopped: [NOT_A_TOOL.toolId] });
+    const root = await mount(KB_TOOL_DOWNLOADS.on);
+    const row = () => root.find((n) => isHost(n, 'ListRow'));
+    const toolSwitch = () => row().props.trailing as SwitchElement;
+    expect(toolSwitch().props.value).toBe(false);
+    expect(row().props.subtitle).toContain(STOPPED);
+
+    act(() => {
+      toolSwitch().props.onValueChange(true);
+    });
+
+    expect(getToolBreakerStore().getState().stopped).toEqual([]);
+    expect(toolSwitch().props.value).toBe(true);
+    expect(row().props.subtitle).not.toContain(STOPPED);
+  });
+
+  it('shows a stopped tool as Stopped with its switch off, and switching it on reads the catalogue again so the label clears', async () => {
+    const installedTool = {
+      ...NOT_A_TOOL,
+      installedVersion: '0.9.0',
+      installedBytes: 2_600_000,
+    };
+    native.catalogue.mockResolvedValue(
+      catalogueOf({ ...installedTool, lifecycle: KB_TOOL_LIFECYCLE.stopped }),
+    );
+    getToolBreakerStore().setState({ stopped: [NOT_A_TOOL.toolId] });
+    const root = await mount(KB_TOOL_DOWNLOADS.on);
+    await settle();
+    const row = () => root.find((n) => isHost(n, 'ListRow'));
+    const toolSwitch = () => row().props.trailing as SwitchElement;
+    expect(row().props.subtitle).toBe(`${STOPPED} · 2.6 MB`);
+    expect(toolSwitch().props.value).toBe(false);
+    native.catalogue.mockClear();
+    native.catalogue.mockResolvedValue(catalogueOf(installedTool));
+
+    act(() => {
+      toolSwitch().props.onValueChange(true);
+    });
+    await settle();
+
+    expect(getToolBreakerStore().getState().stopped).toEqual([]);
+    expect(native.catalogue).toHaveBeenCalledOnce();
+    expect(row().props.subtitle).toBe('0.9.0 · 2.6 MB');
+    expect(toolSwitch().props.value).toBe(true);
+  });
+
+  it('says a build withdrawn by a revoked key with no replacement is withdrawn, as its failure screen does', async () => {
+    native.catalogue.mockResolvedValue(
+      catalogueOf({
+        ...NOT_A_TOOL,
+        installedVersion: '0.9.0',
+        installedBytes: 2_600_000,
+        installedProblem: KB_TOOL_REJECTION.revoked,
+        lifecycle: KB_TOOL_LIFECYCLE.withdrawn,
+        replacementAvailable: false,
+      }),
+    );
+    const root = await mount(KB_TOOL_DOWNLOADS.on);
+    const row = root.find((n) => isHost(n, 'ListRow'));
+    expect(row.props.subtitle).toBe(`${WITHDRAWN} · 2.6 MB`);
+    expect(row.props.subtitle).not.toContain(FAILED_CHECK);
+  });
+
   it('names a removed tool the index never listed by its id', async () => {
     native.downloads.mockResolvedValue(KB_TOOL_DOWNLOADS.on);
     getToolInstallStore().setState({
@@ -299,6 +401,7 @@ describe('Settings, Tools', () => {
           installedVersion: '1.0.2',
           installedBytes: 2_600_000,
           installedProblem: KB_TOOL_REJECTION.incompatible,
+          lifecycle: KB_TOOL_LIFECYCLE.needsUpdate,
           installedManifest: installedManifest({ name: 'Not a tool' }),
         },
       ],
@@ -313,6 +416,31 @@ describe('Settings, Tools', () => {
     const row = root.find((n) => isHost(n, 'ListRow'));
     expect(row.props.title).toBe('Not a tool');
     expect(row.props.subtitle).toBe(`${NEEDS_UPDATE} · 2.6 MB`);
+  });
+
+  it('lists a tool Kitbag paused under Downloaded with its state and no switch', async () => {
+    native.catalogue.mockResolvedValue({
+      hostVersionName: '0.31.0',
+      indexProblem: null,
+      highWaterProblem: null,
+      tools: [
+        {
+          ...NOT_A_TOOL,
+          installedVersion: '0.9.0',
+          installedBytes: 2_600_000,
+          lifecycle: KB_TOOL_LIFECYCLE.pausedByKitbag,
+        },
+      ],
+    });
+    const root = await mount(KB_TOOL_DOWNLOADS.on);
+    const labels = root
+      .findAll((n) => isHost(n, 'SectionHeader'))
+      .map((n) => n.props.label as unknown);
+    expect(labels).toContain(DOWNLOADED_LABEL);
+    expect(labels).not.toContain(TO_DOWNLOAD_LABEL);
+    expect(rowsWithSwitch(root)).toEqual([false]);
+    const row = root.find((n) => isHost(n, 'ListRow'));
+    expect(row.props.subtitle).toBe(`${PAUSED_BY_KITBAG} · 2.6 MB`);
   });
 
   it('asks before turning downloads off (2b)', async () => {

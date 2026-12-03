@@ -294,24 +294,14 @@ export default tseslint.config(
   // does not list. no-restricted-imports is the cheap stand-in for
   // eslint-plugin-boundaries (SPEC §13.6 names that plugin as the real tool).
 
-  // core-plugin-api — the abstract contract. May import only core-theory,
-  // which it re-exports until #904.
-  // Native ban included too: nothing a plugin carries may enter the core (§9.4).
+  // core-plugin-api — the abstract contract.
   {
     files: [PKG.pluginApi],
     rules: {
       'no-restricted-imports': restrictImports(
-        [
-          PKG.shell,
-          PKG.native,
-          PKG.state,
-          PKG.db,
-          PKG.design,
-          PKG.tool,
-          ['@kitbag/*', '!@kitbag/core-theory'],
-        ],
-        'SPEC §9.4/§13.1: core-plugin-api imports only core-theory, which it ' +
-          're-exports until #904; nothing a plugin carries may enter the core',
+        ['@kitbag/*'],
+        'SPEC §9.4/§13.1: core-plugin-api imports nothing — it is the ' +
+          'contract, and nothing a plugin carries may enter the core',
       ),
     },
   },

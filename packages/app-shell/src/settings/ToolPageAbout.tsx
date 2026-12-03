@@ -8,16 +8,17 @@ import {
   type IconName,
 } from '@kitbag/core-design';
 import type { ToolCatalogueTool } from '@kitbag/core-native';
-import { addsToMetronome } from '@kitbag/core-state';
+import { addsToMetronome, installedHomeTile } from '@kitbag/core-state';
 import { View } from 'react-native';
 
 import {
   ADDS_LABEL,
+  HOME_TILE_ENTRY,
+  HOME_TILE_ENTRY_DETAIL,
   METRONOME_ENTRY,
   METRONOME_ENTRY_DETAIL,
   NO_PERMISSIONS,
   NO_PERMISSIONS_DETAIL,
-  PERMISSION_ASKED,
   PERMISSIONS_LABEL,
 } from './toolPageText.ts';
 import { toolPermissions } from './toolPermissions.ts';
@@ -26,15 +27,25 @@ const useStyles = createThemedStyles(() => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.rowGap },
 }));
 
-function InfoRow({
-  icon,
-  title,
-  subtitle,
-}: {
+interface InfoRowProps {
   readonly icon: IconName;
   readonly title: string;
-  readonly subtitle: string;
-}) {
+  readonly subtitle?: string | undefined;
+}
+
+const METRONOME_ADDS: InfoRowProps = {
+  icon: 'metronome',
+  title: METRONOME_ENTRY,
+  subtitle: METRONOME_ENTRY_DETAIL,
+};
+
+const HOME_TILE_ADDS: InfoRowProps = {
+  icon: 'moreTools',
+  title: HOME_TILE_ENTRY,
+  subtitle: HOME_TILE_ENTRY_DETAIL,
+};
+
+function InfoRow({ icon, title, subtitle }: InfoRowProps) {
   const styles = useStyles();
   return (
     <Card>
@@ -61,10 +72,10 @@ function Permissions({ tool }: { readonly tool: ToolCatalogueTool }) {
       ) : (
         permissions.map((permission) => (
           <InfoRow
-            key={permission.title}
+            key={permission.name}
             icon={permission.icon}
             title={permission.title}
-            subtitle={PERMISSION_ASKED}
+            subtitle={permission.subtitle}
           />
         ))
       )}
@@ -72,16 +83,18 @@ function Permissions({ tool }: { readonly tool: ToolCatalogueTool }) {
   );
 }
 
+function addedBy(tool: ToolCatalogueTool): InfoRowProps | null {
+  if (addsToMetronome(tool)) return METRONOME_ADDS;
+  return installedHomeTile(tool) === null ? null : HOME_TILE_ADDS;
+}
+
 function Adds({ tool }: { readonly tool: ToolCatalogueTool }) {
-  if (!addsToMetronome(tool)) return null;
+  const adds = addedBy(tool);
+  if (adds === null) return null;
   return (
     <>
       <SectionHeader label={ADDS_LABEL} />
-      <InfoRow
-        icon="metronome"
-        title={METRONOME_ENTRY}
-        subtitle={METRONOME_ENTRY_DETAIL}
-      />
+      <InfoRow icon={adds.icon} title={adds.title} subtitle={adds.subtitle} />
     </>
   );
 }

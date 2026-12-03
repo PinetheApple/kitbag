@@ -5,10 +5,10 @@ import type { LibraryMatch } from '../tempoLadder/libraryMatch.ts';
 import {
   identityOf,
   presetForTrack,
-  sameIdentity,
   type TrackIdentity,
 } from './presetLookup.ts';
 import type { PlayAlongRuntime } from './runtime.ts';
+import { durationArrived, sameSourceTrack } from './track.ts';
 
 export interface PresetMeter {
   readonly beatsPerBar: number;
@@ -33,6 +33,7 @@ export interface PresetMeters {
 
 interface ReadMeter {
   readonly songId: number | undefined;
+  readonly seen: MediaSessionSnapshot;
   readonly identity: TrackIdentity | undefined;
 }
 
@@ -58,11 +59,14 @@ export const gridMeterOf = (
 
 const keyOf = (seen: MediaSessionSnapshot, match: LibraryMatch): ReadMeter => ({
   songId: match.kind === 'song' ? match.id : undefined,
+  seen,
   identity: identityOf(seen),
 });
 
 const sameKey = (a: ReadMeter, b: ReadMeter) =>
-  a.songId === b.songId && sameIdentity(a.identity, b.identity);
+  a.songId === b.songId &&
+  sameSourceTrack(a.seen, b.seen) &&
+  !durationArrived(a.seen, b.seen);
 
 export function presetMeters(
   runtime: PlayAlongRuntime,

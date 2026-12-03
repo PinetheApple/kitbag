@@ -1,4 +1,4 @@
-import type { Degree } from '@kitbag/core-plugin-api';
+import type { Degree } from '@kitbag/core-theory';
 
 export interface DegreeTally {
   readonly degree: Degree;

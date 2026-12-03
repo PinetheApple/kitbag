@@ -2,14 +2,14 @@ import {
   KEY_TONICS,
   KEYS,
   modulo,
+  octaveOf,
   SEMITONES_PER_OCTAVE,
   type Key,
   type KeyTonic,
   type Mode,
-} from '@kitbag/core-plugin-api';
+} from '@kitbag/core-theory';
 
 const HALF_OCTAVE = SEMITONES_PER_OCTAVE / 2;
-const OCTAVE_OF_MIDI_ZERO = -1;
 
 export function tonicPitchClass(key: Key): number {
   const tonics: readonly KeyTonic[] = KEY_TONICS[key.mode];
@@ -32,7 +32,5 @@ export function rootNear(key: Key, nearMidi: number): number {
 }
 
 export function rootName(key: Key, rootMidi: number): string {
-  const octave =
-    Math.floor(rootMidi / SEMITONES_PER_OCTAVE) + OCTAVE_OF_MIDI_ZERO;
-  return `${key.tonic}${String(octave)}`;
+  return `${key.tonic}${String(octaveOf(rootMidi))}`;
 }
