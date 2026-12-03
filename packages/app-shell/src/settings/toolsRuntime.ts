@@ -10,6 +10,7 @@ import {
   stemPlayerStore,
 } from '@kitbag/core-state';
 
+import { compiledTools } from '@/compiledTools';
 import { BUILT_TOOL_IDS } from '@/home/registry';
 import { getDatabase } from '@/runtime/database';
 import { storedPreference } from '@/runtime/storedPreference';
@@ -44,5 +45,6 @@ stopWhenSwitchedOff(
     stemPlayer: stemPlayerStore,
     songPlayer: songPlayerStore,
     playAlong: { getState: () => getPlayAlongStore().getState() },
+    drone: compiledTools.drone.drone.actions,
   }),
 );

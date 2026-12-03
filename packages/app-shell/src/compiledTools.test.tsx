@@ -1,0 +1,36 @@
+import { getToolsStore } from '@kitbag/core-state';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { TOOL_ID } from '@/home/registry';
+
+vi.mock('@/toolHost/toolHost', async () => {
+  const { fakeHost } = await import(
+    '@kitbag/tool-drone/src/testing/fakeHost.test-helper.ts'
+  );
+  return { toolHost: fakeHost().host };
+});
+vi.mock('@/listening/listening', () => ({ listening: {} }));
+vi.mock('@kitbag/tool-metronome', () => ({
+  countInLabel: vi.fn(),
+  useCustomSoundViews: vi.fn(),
+}));
+vi.mock('@kitbag/tool-stems', () => ({ register: () => ({ id: 'stems' }) }));
+vi.mock('@kitbag/tool-sync', () => ({ register: () => ({ id: 'sync' }) }));
+vi.mock('@kitbag/tool-tuner', () => ({ register: () => ({ id: 'tuner' }) }));
+
+const { compiledTools } = await import('./compiledTools.ts');
+
+afterEach(() => {
+  getToolsStore().getState().setOff([]);
+});
+
+describe('compiledTools', () => {
+  it('publishes the registered drone on the shared host', () => {
+    expect(compiledTools.host.drone).toBe(compiledTools.drone.drone);
+  });
+
+  it('withdraws it while the Drone is switched off', () => {
+    getToolsStore().getState().setOff([TOOL_ID.drone]);
+    expect(compiledTools.host.drone).toBeUndefined();
+  });
+});
