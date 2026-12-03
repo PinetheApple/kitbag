@@ -10,6 +10,8 @@ import java.nio.file.Files
 class NoShippedTestKeysTest {
   private val testKeyId = Regex("\"" + Regex.escape(RULES.pinKeyIdField) + "\"\\s*:\\s*\"" + Regex.escape(RULES.testKeyPrefix))
 
+  private val debugPins = File(APP_GITHUB_DEBUG_PINS).readText()
+
   private fun testKeysUnder(dir: File): List<String> =
     dir.walkTopDown().filter { it.isFile && testKeyId.containsMatchIn(it.readText(Charsets.ISO_8859_1)) }
       .map { it.path }.toList()
@@ -26,12 +28,16 @@ class NoShippedTestKeysTest {
 
   @Test
   fun `the debug pin file pins only test- keys, a tool key among them`() {
-    val pins = JSONObject(File(APP_DEBUG_PINS).readText()).getJSONArray(RULES.pinKeysField)
+    val pins = JSONObject(debugPins).getJSONArray(RULES.pinKeysField)
     val keys = (0 until pins.length()).map { pins.getJSONObject(it) }
 
     assertTrue(keys.any { it.getString(RULES.pinRoleField) == RULES.toolRole })
     assertEquals(emptyList<String>(), keys.map { it.getString(RULES.pinKeyIdField) }.filterNot { it.startsWith(RULES.testKeyPrefix) })
-    ToolKeyRing.parse(File(APP_DEBUG_PINS).readText(), emptySet(), RULES)
+  }
+
+  @Test
+  fun `the debug pin file parses as a key ring`() {
+    ToolKeyRing.parse(debugPins, emptySet(), RULES)
   }
 
   @Test
@@ -47,6 +53,6 @@ class NoShippedTestKeysTest {
     const val CORE_NATIVE_GITHUB = "src/github"
     const val APP_MAIN = "../../app-shell/android/app/src/main"
     const val APP_GITHUB = "../../app-shell/android/app/src/github"
-    const val APP_DEBUG_PINS = "../../app-shell/android/app/src/debug/assets/tool-keys.json"
+    const val APP_GITHUB_DEBUG_PINS = "../../app-shell/android/app/src/githubDebug/assets/tool-keys.json"
   }
 }

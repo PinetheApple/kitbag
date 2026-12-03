@@ -5,10 +5,15 @@ readonly EXIT_OK=0
 readonly EXIT_DOWNLOAD_CODE=1
 readonly EXIT_CANNOT_CHECK=2
 readonly EXIT_USAGE=3
+readonly EXIT_NO_MAPPING=4
 
 readonly JNI_LIBRARY=libkitbag_jsi.so
-readonly DEX_PRESENT='Lcom/kitbag/corenative/KitbagCorePackage;'
-readonly SO_PRESENT=Java_com_kitbag_corenative_KitbagCommandsModule_nativeInstall
+readonly DEX_CONTROL='Lcom/kitbag/corenative/KitbagCorePackage;'
+readonly SO_CONTROLS=(
+  Java_com_kitbag_corenative_KitbagCommandsModule_nativeInstall
+  kitbagInstall
+)
+readonly MAPPING_CONTROL='com.kitbag.corenative.KitbagCorePackage -> '
 readonly DEX_FORBIDDEN=(
   'Lcom/kitbag/corenative/tools/[A-Za-z0-9_$/]*;'
   'Lcom/kitbag/corenative/KitbagToolsModule;'
@@ -19,20 +24,30 @@ readonly SO_FORBIDDEN=(
   '\w*PlanToolEval\w*'
   '\w*VerifiedToolStore\w*'
 )
+readonly MAPPING_FORBIDDEN=(
+  '^com\.kitbag\.corenative\.tools\.[^ ]+ -> [^ ]+:'
+  '^com\.kitbag\.corenative\.KitbagToolsModule(\$[^ ]*)? -> [^ ]+:'
+)
 
 usage() {
   cat <<USAGE
-usage: check-fdroid-apk.sh <apk>
+usage: check-fdroid-apk.sh --mapping <mapping.txt> <apk>
 
 Fails if the fdroid APK carries tool download code: a class from the tools
-installer package or KitbagToolsModule in any classes*.dex, or a tool-eval or
+installer package or KitbagToolsModule in the R8 mapping (by its original
+name, whatever R8 renamed it to) or in any classes*.dex, or a tool-eval or
 tool JNI symbol in ${JNI_LIBRARY}. Each file must also hold a class or symbol
-every build has, so an obfuscated dex or a renamed library cannot pass unseen.
+every build has, so an obfuscated dex, a hidden-visibility library or a
+mapping from another build cannot pass unseen.
+
+--mapping  the R8 mapping of the same build
+           (app/build/outputs/mapping/fdroidRelease/mapping.txt)
 
 exit ${EXIT_OK}  no download code
 exit ${EXIT_DOWNLOAD_CODE}  download code found (named above)
 exit ${EXIT_CANNOT_CHECK}  cannot check (no dex, no ${JNI_LIBRARY}, a control missing, or no unzip)
 exit ${EXIT_USAGE}  usage error
+exit ${EXIT_NO_MAPPING}  no mapping file (R8 off, or the wrong path)
 USAGE
 }
 
@@ -41,18 +56,31 @@ fail() {
   exit "$2"
 }
 
-case ${1-} in
-  -h | --help)
-    usage
-    exit "$EXIT_USAGE"
-    ;;
-esac
-if (($# != 1)); then
+mapping=""
+args=()
+while (($#)); do
+  case $1 in
+    --mapping)
+      [[ -n ${2-} ]] || fail "--mapping needs a file" "$EXIT_USAGE"
+      mapping=$2
+      shift
+      ;;
+    -h | --help)
+      usage
+      exit "$EXIT_USAGE"
+      ;;
+    -*) fail "unknown option $1" "$EXIT_USAGE" ;;
+    *) args+=("$1") ;;
+  esac
+  shift
+done
+if ((${#args[@]} != 1)) || [[ -z $mapping ]]; then
   usage >&2
   exit "$EXIT_USAGE"
 fi
-readonly APK=$1
+readonly APK=${args[0]} MAPPING=$mapping
 [[ -f $APK ]] || fail "no APK at $APK" "$EXIT_USAGE"
+[[ -f $MAPPING ]] || fail "no R8 mapping at $MAPPING" "$EXIT_NO_MAPPING"
 command -v unzip >/dev/null || fail "unzip not found" "$EXIT_CANNOT_CHECK"
 
 WORK=$(mktemp -d) || fail "cannot create a work directory" "$EXIT_CANNOT_CHECK"
@@ -78,11 +106,15 @@ matches() {
 }
 
 check_file() {
-  local file=$1 present=$2 kind=$3 name=${1#"$WORK"/}
+  local file=$1 name=$2 kind=$3 control pattern match
   shift 3
-  holds "$present" "$file" ||
-    fail "$name lacks $present, which every build has; cannot tell what it holds" "$EXIT_CANNOT_CHECK"
-  local pattern match
+  while (($#)) && [[ $1 != -- ]]; do
+    control=$1
+    holds "$control" "$file" ||
+      fail "$name lacks $control, which every build has; cannot tell what it holds" "$EXIT_CANNOT_CHECK"
+    shift
+  done
+  shift
   for pattern in "$@"; do
     while IFS= read -r match; do
       [[ -n $match ]] && found+=("$kind in $name: $match")
@@ -90,11 +122,12 @@ check_file() {
   done
 }
 
+check_file "$MAPPING" "$MAPPING" class "$MAPPING_CONTROL" -- "${MAPPING_FORBIDDEN[@]}"
 for dex in "${dexes[@]}"; do
-  check_file "$dex" "$DEX_PRESENT" class "${DEX_FORBIDDEN[@]}"
+  check_file "$dex" "${dex#"$WORK"/}" class "$DEX_CONTROL" -- "${DEX_FORBIDDEN[@]}"
 done
 for library in "${libraries[@]}"; do
-  check_file "$library" "$SO_PRESENT" symbol "${SO_FORBIDDEN[@]}"
+  check_file "$library" "${library#"$WORK"/}" symbol "${SO_CONTROLS[@]}" -- "${SO_FORBIDDEN[@]}"
 done
 
 if ((${#found[@]})); then
@@ -102,5 +135,5 @@ if ((${#found[@]})); then
   fail "$APK carries tool download code" "$EXIT_DOWNLOAD_CODE"
 fi
 
-echo "check-fdroid-apk: ok — ${#dexes[@]} dex and ${#libraries[@]} ${JNI_LIBRARY} hold no download code"
+echo "check-fdroid-apk: ok — the mapping, ${#dexes[@]} dex and ${#libraries[@]} ${JNI_LIBRARY} hold no download code"
 exit "$EXIT_OK"

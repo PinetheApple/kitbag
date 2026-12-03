@@ -170,7 +170,7 @@ else
   run_gate "Android — github and fdroid release builds (compile the Kotlin/JNI chain)" \
     "(cd packages/app-shell/android && ./gradlew :app:assembleGithubRelease :kitbag_core-native:testGithubReleaseUnitTest :app:assembleFdroidRelease :kitbag_core-native:testFdroidReleaseUnitTest -q)"
   run_gate "Android — fdroid APK carries no tool download code" \
-    "./scripts/check-fdroid-apk.sh packages/app-shell/android/app/build/outputs/apk/fdroid/release/app-fdroid-release.apk"
+    "./scripts/check-fdroid-apk.sh --mapping packages/app-shell/android/app/build/outputs/mapping/fdroidRelease/mapping.txt packages/app-shell/android/app/build/outputs/apk/fdroid/release/app-fdroid-release.apk"
 fi
 
 echo

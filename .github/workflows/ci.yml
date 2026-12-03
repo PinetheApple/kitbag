@@ -163,6 +163,8 @@ jobs:
             fdroid:
               - 'packages/*/android/**'
               - 'packages/core-native/cpp/**'
+              - 'packages/core-native/scripts/**'
+              - 'native/audio_core/**'
               - 'packages/tool-*/**'
               - 'tools/**'
               - 'scripts/check-fdroid-apk.sh'
@@ -211,7 +213,10 @@ jobs:
         working-directory: packages/app-shell/android
       - name: fdroid APK — no tool installer, loader or downloader in its dex or .so
         if: steps.changes.outputs.fdroid == 'true'
-        run: ./scripts/check-fdroid-apk.sh packages/app-shell/android/app/build/outputs/apk/fdroid/release/app-fdroid-release.apk
+        run: >-
+          ./scripts/check-fdroid-apk.sh
+          --mapping packages/app-shell/android/app/build/outputs/mapping/fdroidRelease/mapping.txt
+          packages/app-shell/android/app/build/outputs/apk/fdroid/release/app-fdroid-release.apk
       - name: versionCode — build.gradle's formula agrees with version.sh
         run: >-
           ./scripts/release-gate.sh --version-only

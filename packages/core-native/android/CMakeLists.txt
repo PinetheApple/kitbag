@@ -18,7 +18,6 @@ add_library(kitbag_jsi SHARED
   "${KITBAG_GLUE_DIR}/KitbagHostObject.cpp"
   "${KITBAG_GLUE_DIR}/KitbagEngine.cpp"
   "${KITBAG_GLUE_DIR}/KitbagCommands.cpp"
-  # Wholly #ifdef __ANDROID__, so a no-op TU anywhere else.
   "${KITBAG_GLUE_DIR}/KitbagJni.cpp"
   "${KITBAG_GLUE_DIR}/KitbagJniPattern.cpp"
   "${KITBAG_GLUE_DIR}/KitbagJniTuner.cpp"

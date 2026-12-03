@@ -12,10 +12,17 @@ readonly EXIT_OK=0
 readonly EXIT_DOWNLOAD_CODE=1
 readonly EXIT_CANNOT_CHECK=2
 readonly EXIT_USAGE=3
+readonly EXIT_NO_MAPPING=4
 
 readonly CLEAN_DEX='dex
 035 Lcom/kitbag/corenative/KitbagCorePackage; Lcom/kitbag/corenative/KitbagCommandsModule; Lcom/kitbag/corenative/NativeKitbagToolsSpec;'
-readonly CLEAN_SO='ELF Java_com_kitbag_corenative_KitbagCommandsModule_nativeInstall kitbagInstall'
+readonly JNI_CONTROL=Java_com_kitbag_corenative_KitbagCommandsModule_nativeInstall
+readonly CLEAN_SO="ELF $JNI_CONTROL _ZN6kitbag13kitbagInstallERN8facebook3jsi7RuntimeE"
+readonly CLEAN_MAPPING='# compiler: R8
+com.kitbag.corenative.KitbagCorePackage -> com.kitbag.corenative.KitbagCorePackage:
+    1:1:void <init>():9:9 -> <init>
+com.kitbag.corenative.KitbagCommandsModule -> a.b:
+com.kitbag.corenative.NativeKitbagToolsSpec -> a.c:'
 readonly INSTALLER_CLASS='Lcom/kitbag/corenative/tools/ToolInstaller;'
 readonly TOOLS_MODULE_CLASS='Lcom/kitbag/corenative/KitbagToolsModule;'
 readonly HANDOFF_SYMBOL=Java_com_kitbag_corenative_tools_VerifiedToolHandoff_nativeHandOff
@@ -23,6 +30,13 @@ readonly EVAL_SYMBOL=_ZN6kitbag15InstallToolEvalERN8facebook3jsi7RuntimeE
 
 PASS=0
 FAIL=0
+
+mapping() {
+  printf '%s\n' "$2" >"$SCRATCH/$1.txt"
+  echo "$SCRATCH/$1.txt"
+}
+
+MAPPING=$(mapping clean "$CLEAN_MAPPING")
 
 apk() {
   local name=$1
@@ -43,7 +57,7 @@ expect() {
   local name=$1 want_exit=$2 want_text=$3
   shift 3
   local output status problem=""
-  output=$(bash "$CHECK" "$@" 2>&1)
+  output=$(bash "$CHECK" --mapping "$MAPPING" "$@" 2>&1)
   status=$?
   ((status == want_exit)) || problem="exit $status, wanted $want_exit"
   [[ -z $want_text || $output == *"$want_text"* ]] || problem+=" output missing '$want_text'"
@@ -87,9 +101,37 @@ expect "an APK with no dex cannot be checked" "$EXIT_CANNOT_CHECK" "no classes*.
 no_so=$(apk noso classes.dex "$CLEAN_DEX")
 expect "an APK with no libkitbag_jsi.so cannot be checked" "$EXIT_CANNOT_CHECK" "libkitbag_jsi.so" "$no_so"
 
+stripped_cpp=$(apk strippedcpp classes.dex "$CLEAN_DEX" lib/arm64-v8a/libkitbag_jsi.so "ELF $JNI_CONTROL")
+expect "a library whose C++ symbols are hidden cannot be checked" "$EXIT_CANNOT_CHECK" "kitbagInstall" "$stripped_cpp"
+
+MAPPING=$(mapping installer "$CLEAN_MAPPING
+com.kitbag.corenative.tools.ToolInstaller -> a.d:
+    void install() -> a")
+expect "a renamed tool installer class in the mapping fails" "$EXIT_DOWNLOAD_CODE" "com.kitbag.corenative.tools.ToolInstaller -> a.d:" "$clean"
+MAPPING=$(mapping module "$CLEAN_MAPPING
+com.kitbag.corenative.KitbagToolsModule\$Installs -> a.e:")
+expect "a renamed KitbagToolsModule inner class in the mapping fails" "$EXIT_DOWNLOAD_CODE" "KitbagToolsModule\$Installs" "$clean"
+MAPPING=$(mapping member "$CLEAN_MAPPING
+    com.kitbag.corenative.tools.ToolInstaller installer -> f")
+expect "a member line naming a tool type is not a tool class" "$EXIT_OK" "" "$clean"
+MAPPING=$(mapping foreign 'com.example.Other -> a.a:')
+expect "a mapping without KitbagCorePackage cannot be checked" "$EXIT_CANNOT_CHECK" "KitbagCorePackage" "$clean"
+MAPPING="$SCRATCH/no-mapping.txt"
+expect "a missing mapping fails" "$EXIT_NO_MAPPING" "no R8 mapping" "$clean"
+MAPPING=$(mapping clean "$CLEAN_MAPPING")
+
 expect "a missing APK is a usage error" "$EXIT_USAGE" "no APK at" "$SCRATCH/missing.apk"
-expect "no argument is a usage error" "$EXIT_USAGE" "usage:"
+expect "no APK is a usage error" "$EXIT_USAGE" "usage:"
 expect "two arguments are a usage error" "$EXIT_USAGE" "usage:" "$clean" "$clean"
+
+no_flag=$(bash "$CHECK" "$clean" 2>&1)
+if (($? == EXIT_USAGE)); then
+  printf '  ok    %s\n' "no --mapping is a usage error"
+  PASS=$((PASS + 1))
+else
+  printf '  FAIL  %s\n%s\n' "no --mapping is a usage error" "$no_flag"
+  FAIL=$((FAIL + 1))
+fi
 
 echo
 if ((FAIL)); then

@@ -8,7 +8,7 @@ readonly EXIT_USAGE=3
 SCRIPTS=$(cd "$(dirname "$0")" && pwd)
 readonly SCRIPTS
 readonly ROOT="$SCRIPTS/.."
-readonly PINS="$ROOT/packages/app-shell/android/app/src/debug/assets/tool-keys.json"
+readonly PINS="$ROOT/packages/app-shell/android/app/src/githubDebug/assets/tool-keys.json"
 readonly TOOL_KEY=test-tools-1
 readonly REVOCATION_KEY=test-revocation-1
 
@@ -16,11 +16,13 @@ usage() {
   cat <<USAGE
 usage: debug-tool-key.sh [--key-dir DIR] [--sign DIR]
 
-Makes the debug build's test signing keys and pins their public halves in
-packages/app-shell/android/app/src/debug/assets/tool-keys.json, so a debug
-build loads tools signed by them. A key already in the key directory is kept;
-a new one changes the pin file, and the debug build must be rebuilt. The
-private keys never leave the key directory and must never be committed.
+Makes test signing keys and pins their public halves in the tracked file
+packages/app-shell/android/app/src/githubDebug/assets/tool-keys.json, so a
+githubDebug build loads tools signed by them. It rewrites that file for your
+local key pair: rebuild githubDebug afterwards, and do not commit the rewrite
+unless you mean to replace the committed test keys. A key already in the key
+directory is kept. The private keys never leave the key directory and must
+never be committed.
 
 --key-dir  where the private keys live (default dist/debug-tool-key, gitignored)
 --sign     also sign every *.kbt in DIR and its index with ${TOOL_KEY} (sign-tools.sh)
@@ -40,12 +42,14 @@ key_dir="$ROOT/dist/debug-tool-key"
 sign_dir=""
 while (($#)); do
   case $1 in
-    --key-dir | --sign)
-      [[ -n ${2-} ]] || fail "$1 needs a directory" "$EXIT_USAGE"
-      case $1 in
-        --key-dir) key_dir=$2 ;;
-        --sign) sign_dir=$2 ;;
-      esac
+    --key-dir)
+      [[ -n ${2-} ]] || fail "--key-dir needs a directory" "$EXIT_USAGE"
+      key_dir=$2
+      shift
+      ;;
+    --sign)
+      [[ -n ${2-} ]] || fail "--sign needs a directory" "$EXIT_USAGE"
+      sign_dir=$2
       shift
       ;;
     -h | --help)
