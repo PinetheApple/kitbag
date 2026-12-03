@@ -24,6 +24,10 @@ afterEach(() => {
 });
 
 describe('compiledTools', () => {
+  it('registers the drone under the id Home and the route gate use', () => {
+    expect(compiledTools.drone.id).toBe(TOOL_ID.drone);
+  });
+
   it('publishes the registered drone on the shared host', () => {
     expect(compiledTools.host.drone).toBe(compiledTools.drone.drone);
   });

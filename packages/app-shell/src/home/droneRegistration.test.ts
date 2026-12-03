@@ -1,5 +1,3 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -13,7 +11,6 @@ import { BUILT_TOOL_IDS, HOME_TOOLS, TOOL_ID } from './registry.ts';
 import { TOOL_ROUTES } from './toolRoutes.ts';
 import { toolOnTest } from './toolsOn.ts';
 
-const ROUTE_FILE = join(import.meta.dirname, '..', 'app', 'drone.tsx');
 const DRONE_ROUTE = '/drone';
 
 const ids = (tools: readonly { readonly id: string }[]) =>
@@ -30,11 +27,6 @@ describe('the Drone in the shell', () => {
     });
     expect(TOOL_ROUTES[TOOL_ID.drone].home).toBe(DRONE_ROUTE);
     expect(BUILT_TOOL_IDS).toContain(TOOL_ID.drone);
-  });
-
-  it('has a route file gated by its switch', () => {
-    expect(existsSync(ROUTE_FILE)).toBe(true);
-    expect(readFileSync(ROUTE_FILE, 'utf8')).toContain('gated(TOOL_ID.drone');
   });
 
   it('moves to the More tools rows when its tile is hidden', () => {
