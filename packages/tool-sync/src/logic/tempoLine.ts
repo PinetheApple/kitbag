@@ -29,7 +29,6 @@ export interface TempoLine {
 export const NO_TEMPO_NUMERAL = '––';
 export const SET_TEMPO_HINT = 'Tap the pad or the number to set it';
 const LOOKING_UP = 'Looking up';
-const CHANGE_HINT = `${FACT_SEPARATOR}tap to change`;
 const RUNG_NAME: Readonly<Record<LadderRung, string>> = {
   [BPM_SOURCE.library]: 'library',
   [BPM_SOURCE.getSongBpm]: BPM_SOURCE_LABEL.getsongbpm,
@@ -74,7 +73,7 @@ function notFound(tried: readonly LadderRung[]): string {
 const fromTaps = (tapCount: number): TempoLine => ({
   lead: 'from ',
   rung: `your ${String(tapCount)} taps`,
-  tail: CHANGE_HINT,
+  tail: '',
   noTempo: false,
   credit: null,
 });
@@ -94,7 +93,7 @@ export function tempoLine({
   if (bpm !== null && source !== null) {
     return {
       ...FOUND_WORDS[source],
-      tail: CHANGE_HINT,
+      tail: '',
       noTempo: false,
       credit:
         source === BPM_SOURCE.getSongBpm ? BPM_SOURCE_CREDIT.getsongbpm : null,
