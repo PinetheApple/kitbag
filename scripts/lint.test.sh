@@ -157,6 +157,17 @@ expect_eslint_args "  eslint gets the renamed file, not the deleted one" "${STAG
   packages/a/after.ts
 
 dir=$(make_fixture)
+stage "$dir" native/audio_core/src/before.cpp
+commit "$dir" files
+git -C "$dir" mv native/audio_core/src/before.cpp native/audio_core/src/after.cpp
+run_lint "$dir" --staged
+if [[ -f $CLANG_FORMAT_ARGS && $(<"$CLANG_FORMAT_ARGS") == *native/audio_core/src/after.cpp* ]]; then
+  pass "clang-format gets a renamed C++ file"
+else
+  fail "clang-format gets a renamed C++ file" "$LINT_OUTPUT"
+fi
+
+dir=$(make_fixture)
 stage "$dir" packages/a/gone.ts
 commit "$dir" files
 git -C "$dir" rm -q packages/a/gone.ts

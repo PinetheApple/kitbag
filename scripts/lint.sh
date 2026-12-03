@@ -50,7 +50,7 @@ cd "$(git rev-parse --show-toplevel)"
 
 cpp_files() {
   if $staged_only; then
-    git diff --cached --name-only --diff-filter=ACM -- \
+    git diff --cached --name-only --diff-filter=ACMR -- \
       'native/audio_core/***.cpp' 'native/audio_core/***.h' \
       ':(exclude)native/audio_core/third_party/*'
   else
