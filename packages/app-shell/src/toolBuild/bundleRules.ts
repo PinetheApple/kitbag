@@ -2,6 +2,7 @@ import { TOOL_ID as ID } from '@kitbag/core-plugin-api';
 
 import {
   ROUTE_PARAM_SEGMENT,
+  TOOL_PERMISSIONS,
   TOOL_ROUTE_PREFIX,
 } from '../toolHost/bundleContract.ts';
 import { HOST_API } from '../toolHost/hostApi.ts';
@@ -114,7 +115,7 @@ export const BUNDLE_RULES = {
     'changelog',
     'signature',
   ],
-  permissions: ['mic', 'camera', 'notificationListener'],
+  permissions: TOOL_PERMISSIONS,
   limits: {
     nameMax: 40,
     summaryMax: 80,
