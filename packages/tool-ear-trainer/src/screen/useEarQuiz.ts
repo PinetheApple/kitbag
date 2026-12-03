@@ -232,8 +232,9 @@ export function useEarQuiz(options: EarQuizOptions): EarQuiz {
   }, [closeResult, start]);
 
   const recordOnClose = useCallback(
-    (record: Parameters<typeof latest.current.onRecord>[0]) =>
-      latest.current.onRecord(record),
+    (record: Parameters<typeof latest.current.onRecord>[0]) => {
+      latest.current.onRecord(record);
+    },
     [latest],
   );
 
