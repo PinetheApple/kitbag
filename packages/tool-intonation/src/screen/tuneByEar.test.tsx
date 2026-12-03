@@ -70,9 +70,20 @@ function textOf(node: ReactTestInstance | string): string {
 
 let mounted: ReactTestRenderer | undefined;
 
-async function mount(withDrone = true) {
-  const fakes = fakeHost(withDrone);
+interface MountOptions {
+  readonly withDrone?: boolean;
+  readonly droneAtRegister?: boolean;
+  readonly props?: Partial<TuneByEarScreenProps>;
+}
+
+async function mount({
+  withDrone = true,
+  droneAtRegister = withDrone,
+  props = {},
+}: MountOptions = {}) {
+  const fakes = fakeHost(droneAtRegister);
   const plugin = register(fakes.host);
+  fakes.switchDrone(withDrone);
   const route = plugin.routes[0];
   if (route === undefined) throw new Error('no route');
   const screen = route.screen as ComponentType<TuneByEarScreenProps>;
@@ -81,7 +92,7 @@ async function mount(withDrone = true) {
     renderer = create(
       <ThemeProvider mode="dark">
         <SheetHost topInset={0}>
-          {createElement(screen, { insets: INSETS })}
+          {createElement(screen, { insets: INSETS, ...props })}
         </SheetHost>
       </ThemeProvider>,
     );
@@ -112,6 +123,7 @@ async function mount(withDrone = true) {
   if (store === undefined) throw new Error('no store');
   return {
     ...fakes,
+    drone: withDrone ? fakes.drone : undefined,
     store,
     texts,
     has: (text: string) => texts().includes(text),
@@ -390,8 +402,62 @@ describe('Tune by ear', () => {
     expect(disabled(screen.byLabel('Start'))).toBe(false);
   });
 
+  it('leaves no tone sounding when the screen closes mid-start', async () => {
+    const screen = await mount();
+    const pending = deferred<number>();
+    screen.tone.setNote.mockImplementationOnce(() => pending.promise);
+    await screen.press('Start');
+    unmountScreen();
+    await act(async () => {
+      pending.resolve(OK);
+      await tick();
+    });
+    expect(screen.tone.start).not.toHaveBeenCalled();
+    expect(screen.drone?.actions.stop).toHaveBeenCalledOnce();
+  });
+
+  it('stops the tone it started after the screen closed', async () => {
+    const screen = await mount();
+    const pending = deferred<number>();
+    screen.tone.start.mockImplementationOnce(() => pending.promise);
+    await screen.press('Start');
+    unmountScreen();
+    const stopsBefore = screen.tone.stop.mock.calls.length;
+    await act(async () => {
+      pending.resolve(OK);
+      await tick();
+    });
+    expect(screen.tone.stop.mock.calls.length).toBe(stopsBefore + 1);
+  });
+
+  it('stops the drone it started when the session ends or the screen closes', async () => {
+    const screen = await mount();
+    await screen.press('Start');
+    await screen.press('Check');
+    await screen.press('Stop');
+    expect(screen.has('Session done')).toBe(true);
+    expect(screen.drone?.actions.stop).toHaveBeenCalledOnce();
+    await screen.press('Start');
+    unmountScreen();
+    expect(screen.drone?.actions.stop).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves a drone the user was already playing', async () => {
+    const screen = await mount();
+    act(() => {
+      screen.drone?.actions.play();
+    });
+    await screen.press('Start');
+    await screen.press('Check');
+    await screen.press('Stop');
+    await screen.press('Start');
+    unmountScreen();
+    expect(screen.drone?.actions.play).toHaveBeenCalledOnce();
+    expect(screen.drone?.actions.stop).not.toHaveBeenCalled();
+  });
+
   it('cannot start without Drone installed', async () => {
-    const screen = await mount(false);
+    const screen = await mount({ withDrone: false });
     expect(screen.has('Drone is not installed')).toBe(true);
     expect(screen.has('Starts once Drone is installed.')).toBe(true);
     expect(disabled(screen.byLabel('Start'))).toBe(true);
@@ -399,15 +465,44 @@ describe('Tune by ear', () => {
     expect(screen.tone.start).not.toHaveBeenCalled();
   });
 
-  it('offers both modes and keeps the choice', async () => {
+  it('uses a Drone provided after register once the screen opens', async () => {
+    const screen = await mount({ droneAtRegister: false });
+    expect(screen.has('Drone is not installed')).toBe(false);
+    await screen.press('Start');
+    expect(screen.drone?.actions.play).toHaveBeenCalledOnce();
+    expect(screen.tone.start).toHaveBeenCalledWith(NOTE_VOICE);
+  });
+
+  it('shows Drone missing when it is switched off before the screen opens', async () => {
+    const screen = await mount({ withDrone: false, droneAtRegister: true });
+    expect(screen.has('Drone is not installed')).toBe(true);
+    expect(disabled(screen.byLabel('Start'))).toBe(true);
+  });
+
+  it('offers Turn on Drone when Drone is switched off', async () => {
+    const turnOn = vi.fn();
+    const screen = await mount({
+      withDrone: false,
+      props: { droneAbsence: 'switchedOff', onDroneAction: turnOn },
+    });
+    expect(screen.has('Drone is off')).toBe(true);
+    expect(screen.has('Starts once Drone is on.')).toBe(true);
+    await screen.press('Turn on Drone');
+    expect(turnOn).toHaveBeenCalledOnce();
+  });
+
+  it('shows Sing or play as coming soon and keeps Tune by ear', async () => {
     const screen = await mount();
     await screen.press('Mode: Tune by ear. Change mode');
     expect(screen.has('Both modes use the same target, drone and bands.')).toBe(
       true,
     );
-    await screen.press(
-      'Sing or play. The microphone hears you hold the target.',
+    expect(screen.has('Coming soon')).toBe(true);
+    const sing = screen.byLabel(
+      'Sing or play. The microphone hears you hold the target.. Coming soon',
     );
-    expect(screen.store.getState().mode).toBe('singOrPlay');
+    expect(sing.props.disabled).toBe(true);
+    expect(disabled(sing)).toBe(true);
+    expect(screen.store.getState().mode).toBe('tuneByEar');
   });
 });

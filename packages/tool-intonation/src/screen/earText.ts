@@ -6,13 +6,16 @@ import {
   type Letter,
 } from '@kitbag/core-plugin-api';
 
-import type {
-  AnswerLimit,
-  BandCents,
-  EarAnswer,
-  EarSummary,
-  IntonationMode,
-  Lean,
+import type { DroneAbsence } from '../drone.ts';
+import {
+  bestBandForTarget,
+  type AnswerLimit,
+  type BandCents,
+  type EarAnswer,
+  type EarSummary,
+  type IntonationHistory,
+  type IntonationMode,
+  type Lean,
 } from '../logic.ts';
 import { STRIP_FULL_SCALE_CENTS } from './stripMath.ts';
 
@@ -143,7 +146,11 @@ export const LISTEN_CAPTION = 'Listen · let go to answer';
 export const STOPPED_CAPTION = 'Stopped';
 export const START_HINT =
   'Plays the drone, then a detuned tone. No microphone.';
-export const NO_DRONE_HINT = 'Starts once Drone is installed.';
+export const NO_DRONE_HINTS: Readonly<Record<DroneAbsence, string>> = {
+  switchedOff: 'Starts once Drone is on.',
+  notInstalled: 'Starts once Drone is installed.',
+};
+export const COMING_SOON = 'Coming soon';
 export const SAVED_NOTE = 'Saved on this phone.';
 export const TONE_FAILED_CAPTION = 'Couldn’t start the tone.';
 
@@ -217,4 +224,18 @@ export function streakText(bestStreak: number): string {
 
 export function bestText(ratio: number): string {
   return `${percentOf(ratio)} of answers in band is your best by ear for this target.`;
+}
+
+export function lastTargetText(history: IntonationHistory): string | null {
+  const last = history.reduce<IntonationHistory[number] | undefined>(
+    (latest, record) =>
+      latest === undefined || record.startedAtMs > latest.startedAtMs
+        ? record
+        : latest,
+    undefined,
+  );
+  if (last === undefined) return null;
+  const { rootMidi, intervalIndex } = last.target;
+  const best = bestBandForTarget(history, last.target) ?? last.bestBand;
+  return `${intervalAbove(rootMidi, intervalIndex)}${SEP}best ${bandLabel(best)}`;
 }

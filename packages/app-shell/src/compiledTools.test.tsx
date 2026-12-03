@@ -17,6 +17,16 @@ vi.mock('@kitbag/tool-stems', () => ({ register: () => ({ id: 'stems' }) }));
 vi.mock('@kitbag/tool-sync', () => ({ register: () => ({ id: 'sync' }) }));
 vi.mock('@kitbag/tool-tuner', () => ({ register: () => ({ id: 'tuner' }) }));
 
+const intonation = vi.hoisted(() => ({
+  host: undefined as object | undefined,
+}));
+vi.mock('@kitbag/tool-intonation', () => ({
+  register: (host: object) => {
+    intonation.host = host;
+    return { id: 'intonation' };
+  },
+}));
+
 const { compiledTools } = await import('./compiledTools.ts');
 
 afterEach(() => {
@@ -45,5 +55,10 @@ describe('compiledTools', () => {
   it('withdraws it while the Drone is switched off', () => {
     getToolsStore().getState().setOff([TOOL_ID.drone]);
     expect(compiledTools.host.drone).toBeUndefined();
+  });
+
+  it('registers the Intonation trainer on the shared host', () => {
+    expect(intonation.host).toBe(compiledTools.host);
+    expect(compiledTools.intonation.id).toBe(TOOL_ID.intonation);
   });
 });

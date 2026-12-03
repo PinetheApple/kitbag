@@ -17,6 +17,13 @@ export interface TrainerDrone {
 
 export type UseTrainerDrone = () => TrainerDrone;
 
+export type DroneAbsence = 'switchedOff' | 'notInstalled';
+
+export type IntonationHost = Pick<
+  ToolHost,
+  'store' | 'tone' | 'haptics' | 'drone'
+>;
+
 const ignore = (): void => undefined;
 
 function missingDrone(rootMidi: number): UseTrainerDrone {
@@ -53,7 +60,7 @@ function hostDrone(drone: ToolDrone): UseTrainerDrone {
   };
 }
 
-export function trainerDrone(host: ToolHost): UseTrainerDrone {
+export function trainerDrone(host: IntonationHost): UseTrainerDrone {
   return host.drone === undefined
     ? missingDrone(host.tone.constants.defaultNote)
     : hostDrone(host.drone);

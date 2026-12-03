@@ -82,6 +82,21 @@ export function bestRatioForTarget(
   return ratios.length > 0 ? Math.max(...ratios) : null;
 }
 
+export function bestBandForTarget(
+  history: IntonationHistory,
+  target: IntonationTarget,
+): BandCents | null {
+  return tightestOf(
+    history
+      .filter(
+        (record) =>
+          record.target.intervalIndex === target.intervalIndex &&
+          record.target.rootMidi === target.rootMidi,
+      )
+      .map((record) => record.bestBand),
+  );
+}
+
 function leanOfRecords(records: readonly HoldSessionRecord[]): number | null {
   let signedSum = 0;
   let pitched = 0;

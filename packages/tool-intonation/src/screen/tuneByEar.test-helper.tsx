@@ -170,7 +170,8 @@ export function fakeHost(withDrone = true) {
   const tone = fakeTone();
   const tuner = fakeTuner();
   const stores = fakeStores();
-  const drone = withDrone ? fakeDrone() : undefined;
+  const drone = fakeDrone();
+  let installed = withDrone;
   const host = {
     engine: {} as ToolHost['engine'],
     store: stores.factory,
@@ -185,13 +186,19 @@ export function fakeHost(withDrone = true) {
       range: { min: 415, max: 466, default: 440 },
     },
     haptics: { confirm: vi.fn(), reject: vi.fn() },
-    ...(drone === undefined ? {} : { drone }),
   } satisfies ToolHost;
+  Object.defineProperty(host, 'drone', {
+    get: () => (installed ? drone : undefined),
+    enumerable: true,
+  });
   return {
     host,
     tone,
     tuner,
     drone,
+    switchDrone: (on: boolean) => {
+      installed = on;
+    },
     haptics: host.haptics,
     stores: stores.made,
   };

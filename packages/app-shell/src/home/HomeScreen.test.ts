@@ -36,7 +36,7 @@ interface MoreDownloads {
 
 const OFFER: DownloadOffer = {
   kind: DOWNLOAD_OFFER.list,
-  tools: [catalogueTool('recorder'), catalogueTool('trainer')],
+  tools: [catalogueTool('recorder'), catalogueTool('count')],
 };
 
 const more = vi.hoisted(() => {
@@ -131,6 +131,7 @@ vi.mock('@/tools/compiledToolsContext', () => ({
   useCompiledTools: () => ({
     tuner: { useHomeSubtext: () => 'Standard' },
     drone: { useHomeSubtext: () => 'A3 · root' },
+    intonation: { useHomeSubtext: () => '5th above A3 · best ±5 ¢' },
     sync: { useHomeSubtext: () => home.lockedSubtext },
   }),
 }));
@@ -255,6 +256,7 @@ describe('HomeScreen tiles and More tools', () => {
         TOOL_ID.library,
         TOOL_ID.stems,
         TOOL_ID.drone,
+        TOOL_ID.intonation,
       ],
       subtitle: '1 tool',
       more: [TOOL_ID.practiceHistory],
@@ -263,7 +265,13 @@ describe('HomeScreen tiles and More tools', () => {
 
   it('leaves a tool that is off out of both', () => {
     expect(listed([TOOL_ID.tuner])).toEqual({
-      tiles: [TOOL_ID.metronome, TOOL_ID.library, TOOL_ID.stems, TOOL_ID.drone],
+      tiles: [
+        TOOL_ID.metronome,
+        TOOL_ID.library,
+        TOOL_ID.stems,
+        TOOL_ID.drone,
+        TOOL_ID.intonation,
+      ],
       subtitle: '1 tool',
       more: [TOOL_ID.practiceHistory],
     });

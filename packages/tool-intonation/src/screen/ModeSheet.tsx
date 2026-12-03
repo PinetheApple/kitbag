@@ -3,25 +3,29 @@ import {
   createThemedStyles,
   Icon,
   intonation,
+  opacity,
   radius,
   RowIcon,
   RowText,
   Sheet,
   size,
   space,
+  textRoles,
+  textStyle,
   type IconName,
 } from '@kitbag/core-design';
 import { useCallback } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import type { IntonationMode } from '../logic.ts';
-import { MODE_NAMES } from './earText.ts';
+import { COMING_SOON, MODE_NAMES } from './earText.ts';
 
 interface ModeOption {
   readonly mode: IntonationMode;
   readonly icon: IconName;
   readonly detail: string;
   readonly badge?: string;
+  readonly upcoming?: boolean;
 }
 
 const OPTIONS: readonly ModeOption[] = [
@@ -29,6 +33,7 @@ const OPTIONS: readonly ModeOption[] = [
     mode: 'singOrPlay',
     icon: 'mic',
     detail: 'The microphone hears you hold the target.',
+    upcoming: true,
   },
   {
     mode: 'tuneByEar',
@@ -58,7 +63,9 @@ const useStyles = createThemedStyles((theme) => ({
     borderColor: theme.color.accentDim,
     backgroundColor: theme.activeCardFill,
   },
+  upcoming: { opacity: opacity.upcoming },
   body: { flex: 1, alignItems: 'flex-start', gap: space.chipGap },
+  soon: { ...textStyle(textRoles.rowSubtitle), color: theme.color.text2 },
 }));
 
 interface OptionRowProps {
@@ -73,20 +80,32 @@ function OptionRow({ option, selected, onSelect }: OptionRowProps) {
     onSelect(option.mode);
   }, [onSelect, option.mode]);
   const name = MODE_NAMES[option.mode];
+  const upcoming = option.upcoming === true;
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityState={{ selected }}
-      accessibilityLabel={[name, option.detail, option.badge]
+      accessibilityState={{ selected, disabled: upcoming }}
+      accessibilityLabel={[
+        name,
+        option.detail,
+        option.badge,
+        upcoming ? COMING_SOON : undefined,
+      ]
         .filter(Boolean)
         .join('. ')}
-      style={[styles.option, selected && styles.selected]}
+      disabled={upcoming}
+      style={[
+        styles.option,
+        selected && styles.selected,
+        upcoming && styles.upcoming,
+      ]}
       onPress={select}
     >
       <RowIcon icon={option.icon} />
       <View style={styles.body}>
         <RowText title={name} subtitle={option.detail} />
         {option.badge === undefined ? null : <Badge label={option.badge} />}
+        {upcoming ? <Text style={styles.soon}>{COMING_SOON}</Text> : null}
       </View>
       {selected ? <Icon name="check" color="accent" /> : null}
     </Pressable>

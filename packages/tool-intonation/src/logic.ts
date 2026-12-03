@@ -63,6 +63,7 @@ export {
 } from './logic/history.ts';
 export {
   PROGRESS_WINDOW_DAYS,
+  bestBandForTarget,
   bestRatioForTarget,
   historyTotals,
   inBandRatioSince,
