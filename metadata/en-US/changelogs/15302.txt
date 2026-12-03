@@ -1,0 +1,1 @@
+• Playback no longer resumes by itself after the audio device comes back if you paused while it was unavailable.
