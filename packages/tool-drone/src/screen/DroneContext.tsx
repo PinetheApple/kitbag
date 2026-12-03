@@ -1,7 +1,6 @@
 import { createContext, useContext } from 'react';
 
-import type { Drone } from '../logic/droneStore.ts';
-import type { DroneHost } from '../toneHost.ts';
+import type { Drone, DroneHost } from '../logic/droneStore.ts';
 
 export interface DroneBinding {
   readonly drone: Drone;

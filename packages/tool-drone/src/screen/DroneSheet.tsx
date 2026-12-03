@@ -1,7 +1,7 @@
 import { A4Sheet, Button, Sheet } from '@kitbag/core-design';
+import type { DroneSheetProps } from '@kitbag/core-plugin-api';
 import { useCallback, useState } from 'react';
 
-import type { DroneSheetProps } from '../toneHost.ts';
 import {
   A4_HINT_DETAIL,
   CLOSE_LABEL,

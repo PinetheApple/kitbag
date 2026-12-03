@@ -1,7 +1,12 @@
-import type { ToolStore, ToolStateUpdate } from '@kitbag/core-plugin-api';
+import type {
+  ToneConstants,
+  ToolStateUpdate,
+  ToolStore,
+  ToolTone,
+} from '@kitbag/core-plugin-api';
 import { useSyncExternalStore } from 'react';
 
-import type { DroneHost, ToneConstants, ToolTone } from '../toneHost.ts';
+import type { DroneHost } from '../logic/droneStore.ts';
 
 export const OK = 0;
 export const BUSY = 4;

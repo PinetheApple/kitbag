@@ -1,14 +1,17 @@
 import { BridgedProvider } from '@kitbag/core-design';
-import type { ToolPlugin } from '@kitbag/core-plugin-api';
+import type {
+  DroneSheetProps,
+  ToolDrone,
+  ToolPlugin,
+} from '@kitbag/core-plugin-api';
 import type { ComponentType } from 'react';
 
-import { createDrone } from './logic/droneStore.ts';
+import { createDrone, type DroneHost } from './logic/droneStore.ts';
 import { homeSubtext } from './logic/text.ts';
 import { manifest } from './manifest.ts';
 import { DroneContext, type DroneBinding } from './screen/DroneContext.tsx';
 import { DroneScreen, type DroneScreenProps } from './screen/DroneScreen.tsx';
 import { DroneSheet } from './screen/DroneSheet.tsx';
-import type { DroneHost, DroneSheetProps, ToolDrone } from './toneHost.ts';
 
 export interface DroneScreens {
   readonly panel: ComponentType<DroneScreenProps>;

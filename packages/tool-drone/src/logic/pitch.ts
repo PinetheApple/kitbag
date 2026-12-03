@@ -1,9 +1,10 @@
 import {
-  CHROMATIC_NAMES,
   modulo,
   SEMITONES_PER_OCTAVE,
   type Bounds,
-} from '../toneHost.ts';
+} from '@kitbag/core-plugin-api';
+
+import { CHROMATIC_NAMES } from '../chromatic.ts';
 
 const A4_MIDI = 69;
 const OCTAVE_OF_MIDI_ZERO = -1;

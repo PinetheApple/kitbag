@@ -11,7 +11,7 @@ import {
 import { useCallback } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { CHROMATIC_NAMES, type ChromaticName } from '../toneHost.ts';
+import { CHROMATIC_NAMES, type ChromaticName } from '../chromatic.ts';
 import { ROW_LABEL } from './droneCopy.ts';
 
 const KEY_HIT_BOX = hitBoxStyle(

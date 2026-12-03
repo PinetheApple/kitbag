@@ -1,12 +1,13 @@
-import type { ToolStore } from '@kitbag/core-plugin-api';
+import type { ToolHost, ToolStore } from '@kitbag/core-plugin-api';
 
-import type { DroneHost } from '../toneHost.ts';
 import { createCommandQueue } from './commandQueue.ts';
 import { clampTo, octaveStepped, withPitchClass } from './pitch.ts';
 import type { DroneVoicing } from './voicings.ts';
 
 const UNISON = 0;
 const FINE_CENTS_STEP = 1;
+
+export type DroneHost = Pick<ToolHost, 'store' | 'tone' | 'a4'>;
 
 export interface DroneState {
   readonly note: number;

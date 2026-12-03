@@ -1,4 +1,4 @@
-import type { Bounds } from '../toneHost.ts';
+import type { Bounds } from '@kitbag/core-plugin-api';
 
 const PERCENT = 100;
 
