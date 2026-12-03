@@ -2,21 +2,41 @@ import type { IconName } from '@kitbag/core-design';
 import type { ToolCatalogueTool } from '@kitbag/core-native';
 import { isListed } from '@kitbag/core-state';
 
-import { CAMERA, MICROPHONE, NOTIFICATION_ACCESS } from './toolPageText.ts';
+import { BUNDLE_RULES } from '../toolBuild/bundleRules.ts';
+import {
+  CAMERA,
+  MICROPHONE,
+  NOTIFICATION_ACCESS,
+  PERMISSION_ASKED,
+} from './toolPageText.ts';
 
 export interface ToolPermission {
   readonly title: string;
   readonly icon: IconName;
+  readonly subtitle?: string;
 }
 
-const PERMISSIONS: ReadonlyMap<string, ToolPermission> = new Map([
-  ['mic', { title: MICROPHONE, icon: 'mic' }],
-  ['camera', { title: CAMERA, icon: 'camera' }],
-  [
-    'notificationListener',
-    { title: NOTIFICATION_ACCESS, icon: 'notificationAccess' },
-  ],
-]);
+type PermissionName = (typeof BUNDLE_RULES.permissions)[number];
+
+const PERMISSIONS: Readonly<Record<PermissionName, ToolPermission>> = {
+  mic: { title: MICROPHONE, icon: 'mic', subtitle: PERMISSION_ASKED },
+  camera: { title: CAMERA, icon: 'camera', subtitle: PERMISSION_ASKED },
+  notificationListener: {
+    title: NOTIFICATION_ACCESS,
+    icon: 'notificationAccess',
+    subtitle: PERMISSION_ASKED,
+  },
+};
+
+function isPermissionName(name: string): name is PermissionName {
+  return Object.hasOwn(PERMISSIONS, name);
+}
+
+function permission(capability: string): ToolPermission {
+  return isPermissionName(capability)
+    ? PERMISSIONS[capability]
+    : { title: capability, icon: 'info' };
+}
 
 export function toolPermissions(
   tool: ToolCatalogueTool,
@@ -24,9 +44,5 @@ export function toolPermissions(
   const capabilities =
     tool.installedManifest?.capabilities ??
     (isListed(tool) ? tool.capabilities : null);
-  if (capabilities === null) return null;
-  return capabilities.flatMap((capability) => {
-    const permission = PERMISSIONS.get(capability);
-    return permission === undefined ? [] : [permission];
-  });
+  return capabilities === null ? null : capabilities.map(permission);
 }

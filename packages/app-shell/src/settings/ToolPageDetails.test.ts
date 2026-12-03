@@ -33,6 +33,8 @@ import {
 } from './toolPageText.ts';
 import { NEEDS_UPDATE } from './toolsText.ts';
 
+const UNKNOWN_PERMISSION = 'bluetooth';
+
 describe('what the tool page says about the tool', () => {
   it('gives the download size as the size on the phone before install, since tools stay zipped (3a)', async () => {
     const root = await mount({ ...TOOL, unpackedBytes: 4_100_000 });
@@ -61,10 +63,7 @@ describe('what the tool page says about the tool', () => {
   });
 
   it('lists the permissions the index names (3a)', async () => {
-    const root = await mount({
-      ...TOOL,
-      capabilities: ['mic', 'engine.drone'],
-    });
+    const root = await mount({ ...TOOL, capabilities: ['mic'] });
     expect(rowLabels(root)).toContain(PERMISSIONS_LABEL);
     expect(infoRows(root)).toEqual([[MICROPHONE, PERMISSION_ASKED]]);
   });
@@ -84,6 +83,21 @@ describe('what the tool page says about the tool', () => {
       [MICROPHONE, PERMISSION_ASKED],
       [HOME_TILE_ENTRY, HOME_TILE_ENTRY_DETAIL],
     ]);
+  });
+
+  it('names a permission this Kitbag does not know instead of saying it uses none', async () => {
+    const root = await mount({
+      ...INSTALLED,
+      installedManifest: installedManifest({
+        capabilities: [UNKNOWN_PERMISSION],
+        homeTile: null,
+      }),
+    });
+    expect(infoRows(root)).not.toContainEqual([
+      NO_PERMISSIONS,
+      NO_PERMISSIONS_DETAIL,
+    ]);
+    expect(infoRows(root)).toContainEqual([UNKNOWN_PERMISSION, undefined]);
   });
 
   it('says nothing about permissions it has no source for', async () => {

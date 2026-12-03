@@ -19,7 +19,6 @@ import {
   METRONOME_ENTRY_DETAIL,
   NO_PERMISSIONS,
   NO_PERMISSIONS_DETAIL,
-  PERMISSION_ASKED,
   PERMISSIONS_LABEL,
 } from './toolPageText.ts';
 import { toolPermissions } from './toolPermissions.ts';
@@ -31,7 +30,7 @@ const useStyles = createThemedStyles(() => ({
 interface InfoRowProps {
   readonly icon: IconName;
   readonly title: string;
-  readonly subtitle: string;
+  readonly subtitle?: string | undefined;
 }
 
 const METRONOME_ADDS: InfoRowProps = {
@@ -76,7 +75,7 @@ function Permissions({ tool }: { readonly tool: ToolCatalogueTool }) {
             key={permission.title}
             icon={permission.icon}
             title={permission.title}
-            subtitle={PERMISSION_ASKED}
+            subtitle={permission.subtitle}
           />
         ))
       )}

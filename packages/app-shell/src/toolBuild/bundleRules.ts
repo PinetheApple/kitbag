@@ -115,6 +115,7 @@ export const BUNDLE_RULES = {
     'changelog',
     'signature',
   ],
+  permissions: ['mic', 'camera', 'notificationListener'],
   limits: {
     nameMax: 40,
     summaryMax: 80,
