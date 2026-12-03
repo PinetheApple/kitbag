@@ -5,11 +5,14 @@ import { describe, expect, it } from 'vitest';
 const PACKAGES = join(import.meta.dirname, '..', '..');
 const SOURCE_FILE = /\.tsx?$/;
 const TEST_FILE = /\.test(-helper)?\.tsx?$/;
-const LABEL_LITERAL = /['"`](Undo|Try again)['"`]/g;
+const LABEL_LITERAL = /['"`](Undo|Try again)['"`]|>\s*(Undo|Try again)\s*</g;
 
-// toolPageText.ts moves onto TRY_AGAIN_LABEL in its own PR (#805).
 const LABEL_DEFINITIONS: Readonly<Record<string, readonly string[]>> = {
   'core-design/src/actionLabels.ts': ['Try again', 'Undo'],
+};
+
+// #805 stays open until toolPageText.ts moves (blocked on PR #875).
+const NOT_YET_MOVED: Readonly<Record<string, readonly string[]>> = {
   'app-shell/src/settings/toolPageText.ts': ['Try again'],
 };
 
@@ -22,7 +25,7 @@ function labelLiterals(): Record<string, readonly string[]> {
       const file = join(src, String(entry));
       if (!SOURCE_FILE.test(file) || TEST_FILE.test(file)) continue;
       const labels = [...readFileSync(file, 'utf8').matchAll(LABEL_LITERAL)]
-        .map((match) => match[1] ?? '')
+        .map((match) => match[1] ?? match[2] ?? '')
         .sort();
       if (labels.length > 0) found[relative(PACKAGES, file)] = labels;
     }
@@ -31,7 +34,7 @@ function labelLiterals(): Record<string, readonly string[]> {
 }
 
 describe('action labels', () => {
-  it('are spelled out only in core-design', () => {
-    expect(labelLiterals()).toEqual(LABEL_DEFINITIONS);
+  it('are spelled out only in core-design apart from the not-yet-moved files', () => {
+    expect(labelLiterals()).toEqual({ ...LABEL_DEFINITIONS, ...NOT_YET_MOVED });
   });
 });
