@@ -245,12 +245,7 @@ describe('HomeScreen tiles and More tools', () => {
 
   it('leaves a tool that is off out of both', () => {
     expect(listed([TOOL_ID.tuner])).toEqual({
-      tiles: [
-        TOOL_ID.metronome,
-        TOOL_ID.library,
-        TOOL_ID.stems,
-        TOOL_ID.drone,
-      ],
+      tiles: [TOOL_ID.metronome, TOOL_ID.library, TOOL_ID.stems, TOOL_ID.drone],
       subtitle: '1 tool',
       more: [TOOL_ID.practiceHistory],
     });

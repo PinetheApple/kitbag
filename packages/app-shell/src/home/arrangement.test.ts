@@ -181,12 +181,7 @@ describe('Home tiles and More tools', () => {
       more: [TOOL_ID.practiceHistory, TOOL_ID.stems],
     });
     expect(listed(hiding([TOOL_ID.tuner]), [TOOL_ID.tuner])).toEqual({
-      tiles: [
-        TOOL_ID.metronome,
-        TOOL_ID.library,
-        TOOL_ID.stems,
-        TOOL_ID.drone,
-      ],
+      tiles: [TOOL_ID.metronome, TOOL_ID.library, TOOL_ID.stems, TOOL_ID.drone],
       more: [TOOL_ID.practiceHistory],
     });
   });

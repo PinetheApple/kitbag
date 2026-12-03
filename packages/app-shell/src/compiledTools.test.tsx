@@ -4,9 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TOOL_ID } from '@/home/registry';
 
 vi.mock('@/toolHost/toolHost', async () => {
-  const { fakeHost } = await import(
-    '@kitbag/tool-drone/src/testing/fakeHost.test-helper.ts'
-  );
+  const { fakeHost } =
+    await import('@kitbag/tool-drone/src/testing/fakeHost.test-helper.ts');
   return { toolHost: fakeHost().host };
 });
 vi.mock('@/listening/listening', () => ({ listening: {} }));
