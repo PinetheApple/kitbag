@@ -78,11 +78,7 @@ export function ToolRoute() {
       : findDownloadedTool(catalogue, BUILT_TOOL_IDS, id);
   const manifest = installedManifestOf(tool);
   const shownFailure = tool === undefined ? null : catalogueFailure(tool);
-  const result = useToolLoad(
-    id,
-    manifest !== undefined,
-    host,
-  );
+  const result = useToolLoad(id, manifest !== undefined, host);
   const screen =
     result?.ok === true &&
     manifest !== undefined &&
