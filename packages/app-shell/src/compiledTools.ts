@@ -13,7 +13,7 @@ import { withProvidedDrone } from '@/tools/providedDrone';
 const metronome = { countInLabel, polyRatioLabel, useCustomSoundViews };
 
 const host = attachDrone({ ...toolHost, listening, metronome });
-void host.drone;
+export const sabotageReadsDrone = host.drone;
 
 export const compiledTools = {
   host,
