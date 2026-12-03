@@ -219,5 +219,10 @@ export function collectConstants(sources: NativeSources): NativeConstants {
       sources.toolEvalHeader,
       'kToolRefusalDetailKey',
     ),
+    distributions: parseKotlinCodeEnum(
+      sources.distribution,
+      'Distribution',
+      'DISTRIBUTION_PREFIX',
+    ),
   };
 }

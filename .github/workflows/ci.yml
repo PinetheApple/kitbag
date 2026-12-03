@@ -116,7 +116,7 @@ jobs:
       - name: Version — app.json and its package.json mirrors agree (#53)
         run: ./scripts/version.sh check
       - name: Script tests
-        run: ./scripts/version.test.sh && ./scripts/verify-apk-signature.test.sh && ./scripts/release-gate.test.sh && ./scripts/changelog.test.sh && ./scripts/release-notes.test.sh && ./scripts/preflight.test.sh && ./scripts/lint.test.sh && ./scripts/e2e.test.sh
+        run: ./scripts/version.test.sh && ./scripts/verify-apk-signature.test.sh && ./scripts/release-gate.test.sh && ./scripts/changelog.test.sh && ./scripts/release-notes.test.sh && ./scripts/preflight.test.sh && ./scripts/lint.test.sh && ./scripts/e2e.test.sh && ./scripts/check-fdroid-apk.test.sh
 
   # The only gate that compiles Kotlin, the JNI glue and the codegen'd
   # TurboModule spec together. Every headless gate stayed green from M1 to M3
@@ -160,6 +160,16 @@ jobs:
               - '.github/workflows/ci.yml'
             flows:
               - added|modified: 'e2e/flows/**/*.yaml'
+            fdroid:
+              - 'packages/*/android/**'
+              - 'packages/core-native/cpp/**'
+              - 'packages/core-native/scripts/**'
+              - 'native/audio_core/**'
+              - 'packages/tool-*/**'
+              - 'tools/**'
+              - 'scripts/check-fdroid-apk.sh'
+              - 'metadata/com.kitbag.app.yml'
+              - '.github/workflows/ci.yml'
       - name: Device flows — whether they run, and the emulator's ABI added to the build
         id: e2e
         env:
@@ -192,16 +202,25 @@ jobs:
         run: ccache --zero-stats
       - name: Install (frozen lockfile)
         run: pnpm install --frozen-lockfile
-      # assembleRelease, not assembleDebug: it bundles the JS and runs the
-      # release-only Gradle paths (signing config selection, versionName from
-      # app.json) that a debug build never exercises.
-      - name: Assemble release — compiles the Kotlin/JNI/codegen chain
-        run: ./gradlew :app:assembleRelease :kitbag_core-native:testReleaseUnitTest ${ABI_ARGS:-}
+      # Release, not debug: it bundles the JS and runs the release-only Gradle
+      # paths (signing config selection, versionName from app.json).
+      - name: Assemble github release — compiles the Kotlin/JNI/codegen chain
+        run: ./gradlew :app:assembleGithubRelease :kitbag_core-native:testGithubReleaseUnitTest ${ABI_ARGS:-}
         working-directory: packages/app-shell/android
+      - name: Assemble fdroid release — tools compiled in, no download code
+        if: steps.changes.outputs.fdroid == 'true'
+        run: ./gradlew :app:assembleFdroidRelease :kitbag_core-native:testFdroidReleaseUnitTest
+        working-directory: packages/app-shell/android
+      - name: fdroid APK — no tool installer, loader or downloader in its dex or .so
+        if: steps.changes.outputs.fdroid == 'true'
+        run: >-
+          ./scripts/check-fdroid-apk.sh
+          --mapping packages/app-shell/android/app/build/outputs/mapping/fdroidRelease/mapping.txt
+          packages/app-shell/android/app/build/outputs/apk/fdroid/release/app-fdroid-release.apk
       - name: versionCode — build.gradle's formula agrees with version.sh
         run: >-
           ./scripts/release-gate.sh --version-only
-          packages/app-shell/android/app/build/outputs/apk/release/app-release.apk
+          packages/app-shell/android/app/build/outputs/apk/github/release/app-github-release.apk
           "$(./scripts/version.sh current)"
       - name: ccache — hit rate for this build
         run: ccache --show-stats
@@ -209,7 +228,7 @@ jobs:
         if: steps.e2e.outputs.run == 'true'
         with:
           name: e2e-apk
-          path: packages/app-shell/android/app/build/outputs/apk/release/app-release.apk
+          path: packages/app-shell/android/app/build/outputs/apk/github/release/app-github-release.apk
           retention-days: 1
           compression-level: 0
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -328,7 +347,7 @@ jobs:
           force-avd-creation: false
           emulator-options: -no-snapshot-save ${{ env.EMULATOR_OPTIONS }}
           disable-animations: false
-          script: bash scripts/e2e.sh --out "$E2E_OUT" apk/app-release.apk $E2E_FLOWS
+          script: bash scripts/e2e.sh --out "$E2E_OUT" apk/app-github-release.apk $E2E_FLOWS
       # Maestro names its folders after the flows, and artifact paths may not hold their colons.
       - name: Maestro output — pack it for the artifact
         if: always() && steps.flows.outputs.run == 1

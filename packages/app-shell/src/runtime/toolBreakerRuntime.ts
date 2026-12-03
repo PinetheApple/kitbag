@@ -1,4 +1,8 @@
-import { forgetToolDeaths, toolStartState } from '@kitbag/core-native';
+import {
+  downloadsTools,
+  forgetToolDeaths,
+  toolStartState,
+} from '@kitbag/core-native';
 import {
   configureToolBreaker,
   followToolBreakerResets,
@@ -7,10 +11,12 @@ import {
   getToolsStore,
 } from '@kitbag/core-state';
 
-configureToolBreaker({
-  startState: toolStartState,
-  forgetDeaths: forgetToolDeaths,
-});
+if (downloadsTools()) {
+  configureToolBreaker({
+    startState: toolStartState,
+    forgetDeaths: forgetToolDeaths,
+  });
+}
 
 followToolBreakerResets(
   getToolBreakerStore(),
