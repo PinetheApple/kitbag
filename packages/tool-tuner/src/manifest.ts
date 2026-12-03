@@ -8,5 +8,6 @@ export const manifest = {
   id: 'tuner',
   name: 'Tuner',
   icon: 'tuner',
+  summary: 'Chromatic and instrument tuning',
   routes: ROUTES,
 } as const satisfies CompiledToolManifest;

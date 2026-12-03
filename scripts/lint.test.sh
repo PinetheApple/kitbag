@@ -28,7 +28,13 @@ cat > "$FAKE_BIN/clang-format" <<'STUB'
 #!/usr/bin/env bash
 printf '%s\n' "$@" > "$CLANG_FORMAT_ARGS"
 STUB
-printf '#!/usr/bin/env bash\nexit 0\n' > "$FAKE_BIN/clang-tidy"
+cat > "$FAKE_BIN/clang-tidy" <<'STUB'
+#!/usr/bin/env bash
+for arg in "$@"; do
+  [[ $arg == *bad.cpp ]] && echo "$arg:1:1: error: tidy rejects this"
+done
+exit 1
+STUB
 cat > "$FAKE_BIN/git" <<'STUB'
 #!/usr/bin/env bash
 [[ -n ${GIT_DIFF_FAILS:-} && $1 == diff ]] && exit 128
@@ -157,6 +163,17 @@ expect_eslint_args "  eslint gets the renamed file, not the deleted one" "${STAG
   packages/a/after.ts
 
 dir=$(make_fixture)
+stage "$dir" native/audio_core/src/before.cpp
+commit "$dir" files
+git -C "$dir" mv native/audio_core/src/before.cpp native/audio_core/src/after.cpp
+run_lint "$dir" --staged
+if [[ -f $CLANG_FORMAT_ARGS && $(<"$CLANG_FORMAT_ARGS") == *native/audio_core/src/after.cpp* ]]; then
+  pass "clang-format gets a renamed C++ file"
+else
+  fail "clang-format gets a renamed C++ file" "$LINT_OUTPUT"
+fi
+
+dir=$(make_fixture)
 stage "$dir" packages/a/gone.ts
 commit "$dir" files
 git -C "$dir" rm -q packages/a/gone.ts
@@ -184,9 +201,36 @@ expect_eslint_args "  eslint lints the whole tree" eslint . --max-warnings 0
 ESLINT_FAILS=1 run_lint "$dir"
 expect_status "an eslint violation fails the whole-tree run" "$EXIT_LINT_FAILED" "eslint"
 
+echo "--cpp"
+dir=$(make_fixture)
+stage "$dir" native/audio_core/src/engine.cpp
+ESLINT_FAILS=1 run_lint "$dir" --cpp
+expect_status "--cpp ignores the TS tree" "$EXIT_OK"
+expect_eslint_not_called "  and eslint is not called"
+if [[ -f $CLANG_FORMAT_ARGS && $(<"$CLANG_FORMAT_ARGS") == *native/audio_core/src/engine.cpp* ]]; then
+  pass "  clang-format gets the C++"
+else
+  fail "  clang-format gets the C++" "$LINT_OUTPUT"
+fi
+
+dir=$(make_fixture)
+printf '%s\n' {1..401} > "$dir/native/audio_core/src/long.cpp"
+run_lint "$dir" --cpp
+expect_status "--cpp still gates file length" "$EXIT_LINT_FAILED" "401 lines exceeds"
+
+dir=$(make_fixture)
+stage "$dir" native/audio_core/src/a.cpp native/audio_core/src/bad.cpp native/audio_core/src/c.cpp
+LINT_JOBS=2 run_lint "$dir" --cpp
+expect_status "LINT_JOBS=2 still reports a clang-tidy error from one file" "$EXIT_LINT_FAILED" \
+  "native/audio_core/src/bad.cpp:1:1: error: tidy rejects this"
+
+LINT_JOBS=0 run_lint "$dir" --cpp
+expect_status "a non-positive LINT_JOBS is a usage error" "$EXIT_USAGE" "LINT_JOBS"
+
 echo "usage"
 run_lint "$dir" --help
 expect_status "--help documents --staged" "$EXIT_USAGE" "--staged"
+expect_status "--help documents --cpp" "$EXIT_USAGE" "--cpp"
 run_lint "$dir" --bogus
 expect_status "an unknown option is a usage error" "$EXIT_USAGE" "--bogus"
 expect_eslint_not_called "  and lints nothing"

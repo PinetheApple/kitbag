@@ -2,6 +2,7 @@ package com.kitbag.corenative.tools
 
 import org.json.JSONArray
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ToolIndexVerifierTest {
@@ -44,6 +45,16 @@ class ToolIndexVerifierTest {
   }
 
   @Test
+  fun `an index entry says whether the tool adds a Home tile, and an older one that does not say still lists it`() {
+    for (adds in listOf(true, false)) {
+      val entry = TestIndex.entry(kbt).put("hasHomeTile", adds)
+
+      assertEquals(adds, verify(TestIndex.of(current, entry)).entry(TestTool.ID)!!.hasHomeTile)
+    }
+    assertNull(verify(TestIndex.of(current, TestIndex.entry(kbt))).entry(TestTool.ID)!!.hasHomeTile)
+  }
+
+  @Test
   fun `an index entry missing its unpacked size or requires is refused`() {
     for (field in listOf("unpackedSize", "requires")) {
       val json = TestIndex.json(current, TestIndex.entry(kbt).apply { remove(field) })
@@ -57,6 +68,18 @@ class ToolIndexVerifierTest {
     val other = TestIndex.signed(current, TestIndex.json(current, TestIndex.entry(kbt), versionCode = TestIndex.HOST_VERSION_CODE + 1))
 
     assertEquals(ToolRejection.OTHER_RELEASE, rejection(other))
+  }
+
+  @Test
+  fun `the signed host of a later release reads whatever its schema or tools`() {
+    val later = TestIndex.HOST_VERSION_CODE + 1
+    val json = TestIndex.json(current, versionCode = later).put("schema", RULES.schemaVersion + 1)
+    json.remove("tools")
+
+    val host = ToolIndexVerifier(RULES, ring, TestIndex.HOST_VERSION_CODE).verifyHost(TestIndex.signed(current, json))
+
+    assertEquals(later, host.versionCode)
+    assertEquals(TestIndex.HOST_VERSION_NAME, host.versionName)
   }
 
   @Test
@@ -92,6 +115,7 @@ class ToolIndexVerifierTest {
       TestIndex.json(current, TestIndex.entry(kbt).put("requires", JSONArray(listOf("Chords")))),
       TestIndex.json(current, TestIndex.entry(kbt).put("requires", JSONArray(listOf("chords", "chords")))),
       TestIndex.json(current, TestIndex.entry(kbt).put("requires", JSONArray(listOf(TestTool.ID)))),
+      TestIndex.json(current, TestIndex.entry(kbt).put("hasHomeTile", "yes")),
       TestIndex.json(current, TestIndex.entry(kbt)).put("schema", RULES.schemaVersion + 1),
     )
     for (json in cases) assertEquals(json.toString(), ToolRejection.INDEX, rejection(TestIndex.signed(current, json)))

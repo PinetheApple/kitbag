@@ -8,7 +8,7 @@ import {
   type IconName,
 } from '@kitbag/core-design';
 import type { ToolCatalogueTool } from '@kitbag/core-native';
-import { addsToMetronome, installedHomeTile } from '@kitbag/core-state';
+import { addsHomeTile, addsToMetronome } from '@kitbag/core-state';
 import { View } from 'react-native';
 
 import {
@@ -85,7 +85,7 @@ function Permissions({ tool }: { readonly tool: ToolCatalogueTool }) {
 
 function addedBy(tool: ToolCatalogueTool): InfoRowProps | null {
   if (addsToMetronome(tool)) return METRONOME_ADDS;
-  return installedHomeTile(tool) === null ? null : HOME_TILE_ADDS;
+  return addsHomeTile(tool) ? HOME_TILE_ADDS : null;
 }
 
 function Adds({ tool }: { readonly tool: ToolCatalogueTool }) {

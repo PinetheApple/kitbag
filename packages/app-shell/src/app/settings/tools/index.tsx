@@ -1,3 +1,4 @@
+import { downloadsTools } from '@kitbag/core-native';
 import { useLocalSearchParams } from 'expo-router';
 
 import { REMOVED_PARAM, useSettingsRoutes } from '@/settings/settingsRoutes';
@@ -12,6 +13,7 @@ export default function ToolsRoute() {
       onBack={routes.back}
       onOpenTool={routes.openToolPage}
       onOpenOptIn={routes.openToolDownloads}
+      downloadsTools={downloadsTools()}
       removedToolId={params[REMOVED_PARAM]}
     />
   );

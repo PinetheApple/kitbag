@@ -20,6 +20,11 @@ export type ToolInstallUpdate = Readonly<
   }
 >;
 
+export type ToolStatusReport = Readonly<{
+  outcome: KB_TOOL_STATUS_CHECK;
+  newerKitbag: string | null;
+}>;
+
 export interface NativeToolInstaller {
   readonly downloads: () => Promise<KB_TOOL_DOWNLOADS>;
   readonly setDownloads: (downloads: KB_TOOL_DOWNLOADS) => Promise<void>;
@@ -40,21 +45,34 @@ function update(event: ToolInstallEvent): ToolInstallUpdate | undefined {
   return { ...event, stage, failure };
 }
 
-async function readKnownCode<T extends string>(
+function knownCode<T extends string>(
   codes: Readonly<Record<string, T>>,
   what: string,
-  read: () => Promise<string>,
-): Promise<T> {
-  const value = await read();
+  value: string,
+): T {
   const code = oneOf(codes, value);
   if (code === undefined) throw new Error(`unknown ${what} ${value}`);
   return code;
 }
 
-export function checkToolStatus(): Promise<KB_TOOL_STATUS_CHECK> {
-  return readKnownCode(KB_TOOL_STATUS_CHECK, 'tool status check', () =>
-    getKitbagTools().checkToolStatus(),
-  );
+async function readKnownCode<T extends string>(
+  codes: Readonly<Record<string, T>>,
+  what: string,
+  read: () => Promise<string>,
+): Promise<T> {
+  return knownCode(codes, what, await read());
+}
+
+export async function checkToolStatus(): Promise<ToolStatusReport> {
+  const result = await getKitbagTools().checkToolStatus();
+  return {
+    outcome: knownCode(
+      KB_TOOL_STATUS_CHECK,
+      'tool status check',
+      result.outcome,
+    ),
+    newerKitbag: result.newerKitbag,
+  };
 }
 
 export function nativeToolInstaller(): NativeToolInstaller {
