@@ -6,7 +6,6 @@ export interface ToolsPersistence {
   readonly save: (off: readonly string[]) => void;
 }
 
-// Holds the tools switched off, not on, so a tool added later starts on.
 export interface ToolsStore {
   readonly off: readonly string[];
   readonly setOff: (off: readonly string[]) => void;

@@ -1,3 +1,4 @@
+import type { ToolsHistory } from '@kitbag/core-state';
 import { describe, expect, it } from 'vitest';
 
 import type { StoredPreference } from '../runtime/storedPreference.ts';
@@ -5,6 +6,14 @@ import type { StoredPreference } from '../runtime/storedPreference.ts';
 import { toolEnabledKey, toolsPersistence } from './toolsPreference.ts';
 
 const ROSTER = ['metronome', 'tuner', 'stems'];
+const UPDATED = [...ROSTER, 'drone'];
+
+const history = (existing: boolean): ToolsHistory => ({
+  builtBeforeTracking: ROSTER,
+  existingInstall: () => existing,
+});
+const FRESH = history(false);
+const EXISTING = history(true);
 
 function memory() {
   const data = new Map<string, string>();
@@ -19,25 +28,25 @@ function memory() {
 
 describe('tool switches in preferences', () => {
   it('has every tool on when nothing is stored', () => {
-    expect(toolsPersistence(memory().stored, ROSTER).load()).toEqual([]);
+    expect(toolsPersistence(memory().stored, ROSTER, FRESH).load()).toEqual([]);
   });
 
   it('survives a reload', () => {
     const { stored } = memory();
-    toolsPersistence(stored, ROSTER).save(['tuner']);
-    expect(toolsPersistence(stored, ROSTER).load()).toEqual(['tuner']);
+    toolsPersistence(stored, ROSTER, FRESH).save(['tuner']);
+    expect(toolsPersistence(stored, ROSTER, FRESH).load()).toEqual(['tuner']);
   });
 
   it('stores one switch per tool under its own key', () => {
     const { data, stored } = memory();
-    toolsPersistence(stored, ROSTER).save(['stems']);
+    toolsPersistence(stored, ROSTER, FRESH).save(['stems']);
     expect(data.get(toolEnabledKey('stems'))).toBe('false');
     expect(data.get(toolEnabledKey('metronome'))).toBe('true');
   });
 
   it('turns a tool back on', () => {
     const { stored } = memory();
-    const persistence = toolsPersistence(stored, ROSTER);
+    const persistence = toolsPersistence(stored, ROSTER, FRESH);
     persistence.save(['stems']);
     persistence.save([]);
     expect(persistence.load()).toEqual([]);
@@ -45,19 +54,58 @@ describe('tool switches in preferences', () => {
 
   it('keeps a downloaded tool switched off across a restart', () => {
     const { stored } = memory();
-    toolsPersistence(stored, ROSTER).save(['drone']);
-    const restarted = toolsPersistence(stored, ROSTER);
+    toolsPersistence(stored, ROSTER, FRESH).save(['drone']);
+    const restarted = toolsPersistence(stored, ROSTER, FRESH);
     expect(restarted.load()).toEqual([]);
     expect(restarted.loadFor(['drone', 'chords'])).toEqual(['drone']);
   });
 
   it('turns a downloaded tool back on', () => {
     const { data, stored } = memory();
-    const persistence = toolsPersistence(stored, ROSTER);
+    const persistence = toolsPersistence(stored, ROSTER, FRESH);
     persistence.loadFor(['drone']);
     persistence.save(['drone']);
     persistence.save([]);
     expect(data.get(toolEnabledKey('drone'))).toBe('true');
-    expect(toolsPersistence(stored, ROSTER).loadFor(['drone'])).toEqual([]);
+    expect(toolsPersistence(stored, ROSTER, FRESH).loadFor(['drone'])).toEqual(
+      [],
+    );
+  });
+});
+
+describe('a tool built into a later version', () => {
+  it('starts on in a fresh install and stays on after a restart', () => {
+    const { stored } = memory();
+    expect(toolsPersistence(stored, UPDATED, FRESH).load()).toEqual([]);
+    expect(toolsPersistence(stored, UPDATED, EXISTING).load()).toEqual([]);
+  });
+
+  it('starts off beside the switches an install already stored', () => {
+    const { data, stored } = memory();
+    for (const toolId of ROSTER) data.set(toolEnabledKey(toolId), 'true');
+    data.set(toolEnabledKey('tuner'), 'false');
+    expect(toolsPersistence(stored, UPDATED, FRESH).load()).toEqual([
+      'tuner',
+      'drone',
+    ]);
+  });
+
+  it('starts off alone in an install from before switches were stored', () => {
+    expect(toolsPersistence(memory().stored, UPDATED, EXISTING).load()).toEqual(
+      ['drone'],
+    );
+  });
+
+  it('starts off when an update adds it to an install that already ran', () => {
+    const { stored } = memory();
+    toolsPersistence(stored, ROSTER, FRESH).load();
+    expect(toolsPersistence(stored, UPDATED, FRESH).load()).toEqual(['drone']);
+  });
+
+  it('keeps the switch the user set across a restart', () => {
+    const { stored } = memory();
+    toolsPersistence(stored, ROSTER, FRESH).load();
+    toolsPersistence(stored, UPDATED, FRESH).save([]);
+    expect(toolsPersistence(stored, UPDATED, EXISTING).load()).toEqual([]);
   });
 });
