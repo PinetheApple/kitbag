@@ -21,6 +21,7 @@ Downloadable-zone rules, enabled only by `downloadableZoneConfig(files)`:
 | Rule | Enforces |
 | --- | --- |
 | `no-import-outside-package` | A relative import resolves inside the file's own `packages/<name>/` directory — SPEC §13.1. |
+| `plugin-api-types-only` | A downloadable tool imports only types from `@kitbag/core-plugin-api` (`import type` or inline `type` specifiers); the module is empty in a downloaded bundle — SPEC §13.1. |
 | `no-engine-read-to-js-thread` | A UI-thread callback (`'worklet'` function, `useFrameCallback`, `useAnimatedReaction`, `useDerivedValue`, `useAnimatedStyle`, `useAnimatedProps`, `Gesture` callbacks) never passes a value derived from a `host.engine.reads` call to `scheduleOnRN`, `runOnJS`, a `useState` setter or a store's `setState` — SPEC §13.3, §13.4. |
 
 Rules are proven by `@typescript-eslint/rule-tester` with valid **and** failing
