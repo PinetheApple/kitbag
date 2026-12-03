@@ -20,7 +20,6 @@ import {
 import { clickSoundLock, type ClickSoundLock } from '../clickSounds/lock.ts';
 import { flushStandaloneMetronomePersistence } from '../metronome/standalonePersistence.ts';
 import {
-  flushToolStores,
   rehydrateToolStores,
 } from '../toolStore/toolStoreRegistry.ts';
 import { getBackup, type BackupDeps } from './runtime.ts';
@@ -146,7 +145,6 @@ export function createRestoreStore(
     const finish = async (state: RestoreReview, confirmReplace: boolean) => {
       show({ ...state, phase: 'applying' });
       flushStandaloneMetronomePersistence();
-      void flushToolStores;
       await deps().beforeRestore();
       const result = await lock.run(() =>
         deps().service().apply(state.plan, { confirmReplace }),
