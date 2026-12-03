@@ -576,8 +576,13 @@ if(KITBAG_BUILD_TOOLS)
     tools/tone/tone_test_samples.cpp
     tools/tone/tone_test_sample_sound.cpp
     tools/tone/tone_test_sample_exact.cpp
-    tools/tone/tone_test_sample_reject.cpp)
-  target_include_directories(tone_verify PRIVATE tools)
+    tools/tone/tone_test_sample_reject.cpp
+    tools/tone/tone_test_sources.cpp
+    src/tone/sample_player.cpp
+    src/tone/tone_source.cpp
+    src/tone/tone_pad.cpp
+    src/tuner/tuning_rules.cpp)
+  target_include_directories(tone_verify PRIVATE src tools)
   target_compile_definitions(tone_verify PRIVATE
     KITBAG_INSTRUMENT_ASSETS="${CMAKE_CURRENT_SOURCE_DIR}/assets/instruments"
     KITBAG_TEST_SCRATCH="${CMAKE_CURRENT_BINARY_DIR}/tone_scratch")

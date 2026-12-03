@@ -54,20 +54,35 @@ void ToneSources::Snap() {
   now_ = Wanted();
   blend_ = 1.0;
   StrikeSlot(now_.slot);
+  TuneAll(now_);
 }
 
 void ToneSources::Tune(int32_t tone, double hz) {
+  hz_[tone] = hz;
   increment_[tone] = hz / sample_rate_;
   partial_limit_[tone] =
       tone::PartialsBelowNyquist(hz, sample_rate_, tone::kPartials);
-  pads_[tone].Tune(hz, sample_rate_);
-  for (auto& slot : players_) slot[tone].Tune(hz);
+  TuneSource(now_, tone);
+  if (blend_ < 1.0) TuneSource(fading_, tone);
+}
+
+// Only audible sources follow a glide; one becoming audible catches up here.
+void ToneSources::TuneAll(const Source& source) {
+  for (int32_t t = 0; t < tone::kMaxChordTones; ++t) TuneSource(source, t);
+}
+
+void ToneSources::TuneSource(const Source& source, int32_t tone) {
+  if (source.kind == Kind::kPad) pads_[tone].Tune(hz_[tone], sample_rate_);
+  if (source.kind == Kind::kSample) {
+    players_[source.slot][tone].Tune(hz_[tone]);
+  }
 }
 
 void ToneSources::BeginFade(const Source& to) {
   fading_ = now_;
   now_ = to;
   blend_ = 0.0;
+  TuneAll(now_);
 }
 
 // Tones that stay in their zone continue unchanged in the other slot, so the

@@ -20,8 +20,7 @@ class SamplePlayer {
 
  private:
   const SampleZone* NearestZone() const;
-  bool LeftZone() const;
-  void UpdateIncrement();
+  void PickZone();
   void Restart();
   void MoveToNearestZone();
 
@@ -29,9 +28,14 @@ class SamplePlayer {
   double hz_ = 0.0;
   const SampleBank* bank_ = nullptr;
   const SampleZone* zone_ = nullptr;
+  double frames_per_hz_ = 0.0;
+  double stay_low_hz_ = 0.0;
+  double stay_high_hz_ = 0.0;
   bool struck_ = false;
   bool left_zone_ = false;
   double position_ = 0.0;
+  double elapsed_seconds_ = 0.0;
+  double seconds_per_frame_ = 0.0;
   double increment_ = 0.0;
 };
 

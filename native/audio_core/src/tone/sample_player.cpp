@@ -1,6 +1,7 @@
 #include "tone/sample_player.h"
 
 #include <cmath>
+#include <limits>
 
 #include "tuner/tuning_mode.h"
 #include "tuner/tuning_rules.h"
@@ -10,7 +11,8 @@ namespace kitbag {
 namespace {
 
 constexpr double kPcmScale = 1.0 / 32768.0;
-constexpr double kZoneHysteresisSemitones = 0.5;
+constexpr double kZoneHysteresisSemitones = 0.25;
+constexpr double kNoBound = std::numeric_limits<double>::infinity();
 
 double Interpolate(const int16_t* x, double fraction) {
   const double before = x[-1];
@@ -25,8 +27,8 @@ double Interpolate(const int16_t* x, double fraction) {
 
 // Recordings are pitched against A4 = 440 Hz, so A4 changes reach them only
 // through the target frequency.
-double MidiAtA440(double hz) {
-  return tuning_rules::MidiForHz(hz, TuningMode::kDefaultA4Hz);
+double HzAtA440(double midi) {
+  return tuning_rules::HzForMidi(midi, TuningMode::kDefaultA4Hz);
 }
 
 }  // namespace
@@ -38,6 +40,7 @@ void SamplePlayer::Init(double sample_rate) {
 void SamplePlayer::Strike(const SampleBank* bank) {
   bank_ = bank;
   struck_ = true;
+  left_zone_ = false;
 }
 
 void SamplePlayer::Continue(const SamplePlayer& from) {
@@ -47,12 +50,13 @@ void SamplePlayer::Continue(const SamplePlayer& from) {
 
 void SamplePlayer::Tune(double hz) {
   hz_ = hz;
-  UpdateIncrement();
-  left_zone_ = LeftZone();
+  increment_ = std::fmin(kMaxReadRate, hz * frames_per_hz_);
+  left_zone_ =
+      zone_ != nullptr && !struck_ && (hz < stay_low_hz_ || hz > stay_high_hz_);
 }
 
 const SampleZone* SamplePlayer::NearestZone() const {
-  const double midi = MidiAtA440(hz_);
+  const double midi = tuning_rules::MidiForHz(hz_, TuningMode::kDefaultA4Hz);
   const SampleZone* nearest = &bank_->zones[0];
   for (const SampleZone& zone : bank_->zones) {
     if (std::fabs(zone.pitch_midi - midi) <
@@ -63,41 +67,50 @@ const SampleZone* SamplePlayer::NearestZone() const {
   return nearest;
 }
 
-bool SamplePlayer::LeftZone() const {
-  if (zone_ == nullptr || struck_) return false;
-  const double midi = MidiAtA440(hz_);
-  const double from_zone = std::fabs(zone_->pitch_midi - midi);
-  const double from_nearest = std::fabs(NearestZone()->pitch_midi - midi);
-  return from_zone - from_nearest > kZoneHysteresisSemitones;
-}
-
-void SamplePlayer::UpdateIncrement() {
-  if (zone_ == nullptr) return;
-  const double recorded_hz =
-      tuning_rules::HzForMidi(zone_->pitch_midi, TuningMode::kDefaultA4Hz);
-  increment_ =
-      std::fmin(kMaxReadRate, hz_ / recorded_hz * zone_->rate / sample_rate_);
+// The zone holds until the note passes the midpoint to a neighbour by the
+// hysteresis, so retunes in between cost two compares, not a scan.
+void SamplePlayer::PickZone() {
+  zone_ = NearestZone();
+  double below = -kNoBound;
+  double above = kNoBound;
+  for (const SampleZone& zone : bank_->zones) {
+    const double pitch = zone.pitch_midi;
+    if (pitch < zone_->pitch_midi && pitch > below) below = pitch;
+    if (pitch > zone_->pitch_midi && pitch < above) above = pitch;
+  }
+  const double here = zone_->pitch_midi;
+  stay_low_hz_ =
+      std::isinf(below)
+          ? 0.0
+          : HzAtA440((below + here) / 2.0 - kZoneHysteresisSemitones);
+  stay_high_hz_ =
+      std::isinf(above)
+          ? kNoBound
+          : HzAtA440((above + here) / 2.0 + kZoneHysteresisSemitones);
+  frames_per_hz_ = zone_->rate / sample_rate_ / HzAtA440(here);
+  seconds_per_frame_ = 1.0 / zone_->rate;
+  left_zone_ = false;
+  Tune(hz_);
 }
 
 void SamplePlayer::Restart() {
-  zone_ = NearestZone();
-  left_zone_ = false;
   struck_ = false;
+  PickZone();
   position_ = 0.0;
-  UpdateIncrement();
+  elapsed_seconds_ = 0.0;
 }
 
-// The new zone takes over at the same time into its recording, folded into
-// its loop when it is shorter, so the note carries on rather than restarting.
+// The new zone resumes as far into its recording as the old one had read since
+// the strike, folded into its own loop once past it, so nothing restarts.
 void SamplePlayer::MoveToNearestZone() {
-  zone_ = NearestZone();
-  left_zone_ = false;
-  const double loop_start = zone_->loop_start;
-  const double loop_length = zone_->loop_end - loop_start;
-  if (position_ >= zone_->loop_end) {
-    position_ = loop_start + std::fmod(position_ - loop_start, loop_length);
+  PickZone();
+  const double elapsed = elapsed_seconds_ * zone_->rate;
+  const double loop_start = zone_->loop_start + 1.0;
+  const double loop_length = zone_->loop_end - zone_->loop_start;
+  position_ = elapsed;
+  if (elapsed >= zone_->loop_end + 1.0) {
+    position_ = loop_start + std::fmod(elapsed - loop_start, loop_length);
   }
-  UpdateIncrement();
 }
 
 double SamplePlayer::Next() {
@@ -108,6 +121,7 @@ double SamplePlayer::Next() {
       Interpolate(&zone_->frames[index + kLeadFrames], position_ - index) *
       kPcmScale;
   position_ += increment_;
+  elapsed_seconds_ += increment_ * seconds_per_frame_;
   const double wrap_at = zone_->loop_end + 1.0;
   if (position_ >= wrap_at) position_ -= zone_->loop_end - zone_->loop_start;
   return sample;
