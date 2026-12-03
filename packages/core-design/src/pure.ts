@@ -27,6 +27,7 @@ export * from './sheetRoom.ts';
 export * from './switch.ts';
 export * from './editRowGaps.ts';
 export * from './stemPlayerRoles.ts';
+export * from './intonationRoles.ts';
 export * from './tapPadRoles.ts';
 export * from './dialogRoles.ts';
 export * from './fontFaces.ts';
