@@ -9,6 +9,7 @@ function fakeTools(
   stemSetId: number | null,
   songId: number | null = null,
   lock?: object,
+  droneOn = false,
 ) {
   const release = vi.fn();
   const close = vi.fn();
@@ -21,7 +22,7 @@ function fakeTools(
     stemPlayer: { getState: () => ({ setId: stemSetId, close }) },
     songPlayer: { getState: () => ({ songId, close: closeSong }) },
     playAlong: { getState: () => ({ lock, unlock, stopClick }) },
-    drone: { stop: stopDrone },
+    drone: { active: () => droneOn, stop: stopDrone },
   });
   return {
     stoppers,
@@ -78,10 +79,22 @@ describe('toolStoppers', () => {
     expect(stopClick).toHaveBeenCalledOnce();
   });
 
-  it('stops the drone', () => {
-    const { stoppers, stopDrone } = fakeTools(false, null);
+  it('stops a sounding drone', () => {
+    const { stoppers, stopDrone } = fakeTools(
+      false,
+      null,
+      null,
+      undefined,
+      true,
+    );
     stoppers[TOOL_ID.drone]?.();
     expect(stopDrone).toHaveBeenCalledOnce();
+  });
+
+  it('leaves a silent drone alone', () => {
+    const { stoppers, stopDrone } = fakeTools(false, null);
+    stoppers[TOOL_ID.drone]?.();
+    expect(stopDrone).not.toHaveBeenCalled();
   });
 
   it('stops a click-alone Play along without unlocking', () => {

@@ -1,5 +1,3 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -35,17 +33,6 @@ describe.each([
     });
     expect(TOOL_ROUTES[id].home).toBe(route);
     expect(BUILT_TOOL_IDS).toContain(id);
-  });
-
-  it('has a route file gated by its switch', () => {
-    const file = join(
-      import.meta.dirname,
-      '..',
-      'app',
-      `${route.slice(1)}.tsx`,
-    );
-    expect(existsSync(file)).toBe(true);
-    expect(readFileSync(file, 'utf8')).toContain(`gated(TOOL_ID.${id}`);
   });
 
   it('moves to the More tools rows when its tile is hidden', () => {

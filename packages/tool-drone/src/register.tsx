@@ -21,6 +21,7 @@ export interface DronePlugin extends ToolPlugin {
   readonly drone: ToolDrone;
   readonly screens: DroneScreens;
   readonly useHomeSubtext: () => string;
+  readonly isOn: () => boolean;
 }
 
 export function register(host: DroneHost): DronePlugin {
@@ -62,5 +63,6 @@ export function register(host: DroneHost): DronePlugin {
     drone,
     screens: { panel: DronePanel },
     useHomeSubtext: useSummary,
+    isOn: () => store.getState().on,
   };
 }

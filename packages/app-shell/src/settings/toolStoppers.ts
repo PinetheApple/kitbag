@@ -28,7 +28,10 @@ export interface ToolStopperDeps {
       readonly stopClick: () => void;
     };
   };
-  readonly drone: { readonly stop: () => void };
+  readonly drone: {
+    readonly active: () => boolean;
+    readonly stop: () => void;
+  };
 }
 
 export function toolStoppers({
@@ -55,7 +58,9 @@ export function toolStoppers({
       if (follower.lock !== undefined) follower.unlock();
       follower.stopClick();
     },
-    [TOOL_ID.drone]: drone.stop,
+    [TOOL_ID.drone]: () => {
+      if (drone.active()) drone.stop();
+    },
   };
 }
 

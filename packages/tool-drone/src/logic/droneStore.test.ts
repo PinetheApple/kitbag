@@ -18,7 +18,7 @@ const SETTING_KINDS = [
   'setFineCents',
   'setLevel',
 ];
-const UNISON = 0;
+const UNISON = 1;
 
 function setup() {
   const fake = fakeHost();

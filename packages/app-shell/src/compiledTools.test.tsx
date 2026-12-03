@@ -1,4 +1,4 @@
-import { getToolsStore } from '@kitbag/core-state';
+import { configureToolsPersistence, getToolsStore } from '@kitbag/core-state';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { TOOL_ID } from '@/home/registry';
@@ -34,6 +34,20 @@ afterEach(() => {
 });
 
 describe('compiledTools', () => {
+  it('leaves the Tools store for the tools runtime to configure', () => {
+    expect(() => {
+      configureToolsPersistence({
+        load: () => [],
+        loadFor: () => [],
+        save: () => undefined,
+      });
+    }).not.toThrow();
+  });
+
+  it('registers the drone under the id Home and the route gate use', () => {
+    expect(compiledTools.drone.id).toBe(TOOL_ID.drone);
+  });
+
   it('publishes the registered drone on the shared host', () => {
     expect(compiledTools.host.drone).toBe(compiledTools.drone.drone);
   });
