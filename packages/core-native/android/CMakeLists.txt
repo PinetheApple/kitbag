@@ -1,12 +1,3 @@
-# Android JSI glue for @kitbag/core-native (SPEC §13.8: "The C++ does not move").
-#
-# This is driven by this package's own externalNativeBuild (core-native's
-# android/build.gradle); the app module no longer runs this CMake. It does NOT
-# relocate or copy the
-# C++ core: it add_subdirectory()s the existing native/audio_core tree in place,
-# building the same kitbag_core target CI already builds headlessly, and links
-# the JSI glue against it plus React Native's prefab-published jsi/reactnative.
-
 cmake_minimum_required(VERSION 3.22)
 project(kitbag_jsi LANGUAGES C CXX)
 
@@ -27,9 +18,6 @@ add_library(kitbag_jsi SHARED
   "${KITBAG_GLUE_DIR}/KitbagHostObject.cpp"
   "${KITBAG_GLUE_DIR}/KitbagEngine.cpp"
   "${KITBAG_GLUE_DIR}/KitbagCommands.cpp"
-  # Android-only JNI bridge (staged for #33): exposes kitbagInstall + command*
-  # to the Kotlin TurboModule. The file is wholly #ifdef __ANDROID__, so it is a
-  # no-op TU anywhere else.
   "${KITBAG_GLUE_DIR}/KitbagJni.cpp"
   "${KITBAG_GLUE_DIR}/KitbagJniPattern.cpp"
   "${KITBAG_GLUE_DIR}/KitbagJniTuner.cpp"
@@ -37,11 +25,19 @@ add_library(kitbag_jsi SHARED
   "${KITBAG_GLUE_DIR}/KitbagJniLibrary.cpp"
   "${KITBAG_GLUE_DIR}/KitbagJniMixdown.cpp"
   "${KITBAG_GLUE_DIR}/KitbagJniClickSound.cpp"
-  "${KITBAG_GLUE_DIR}/KitbagJniTempo.cpp"
-  "${KITBAG_GLUE_DIR}/KitbagJniTools.cpp"
-  "${KITBAG_GLUE_DIR}/KitbagToolEval.cpp"
-  "${KITBAG_GLUE_DIR}/ToolEvalPlan.cpp"
-  "${KITBAG_GLUE_DIR}/VerifiedTools.cpp")
+  "${KITBAG_GLUE_DIR}/KitbagJniTempo.cpp")
+
+if(NOT DEFINED KITBAG_TOOL_DOWNLOADS)
+  message(FATAL_ERROR "KITBAG_TOOL_DOWNLOADS is unset: the distribution flavour passes ON (github) or OFF (fdroid)")
+endif()
+if(KITBAG_TOOL_DOWNLOADS)
+  target_sources(kitbag_jsi PRIVATE
+    "${KITBAG_GLUE_DIR}/KitbagJniTools.cpp"
+    "${KITBAG_GLUE_DIR}/KitbagToolEval.cpp"
+    "${KITBAG_GLUE_DIR}/ToolEvalPlan.cpp"
+    "${KITBAG_GLUE_DIR}/VerifiedTools.cpp")
+  target_compile_definitions(kitbag_jsi PRIVATE KITBAG_TOOL_DOWNLOADS=1)
+endif()
 
 target_include_directories(kitbag_jsi PRIVATE
   "${KITBAG_GLUE_DIR}"

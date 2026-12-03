@@ -9,9 +9,12 @@
 #include "KitbagCommands.h"
 #include "KitbagEngine.h"
 #include "KitbagJniUtf.h"
-#include "KitbagToolEval.h"
 #include "analysis/sidecar_path.h"
 #include "kitbag_api.h"
+
+#ifdef KITBAG_TOOL_DOWNLOADS
+#include "KitbagToolEval.h"
+#endif
 
 using facebook::jsi::Runtime;
 using kitbag::JniUtf;
@@ -37,7 +40,9 @@ Java_com_kitbag_corenative_KitbagCommandsModule_nativeInstall(JNIEnv*, jobject, 
   auto* rt = reinterpret_cast<Runtime*>(runtimePtr);
   if (rt == nullptr) return;
   kitbag::kitbagInstall(*rt);
+#ifdef KITBAG_TOOL_DOWNLOADS
   kitbag::InstallToolEval(*rt);
+#endif
 }
 
 JNIEXPORT jint JNICALL

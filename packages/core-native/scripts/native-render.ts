@@ -103,7 +103,7 @@ export const KB_TONE_MAX_NOTE_MS = ${String(t.maxNoteMs)};
 /** Deterministic, prettier-free (`.gen.ts` is prettier-ignored) TS source. */
 export function renderConstants(c: NativeConstants): string {
   const soundNames = c.soundNames.map((n) => `'${n}'`).join(', ');
-  return `// GENERATED — DO NOT EDIT. Owners: native/audio_core, OutputRoutes.kt, cpp/KitbagToolEval.h, ToolRejected.kt, ToolInstallCodes.kt (SPEC §13.7).
+  return `// GENERATED — DO NOT EDIT. Owners: native/audio_core, OutputRoutes.kt, cpp/KitbagToolEval.h, ToolRejected.kt, ToolInstallCodes.kt, Distribution.kt (SPEC §13.7).
 // Regenerate: pnpm --filter @kitbag/core-native generate
 // Verify (CI drift guard): pnpm --filter @kitbag/core-native generate:check
 //
@@ -324,5 +324,7 @@ ${renderStrings('KB_TOOL_DOWNLOADS', c.toolDownloads)}
 /** Why an installed tool is not plainly on (ToolLifecycle in ToolInstallCodes.kt). */
 ${renderStrings('KB_TOOL_LIFECYCLE', c.toolLifecycles)}
 /** Outcomes of a tool status check (ToolStatusCheck in ToolInstallCodes.kt). */
-${renderStrings('KB_TOOL_STATUS_CHECK', c.toolStatusChecks)}`;
+${renderStrings('KB_TOOL_STATUS_CHECK', c.toolStatusChecks)}
+/** Which build is running: GitHub downloads tools, F-Droid compiles them in (Distribution in Distribution.kt). */
+${renderStrings('KB_DISTRIBUTION', c.distributions)}`;
 }

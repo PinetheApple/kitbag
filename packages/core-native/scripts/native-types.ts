@@ -97,6 +97,7 @@ export interface NativeSources {
   readonly toolEvalHeader: string;
   readonly toolRejections: string;
   readonly toolInstallCodes: string;
+  readonly distribution: string;
 }
 
 export interface NativeConstants {
@@ -170,4 +171,5 @@ export interface NativeConstants {
   readonly toolStatusChecks: readonly StringConstant[];
   readonly toolRefusalKey: string;
   readonly toolRefusalDetailKey: string;
+  readonly distributions: readonly StringConstant[];
 }
