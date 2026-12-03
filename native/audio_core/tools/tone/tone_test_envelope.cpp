@@ -37,10 +37,10 @@ struct Shape {
 };
 
 const Shape kShapes[] = {
-    {KB_TONE_TIMBRE_PIANO, "Piano", 0.003, 0.0055, 0.9, 1.5, kNone, 0.25},
+    {KB_TONE_TIMBRE_PIANO, "Piano", 0.0008, 0.0026, kNone, kNone, 1.0, 0.3},
     {KB_TONE_TIMBRE_PAD, "Pad", 0.34, 0.46, kNone, kNone, 1.0, 0.8},
-    {KB_TONE_TIMBRE_GUITAR, "Guitar", 0.0016, 0.0034, 0.5, 0.9, kNone, 0.15},
-    {KB_TONE_TIMBRE_STRINGS, "Strings", 0.08, 0.112, kNone, kNone, 0.85, 0.3},
+    {KB_TONE_TIMBRE_GUITAR, "Guitar", 0.0008, 0.0026, kNone, kNone, 1.0, 0.25},
+    {KB_TONE_TIMBRE_STRINGS, "Strings", 0.034, 0.046, 0.3, 0.5, 0.9, 0.35},
 };
 
 void Report(bool ok, const char* format, const char* name, double value) {
@@ -130,9 +130,7 @@ void CheckAttack(const Shape& shape, const Envelope& envelope) {
   );
 }
 
-void CheckDecay(const Shape& shape, const Envelope& envelope) {
-  constexpr double kEarly = 0.3;
-  constexpr double kLate = 1.0;
+void CheckMonotone(const Shape& shape, const Envelope& envelope) {
   constexpr double kJitter = 0.005;
   const auto top = static_cast<size_t>(
       std::max_element(envelope.level.begin(), envelope.level.end()) -
@@ -146,12 +144,21 @@ void CheckDecay(const Shape& shape, const Envelope& envelope) {
   }
   Report(
       worst_rise <= kJitter,
-      "envelope: %s decays monotonically while held (worst rise %.4f)",
+      "envelope: %s decays monotonically after its attack (worst rise %.4f)",
       shape.name,
       worst_rise
   );
+}
+
+void CheckDecay(const Shape& shape, const Envelope& envelope) {
+  constexpr double kEarly = 0.15;
+  constexpr double kLate = 0.5;
+  CheckMonotone(shape, envelope);
   const double tau =
-      (kLate - kEarly) / std::log(envelope.At(kEarly) / envelope.At(kLate));
+      (kLate - kEarly) / std::log(
+                             (envelope.At(kEarly) - shape.sustain) /
+                             (envelope.At(kLate) - shape.sustain)
+                         );
   Report(
       tau >= shape.tau_low && tau <= shape.tau_high,
       "envelope: %s decay time constant in range (%.3f s)",
@@ -217,11 +224,8 @@ void TestShapes() {
         shape,
         shape.rise_high < kShortAttack ? Trace(mono) : Smooth(mono)
     );
-    if (shape.tau_high > 0.0) {
-      CheckDecay(shape, Smooth(mono));
-    } else {
-      CheckSustain(shape, Smooth(mono));
-    }
+    if (shape.tau_high > 0.0) CheckDecay(shape, Smooth(mono));
+    CheckSustain(shape, Smooth(mono));
     CheckRelease(shape, mono);
   }
 }

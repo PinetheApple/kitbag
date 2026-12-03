@@ -84,10 +84,10 @@ struct Envelope {
 };
 
 constexpr Envelope kToneEnvelope = {0.015, 1.0, 1.0, 0.06};
-constexpr Envelope kPianoEnvelope = {0.005, 1.2, 0.0, 0.25};
+constexpr Envelope kPianoEnvelope = {0.002, 1.0, 1.0, 0.3};
 constexpr Envelope kPadEnvelope = {0.5, 0.3, 1.0, 0.8};
-constexpr Envelope kGuitarEnvelope = {0.003, 0.7, 0.0, 0.15};
-constexpr Envelope kStringsEnvelope = {0.12, 0.25, 0.85, 0.3};
+constexpr Envelope kGuitarEnvelope = {0.002, 1.0, 1.0, 0.25};
+constexpr Envelope kStringsEnvelope = {0.05, 0.4, 0.9, 0.35};
 
 constexpr std::array<Envelope, kTimbres> MakeEnvelopes() {
   std::array<Envelope, kTimbres> envelopes{};

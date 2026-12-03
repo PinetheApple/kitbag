@@ -7,14 +7,27 @@
 
 namespace tone_test {
 
+namespace {
+
+void Sound(kb_engine* engine) {
+  kb_tone_set_voicing(engine, kDrone, KB_TONE_VOICING_MAJOR);
+  kb_tone_load_instrument(
+      engine,
+      KB_TONE_TIMBRE_PIANO,
+      KITBAG_INSTRUMENT_ASSETS "/piano"
+  );
+  kb_tone_set_timbre(engine, kNote, KB_TONE_TIMBRE_PAD);
+  kb_tone_set_timbre(engine, kDrone, KB_TONE_TIMBRE_PIANO);
+  kb_tone_start(engine, kDrone);
+  kb_tone_play(engine, kNote, 100.0);
+}
+
+}  // namespace
+
 void RunAllocationTests() {
   kb_engine* engine = NewEngine();
   if (engine == nullptr) return;
-  kb_tone_set_voicing(engine, kDrone, KB_TONE_VOICING_MAJOR);
-  kb_tone_set_timbre(engine, kDrone, KB_TONE_TIMBRE_ORGAN);
-  kb_tone_set_timbre(engine, kNote, KB_TONE_TIMBRE_PAD);
-  kb_tone_start(engine, kDrone);
-  kb_tone_play(engine, kNote, 100.0);
+  Sound(engine);
   std::vector<float> block(static_cast<size_t>(kBlockFrames) * 2);
   const size_t before = kitbag_test::t_allocations;
   for (int i = 0; i < 100; ++i) {
@@ -38,7 +51,7 @@ void RunAllocationTests() {
 
 namespace {
 
-constexpr int kExpectedChecks = 239;
+constexpr int kExpectedChecks = 278;
 
 void RunAll() {
   tone_test::RunPitchTests();
@@ -51,6 +64,9 @@ void RunAll() {
   tone_test::RunEnvelopeShapeTests();
   tone_test::RunInstrumentTests();
   tone_test::RunPadTests();
+  tone_test::RunSamplePitchTests();
+  tone_test::RunSampleSoundTests();
+  tone_test::RunSampleExactTests();
 }
 
 }  // namespace

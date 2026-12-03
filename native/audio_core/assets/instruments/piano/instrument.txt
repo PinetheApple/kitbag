@@ -1,0 +1,18 @@
+kitbag-instrument 1
+rate 32000
+zone 35 -13.291 72640 96000 piano-035.flac
+zone 39 -11.138 71303 96000 piano-039.flac
+zone 42 -16.299 74244 96000 piano-042.flac
+zone 47 -1.246 79781 96000 piano-047.flac
+zone 51 -5.456 72751 96000 piano-051.flac
+zone 54 -6.618 78193 96000 piano-054.flac
+zone 57 -3.447 77478 96000 piano-057.flac
+zone 60 -2.866 79885 96000 piano-060.flac
+zone 63 -3.214 70490 96000 piano-063.flac
+zone 66 -1.027 79627 96000 piano-066.flac
+zone 69 -0.231 78367 94698 piano-069.flac
+zone 72 0.225 70429 96000 piano-072.flac
+zone 75 6.433 79932 96000 piano-075.flac
+zone 78 6.338 42184 62933 piano-078.flac
+zone 81 8.09 74530 90855 piano-081.flac
+zone 84 7.619 47669 70727 piano-084.flac

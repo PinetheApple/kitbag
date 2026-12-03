@@ -62,6 +62,9 @@ void RunAllocationTests();
 void RunEnvelopeShapeTests();
 void RunInstrumentTests();
 void RunPadTests();
+void RunSamplePitchTests();
+void RunSampleSoundTests();
+void RunSampleExactTests();
 
 }  // namespace tone_test
 

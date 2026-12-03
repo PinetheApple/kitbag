@@ -113,10 +113,7 @@ double DroneHeld(int32_t timbre) {
 void TestDroneSustains() {
   constexpr double kSlack = 0.01;
   for (const Instrument& instrument : kInstruments) {
-    if (instrument.timbre != KB_TONE_TIMBRE_PIANO &&
-        instrument.timbre != KB_TONE_TIMBRE_GUITAR) {
-      continue;
-    }
+    if (instrument.timbre != KB_TONE_TIMBRE_STRINGS) continue;
     const double held = DroneHeld(instrument.timbre);
     Report(
         std::fabs(held - 1.0) <= kSlack,

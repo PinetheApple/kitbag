@@ -110,6 +110,8 @@ set(KITBAG_CORE_SOURCES
   src/tone/tone_voice.cpp
   src/tone/tone_pad.cpp
   src/tone/tone_source.cpp
+  src/tone/sample_bank.cpp
+  src/tone/sample_player.cpp
 )
 # engine.cpp stays out of the object library so a tool can rebuild just the
 # engine with a different frame tick (retire_race_relaxed_tick).
@@ -570,8 +572,18 @@ if(KITBAG_BUILD_TOOLS)
     tools/tone/tone_test_queue.cpp
     tools/tone/tone_test_envelope.cpp
     tools/tone/tone_test_instruments.cpp
-    tools/tone/tone_test_pad.cpp)
+    tools/tone/tone_test_pad.cpp
+    tools/tone/tone_test_samples.cpp
+    tools/tone/tone_test_sample_sound.cpp
+    tools/tone/tone_test_sample_exact.cpp)
   target_include_directories(tone_verify PRIVATE tools)
+  target_compile_definitions(tone_verify PRIVATE
+    KITBAG_INSTRUMENT_ASSETS="${CMAKE_CURRENT_SOURCE_DIR}/assets/instruments"
+    KITBAG_TEST_SCRATCH="${CMAKE_CURRENT_BINARY_DIR}/tone_scratch")
+  add_executable(tone_bench tools/tone/tone_bench.cpp)
+  target_link_libraries(tone_bench PRIVATE kitbag_core)
+  target_compile_definitions(tone_bench PRIVATE
+    KITBAG_INSTRUMENT_ASSETS="${CMAKE_CURRENT_SOURCE_DIR}/assets/instruments")
   target_link_libraries(tone_verify PRIVATE kitbag_core Threads::Threads m)
 
   add_library(click_soak_lib STATIC

@@ -2,7 +2,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <memory>
 #include <ratio>
+#include <string>
 
 #include "tone/tone_tables.h"
 #include "tuner/tuning_mode.h"
@@ -117,6 +119,40 @@ kb_result Tone::SetA4(double a4_hz) {
   return Send({.kind = Command::Kind::kA4, .amount = clamped});
 }
 
+bool Tone::Sampled(int32_t timbre) {
+  return timbre == KB_TONE_TIMBRE_PIANO || timbre == KB_TONE_TIMBRE_GUITAR ||
+         timbre == KB_TONE_TIMBRE_STRINGS;
+}
+
+kb_result Tone::LoadInstrument(
+    int32_t timbre,
+    const char* directory,
+    FrameClock clock,
+    bool rt_reader_active
+) {
+  if (!Sampled(timbre) || directory == nullptr) {
+    return KB_ERROR_INVALID_ARGUMENT;
+  }
+  if (instrument_loaded(timbre)) return KB_OK;
+  auto bank = std::make_unique<SampleBank>();
+  if (!LoadSampleBank(directory, bank.get())) return KB_ERROR_INVALID_ARGUMENT;
+  banks_[timbre].Publish(std::move(bank), clock, rt_reader_active);
+  return KB_OK;
+}
+
+bool Tone::instrument_loaded(int32_t timbre) const {
+  return InRange(timbre, tone::kTimbres) && banks_[timbre].Get() != nullptr;
+}
+
+ToneSources::Banks Tone::CurrentBanks() const {
+  ToneSources::Banks banks{};
+  for (int32_t timbre = 0; timbre < tone::kTimbres; ++timbre) {
+    const auto* node = banks_[timbre].Get();
+    banks[timbre] = node == nullptr ? nullptr : &node->value;
+  }
+  return banks;
+}
+
 kb_result Tone::SendValue(Command::Kind kind, int32_t voice, int32_t value) {
   if (!ValidVoice(voice)) return KB_ERROR_INVALID_ARGUMENT;
   return Send({.kind = kind, .voice = voice, .value = value});
@@ -152,7 +188,9 @@ bool Tone::is_sounding(int32_t voice) const {
 // then visible, and the start snaps to it.
 void Tone::Render(float* output, uint32_t frame_count, uint32_t channels) {
   ApplyCommands();
+  const ToneSources::Banks banks = CurrentBanks();
   for (int32_t voice = 0; voice < kVoices; ++voice) {
+    voices_[voice].UseBanks(banks);
     voices_[voice].SetDetuneTarget(
         detune_cents_[voice].load(std::memory_order_relaxed)
     );

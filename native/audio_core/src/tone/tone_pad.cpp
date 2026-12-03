@@ -13,6 +13,7 @@ constexpr double kDetuneCents = 7.0;
 constexpr double kCentsPerOctave = 1200.0;
 constexpr double kSideWeight = 0.5;
 constexpr double kCutoffHz = 1500.0;
+constexpr double kMatchedGain = 0.46;
 constexpr int32_t kSharp = 1;
 constexpr int32_t kFlat = 2;
 
@@ -60,7 +61,7 @@ void PadTone::Weigh(double hz) {
     total += weights_[k] * (k == 0 ? 1.0 : 1.0 + 2.0 * kSideWeight);
   }
   for (int32_t k = 0; k < limit_; ++k) {
-    weights_[k] /= total;
+    weights_[k] *= kMatchedGain / total;
     side_weights_[k] = k == 0 ? 0.0 : weights_[k] * kSideWeight;
   }
 }

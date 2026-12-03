@@ -20,12 +20,15 @@ extern "C" {
  * KB_TONE_TIMBRE_SINE, KB_TONE_DEFAULT_LEVEL, no fine tune or detune.
  *
  * Each timbre has its own envelope: a linear attack to full level, a decay
- * toward its sustain level, and a linear release. Sine, Soft, Reed, Organ and
- * Pad sustain at full level; Strings settle a little below it; Piano and Guitar
- * decay toward silence while held. The drone voice skips the decay and holds
- * full level until stopped, so a Piano or Guitar drone sustains like the rest.
+ * toward its sustain level, and a linear release. Strings settle a little below
+ * full level; every other timbre sustains at it. The drone voice skips the decay
+ * and holds full level until stopped.
  * Pad is a lowpassed saw with detuned copies of its overtones; its fundamental
- * is never detuned, so its pitch is as exact as Sine's.
+ * is never detuned, so its pitch is as exact as Sine's. Piano, Guitar and
+ * Strings play recordings (kb_tone_load_instrument), resampled to the exact
+ * pitch, detune included. A recording decays as the instrument does, then
+ * holds its looped tail, so a held Piano or Guitar, drone included, settles to
+ * a quiet steady ring rather than silence.
  *
  * Threads: kb_tone_set_detune_cents and kb_tone_is_sounding may be called from
  * any thread, a UI worklet included: detune is a lock-free atomic the callback
@@ -126,6 +129,20 @@ kb_tone_set_detune_cents(kb_engine* engine, int32_t voice, double cents);
 /* Linear level, clamped to [0, 1]; the voice's chord never peaks above it. */
 KB_EXPORT kb_result
 kb_tone_set_level(kb_engine* engine, int32_t voice, double level);
+/* Loads the recordings of KB_TONE_TIMBRE_PIANO, _GUITAR or _STRINGS from
+ * directory (its instrument.txt and the FLAC files it lists), decoding them all
+ * into memory on the calling app thread; the audio callback only reads them.
+ * Until loaded the timbre sounds a sustained additive placeholder. Loads once:
+ * a later call returns KB_OK and changes nothing. KB_ERROR_INVALID_ARGUMENT for
+ * another timbre, or a directory that is missing, malformed or undecodable. */
+KB_EXPORT kb_result kb_tone_load_instrument(
+    kb_engine* engine,
+    int32_t timbre,
+    const char* directory
+);
+/* 1 once kb_tone_load_instrument has succeeded for the timbre. */
+KB_EXPORT int32_t
+kb_tone_instrument_loaded(const kb_engine* engine, int32_t timbre);
 /* 1 while the voice is audible, release included. Lags up to a block. */
 KB_EXPORT int32_t kb_tone_is_sounding(const kb_engine* engine, int32_t voice);
 

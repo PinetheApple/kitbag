@@ -7,12 +7,28 @@ namespace kitbag {
 
 void ToneSources::Init(double sample_rate) {
   sample_rate_ = sample_rate;
+  for (SamplePlayer& player : players_) player.Init(sample_rate);
   SetTimbre(KB_TONE_TIMBRE_SINE);
   Snap();
 }
 
-ToneSources::Kind ToneSources::KindOf(int32_t timbre) {
-  return timbre == KB_TONE_TIMBRE_PAD ? Kind::kPad : Kind::kAdditive;
+// A timbre whose recordings have not loaded sounds its additive placeholder.
+ToneSources::Kind ToneSources::KindOf(int32_t timbre) const {
+  if (timbre == KB_TONE_TIMBRE_PAD) return Kind::kPad;
+  return banks_[timbre] != nullptr ? Kind::kSample : Kind::kAdditive;
+}
+
+void ToneSources::UseBanks(const Banks& banks) {
+  banks_ = banks;
+  wanted_ = KindOf(timbre_);
+}
+
+void ToneSources::Strike(int32_t tone) {
+  players_[tone].Strike();
+}
+
+void ToneSources::StrikeAll() {
+  for (SamplePlayer& player : players_) player.Strike();
 }
 
 bool ToneSources::AdditiveAudible() const {
@@ -21,6 +37,7 @@ bool ToneSources::AdditiveAudible() const {
 }
 
 void ToneSources::SetTimbre(int32_t timbre) {
+  timbre_ = timbre;
   wanted_ = KindOf(timbre);
   partials_.Retarget(tone::kTimbreTable[timbre]);
   if (!AdditiveAudible()) partials_.Finish();
@@ -30,6 +47,7 @@ void ToneSources::Snap() {
   partials_.Finish();
   kind_ = wanted_;
   blend_ = 1.0;
+  StrikeAll();
 }
 
 void ToneSources::Tune(int32_t tone, double hz) {
@@ -39,6 +57,7 @@ void ToneSources::Tune(int32_t tone, double hz) {
       std::clamp(below_nyquist, 0.0, static_cast<double>(tone::kPartials))
   );
   pads_[tone].Tune(hz, sample_rate_);
+  players_[tone].Tune(hz);
 }
 
 void ToneSources::Step(double ramp_step) {
@@ -49,6 +68,7 @@ void ToneSources::Step(double ramp_step) {
     fading_ = kind_;
     kind_ = wanted_;
     blend_ = 0.0;
+    if (kind_ == Kind::kSample) StrikeAll();
   }
 }
 
@@ -58,7 +78,15 @@ double ToneSources::Sample(int32_t tone) {
 }
 
 double ToneSources::Render(Kind kind, int32_t tone) {
-  return kind == Kind::kPad ? pads_[tone].Next() : Additive(tone);
+  switch (kind) {
+    case Kind::kPad:
+      return pads_[tone].Next();
+    case Kind::kSample:
+      return players_[tone].Next(banks_[timbre_]);
+    case Kind::kAdditive:
+      return Additive(tone);
+  }
+  return 0.0;
 }
 
 double ToneSources::Additive(int32_t tone) {

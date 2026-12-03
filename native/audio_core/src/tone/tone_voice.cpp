@@ -110,7 +110,10 @@ void ToneVoice::Adopt() {
 void ToneVoice::RetargetGains() {
   const int32_t tones = tone::kVoicingTable[pitch_.voicing].tones;
   Gains target{};
-  for (int32_t t = 0; t < tones; ++t) target[t] = level_ / tones;
+  for (int32_t t = 0; t < tones; ++t) {
+    target[t] = level_ / tones;
+    if (gains_.now[t] == 0.0) sources_.Strike(t);
+  }
   gains_.Retarget(target);
 }
 

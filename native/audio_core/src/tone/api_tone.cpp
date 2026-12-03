@@ -85,6 +85,27 @@ kb_result kb_tone_set_level(kb_engine* engine, int32_t voice, double level) {
   });
 }
 
+kb_result kb_tone_load_instrument(
+    kb_engine* engine,
+    int32_t timbre,
+    const char* directory
+) {
+  if (engine == nullptr) return KB_ERROR_INVALID_ARGUMENT;
+  kitbag::Engine* core = ToEngine(engine);
+  return core->tone().LoadInstrument(
+      timbre,
+      directory,
+      core->frame_clock(),
+      core->is_running()
+  );
+}
+
+int32_t kb_tone_instrument_loaded(const kb_engine* engine, int32_t timbre) {
+  return engine != nullptr && ToEngine(engine)->tone().instrument_loaded(timbre)
+             ? 1
+             : 0;
+}
+
 int32_t kb_tone_is_sounding(const kb_engine* engine, int32_t voice) {
   return engine != nullptr && ToEngine(engine)->tone().is_sounding(voice) ? 1
                                                                           : 0;

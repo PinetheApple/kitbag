@@ -31,6 +31,9 @@ class ToneVoice {
   void SetFineCents(double cents);
   void SetDetuneTarget(double cents);
   void SetLevel(double level);
+  void UseBanks(const ToneSources::Banks& banks) {
+    sources_.UseBanks(banks);
+  }
 
   void Render(float* output, uint32_t frame_count, uint32_t channels);
   bool sounding() const {
