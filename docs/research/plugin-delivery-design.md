@@ -327,7 +327,7 @@ own `{major, minor}`; a manifest's `{major, minMinor}` is checked against it (se
       "icon": "chords", "summary": "Chord and scale reference, transposer, capo",
       "asset": "tool-chords-1.0.0.kbt", "size": 198431, "unpackedSize": 196608,
       "kbtSha256": "<64 hex>", "manifestSha256": "<64 hex>",
-      "capabilities": [], "requires": [], "homeTile": true, "changelog": "First release."
+      "capabilities": [], "requires": [], "hasHomeTile": true, "changelog": "First release."
     }
   ]
 }
@@ -335,9 +335,9 @@ own `{major, minor}`; a manifest's `{major, minMinor}` is checked against it (se
 
 `size` is the `.kbt`'s download size. `unpackedSize` and `requires` copy the manifest's
 `size` and `requires` (`[]` when the manifest has none); both are required, and the
-installer refuses a build whose manifest disagrees with its entry. `homeTile` says whether the
-manifest declares a Home tile; an index signed before it existed omits it, and the tool page
-then says nothing about what the tool adds until it is installed.
+installer refuses a build whose manifest disagrees with its entry. An index signed before
+`hasHomeTile` existed omits it, and the tool page then says nothing about what the tool adds
+until it is installed.
 
 ### 3.3 Signed status (`tools-status.json` + `.sig`)
 

@@ -162,8 +162,8 @@ function checkListing(
     `${asset}: index capabilities differ from the manifest`,
   );
   problems.check(
-    entry.homeTile === (manifest.homeTile !== undefined),
-    `${asset}: index homeTile differs from the manifest`,
+    entry.hasHomeTile === (manifest.homeTile !== undefined),
+    `${asset}: index hasHomeTile differs from the manifest`,
   );
   problems.check(
     sameList(entry.requires, manifest.requires ?? []),

@@ -276,27 +276,27 @@ describe('whether a downloaded tool adds a Home tile', () => {
     expect(
       addsHomeTile({
         ...tool('drone', '1.0.2'),
-        homeTile: false,
+        hasHomeTile: false,
         installedManifest: manifest(),
       }),
     ).toBe(true);
     expect(
       addsHomeTile({
         ...tool('clicks', '1.0.0'),
-        homeTile: true,
+        hasHomeTile: true,
         installedManifest: manifest({ homeTile: null }),
       }),
     ).toBe(false);
   });
 
   it('follows the index for a tool that is not installed', () => {
-    expect(addsHomeTile({ ...tool('drone'), homeTile: true })).toBe(true);
-    expect(addsHomeTile({ ...tool('clicks'), homeTile: false })).toBe(false);
+    expect(addsHomeTile({ ...tool('drone'), hasHomeTile: true })).toBe(true);
+    expect(addsHomeTile({ ...tool('clicks'), hasHomeTile: false })).toBe(false);
   });
 
   it('is unknown, so no, when the index predates the field', () => {
     expect(addsHomeTile(tool('drone'))).toBe(false);
-    expect(addsHomeTile({ ...tool('drone'), homeTile: null })).toBe(false);
+    expect(addsHomeTile({ ...tool('drone'), hasHomeTile: null })).toBe(false);
   });
 });
 

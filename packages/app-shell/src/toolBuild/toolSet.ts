@@ -107,7 +107,7 @@ function indexEntry(asset: string, kbt: Buffer): ToolIndexEntry {
     kbtSha256: sha256(kbt),
     manifestSha256: sha256(manifestBytes),
     capabilities: m.capabilities,
-    homeTile: m.homeTile !== undefined,
+    hasHomeTile: m.homeTile !== undefined,
     ...(m.changelog === undefined ? {} : { changelog: m.changelog }),
   };
 }

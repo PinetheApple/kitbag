@@ -97,7 +97,7 @@ export function installedHomeTile(
 export function addsHomeTile(tool: ToolCatalogueTool): boolean {
   return isInstalled(tool)
     ? installedHomeTile(tool) !== null
-    : tool.homeTile === true;
+    : tool.hasHomeTile === true;
 }
 
 export function isOnPhone(tool: ToolCatalogueTool): boolean {

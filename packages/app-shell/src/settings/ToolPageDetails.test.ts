@@ -131,7 +131,7 @@ describe('what the tool page says about the tool', () => {
 
 describe('what a tool that is not installed adds', () => {
   it('says it adds a Home tile when the index says so (3a)', async () => {
-    const root = await mount({ ...TOOL, homeTile: true });
+    const root = await mount({ ...TOOL, hasHomeTile: true });
     expect(rowLabels(root)).toContain(ADDS_LABEL);
     expect(infoRows(root)).toContainEqual([
       HOME_TILE_ENTRY,
@@ -140,7 +140,7 @@ describe('what a tool that is not installed adds', () => {
   });
 
   it('says nothing it adds when the index says it brings no tile', async () => {
-    const root = await mount({ ...TOOL, homeTile: false });
+    const root = await mount({ ...TOOL, hasHomeTile: false });
     expect(rowLabels(root)).not.toContain(ADDS_LABEL);
   });
 

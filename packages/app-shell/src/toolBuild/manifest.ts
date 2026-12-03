@@ -92,7 +92,7 @@ export interface ToolIndexEntry {
   readonly kbtSha256: string;
   readonly manifestSha256: string;
   readonly capabilities: readonly string[];
-  readonly homeTile: boolean;
+  readonly hasHomeTile: boolean;
   readonly changelog?: string;
 }
 

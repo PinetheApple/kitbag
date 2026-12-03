@@ -30,7 +30,7 @@ internal class ToolCatalogueMaps(
       putArray("capabilities", strings(entry?.capabilities))
       putDouble("unpackedBytes", (entry?.unpackedSize ?: 0L).toDouble())
       putArray("requires", strings(entry?.requires))
-      putBooleanOrNull("homeTile", entry?.homeTile)
+      putBooleanOrNull("hasHomeTile", entry?.hasHomeTile)
       putString("installedVersion", local?.manifest?.version)
       putString("installedManifestSha256", local?.manifestSha256)
       putDouble("installedBytes", (local?.bytes ?: 0L).toDouble())

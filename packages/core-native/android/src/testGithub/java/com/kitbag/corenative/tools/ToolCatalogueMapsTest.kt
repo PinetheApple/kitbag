@@ -33,7 +33,7 @@ class ToolCatalogueMapsTest {
     val stranger = TestToolKey.generate("catalogue-stranger")
     put(BROKEN, TestTool.signed(stranger, TestTool.manifest(stranger.keyId, id = BROKEN)))
     val index = ToolIndexVerifier(RULES, ring, TestIndex.HOST_VERSION_CODE)
-      .verify(TestIndex.of(key, TestIndex.entry(sample), TestIndex.entry(TestTool.signed(key), id = LISTED).put("homeTile", true)))
+      .verify(TestIndex.of(key, TestIndex.entry(sample), TestIndex.entry(TestTool.signed(key), id = LISTED).put("hasHomeTile", true)))
     val marks = mapOf(TestTool.ID to HighWaterMark(TestTool.VERSION, "a".repeat(SHA_HEX)))
     val lifecycles = mapOf(OLD to ToolLifecycleState(ToolLifecycle.WITHDRAWN, replacementAvailable = true))
     val catalogue = ToolCatalogue(index, null, check.all(), marks, null, lifecycles)
@@ -70,7 +70,7 @@ class ToolCatalogueMapsTest {
     assertEquals(emptyList<String>(), strings(manifest, "capabilities"))
     assertEquals(TestTool.unpackedSize().toDouble(), manifest.getDouble("unpackedBytes"), 0.0)
     assertEquals(TestIndex.HOST_VERSION_NAME, manifest.getString("builtWith"))
-    assertTrue(sample.isNull("homeTile"))
+    assertTrue(sample.isNull("hasHomeTile"))
     assertTrue(manifest.isNull("summary"))
     assertTrue(manifest.isNull("changelog"))
     val tile = manifest.getMap("homeTile")!!
@@ -108,7 +108,7 @@ class ToolCatalogueMapsTest {
 
     assertTrue(listed.isNull("installedManifest"))
     assertTrue(listed.isNull("installedVersion"))
-    assertTrue(listed.getBoolean("homeTile"))
+    assertTrue(listed.getBoolean("hasHomeTile"))
     assertEquals(emptyList<String>(), strings(listed, "requires"))
     assertEquals(TestTool.unpackedSize().toDouble(), listed.getDouble("unpackedBytes"), 0.0)
   }
@@ -121,7 +121,7 @@ class ToolCatalogueMapsTest {
     val TOOL_FIELDS = setOf(
       "toolId", "name", "icon", "summary", "version", "sizeBytes", "capabilities", "unpackedBytes", "requires",
       "installedVersion", "installedManifestSha256", "installedBytes", "installedProblem", "highWaterVersion", "installedManifest",
-      "lifecycle", "replacementAvailable", "homeTile",
+      "lifecycle", "replacementAvailable", "hasHomeTile",
     )
     val MANIFEST_FIELDS = setOf(
       "name", "icon", "summary", "routes", "homeTile", "requires", "capabilities", "unpackedBytes", "builtWith", "changelog",

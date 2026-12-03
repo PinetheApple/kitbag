@@ -176,7 +176,7 @@ describe('sign-tools.sh', () => {
   });
 
   it('records whether each manifest adds a Home tile', () => {
-    expect(readIndex(signed).tools[0]?.homeTile).toBe(true);
+    expect(readIndex(signed).tools[0]?.hasHomeTile).toBe(true);
     const dir = copySet(built, 'no-home-tile');
     rewriteKbt(path.join(dir, ASSET), (entries) =>
       rewriteManifest(
@@ -188,7 +188,7 @@ describe('sign-tools.sh', () => {
       ),
     );
     sign(dir, tools);
-    expect(readIndex(dir).tools[0]?.homeTile).toBe(false);
+    expect(readIndex(dir).tools[0]?.hasHomeTile).toBe(false);
     expect(gate(dir, pins).status).toBe(EXIT_OK);
   });
 
@@ -407,7 +407,7 @@ describe('tools-gate.sh', () => {
   it.each([
     ['unpackedSize', 'index unpackedSize differs from the manifest size'],
     ['requires', 'index requires differ from the manifest'],
-    ['homeTile', 'index homeTile differs from the manifest'],
+    ['hasHomeTile', 'index hasHomeTile differs from the manifest'],
   ] as const)(
     'rejects a re-signed index entry missing %s',
     (field, message) => {
