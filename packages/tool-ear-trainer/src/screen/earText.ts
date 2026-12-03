@@ -1,0 +1,141 @@
+import { keyName, type Degree, type Key } from '@kitbag/core-plugin-api';
+
+import { degreesText } from '../logic/labels.ts';
+import {
+  OPEN_SESSION,
+  SHORT_SESSION_QUESTIONS,
+  type EarSettings,
+  type QuestionKind,
+  type Reference,
+  type SessionLength,
+} from '../logic/settings.ts';
+import type { Confusion } from '../logic/tally.ts';
+
+const SEP = ' · ';
+const ONCE = 1;
+const TWICE = 2;
+
+const SINGULAR: Readonly<Record<QuestionKind, string>> = {
+  notes: 'note',
+  chords: 'chord',
+};
+
+export const TITLE = 'Ear trainer';
+export const IDLE_HEADLINE = 'Name the degree';
+export const QUESTION_HEADLINE = 'Which degree?';
+export const HEAR_AGAIN = 'Hear again';
+export const RIGHT_LABEL = 'Right';
+export const STREAK_LABEL = 'Streak';
+export const SUMMARY_TITLE = 'Session done';
+export const SAVED_NOTE = 'Saved on this phone.';
+export const DRONE_MISSING_TITLE = 'Drone is not installed';
+export const DRONE_MISSING_BODY =
+  'Each question starts with a cadence instead. Install Drone to hear questions over a held root.';
+export const INSTALL_DRONE = 'Install Drone';
+export const RESULT_WORDS = { right: 'right', wrong: 'wrong' } as const;
+
+export function exerciseTitle(settings: EarSettings): string {
+  return `${keyName(settings.key)}${SEP}${settings.kind}`;
+}
+
+export function exerciseSubtitle(
+  reference: Reference,
+  settings: EarSettings,
+  drone: { readonly note: string; readonly on: boolean },
+): string {
+  const degrees = `degrees ${degreesText(settings.degrees)}`;
+  if (reference === 'cadence') return ['Cadence', degrees].join(SEP);
+  return [`Drone on ${drone.note}`, degrees, drone.on ? 'playing' : 'off'].join(
+    SEP,
+  );
+}
+
+export function idleIntro(
+  reference: Reference,
+  kind: QuestionKind,
+  key: Key,
+): string {
+  const tap = `Tap its degree in ${keyName(key)}.`;
+  if (reference === 'cadence') {
+    return `A cadence sets the key, then a ${SINGULAR[kind]} plays. ${tap}`;
+  }
+  return `A ${SINGULAR[kind]} plays over the drone. ${tap}`;
+}
+
+export function startHint(reference: Reference, kind: QuestionKind): string {
+  const first = `the first ${SINGULAR[kind]}.`;
+  return reference === 'cadence'
+    ? `Plays a cadence, then ${first}`
+    : `Plays the drone, then ${first}`;
+}
+
+export function questionCaption(questionNumber: number): string {
+  return `QUESTION ${String(questionNumber)}${SEP}LISTEN`;
+}
+
+export function rightCaption(name: string): string {
+  return `${name}${SEP}RIGHT`;
+}
+
+export function wrongCaption(
+  label: string,
+  name: string,
+  answered: string,
+): string {
+  return `IT WAS ${label} (${name})${SEP}NOT ${answered}`;
+}
+
+export function replayHint(
+  answered: string,
+  label: string,
+  reference: Reference,
+): string {
+  const over = reference === 'drone' ? ', over the drone' : '';
+  return `Playing ${answered}, then ${label}${over}.`;
+}
+
+export function rightValue(right: number, asked: number): string {
+  return `${String(right)} of ${String(asked)}`;
+}
+
+export function streakValue(streak: number, best: number): string {
+  return `${String(streak)}${SEP}best ${String(best)}`;
+}
+
+export function summaryDetail(percent: number | null, best: number): string {
+  return `${String(percent ?? 0)}% right${SEP}best streak ${String(best)}`;
+}
+
+function timesWord(count: number): string {
+  if (count === ONCE) return 'once';
+  if (count === TWICE) return 'twice';
+  return `${String(count)} times`;
+}
+
+export function missedText(
+  confusion: Confusion,
+  label: (degree: Degree) => string,
+): string {
+  return `${label(confusion.degree)} heard as ${label(confusion.heardAs)}, ${timesWord(confusion.count)}`;
+}
+
+export function savedNote(
+  percent: number | null,
+  weekBefore: number | null,
+): string {
+  if (percent === null || weekBefore === null) return SAVED_NOTE;
+  if (percent > weekBefore) {
+    return `${SAVED_NOTE} Up from ${String(weekBefore)}% last week.`;
+  }
+  if (percent < weekBefore) {
+    return `${SAVED_NOTE} Down from ${String(weekBefore)}% last week.`;
+  }
+  return `${SAVED_NOTE} Same as last week.`;
+}
+
+export function lengthLabel(length: SessionLength): string {
+  if (length === OPEN_SESSION) return 'Open';
+  return length === SHORT_SESSION_QUESTIONS
+    ? `${String(length)} questions`
+    : String(length);
+}

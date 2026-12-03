@@ -52,10 +52,14 @@ export type {
   ToolCatalogueTool,
   ToolInstallEvent,
   ToolInstalledManifest,
+  ToolStartState,
 } from './NativeKitbagTools';
 export {
+  endToolLoading,
+  forgetToolDeaths,
   loadTool,
   ToolLoadError,
+  toolStartState,
   TOOL_LOAD_CODE,
   TOOL_LOAD_STAGE,
   type ToolLoadOptions,

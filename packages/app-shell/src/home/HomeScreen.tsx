@@ -62,7 +62,7 @@ import {
   UPCOMING_SUBTEXT,
   type MetronomeSummary,
 } from './subtext.ts';
-import { useToolOn } from './toolsOn.ts';
+import { useResumeTest, useToolOn } from './toolsOn.ts';
 import { useMoreToolsDownloads } from './useMoreToolsDownloads.ts';
 import { usePracticeTileText } from './usePracticeTileText.ts';
 
@@ -150,6 +150,7 @@ export function HomeScreen() {
   const lastToolId = useLastTool((s) => s.toolId);
   const { openSettings, openToolPage, openTools } = useSettingsRoutes();
   const isOn = useToolOn();
+  const canResume = useResumeTest(isOn);
   const { arrangement, onArrange } = useArrangement(isOn);
   const [moreOpen, setMoreOpen] = useState(false);
   const openMore = useCallback(() => {
@@ -198,7 +199,7 @@ export function HomeScreen() {
   const subtextOf = (tool: HomeToolEntry) =>
     liveText[tool.id]?.tile ?? UPCOMING_SUBTEXT;
 
-  const resume = continueTarget(lastToolId, HOME_TOOLS, isOn);
+  const resume = continueTarget(lastToolId, HOME_TOOLS, canResume);
   const resumeText = resume === undefined ? undefined : liveText[resume.id];
   const resumeRow =
     resume === undefined || resumeText === undefined ? null : (

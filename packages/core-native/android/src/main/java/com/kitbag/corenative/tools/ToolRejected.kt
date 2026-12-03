@@ -29,6 +29,7 @@ internal enum class ToolRejection {
   TOO_LARGE,
   STATUS,
   REVOKED,
+  STOPPED,
   ;
 
   val code: String get() = "$CODE_PREFIX$name"

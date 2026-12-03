@@ -1,13 +1,13 @@
-export interface Debounced<A extends unknown[]> {
+export interface Debounced<A extends unknown[], R = void> {
   (...args: A): void;
-  readonly flush: () => void;
+  readonly flush: () => R | undefined;
   readonly cancel: () => void;
 }
 
-export function debounce<A extends unknown[]>(
-  run: (...args: A) => void,
+export function debounce<A extends unknown[], R = void>(
+  run: (...args: A) => R,
   delayMs: number,
-): Debounced<A> {
+): Debounced<A, R> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let pending: A | undefined;
   const cancel = () => {
@@ -18,7 +18,7 @@ export function debounce<A extends unknown[]>(
   const flush = () => {
     const args = pending;
     cancel();
-    if (args !== undefined) run(...args);
+    return args === undefined ? undefined : run(...args);
   };
   const call = (...args: A) => {
     if (timer !== undefined) clearTimeout(timer);

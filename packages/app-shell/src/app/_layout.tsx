@@ -18,6 +18,7 @@ import '@/runtime/repeatHintRuntime';
 import '@/runtime/appearanceRuntime';
 import '@/runtime/countInRuntime';
 import '@/runtime/standaloneMetronomeRuntime';
+import '@/runtime/toolStoreRuntime';
 import '@/runtime/clickSoundRuntime';
 import '@/runtime/backupRuntime';
 import '@/runtime/transportRuntime';
@@ -25,6 +26,7 @@ import '@/runtime/keepAwakeRuntime';
 import '@/runtime/readerFocusRuntime';
 import '@/settings/rigRuntime';
 import '@/settings/toolsRuntime';
+import '@/runtime/toolBreakerRuntime';
 
 import '@/global.css';
 
