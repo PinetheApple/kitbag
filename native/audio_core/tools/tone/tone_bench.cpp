@@ -15,23 +15,16 @@ constexpr double kBlockMicros = 10000.0;
 
 const char* const kNames[] = KB_TONE_TIMBRE_NAMES;
 
+const char* const kAssets[] = KB_TONE_TIMBRE_ASSETS;
+constexpr int32_t kSampled[] = KB_TONE_TIMBRE_SAMPLED;
+
 void Load(kb_engine* engine) {
-  const std::string root = KITBAG_INSTRUMENT_ASSETS;
-  kb_tone_load_instrument(
-      engine,
-      KB_TONE_TIMBRE_PIANO,
-      (root + "/piano").c_str()
-  );
-  kb_tone_load_instrument(
-      engine,
-      KB_TONE_TIMBRE_GUITAR,
-      (root + "/guitar").c_str()
-  );
-  kb_tone_load_instrument(
-      engine,
-      KB_TONE_TIMBRE_STRINGS,
-      (root + "/strings").c_str()
-  );
+  for (int32_t timbre = 0; timbre < KB_TONE_TIMBRES; ++timbre) {
+    if (kSampled[timbre] == 0) continue;
+    const std::string folder =
+        std::string(KITBAG_INSTRUMENT_ASSETS) + "/" + kAssets[timbre];
+    kb_tone_load_instrument(engine, timbre, folder.c_str());
+  }
 }
 
 double MicrosPerBlock(int32_t timbre, bool gliding) {

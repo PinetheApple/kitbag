@@ -84,9 +84,25 @@ typedef enum kb_tone_timbre {
   KB_TONE_TIMBRE_STRINGS = 7,
 } kb_tone_timbre;
 #define KB_TONE_TIMBRES 8
-/* The TS constants generator reads this define as one line. */
+/* Per-timbre tables, indexed by kb_tone_timbre; the TS constants generator
+ * reads each define as one line.
+ * NAMES: display names.
+ * SAMPLED: 1 for a timbre that plays recordings once kb_tone_load_instrument
+ * has loaded them, 0 for one that is synthesised.
+ * ASSETS: the folder, under the shipped instruments directory, holding a
+ * sampled timbre's recordings; "" for one that is synthesised.
+ * HOLDS_QUIETLY: 1 for a timbre whose held note, drone included, decays to a
+ * quiet steady ring; 0 for one that holds its level.
+ * SUCCESSORS: the timbre a stored setting maps to, itself unless the timbre is
+ * kept only for compatibility (Soft, Reed, Organ).
+ * PICKER_TIMBRES: the timbres an instrument choice offers, in order. */
 /* clang-format off */
 #define KB_TONE_TIMBRE_NAMES {"Sine", "Soft", "Reed", "Organ", "Piano", "Pad", "Guitar", "Strings"}
+#define KB_TONE_TIMBRE_SAMPLED {0, 0, 0, 0, 1, 0, 1, 1}
+#define KB_TONE_TIMBRE_ASSETS {"", "", "", "", "piano", "", "guitar", "strings"}
+#define KB_TONE_TIMBRE_HOLDS_QUIETLY {0, 0, 0, 0, 1, 0, 1, 0}
+#define KB_TONE_TIMBRE_SUCCESSORS {KB_TONE_TIMBRE_SINE, KB_TONE_TIMBRE_PAD, KB_TONE_TIMBRE_STRINGS, KB_TONE_TIMBRE_PAD, KB_TONE_TIMBRE_PIANO, KB_TONE_TIMBRE_PAD, KB_TONE_TIMBRE_GUITAR, KB_TONE_TIMBRE_STRINGS}
+#define KB_TONE_PICKER_TIMBRES {KB_TONE_TIMBRE_PIANO, KB_TONE_TIMBRE_PAD, KB_TONE_TIMBRE_GUITAR, KB_TONE_TIMBRE_STRINGS, KB_TONE_TIMBRE_SINE}
 /* clang-format on */
 
 /* Pure intervals by semitone, unison to octave: interval i sounds

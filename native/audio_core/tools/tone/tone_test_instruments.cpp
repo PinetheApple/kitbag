@@ -39,25 +39,6 @@ void Report(bool ok, const char* format, const char* name, double value) {
   Check(ok, message);
 }
 
-void LoadRecordings(kb_engine* engine) {
-  const std::string root = KITBAG_INSTRUMENT_ASSETS;
-  kb_tone_load_instrument(
-      engine,
-      KB_TONE_TIMBRE_PIANO,
-      (root + "/piano").c_str()
-  );
-  kb_tone_load_instrument(
-      engine,
-      KB_TONE_TIMBRE_GUITAR,
-      (root + "/guitar").c_str()
-  );
-  kb_tone_load_instrument(
-      engine,
-      KB_TONE_TIMBRE_STRINGS,
-      (root + "/strings").c_str()
-  );
-}
-
 kb_engine* Unloaded(int32_t voice, int32_t timbre) {
   kb_engine* engine = NewEngine();
   if (engine == nullptr) return nullptr;
@@ -68,7 +49,7 @@ kb_engine* Unloaded(int32_t voice, int32_t timbre) {
 
 kb_engine* Voice(int32_t voice, int32_t timbre) {
   kb_engine* engine = Unloaded(voice, timbre);
-  if (engine != nullptr) LoadRecordings(engine);
+  if (engine != nullptr) LoadInstruments(engine);
   return engine;
 }
 

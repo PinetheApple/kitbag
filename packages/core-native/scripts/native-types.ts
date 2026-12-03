@@ -41,6 +41,11 @@ export interface ToneConstants {
   readonly voicing: readonly EnumMember[];
   readonly timbre: readonly EnumMember[];
   readonly timbreNames: readonly string[];
+  readonly timbreSampled: readonly boolean[];
+  readonly timbreAssets: readonly string[];
+  readonly timbreHoldsQuietly: readonly boolean[];
+  readonly timbreSuccessors: readonly number[];
+  readonly pickerTimbres: readonly number[];
   readonly intervalRatios: readonly ToneRatio[];
   readonly defaultNote: number;
   readonly defaultLevel: number;

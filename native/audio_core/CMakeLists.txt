@@ -578,6 +578,7 @@ if(KITBAG_BUILD_TOOLS)
     tools/tone/tone_test_sample_exact.cpp
     tools/tone/tone_test_sample_reject.cpp
     tools/tone/tone_test_sources.cpp
+    tools/tone/tone_test_tables.cpp
     src/tone/sample_player.cpp
     src/tone/tone_source.cpp
     src/tone/tone_pad.cpp

@@ -4,11 +4,13 @@ import {
   parseDefineInt,
   parseDefineIntList,
   parseDefineNumber,
+  parseDefineEnumList,
+  parseDefineFlagList,
   parseDefineStringList,
   parseEnum,
   parseRangeAfter,
 } from './native-parsers.ts';
-import type { ToneConstants, ToneRatio } from './native-types.ts';
+import type { EnumMember, ToneConstants, ToneRatio } from './native-types.ts';
 
 const INTERVAL_TABLES = [
   'KB_TONE_INTERVAL_NUMERATORS',
@@ -25,7 +27,50 @@ function intervalRatios(header: string): ToneRatio[] {
   }));
 }
 
+type TimbreTables = Pick<
+  ToneConstants,
+  | 'timbreNames'
+  | 'timbreSampled'
+  | 'timbreAssets'
+  | 'timbreHoldsQuietly'
+  | 'timbreSuccessors'
+  | 'pickerTimbres'
+>;
+
+function timbreTables(
+  header: string,
+  timbre: readonly EnumMember[],
+): TimbreTables {
+  const counted = <T>(items: T[]) =>
+    parseCounted(header, 'KB_TONE_TIMBRES', items);
+  return {
+    timbreNames: counted(parseDefineStringList(header, 'KB_TONE_TIMBRE_NAMES')),
+    timbreSampled: counted(
+      parseDefineFlagList(header, 'KB_TONE_TIMBRE_SAMPLED'),
+    ),
+    timbreAssets: counted(
+      parseDefineStringList(header, 'KB_TONE_TIMBRE_ASSETS'),
+    ),
+    timbreHoldsQuietly: counted(
+      parseDefineFlagList(header, 'KB_TONE_TIMBRE_HOLDS_QUIETLY'),
+    ),
+    timbreSuccessors: counted(
+      parseDefineEnumList(header, 'KB_TONE_TIMBRE_SUCCESSORS', timbre),
+    ),
+    pickerTimbres: parseDefineEnumList(
+      header,
+      'KB_TONE_PICKER_TIMBRES',
+      timbre,
+    ),
+  };
+}
+
 export function collectTone(header: string): ToneConstants {
+  const timbre = parseCounted(
+    header,
+    'KB_TONE_TIMBRES',
+    parseEnum(header, 'kb_tone_timbre'),
+  );
   return {
     voice: parseCounted(
       header,
@@ -37,16 +82,8 @@ export function collectTone(header: string): ToneConstants {
       'KB_TONE_VOICINGS',
       parseEnum(header, 'kb_tone_voicing'),
     ),
-    timbre: parseCounted(
-      header,
-      'KB_TONE_TIMBRES',
-      parseEnum(header, 'kb_tone_timbre'),
-    ),
-    timbreNames: parseCounted(
-      header,
-      'KB_TONE_TIMBRES',
-      parseDefineStringList(header, 'KB_TONE_TIMBRE_NAMES'),
-    ),
+    timbre,
+    ...timbreTables(header, timbre),
     intervalRatios: intervalRatios(header),
     defaultNote: parseDefineInt(header, 'KB_TONE_DEFAULT_NOTE'),
     defaultLevel: parseDefineNumber(header, 'KB_TONE_DEFAULT_LEVEL'),

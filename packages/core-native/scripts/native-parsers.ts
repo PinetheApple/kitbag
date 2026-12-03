@@ -104,6 +104,29 @@ export function parseDefineIntList(header: string, name: string): number[] {
   return entries.map(Number);
 }
 
+/** `#define NAME {0, 1, ...}` read as flags; any other value throws. */
+export function parseDefineFlagList(header: string, name: string): boolean[] {
+  const values = parseDefineIntList(header, name);
+  if (!values.every((v) => v === 0 || v === 1))
+    fail(`the 0/1 flags of ${name}`);
+  return values.map((v) => v === 1);
+}
+
+/** `#define NAME {A, B, ...}`, each entry a member of `members`, as its value. */
+export function parseDefineEnumList(
+  header: string,
+  name: string,
+  members: readonly EnumMember[],
+): number[] {
+  const entries = defineList(header, name);
+  if (entries.length === 0) fail(`the members of ${name}`);
+  return entries.map((entry) => {
+    const member = members.find((m) => m.name === entry);
+    if (member === undefined) fail(`member ${entry} of ${name}`);
+    return member.value;
+  });
+}
+
 /** `#define NAME {"a", "b", ...}`. */
 export function parseDefineStringList(header: string, name: string): string[] {
   const strings = defineList(header, name).flatMap((e) => {

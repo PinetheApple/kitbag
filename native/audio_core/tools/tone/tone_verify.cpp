@@ -21,21 +21,7 @@ constexpr int32_t kCycle[] = {
 
 void Sound(kb_engine* engine) {
   kb_tone_set_voicing(engine, kDrone, KB_TONE_VOICING_MAJOR);
-  kb_tone_load_instrument(
-      engine,
-      KB_TONE_TIMBRE_PIANO,
-      KITBAG_INSTRUMENT_ASSETS "/piano"
-  );
-  kb_tone_load_instrument(
-      engine,
-      KB_TONE_TIMBRE_GUITAR,
-      KITBAG_INSTRUMENT_ASSETS "/guitar"
-  );
-  kb_tone_load_instrument(
-      engine,
-      KB_TONE_TIMBRE_STRINGS,
-      KITBAG_INSTRUMENT_ASSETS "/strings"
-  );
+  LoadInstruments(engine);
   kb_tone_set_timbre(engine, kNote, KB_TONE_TIMBRE_PAD);
   kb_tone_set_timbre(engine, kDrone, KB_TONE_TIMBRE_PIANO);
   kb_tone_start(engine, kDrone);
@@ -77,7 +63,7 @@ void RunAllocationTests() {
 
 namespace {
 
-constexpr int kExpectedChecks = 313;
+constexpr int kExpectedChecks = 327;
 
 void RunAll() {
   tone_test::RunPitchTests();
@@ -95,6 +81,7 @@ void RunAll() {
   tone_test::RunSampleExactTests();
   tone_test::RunSampleRejectTests();
   tone_test::RunSourceTests();
+  tone_test::RunTableTests();
 }
 
 }  // namespace

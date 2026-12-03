@@ -69,9 +69,10 @@ constexpr Partials kPianoStandIn = kSoftPartials;
 constexpr Partials kGuitarStandIn = kReedPartials;
 constexpr Partials kStringsStandIn = kReedPartials;
 
+constexpr std::array<int32_t, kTimbres> kSampled = KB_TONE_TIMBRE_SAMPLED;
+
 constexpr bool IsSampled(int32_t timbre) {
-  return timbre == KB_TONE_TIMBRE_PIANO || timbre == KB_TONE_TIMBRE_GUITAR ||
-         timbre == KB_TONE_TIMBRE_STRINGS;
+  return timbre >= 0 && timbre < kTimbres && kSampled[timbre] != 0;
 }
 
 constexpr std::array<Partials, kTimbres> MakeTimbres() {
