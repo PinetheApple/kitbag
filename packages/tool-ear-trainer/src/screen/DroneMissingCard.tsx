@@ -7,9 +7,9 @@ import {
   textStyle,
   type IconName,
 } from '@kitbag/core-design';
+import type { DroneAbsence } from '@kitbag/core-plugin-api';
 import { Text, View } from 'react-native';
 
-import type { DroneAbsence } from '../drone.ts';
 import { DRONE_ABSENT } from './earText.ts';
 
 const ACTION_ICON: Readonly<Record<DroneAbsence, IconName>> = {

@@ -6,10 +6,10 @@ import {
   textRoles,
   textStyle,
 } from '@kitbag/core-design';
+import type { DroneAbsence } from '@kitbag/core-plugin-api';
 import { useMemo } from 'react';
 import { Text, View } from 'react-native';
 
-import type { DroneAbsence } from '../drone.ts';
 import { NO_DRONE_HINTS, START_HINT } from './earText.ts';
 import type { DrillPhase } from './useEarDrill.ts';
 

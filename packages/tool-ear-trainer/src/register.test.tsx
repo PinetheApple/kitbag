@@ -11,8 +11,9 @@ import { fakeHost } from './screen/earTrainer.test-helper.tsx';
   globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true;
 
-const EARLIER = 1;
-const LATER = 2;
+const EARLIEST = 1;
+const EARLIER = 2;
+const LATEST = 3;
 
 function Read({ use }: { readonly use: () => string }) {
   return <>{use()}</>;
@@ -34,7 +35,8 @@ describe('the Home subtext', () => {
       store.setState({
         history: [
           record('earlier', EARLIER, { key: { tonic: 'D', mode: 'minor' } }),
-          record('later', LATER),
+          record('latest', LATEST),
+          record('earliest', EARLIEST, { key: { tonic: 'D', mode: 'minor' } }),
         ],
       });
     });

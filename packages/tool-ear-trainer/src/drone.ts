@@ -14,8 +14,6 @@ export interface TrainerDrone {
 
 export type UseTrainerDrone = () => TrainerDrone;
 
-export type DroneAbsence = 'switchedOff' | 'notInstalled';
-
 export type EarTrainerHost = Pick<
   ToolHost,
   'store' | 'tone' | 'haptics' | 'drone'

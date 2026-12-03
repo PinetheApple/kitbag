@@ -6,11 +6,11 @@ import {
   type AppBarAction,
   type ScreenInsets,
 } from '@kitbag/core-design';
+import type { DroneAbsence } from '@kitbag/core-plugin-api';
 import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { useEarTrainer } from '../context.ts';
-import type { DroneAbsence } from '../drone.ts';
 import { addSession, type EarSessionRecord } from '../logic/history.ts';
 import type { EarSettings } from '../logic/settings.ts';
 import { AnswerPad } from './AnswerPad.tsx';

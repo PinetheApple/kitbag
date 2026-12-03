@@ -1,6 +1,10 @@
-import { keyName, type Degree, type Key } from '@kitbag/core-plugin-api';
+import {
+  keyName,
+  type Degree,
+  type DroneAbsence,
+  type Key,
+} from '@kitbag/core-plugin-api';
 
-import type { DroneAbsence } from '../drone.ts';
 import type { EarHistory } from '../logic/history.ts';
 import { degreesText } from '../logic/labels.ts';
 import {
@@ -39,18 +43,15 @@ export interface DroneAbsentCopy {
   readonly action: string;
 }
 
-const HELD_ROOT = 'to hear questions over a held root.';
-const CADENCE_INSTEAD = 'Each question starts with a cadence instead.';
-
 export const DRONE_ABSENT: Readonly<Record<DroneAbsence, DroneAbsentCopy>> = {
   switchedOff: {
     title: 'Drone is off',
-    body: `${CADENCE_INSTEAD} Turn on Drone ${HELD_ROOT}`,
+    body: 'Each question starts with a cadence instead. Turn on Drone to hear questions over a held root.',
     action: 'Turn on Drone',
   },
   notInstalled: {
     title: 'Drone is not installed',
-    body: `${CADENCE_INSTEAD} Install Drone ${HELD_ROOT}`,
+    body: 'Each question starts with a cadence instead. Install Drone to hear questions over a held root.',
     action: 'Install Drone',
   },
 };
