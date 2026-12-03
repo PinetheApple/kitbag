@@ -56,20 +56,23 @@ vi.mock('@kitbag/core-design', async (original) => {
   };
 });
 
-vi.mock('@kitbag/core-state', async (original) => ({
-  ...(await original<Record<string, unknown>>()),
-  useShownSongId: () => now.song.id,
-  useShownStemSetId: () => now.stem.id,
-  useSongPlayer: (select: (state: Player) => unknown) => select(now.song),
-  useLiveSongPlayer: (select: (state: Player) => unknown) => select(now.song),
-  useLiveStemPlayer: (select: (state: Player) => unknown) => select(now.stem),
-  useLibrarySongs: () => ({}),
-  useStemSongs: () => new Map(),
-  useSetlistSpot: () => now.spot,
-  queuedSongFacts: (queued: { readonly id: number }) =>
-    queued.id === NEXT_SONG_ID ? NEXT_SONG_FACTS : SONG_FACTS,
-  stemFacts: () => STEM_FACTS,
-}));
+vi.mock('@kitbag/core-state', async (original) => {
+  const { shownSongOf } =
+    await import('../../../core-state/src/playOrder/nowPlaying.ts');
+  return {
+    ...(await original<Record<string, unknown>>()),
+    useShownSong: () => shownSongOf(now.stem.id, now.song.id),
+    useSongPlayer: (select: (state: Player) => unknown) => select(now.song),
+    useLiveSongPlayer: (select: (state: Player) => unknown) => select(now.song),
+    useLiveStemPlayer: (select: (state: Player) => unknown) => select(now.stem),
+    useLibrarySongs: () => ({}),
+    useStemSongs: () => new Map(),
+    useSetlistSpot: () => now.spot,
+    queuedSongFacts: (queued: { readonly id: number }) =>
+      queued.id === NEXT_SONG_ID ? NEXT_SONG_FACTS : SONG_FACTS,
+    stemFacts: () => STEM_FACTS,
+  };
+});
 
 (
   globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }

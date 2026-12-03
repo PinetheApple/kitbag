@@ -74,8 +74,7 @@ vi.mock('@kitbag/core-state', async (original) => ({
   useLibrary: () => () => undefined,
   useLiveStemPlayer: () => null,
   useLiveSongPlayer: () => null,
-  useShownSongId: () => null,
-  useShownStemSetId: () => null,
+  useShownSong: () => null,
 }));
 
 const { LibraryRowView } = await import('./LibraryRowView.tsx');

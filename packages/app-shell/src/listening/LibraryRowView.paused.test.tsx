@@ -67,12 +67,16 @@ vi.mock('@kitbag/core-design', async (original) => {
 
 vi.mock('@kitbag/core-state', async (original) => {
   const pure = await original<typeof import('@kitbag/core-state')>();
+  const { shownSongOf } =
+    await import('../../../core-state/src/playOrder/nowPlaying.ts');
   return {
     ...pure,
-    useShownSongId: () =>
-      pure.songShown(now.song as never) ? (now.song.songId ?? null) : null,
-    useShownStemSetId: () =>
-      pure.stemShown(now.stem as never) ? (now.stem.setId ?? null) : null,
+    sameQueuedSong: (await import('@kitbag/core-db')).sameQueuedSong,
+    useShownSong: () =>
+      shownSongOf(
+        pure.stemShown(now.stem as never) ? (now.stem.setId ?? null) : null,
+        pure.songShown(now.song as never) ? (now.song.songId ?? null) : null,
+      ),
     useSongLibrary: (select: (state: { codes: unknown }) => unknown) =>
       select({ codes: {} }),
     songBadge: () => 'grid',
@@ -116,9 +120,10 @@ let renderer: ReactTestRenderer | undefined;
 
 const NEXT_STEM_ROW = { ...STEM_ROW, id: NEXT_ID } as LibraryRow;
 
-function shown(countEndFrame: number | null = null): void {
-  now.song = { status: 'ready', songId: ROW_ID, countEndFrame };
-  now.stem = { status: 'ready', setId: ROW_ID, countEndFrame };
+function shown(row: LibraryRow, countEndFrame: number | null = null): void {
+  if (row.kind === 'stems')
+    now.stem = { status: 'ready', setId: ROW_ID, countEndFrame };
+  else now.song = { status: 'ready', songId: ROW_ID, countEndFrame };
 }
 
 function rows(...shownRows: LibraryRow[]) {
@@ -170,7 +175,7 @@ afterEach(() => {
 
 describe('a paused stem song row', () => {
   beforeEach(() => {
-    shown();
+    shown(STEM_ROW);
     mount(STEM_ROW);
   });
 
@@ -188,7 +193,7 @@ describe('a paused stem song row', () => {
 
 describe('a paused single song row', () => {
   beforeEach(() => {
-    shown();
+    shown(SONG_ROW);
     mount(SONG_ROW);
   });
 
@@ -215,14 +220,14 @@ describe('a stem song row during a setlist advance', () => {
 
 describe('a count-in on the current row', () => {
   it('counts as playing for a stem song', () => {
-    shown(COUNT_END);
+    shown(STEM_ROW, COUNT_END);
     mount(STEM_ROW);
     expect(frame(STOPPED, COUNTING)).toContain('Playing · 0:30');
     expect(frame(STOPPED, COUNTED)).toContain('Paused · 0:30');
   });
 
   it('counts as playing for a single song', () => {
-    shown(COUNT_END);
+    shown(SONG_ROW, COUNT_END);
     mount(SONG_ROW);
     expect(frame(STOPPED, COUNTING)).toContain('icon:pause');
     expect(frame(STOPPED, COUNTED)).toContain('icon:play');
@@ -231,24 +236,24 @@ describe('a count-in on the current row', () => {
 
 describe('the current row before the first frame', () => {
   it('says Paused straight away for a stem song paused at mount', () => {
-    shown();
+    shown(STEM_ROW);
     expect(mount(STEM_ROW)).toContain('Paused · 0:30');
   });
 
   it('shows the play tile straight away for a single song paused at mount', () => {
-    shown();
+    shown(SONG_ROW);
     expect(mount(SONG_ROW)).toContain('icon:play');
   });
 
   it('says Playing straight away for a song playing at mount', () => {
     engine.mixer_playing = PLAYING;
-    shown();
+    shown(STEM_ROW);
     expect(mount(STEM_ROW)).toContain('Playing · 0:30');
   });
 
   it('says Playing straight away for a song counting in at mount', () => {
     engine.frames_rendered = COUNTING;
-    shown(COUNT_END);
+    shown(STEM_ROW, COUNT_END);
     expect(mount(STEM_ROW)).toContain('Playing · 0:30');
   });
 });
