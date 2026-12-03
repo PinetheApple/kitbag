@@ -11,14 +11,10 @@ import {
 import { Text, View } from 'react-native';
 
 import type { IntroStep } from '../logic/intro.ts';
+import { SOUNDING } from './earText.ts';
+import { litStyles } from './litStyle.ts';
 
-type StepState = 'played' | 'sounding' | 'ahead';
-
-const STEP_WORDS: Readonly<Record<StepState, string>> = {
-  played: 'played',
-  sounding: 'sounding',
-  ahead: 'ahead',
-};
+type StepState = 'played' | typeof SOUNDING | 'ahead';
 
 const useStyles = createThemedStyles((theme) => ({
   ladder: {
@@ -38,17 +34,13 @@ const useStyles = createThemedStyles((theme) => ({
     borderColor: theme.color.line,
     backgroundColor: theme.color.surface2,
   },
-  sounding: {
-    borderColor: theme.color.accentDim,
-    backgroundColor: theme.activeControlFill,
-  },
   label: { ...textStyle(textRoles.badge), color: theme.color.text2 },
-  soundingLabel: { color: theme.color[theme.accentInk] },
+  ...litStyles(theme),
 }));
 
 function stateOf(step: number, at: number): StepState {
   if (step < at) return 'played';
-  return step === at ? 'sounding' : 'ahead';
+  return step === at ? SOUNDING : 'ahead';
 }
 
 export interface IntroLadderProps {
@@ -67,18 +59,13 @@ export function IntroLadder({ steps, at }: IntroLadderProps) {
             key={index}
             accessible
             accessibilityRole="text"
-            accessibilityLabel={`${step.label}, ${STEP_WORDS[state]}`}
-            style={[styles.badge, state === 'sounding' && styles.sounding]}
+            accessibilityLabel={`${step.label}, ${state}`}
+            style={[styles.badge, state === SOUNDING && styles.lit]}
           >
             {state === 'played' ? (
               <Icon name="check" size="checkMark" color="text2" />
             ) : null}
-            <Text
-              style={[
-                styles.label,
-                state === 'sounding' && styles.soundingLabel,
-              ]}
-            >
+            <Text style={[styles.label, state === SOUNDING && styles.litInk]}>
               {step.label}
             </Text>
           </View>

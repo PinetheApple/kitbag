@@ -40,6 +40,10 @@ describe('introSteps', () => {
     expect(intervals(steps)).toEqual([4, 7, 9, 0]);
   });
 
+  it('plays the root once when only degree 1 is selected', () => {
+    expect(labels(introSteps(A_MAJOR, 'degrees', [1]))).toEqual(['1']);
+  });
+
   it('plays I IV V I in the current key for Cadence', () => {
     const steps = introSteps(A_MAJOR, 'cadence', ONE_TO_SIX);
     expect(labels(steps)).toEqual(['I', 'IV', 'V', 'I']);
@@ -61,6 +65,22 @@ describe('introSteps', () => {
     const steps = introSteps(C_MINOR, 'cadence', ONE_TO_SIX);
     expect(labels(steps)).toEqual(['i', 'iv', 'V', 'i']);
     expect(intervals(steps)).toEqual([0, 5, 7, 0]);
+    expect(steps.map((s) => s.playback.chord)).toEqual([
+      'minor',
+      'minor',
+      'major',
+      'minor',
+    ]);
+  });
+
+  it('lights only the root and fifth of the raised-7th V in minor', () => {
+    const steps = introSteps(C_MINOR, 'cadence', ONE_TO_SIX);
+    expect(steps.map((s) => s.sounding)).toEqual([
+      [1, 3, 5],
+      [4, 6, 1],
+      [5, 2],
+      [1, 3, 5],
+    ]);
   });
 });
 

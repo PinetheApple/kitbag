@@ -29,7 +29,12 @@ import {
 } from '../logic/settings.ts';
 import { summarize, type SessionSummary } from '../logic/summary.ts';
 import { isLive } from './phase.ts';
-import { introEndMs, introStepMs, type Cue } from './sounds.ts';
+import {
+  introEndMs,
+  introLastNoteEndMs,
+  introStepMs,
+  type Cue,
+} from './sounds.ts';
 import { useLatest } from './useLatest.ts';
 import { useSessionAudio } from './useSessionAudio.ts';
 
@@ -39,7 +44,7 @@ export interface QuizResult {
   readonly weekBefore: number | null;
 }
 
-export interface IntroView {
+export interface IntroRun {
   readonly kind: Intro;
   readonly steps: readonly IntroStep[];
   readonly at: number;
@@ -49,7 +54,7 @@ export interface QuizState {
   readonly session: EarSession;
   readonly reference: Reference;
   readonly result: QuizResult | null;
-  readonly intro: IntroView | null;
+  readonly introRun: IntroRun | null;
 }
 
 export interface EarQuizOptions {
@@ -80,7 +85,7 @@ interface Run {
   startedAt: number;
   autoNext: Timer | null;
   introTimers: Timer[];
-  leadUntil: number;
+  leadEndsAtMs: number;
 }
 
 const BEFORE_FIRST_STEP = -1;
@@ -107,11 +112,11 @@ function idleState(settings: EarSettings, drone: TrainerDrone): QuizState {
     session: idleSession(settings),
     reference: referenceOf(settings, drone),
     result: null,
-    intro: null,
+    introRun: null,
   };
 }
 
-function introTimers(
+function scheduleIntroSteps(
   steps: readonly IntroStep[],
   leadMs: number,
   show: (at: number | null) => void,
@@ -124,6 +129,12 @@ function introTimers(
         },
         introStepMs(leadMs, at),
       ),
+    ),
+    setTimeout(
+      () => {
+        show(steps.length);
+      },
+      introLastNoteEndMs(leadMs, steps.length),
     ),
     setTimeout(
       () => {
@@ -151,7 +162,7 @@ export function useEarQuiz(options: EarQuizOptions): EarQuiz {
     startedAt: 0,
     autoNext: null,
     introTimers: [],
-    leadUntil: 0,
+    leadEndsAtMs: 0,
   });
   const audio = useSessionAudio(options.tone, options.drone);
 
@@ -189,7 +200,7 @@ export function useEarQuiz(options: EarQuizOptions): EarQuiz {
       commit({
         session: endSession(session),
         reference: run.current.state.reference,
-        intro: null,
+        introRun: null,
         result: {
           summary: summarize(session.tally),
           settings: session.settings,
@@ -202,7 +213,7 @@ export function useEarQuiz(options: EarQuizOptions): EarQuiz {
 
   const ask = useCallback(
     (session: EarSession, reference: Reference, cue: Cue) => {
-      commit({ session, reference, result: null, intro: null });
+      commit({ session, reference, result: null, introRun: null });
       if (session.question !== null) {
         audio.sound(session.settings, [session.question], cue);
       }
@@ -221,16 +232,16 @@ export function useEarQuiz(options: EarQuizOptions): EarQuiz {
         intro: steps.map((step) => step.playback),
       };
       const box = run.current;
-      box.leadUntil = Date.now() + cue.leadMs;
-      box.introTimers = introTimers(steps, cue.leadMs, (at) => {
-        const view = at === null ? null : { kind, steps, at };
-        commit({ ...run.current.state, intro: view });
+      box.leadEndsAtMs = Date.now() + cue.leadMs;
+      box.introTimers = scheduleIntroSteps(steps, cue.leadMs, (at) => {
+        const introRun = at === null ? null : { kind, steps, at };
+        commit({ ...run.current.state, introRun });
       });
       commit({
         session,
         reference,
         result: null,
-        intro: { kind, steps, at: BEFORE_FIRST_STEP },
+        introRun: { kind, steps, at: BEFORE_FIRST_STEP },
       });
       if (session.question !== null) {
         audio.sound(session.settings, [session.question], cue);
@@ -267,22 +278,22 @@ export function useEarQuiz(options: EarQuizOptions): EarQuiz {
 
   const skipIntro = useCallback(() => {
     const now = run.current.state;
-    if (now.intro === null) return;
+    if (now.introRun === null) return;
     stopTimers();
-    const leadMs = Math.max(0, run.current.leadUntil - Date.now());
+    const leadMs = Math.max(0, run.current.leadEndsAtMs - Date.now());
     ask(now.session, now.reference, cueFor(now.reference, leadMs));
   }, [stopTimers, ask]);
 
   const replayIntro = useCallback(() => {
     const now = run.current.state;
-    if (now.session.phase !== 'asking' || now.intro !== null) return;
+    if (now.session.phase !== 'asking' || now.introRun !== null) return;
     introduce(now.session, now.reference, 0);
   }, [introduce]);
 
   const answer = useCallback(
     (degree: Degree) => {
       const now = run.current.state.session;
-      if (now.phase !== 'asking' || run.current.state.intro !== null) return;
+      if (now.phase !== 'asking' || run.current.state.introRun !== null) return;
       const answered = answerQuestion(now, degree);
       commit({ ...run.current.state, session: answered });
       const { haptics } = latest.current;
@@ -299,7 +310,7 @@ export function useEarQuiz(options: EarQuizOptions): EarQuiz {
 
   const audition = useCallback(
     (degree: Degree) => {
-      if (run.current.state.intro !== null) return;
+      if (run.current.state.introRun !== null) return;
       const now = run.current.state.session;
       const settings = isLive(now) ? now.settings : latest.current.settings;
       audio.sound(settings, [degree], NO_CUE);
@@ -309,7 +320,7 @@ export function useEarQuiz(options: EarQuizOptions): EarQuiz {
 
   const hearAgain = useCallback(() => {
     const now = run.current.state.session;
-    if (!isLive(now) || run.current.state.intro !== null) return;
+    if (!isLive(now) || run.current.state.introRun !== null) return;
     audio.sound(now.settings, replayOrder(now), NO_CUE);
   }, [audio]);
 

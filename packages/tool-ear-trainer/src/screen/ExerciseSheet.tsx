@@ -307,7 +307,7 @@ export function ExerciseSheet({
           accessibilityLabel={SESSION_INTRO_LABEL}
           onSelect={pickIntro}
         />
-        <DockHint>{introHint(settings.intro, settings, reference)}</DockHint>
+        <DockHint>{introHint(settings, reference)}</DockHint>
         <Button label="Done" variant="primary" onPress={onDismiss} />
       </View>
     </Sheet>

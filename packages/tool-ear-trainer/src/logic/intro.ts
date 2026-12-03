@@ -1,6 +1,6 @@
 import { romanNumeral, type Degree, type Key } from '@kitbag/core-theory';
 
-import { chordDegrees } from './chords.ts';
+import { tonesInScale } from './chords.ts';
 import {
   CADENCE_DEGREES,
   cadenceChord,
@@ -11,6 +11,8 @@ import {
 import type { Intro, Reference } from './settings.ts';
 
 export const DEFAULT_INTRO: Intro = 'degrees';
+
+const LADDER_MIN_STEPS = 2;
 
 export interface IntroStep {
   readonly label: string;
@@ -24,6 +26,18 @@ export function introAvailable(intro: Intro, reference: Reference): boolean {
 
 export function introFor(intro: Intro, reference: Reference): Intro {
   return introAvailable(intro, reference) ? intro : DEFAULT_INTRO;
+}
+
+export function introDegrees(degrees: readonly Degree[]): readonly Degree[] {
+  return [...new Set(degrees)].sort((a, b) => a - b);
+}
+
+export function onlyTonic(degrees: readonly Degree[]): boolean {
+  return degrees.every((degree) => degree === TONIC);
+}
+
+export function hasLadder(steps: readonly IntroStep[]): boolean {
+  return steps.length >= LADDER_MIN_STEPS;
 }
 
 function noteStep(key: Key, degree: Degree): IntroStep {
@@ -40,7 +54,7 @@ function cadenceStep(key: Key, degree: Degree): IntroStep {
   return {
     label: playback.chord === 'major' ? numeral : numeral.toLowerCase(),
     playback,
-    sounding: chordDegrees(degree),
+    sounding: tonesInScale(key, degree, playback.chord),
   };
 }
 
@@ -53,7 +67,7 @@ export function introSteps(
     return CADENCE_DEGREES.map((degree) => cadenceStep(key, degree));
   }
   const tonic = noteStep(key, TONIC);
-  if (intro === 'root') return [tonic];
-  const upTheScale = [...new Set(degrees)].sort((a, b) => a - b);
+  const upTheScale = introDegrees(degrees);
+  if (intro === 'root' || onlyTonic(upTheScale)) return [tonic];
   return [...upTheScale.map((degree) => noteStep(key, degree)), tonic];
 }

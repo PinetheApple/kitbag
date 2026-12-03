@@ -14,6 +14,7 @@ import {
   noteName,
   octaveOf,
   pitchClassOf as midiPitchClass,
+  romanNumeral,
   scaleOf,
   SEMITONES_PER_OCTAVE,
   SHARP_NAMES,
@@ -310,5 +311,19 @@ describe('the shared values', () => {
     expect(() => {
       (record as Record<string, unknown>).major = 'X';
     }).toThrow(TypeError);
+  });
+});
+
+describe('romanNumeral', () => {
+  it('names each degree in upper-case Roman numerals', () => {
+    expect(DEGREES.map(romanNumeral)).toEqual([
+      'I',
+      'II',
+      'III',
+      'IV',
+      'V',
+      'VI',
+      'VII',
+    ]);
   });
 });

@@ -2,7 +2,12 @@ import type { DroneAbsence } from '@kitbag/core-plugin-api';
 import { keyName, type Degree, type Key } from '@kitbag/core-theory';
 
 import type { EarHistory } from '../logic/history.ts';
-import { introAvailable, introSteps, type IntroStep } from '../logic/intro.ts';
+import {
+  introDegrees,
+  introSteps,
+  onlyTonic,
+  type IntroStep,
+} from '../logic/intro.ts';
 import { degreesText } from '../logic/labels.ts';
 import { TONIC } from '../logic/playback.ts';
 import {
@@ -36,7 +41,17 @@ export const STREAK_LABEL = 'Streak';
 export const SUMMARY_TITLE = 'Session done';
 export const SAVED_NOTE = 'Saved on this phone.';
 export const RESULT_WORDS = { right: 'right', wrong: 'wrong' } as const;
-export const SOUNDING = 'sounding';
+export const SOUNDING = 'sounding' as const;
+const CARD_STATE_WORDS = {
+  playing: 'playing',
+  off: 'off',
+  intro: 'intro',
+} as const;
+const INTRO_CAPTION = 'INTRO';
+const ROOT_CAPTION = 'ROOT';
+const DEGREES_CAPTION = 'DEGREES';
+const CADENCE_CAPTION = 'CADENCE';
+const THEN_CAPTION = ', THEN';
 export const INTRO_HEADLINE = 'Hear the key';
 export const SKIP_INTRO = 'Skip intro';
 export const PLAY_INTRO_AGAIN = 'Play intro again';
@@ -71,22 +86,31 @@ export function exerciseTitle(settings: EarSettings): string {
   return `${keyName(settings.key)}${SEP}${settings.kind}`;
 }
 
+export interface CardState {
+  readonly droneNote: string;
+  readonly droneOn: boolean;
+  readonly instrument: string;
+  readonly introducing: boolean;
+}
+
+function cardStateWord({ droneOn, introducing }: CardState): string {
+  if (introducing) return CARD_STATE_WORDS.intro;
+  return droneOn ? CARD_STATE_WORDS.playing : CARD_STATE_WORDS.off;
+}
+
 export function exerciseSubtitle(
   reference: Reference,
   settings: EarSettings,
-  drone: { readonly note: string; readonly on: boolean },
-  instrument: string,
-  introducing: boolean,
+  card: CardState,
 ): string {
   const degrees = `degrees ${degreesText(settings.degrees)}`;
   if (reference === 'cadence')
-    return ['Cadence', instrument, degrees].join(SEP);
-  const state = drone.on ? 'playing' : 'off';
+    return ['Cadence', card.instrument, degrees].join(SEP);
   return [
-    `Drone on ${drone.note}`,
-    instrument,
+    `Drone on ${card.droneNote}`,
+    card.instrument,
     degrees,
-    introducing ? 'intro' : state,
+    cardStateWord(card),
   ].join(SEP);
 }
 
@@ -113,28 +137,39 @@ function stepsText(steps: readonly IntroStep[]): string {
   return steps.map((step) => step.label).join(STEP_DASH);
 }
 
+function degreesCaption(degrees: readonly Degree[]): string {
+  const up = introDegrees(degrees);
+  const text = `${DEGREES_CAPTION} ${degreesText(up)}`;
+  return onlyTonic(up) ? text : `${text}${THEN_CAPTION} ${String(TONIC)}`;
+}
+
+function introCaptionBody(
+  kind: Intro,
+  degrees: readonly Degree[],
+  steps: readonly IntroStep[],
+): string {
+  if (kind === 'root') return ROOT_CAPTION;
+  if (kind === 'cadence') return `${CADENCE_CAPTION} ${stepsText(steps)}`;
+  return degreesCaption(degrees);
+}
+
 export function introCaption(
   kind: Intro,
   degrees: readonly Degree[],
   steps: readonly IntroStep[],
 ): string {
-  if (kind === 'root') return `INTRO${SEP}ROOT`;
-  if (kind === 'cadence') return `INTRO${SEP}CADENCE ${stepsText(steps)}`;
-  return `INTRO${SEP}DEGREES ${degreesText(degrees)}, THEN ${String(TONIC)}`;
+  return `${INTRO_CAPTION}${SEP}${introCaptionBody(kind, degrees, steps)}`;
 }
 
-export function introHint(
-  intro: Intro,
-  settings: EarSettings,
-  reference: Reference,
-): string {
-  if (!introAvailable('cadence', reference)) return CADENCE_INTRO_OFF;
-  if (intro === 'root') return ROOT_INTRO_HINT;
-  if (intro === 'cadence') {
+export function introHint(settings: EarSettings, reference: Reference): string {
+  if (reference === 'cadence') return CADENCE_INTRO_OFF;
+  if (settings.intro === 'cadence') {
     const cadence = stepsText(introSteps(settings.key, 'cadence', []));
     return `${cadence} in ${keyName(settings.key)}, then the first question.`;
   }
-  return `Degrees ${settings.degrees.join(' ')} up the scale, then the root.`;
+  const up = introDegrees(settings.degrees);
+  if (settings.intro === 'root' || onlyTonic(up)) return ROOT_INTRO_HINT;
+  return `Degrees ${up.join(' ')} up the scale, then the root.`;
 }
 
 export function questionCaption(questionNumber: number): string {

@@ -24,12 +24,13 @@ import {
   TITLE,
 } from './earText.ts';
 import { ExerciseSheet } from './ExerciseSheet.tsx';
+import { hasLadder } from '../logic/intro.ts';
 import { IntroLadder } from './IntroLadder.tsx';
 import { isLive } from './phase.ts';
 import { rootName, rootNear } from './pitch.ts';
 import { QuizDock } from './QuizDock.tsx';
 import { QuizReadout } from './QuizReadout.tsx';
-import { padViews, readoutOf, soundingDegrees } from './quizView.ts';
+import { hearAgainState, padViews, readoutOf } from './quizView.ts';
 import { StatLine } from './StatLine.tsx';
 import { SummarySheet } from './SummarySheet.tsx';
 import { referenceOf, useEarQuiz } from './useEarQuiz.ts';
@@ -85,9 +86,9 @@ export function EarTrainerScreen({
     onRecord,
   });
   const { state } = quiz;
-  const { session, intro } = state;
+  const { session, introRun } = state;
   const live = isLive(session);
-  const introducing = intro !== null;
+  const introducing = introRun !== null;
   const canReplayIntro = session.phase === 'asking' && !introducing;
   const shown = session.phase === 'idle' ? settings : session.settings;
   const idleReference = referenceOf(settings, drone);
@@ -123,16 +124,12 @@ export function EarTrainerScreen({
   );
   const frame = useMemo(() => ({ paddingTop: insets.top }), [insets.top]);
   const title = exerciseTitle(shown);
-  const subtitle = exerciseSubtitle(
-    reference,
-    shown,
-    {
-      note: rootName(shown.key, rootNear(shown.key, drone.rootMidi)),
-      on: drone.on,
-    },
-    instrument.name,
+  const subtitle = exerciseSubtitle(reference, shown, {
+    droneNote: rootName(shown.key, rootNear(shown.key, drone.rootMidi)),
+    droneOn: drone.on,
+    instrument: instrument.name,
     introducing,
-  );
+  });
   const showMissing = !drone.installed && settings.reference === 'drone';
 
   return (
@@ -157,8 +154,8 @@ export function EarTrainerScreen({
         ) : null}
         <View style={styles.spacer} />
         <QuizReadout readout={readoutOf(state, shown, idleReference)} />
-        {intro !== null && intro.steps.length > 1 ? (
-          <IntroLadder steps={intro.steps} at={intro.at} />
+        {introRun !== null && hasLadder(introRun.steps) ? (
+          <IntroLadder steps={introRun.steps} at={introRun.at} />
         ) : null}
         {canReplayIntro ? (
           <View style={styles.centred}>
@@ -176,9 +173,8 @@ export function EarTrainerScreen({
         <View style={styles.spacer} />
         <StatLine tally={session.tally} />
         <AnswerPad
-          cells={padViews(session, shown, soundingDegrees(intro))}
-          canHearAgain={live && !introducing}
-          introducing={introducing}
+          cells={padViews(session, shown, introRun)}
+          hearAgain={hearAgainState(session, introRun)}
           onDegree={onDegree}
           onHearAgain={quiz.hearAgain}
         />

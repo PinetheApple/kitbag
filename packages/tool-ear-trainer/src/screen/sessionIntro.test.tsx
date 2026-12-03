@@ -9,7 +9,15 @@ import {
   unmountScreen,
   VOICINGS,
 } from './earTrainer.test-helper.tsx';
-import { DRONE_LEAD_MS, INTRO_STEP_MS, introEndMs, NOTE_MS } from './sounds.ts';
+import {
+  AFTER_CADENCE_MS,
+  CADENCE_STEP_MS,
+  DRONE_LEAD_MS,
+  INTRO_STEP_MS,
+  introEndMs,
+  introLastNoteEndMs,
+  NOTE_MS,
+} from './sounds.ts';
 
 (
   globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }
@@ -24,6 +32,8 @@ const DEGREES_UP = [0, 2, 4, 5, 7, 9, 0];
 const CADENCE = [0, 5, 7, 0];
 const ALL_DEGREE_STEPS = 8;
 const PLAYED_BEFORE_SKIP = 2;
+const CADENCE_THEN_QUESTION_MS =
+  CADENCE.length * CADENCE_STEP_MS + AFTER_CADENCE_MS;
 
 type Screen = Awaited<ReturnType<typeof mount>>;
 
@@ -85,11 +95,46 @@ describe('Ear trainer session intro', () => {
     expect(screen.byLabel('2, played')).toBeDefined();
     expect(screen.byLabel('3, sounding')).toBeDefined();
     expect(screen.byLabel('4, ahead')).toBeDefined();
-    await flush(introEndMs(DRONE_LEAD_MS, DEGREES_UP.length) - stepAt(2));
+    expect(screen.disabled('3, C♯')).toBe(true);
+    const lastNoteEnds = introLastNoteEndMs(DRONE_LEAD_MS, DEGREES_UP.length);
+    await flush(lastNoteEnds - 1 - stepAt(2));
+    expect(sounding(screen)).toEqual(['1, A']);
+    await flush(1);
+    expect(sounding(screen)).toEqual([]);
+    expect(screen.byLabel('1, played')).toBeDefined();
+    await flush(introEndMs(DRONE_LEAD_MS, DEGREES_UP.length) - lastNoteEnds);
     expect(screen.has('QUESTION 1 · LISTEN')).toBe(true);
     expect(screen.intervals()).toEqual([...DEGREES_UP, FOURTH]);
     expect(sounding(screen)).toEqual([]);
     expect(screen.disabled('Hear again')).toBe(false);
+    expect(screen.disabled('3, C♯')).toBe(false);
+  });
+
+  it('ignores pad taps during the intro and still plays the question', async () => {
+    const screen = await mount(withIntro('degrees'));
+    await screen.press('Start');
+    await flush(stepAt(1));
+    const heard = screen.intervals().length;
+    await screen.press('3, C♯');
+    expect(screen.intervals()).toHaveLength(heard);
+    expect(screen.haptics.confirm).not.toHaveBeenCalled();
+    expect(screen.haptics.reject).not.toHaveBeenCalled();
+    await flush(introEndMs(DRONE_LEAD_MS, DEGREES_UP.length) - stepAt(1));
+    expect(screen.has('QUESTION 1 · LISTEN')).toBe(true);
+    expect(screen.has('0 of 0')).toBe(true);
+    expect(screen.intervals()).toEqual([...DEGREES_UP, FOURTH]);
+  });
+
+  it('plays and records nothing more once the screen closes during the intro', async () => {
+    const screen = await mount(withIntro('degrees'));
+    await screen.press('Start');
+    await flush(stepAt(1));
+    const plays = screen.tone.play.mock.calls.length;
+    unmountScreen();
+    await flush(introEndMs(DRONE_LEAD_MS, DEGREES_UP.length) + NOTE_MS);
+    expect(screen.tone.play.mock.calls.length).toBe(plays);
+    expect(screen.drone?.stop).toHaveBeenCalledOnce();
+    expect(screen.store.getState().history).toEqual([]);
   });
 
   it('plays only the root for Root, then question 1', async () => {
@@ -200,5 +245,23 @@ describe('Ear trainer session intro', () => {
     expect(screen.has('1 of 1')).toBe(true);
     await screen.press(RIGHT_LABEL);
     expect(screen.has('2 · best 2')).toBe(true);
+  });
+
+  it('plays the intro again, then the cadence and the question, under the Cadence reference', async () => {
+    const screen = await mount(withIntro('degrees', { reference: 'cadence' }));
+    await screen.press('Start');
+    await screen.press('Skip intro');
+    await flush(CADENCE_THEN_QUESTION_MS);
+    expect(screen.has('QUESTION 1 · LISTEN')).toBe(true);
+    const before = screen.intervals().length;
+    await screen.press('Play intro again');
+    expect(screen.has('INTRO · DEGREES 1–6, THEN 1')).toBe(true);
+    await flush(introEndMs(0, DEGREES_UP.length) + CADENCE_THEN_QUESTION_MS);
+    expect(screen.intervals().slice(before)).toEqual([
+      ...DEGREES_UP,
+      ...CADENCE,
+      FOURTH,
+    ]);
+    expect(screen.has('QUESTION 1 · LISTEN')).toBe(true);
   });
 });

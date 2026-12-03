@@ -9,7 +9,6 @@ import {
 } from '@kitbag/core-design';
 import { Text, View } from 'react-native';
 
-import { QUESTION_HEADLINE } from './earText.ts';
 import type { Readout } from './quizView.ts';
 
 const useStyles = createThemedStyles((theme) => ({
@@ -56,12 +55,10 @@ export function QuizReadout({ readout }: { readonly readout: Readout }) {
       </View>
     );
   }
-  if (readout.kind === 'question' || readout.kind === 'intro') {
-    const headline =
-      readout.kind === 'intro' ? readout.headline : QUESTION_HEADLINE;
+  if (readout.kind === 'listen') {
     return (
       <View accessibilityLiveRegion="polite" style={styles.readout}>
-        <Text style={styles.headline}>{headline}</Text>
+        <Text style={styles.headline}>{readout.headline}</Text>
         <View style={styles.captionRow}>
           <Text style={styles.caption}>{readout.caption}</Text>
           <Icon name="sound" size="action" color="text2" />
