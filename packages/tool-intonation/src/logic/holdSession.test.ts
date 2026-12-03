@@ -130,6 +130,77 @@ describe('Sing or play time in band', () => {
   });
 });
 
+describe('Sing or play hold grace', () => {
+  const MS_PER_SECOND = 1000;
+  const GRACE_STEP_MS = 10;
+  const BELOW_GRACE_MS = 140;
+  const ABOVE_GRACE_MS = 160;
+
+  function away(
+    session: HoldSession,
+    cents: number | null,
+    ms: number,
+  ): HoldSession {
+    let next = session;
+    for (let elapsed = 0; elapsed < ms; elapsed += GRACE_STEP_MS) {
+      next = accumulateHold(next, {
+        centsFromPure: cents,
+        dtSeconds: GRACE_STEP_MS / MS_PER_SECOND,
+      });
+    }
+    return next;
+  }
+
+  const holding = feed(startHoldSession(), 0, 1.5);
+
+  it.each([
+    ['out of band', 30],
+    ['silent', null],
+  ])('keeps the hold through a %s exit under the grace', (_, cents) => {
+    const wobbled = away(holding, cents, BELOW_GRACE_MS);
+    expect(wobbled.holdProgressSeconds).toBe(holding.holdProgressSeconds);
+    expect(feed(wobbled, 0, 1.5).band).toBe(10);
+  });
+
+  it.each([
+    ['out of band', 30],
+    ['silent', null],
+  ])('resets the hold after a %s exit past the grace', (_, cents) => {
+    const left = away(holding, cents, ABOVE_GRACE_MS);
+    expect(left.holdProgressSeconds).toBe(0);
+    expect(feed(left, 0, 1.5).band).toBe(15);
+  });
+
+  it('does not count grace time toward the hold or the in-band time', () => {
+    const wobbled = away(holding, 30, BELOW_GRACE_MS);
+    expect(wobbled.holdProgressSeconds).toBeCloseTo(1.5);
+    expect(wobbled.inBandSeconds).toBeCloseTo(1.5);
+    expect(wobbled.sessionSeconds).toBeCloseTo(
+      1.5 + BELOW_GRACE_MS / MS_PER_SECOND,
+    );
+  });
+
+  it('gives every wobble a fresh grace once back in band', () => {
+    let session = holding;
+    for (let wobble = 0; wobble < 3; wobble += 1) {
+      session = feed(away(session, 30, BELOW_GRACE_MS), 0, FRAME_SECONDS);
+    }
+    expect(session.holdProgressSeconds).toBeCloseTo(1.5 + 3 * FRAME_SECONDS);
+  });
+
+  it('counts the longest hold through a wobble under the grace', () => {
+    const wobbled = feed(away(holding, 30, BELOW_GRACE_MS), 0, 1);
+    expect(wobbled.longestHoldSeconds).toBeCloseTo(2.5);
+    const left = feed(away(holding, 30, ABOVE_GRACE_MS), 0, 1);
+    expect(left.longestHoldSeconds).toBeCloseTo(1.5);
+  });
+
+  it('resets when a wobble and a dropout in a row add up past the grace', () => {
+    const left = away(away(holding, 30, BELOW_GRACE_MS), null, ABOVE_GRACE_MS);
+    expect(left.holdProgressSeconds).toBe(0);
+  });
+});
+
 describe('Sing or play sample timing', () => {
   const inBand = startHoldSession();
   const started = feed(inBand, 0, 1);
