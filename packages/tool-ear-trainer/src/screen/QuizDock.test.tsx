@@ -8,7 +8,12 @@ import {
   ThemeProvider,
 } from '@kitbag/core-design';
 import { act, type ReactElement } from 'react';
-import { StyleSheet, type StyleProp, type TextStyle } from 'react-native';
+import {
+  StyleSheet,
+  type StyleProp,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
 import {
   create,
   type ReactTestInstance,
@@ -51,7 +56,7 @@ function dockHintStyle(): TextStyle {
   return hintStyle(render(<DockHint>{HINT}</DockHint>).root);
 }
 
-function idleDock(phase: Phase): ReactTestRenderer {
+function dock(phase: Phase): ReactTestRenderer {
   return render(
     <QuizDock
       phase={phase}
@@ -68,7 +73,7 @@ describe('Ear trainer dock hint', () => {
   it.each<Phase>(['idle', 'done'])(
     'uses the shared dock hint style when %s',
     (phase) => {
-      const style = hintStyle(idleDock(phase).root);
+      const style = hintStyle(dock(phase).root);
       expect(style).toEqual(dockHintStyle());
       expect(style.fontSize).toBe(textRoles.sheetHint.size);
       expect(style.lineHeight).toBe(textRoles.sheetHint.size * lineRatio.hint);
@@ -76,18 +81,60 @@ describe('Ear trainer dock hint', () => {
       expect(style.textAlign).toBeUndefined();
     },
   );
+});
 
-  it('keeps the Start button at the sheet button height', () => {
-    const [button] = idleDock('idle').root.findAll(
-      (node) =>
-        String(node.type) === 'Pressable' &&
-        node.props.accessibilityRole === 'button',
+const COLUMN_PHASES: readonly Phase[] = ['idle', 'asking', 'right', 'done'];
+const ALL_PHASES: readonly Phase[] = [...COLUMN_PHASES, 'wrong'];
+
+function buttons(root: ReactTestInstance): ReactTestInstance[] {
+  return root.findAll(
+    (node) =>
+      String(node.type) === 'Pressable' &&
+      node.props.accessibilityRole === 'button',
+  );
+}
+
+function viewStyle(node: ReactTestInstance): ViewStyle {
+  return StyleSheet.flatten(node.props.style as StyleProp<ViewStyle>) ?? {};
+}
+
+function faceOf(button: ReactTestInstance): ReactTestInstance {
+  const face = button.children[0];
+  if (face === undefined || typeof face === 'string')
+    throw new Error('no button face');
+  return face;
+}
+
+describe('Ear trainer dock layout', () => {
+  it.each(COLUMN_PHASES)(
+    'does not flex the lone %s button down to nothing in the column',
+    (phase) => {
+      const found = buttons(dock(phase).root);
+      expect(found).toHaveLength(1);
+      for (const button of found) {
+        expect(viewStyle(button).flex).toBeUndefined();
+        expect(viewStyle(faceOf(button)).flexGrow).toBeUndefined();
+      }
+    },
+  );
+
+  it.each(ALL_PHASES)('keeps every %s button at the sheet height', (phase) => {
+    const found = buttons(dock(phase).root);
+    expect(found.length).toBeGreaterThan(0);
+    for (const button of found)
+      expect(viewStyle(faceOf(button)).minHeight).toBe(size.buttonSheet);
+  });
+
+  it('draws the design dock across the screen edge to edge', () => {
+    const [outer] = dock('idle').root.findAll(
+      (node) => String(node.type) === 'View',
     );
-    const face = button?.children[0];
-    if (face === undefined || typeof face === 'string')
-      throw new Error('no button face');
-    expect(flat(face.props.style as StyleProp<TextStyle>).minHeight).toBe(
-      size.buttonSheet,
-    );
+    if (outer === undefined) throw new Error('no dock');
+    expect(viewStyle(outer)).toMatchObject({
+      gap: space.controlGap,
+      paddingTop: space.sectionGap,
+      paddingHorizontal: space.screenInset,
+      borderTopWidth: size.stroke,
+    });
   });
 });

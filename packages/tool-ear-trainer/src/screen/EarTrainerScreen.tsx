@@ -32,13 +32,14 @@ import { SummarySheet } from './SummarySheet.tsx';
 import { referenceOf, useEarQuiz } from './useEarQuiz.ts';
 
 const useStyles = createThemedStyles((theme) => ({
-  screen: {
-    flex: 1,
-    backgroundColor: theme.color.bg,
+  screen: { flex: 1, backgroundColor: theme.color.bg },
+  bar: { paddingHorizontal: space.screenInset },
+  body: { flex: 1 },
+  bodyContent: {
+    flexGrow: 1,
+    gap: space.sectionGap,
     paddingHorizontal: space.screenInset,
   },
-  body: { flex: 1 },
-  bodyContent: { flexGrow: 1, gap: space.sectionGap },
   spacer: { flex: 1 },
 }));
 
@@ -116,7 +117,9 @@ export function EarTrainerScreen({
 
   return (
     <View style={[styles.screen, frame]}>
-      <AppBar title={TITLE} onBack={onBack} actions={actions} />
+      <View style={styles.bar}>
+        <AppBar title={TITLE} onBack={onBack} actions={actions} />
+      </View>
       <ScrollView
         style={styles.body}
         contentContainerStyle={styles.bodyContent}

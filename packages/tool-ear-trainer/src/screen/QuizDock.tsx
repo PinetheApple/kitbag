@@ -3,6 +3,7 @@ import {
   ButtonRow,
   createThemedStyles,
   DockHint,
+  size,
   space,
 } from '@kitbag/core-design';
 import { useMemo } from 'react';
@@ -21,9 +22,12 @@ export interface QuizDockProps {
 
 const useStyles = createThemedStyles((theme) => ({
   dock: {
-    gap: space.chipGap,
+    gap: space.controlGap,
     paddingTop: space.sectionGap,
+    paddingHorizontal: space.screenInset,
     backgroundColor: theme.color.bg,
+    borderTopWidth: size.stroke,
+    borderColor: theme.color.line,
   },
 }));
 
