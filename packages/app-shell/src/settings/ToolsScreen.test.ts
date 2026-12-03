@@ -11,7 +11,7 @@ import {
   getToolBreakerStore,
   getToolInstallStore,
 } from '@kitbag/core-state';
-import { act, createElement, type ReactNode } from 'react';
+import { act, createElement, type ReactElement, type ReactNode } from 'react';
 import {
   create,
   type ReactTestInstance,
@@ -132,6 +132,11 @@ function isHost(node: ReactTestInstance, name: string): boolean {
   return (node.type as unknown) === name;
 }
 
+type SwitchElement = ReactElement<{
+  readonly value: boolean;
+  readonly onValueChange: (on: boolean) => void;
+}>;
+
 function rowsWithSwitch(root: ReactTestInstance): boolean[] {
   return root
     .findAll((n) => isHost(n, 'ListRow'))
@@ -251,13 +256,14 @@ describe('Settings, Tools', () => {
       highWaterProblem: null,
       tools: [{ ...NOT_A_TOOL, installedVersion: '0.9.0' }],
     });
-    getToolBreakerStore().setState({ stopped: ['recorder'] });
+    getToolBreakerStore().setState({ stopped: [NOT_A_TOOL.toolId] });
     const root = await mount(KB_TOOL_DOWNLOADS.on);
-    const toolSwitch = () => root.find((n) => isHost(n, 'Switch'));
+    const toolSwitch = () =>
+      root.find((n) => isHost(n, 'ListRow')).props.trailing as SwitchElement;
     expect(toolSwitch().props.value).toBe(false);
 
     act(() => {
-      (toolSwitch().props.onValueChange as (on: boolean) => void)(true);
+      toolSwitch().props.onValueChange(true);
     });
 
     expect(getToolBreakerStore().getState().stopped).toEqual([]);

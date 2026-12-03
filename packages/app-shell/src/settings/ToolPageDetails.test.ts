@@ -80,7 +80,10 @@ describe('what the tool page says about the tool', () => {
       capabilities: [],
       installedManifest: installedManifest({ capabilities: ['mic'] }),
     });
-    expect(infoRows(root)).toEqual([[MICROPHONE, PERMISSION_ASKED]]);
+    expect(infoRows(root)).toEqual([
+      [MICROPHONE, PERMISSION_ASKED],
+      [HOME_TILE_ENTRY, HOME_TILE_ENTRY_DETAIL],
+    ]);
   });
 
   it('says nothing about permissions it has no source for', async () => {

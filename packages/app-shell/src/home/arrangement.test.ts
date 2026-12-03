@@ -255,13 +255,12 @@ describe("a downloaded tool's tile", () => {
   };
   const WITH_DOWNLOADED = [...HOME_TOOLS, DOWNLOADED];
   const ALL_ON = toolOnTest([], NOTHING_STOPPED);
+  const [FIRST_TILE, ...LATER_TILES] = DEFAULT_ARRANGEMENT;
+  if (FIRST_TILE === undefined) throw new Error('no tiles');
   const SAVED_WITH_DOWNLOADED: HomeArrangement = [
-    { toolId: TOOL_ID.metronome, size: '1x1', hidden: false },
+    FIRST_TILE,
     { toolId: DOWNLOADED_ID, size: '2x1', hidden: false },
-    { toolId: TOOL_ID.tuner, size: '1x1', hidden: false },
-    { toolId: TOOL_ID.library, size: '1x1', hidden: false },
-    { toolId: TOOL_ID.stems, size: '1x1', hidden: false },
-    { toolId: TOOL_ID.practiceHistory, size: '1x1', hidden: true },
+    ...LATER_TILES,
   ];
 
   it('lands after the visible tiles and before the hidden ones', () => {
@@ -271,19 +270,13 @@ describe("a downloaded tool's tile", () => {
       ARRANGE_ACTION.moveUp,
     );
     expect(ids(homeArrangement(saved, WITH_DOWNLOADED))).toEqual([
-      TOOL_ID.metronome,
-      TOOL_ID.tuner,
-      TOOL_ID.stems,
-      TOOL_ID.library,
+      ...visibleIds(saved),
       DOWNLOADED_ID,
-      TOOL_ID.practiceHistory,
+      ...ids(saved.filter((t) => t.hidden)),
     ]);
     const fresh = shownArrangement(undefined, WITH_DOWNLOADED, ALL_ON);
     expect(visibleIds(fresh)).toEqual([
-      TOOL_ID.metronome,
-      TOOL_ID.tuner,
-      TOOL_ID.library,
-      TOOL_ID.stems,
+      ...visibleIds(DEFAULT_ARRANGEMENT),
       DOWNLOADED_ID,
     ]);
   });
@@ -313,10 +306,9 @@ describe("a downloaded tool's tile", () => {
     );
     const after = shownArrangement(saved, WITH_DOWNLOADED, ALL_ON);
     expect(visibleIds(after)).toEqual([
-      TOOL_ID.metronome,
+      FIRST_TILE.toolId,
       DOWNLOADED_ID,
-      TOOL_ID.tuner,
-      TOOL_ID.library,
+      ...visibleIds(LATER_TILES).filter((id) => id !== TOOL_ID.stems),
     ]);
     expect(after.find((t) => t.toolId === DOWNLOADED_ID)?.size).toBe('2x1');
   });
