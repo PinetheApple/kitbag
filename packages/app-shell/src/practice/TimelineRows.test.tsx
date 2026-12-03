@@ -77,7 +77,7 @@ function rendered(entries: readonly object[] = [stretch]): ReactTestRenderer {
   act(() => {
     tree = create(
       <ThemeProvider mode="dark">
-        <CompiledToolsContext.Provider value={{ host } as never}>
+        <CompiledToolsContext.Provider value={{ hostOf: () => host } as never}>
           <TimelineRows entries={entries as never} setlistSize={noSetlist} />
         </CompiledToolsContext.Provider>
       </ThemeProvider>,
