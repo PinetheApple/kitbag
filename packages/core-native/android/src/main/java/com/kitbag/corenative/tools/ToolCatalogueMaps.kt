@@ -19,6 +19,7 @@ internal class ToolCatalogueMaps(
   private fun tool(catalogue: ToolCatalogue, id: String): WritableMap {
     val entry = catalogue.index?.entry(id)
     val local = catalogue.installed.firstOrNull { it.id == id }
+    val lifecycle = catalogue.lifecycles[id]
     return newMap().apply {
       putString("toolId", id)
       putString("name", entry?.name)
@@ -35,6 +36,8 @@ internal class ToolCatalogueMaps(
       putString("installedProblem", local?.problem?.code)
       putString("highWaterVersion", catalogue.highWater[id]?.version)
       putMapOrNull("installedManifest", local?.manifest?.let(::manifest))
+      putString("lifecycle", lifecycle?.lifecycle?.code)
+      putBoolean("replacementAvailable", lifecycle?.replacementAvailable == true)
     }
   }
 

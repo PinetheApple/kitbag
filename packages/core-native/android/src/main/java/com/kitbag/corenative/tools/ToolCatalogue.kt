@@ -8,6 +8,7 @@ internal class InstalledToolState(
   val bytes: Long,
   val problem: ToolRejection?,
   val manifest: ToolManifest?,
+  val keyRevoked: Boolean,
 )
 
 internal class ToolCatalogue(
@@ -16,6 +17,7 @@ internal class ToolCatalogue(
   val installed: List<InstalledToolState>,
   val highWater: Map<String, HighWaterMark>,
   val highWaterProblem: ToolRejection?,
+  val lifecycles: Map<String, ToolLifecycleState>,
 ) {
   val ids: List<String> get() = (index?.tools.orEmpty().map { it.id } + installed.map { it.id }).distinct()
 }
@@ -24,23 +26,42 @@ internal class InstalledToolCheck(
   private val installed: InstalledTools,
   private val rules: ToolBundleRules,
   private val compatibility: ToolCompatibility,
-  private val keys: () -> ToolKeyRing,
+  private val trust: ToolTrustState,
 ) {
   fun all(): List<InstalledToolState> = installed.installedIds().map(::check)
 
   fun check(id: String): InstalledToolState {
     val file = installed.kbtFile(id)
     val bytes = file.length()
-    fun rejected(rejection: ToolRejection) = InstalledToolState(id, null, bytes, rejection, null)
-    if (bytes > rules.inflatedMaxBytes) return rejected(ToolRejection.ZIP)
+    if (bytes > rules.inflatedMaxBytes) return rejected(id, bytes, ToolRejection.ZIP)
     return try {
-      val tool = ToolVerifier(rules, keys()).verify(file.readBytes(), id, ToolKeyUse.LOAD)
-      InstalledToolState(id, tool.manifestSha256, bytes, incompatibility(tool.manifest), tool.manifest)
-    } catch (error: ToolRejected) {
-      rejected(error.rejection)
+      verified(id, file.readBytes())
     } catch (error: IOException) {
-      rejected(ToolRejection.IO)
+      rejected(id, bytes, ToolRejection.IO)
     }
+  }
+
+  private fun rejected(id: String, bytes: Long, rejection: ToolRejection) =
+    InstalledToolState(id, null, bytes, rejection, null, keyRevoked = false)
+
+  private fun verified(id: String, kbt: ByteArray): InstalledToolState {
+    val bytes = kbt.size.toLong()
+    return try {
+      val tool = ToolVerifier(rules, trust.keys).verify(kbt, id, ToolKeyUse.LOAD)
+      InstalledToolState(id, tool.manifestSha256, bytes, incompatibility(tool.manifest), tool.manifest, keyRevoked = false)
+    } catch (error: ToolRejected) {
+      if (error.rejection == ToolRejection.UNTRUSTED_KEY) signedByRevokedKey(id, kbt)?.let { return it }
+      rejected(id, bytes, error.rejection)
+    }
+  }
+
+  private fun signedByRevokedKey(id: String, kbt: ByteArray): InstalledToolState? {
+    val tool = try {
+      ToolVerifier(rules, trust.pinnedKeys).verify(kbt, id, ToolKeyUse.LOAD)
+    } catch (error: ToolRejected) {
+      return null
+    }
+    return InstalledToolState(id, tool.manifestSha256, kbt.size.toLong(), ToolRejection.UNTRUSTED_KEY, tool.manifest, keyRevoked = true)
   }
 
   private fun incompatibility(manifest: ToolManifest): ToolRejection? =
@@ -56,6 +77,7 @@ internal class ToolCatalogueReader(
   private val installed: InstalledToolCheck,
   private val installer: ToolInstaller,
   private val state: ToolInstallerState,
+  private val lifecycles: ToolLifecycles,
 ) {
   fun read(): ToolCatalogue {
     val (index, problem) = try {
@@ -65,6 +87,8 @@ internal class ToolCatalogueReader(
     }
     val marks = state.highWaterMarks()
     val marksProblem = if (marks == null) ToolRejection.IO else null
-    return ToolCatalogue(index, problem, installed.all(), marks.orEmpty(), marksProblem)
+    val tools = installed.all()
+    val states = tools.mapNotNull { tool -> lifecycles.of(tool, index)?.let { tool.id to it } }.toMap()
+    return ToolCatalogue(index, problem, tools, marks.orEmpty(), marksProblem, states)
   }
 }

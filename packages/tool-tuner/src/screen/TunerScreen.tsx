@@ -1,4 +1,6 @@
 import {
+  A4Sheet,
+  a4RowLabel,
   AppBar,
   barChipRoom,
   Chip,
@@ -35,7 +37,6 @@ import {
   tuningLabel,
   type TuningDraft,
 } from '../logic/tunings.ts';
-import { A4Sheet } from './A4Sheet.tsx';
 import { TunerHintCard } from './TunerHintCard.tsx';
 import { TuningEditorSheet } from './TuningEditorSheet.tsx';
 import { TuningSheet } from './TuningSheet.tsx';
@@ -357,7 +358,7 @@ export function TunerScreen({ insets, a4Range, onBack }: TunerScreenProps) {
         />
         <Chip
           label={a4Label(a4)}
-          accessibilityLabel={`A4 reference, ${String(a4)} hertz`}
+          accessibilityLabel={a4RowLabel(a4)}
           neighbourGapDp={MODE_CHIP_GAPS}
           onPress={openA4}
         />

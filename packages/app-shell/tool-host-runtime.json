@@ -1,0 +1,7 @@
+{
+  "hermesBytecodeVersion": 99,
+  "reactNative": "0.88.1",
+  "react": "19.3.0",
+  "reanimated": "4.7.2",
+  "worklets": "0.13.0"
+}

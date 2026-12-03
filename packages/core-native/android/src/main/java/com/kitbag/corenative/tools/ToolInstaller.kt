@@ -46,6 +46,7 @@ internal class ToolInstaller(
   private val trust: ToolTrustState,
   private val index: ToolIndexSource,
   private val hostVersionCode: Long,
+  hostRuntime: ToolRuntime,
   private val state: ToolInstallerState,
   private val downloader: ToolDownloader,
   private val space: ToolSpace,
@@ -56,8 +57,8 @@ internal class ToolInstaller(
   private class NoSpace(val needed: Long, val free: Long) : Exception()
 
   private val source = ToolReleaseSource(rules)
-  private val compatibility = ToolCompatibility(rules, hostVersionCode)
-  private val check = InstalledToolCheck(installed, rules, compatibility) { trust.keys }
+  private val compatibility = ToolCompatibility(rules, hostVersionCode, hostRuntime)
+  private val check = InstalledToolCheck(installed, rules, compatibility, trust)
 
   fun verifiedIndex(): ToolIndex {
     val signed = index.read() ?: reject(ToolRejection.INDEX, "this build embeds no ${rules.indexFile}")
@@ -67,6 +68,7 @@ internal class ToolInstaller(
   fun setDownloads(downloads: ToolDownloads) =
     state.setDownloads(downloads) {
       check.all().mapNotNull { tool ->
+        if (tool.keyRevoked) return@mapNotNull null
         val version = tool.manifest?.version ?: return@mapNotNull null
         val sha = tool.manifestSha256 ?: return@mapNotNull null
         tool.id to HighWaterMark(version, sha)

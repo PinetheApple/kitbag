@@ -28,7 +28,7 @@ const world = vi.hoisted(() => ({
 }));
 
 vi.mock('@kitbag/core-state', async (original) => ({
-  soundChipLabel: (await original<Record<string, unknown>>()).soundChipLabel,
+  ...(await original<Record<string, unknown>>()),
   useMediaSessions: <T,>(selector: (state: Record<string, unknown>) => T) =>
     selector({
       access: world.access,

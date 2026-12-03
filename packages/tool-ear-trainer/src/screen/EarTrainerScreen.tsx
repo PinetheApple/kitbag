@@ -6,6 +6,7 @@ import {
   type AppBarAction,
   type ScreenInsets,
 } from '@kitbag/core-design';
+import type { DroneAbsence } from '@kitbag/core-plugin-api';
 import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
@@ -31,13 +32,14 @@ import { SummarySheet } from './SummarySheet.tsx';
 import { referenceOf, useEarQuiz } from './useEarQuiz.ts';
 
 const useStyles = createThemedStyles((theme) => ({
-  screen: {
-    flex: 1,
-    backgroundColor: theme.color.bg,
+  screen: { flex: 1, backgroundColor: theme.color.bg },
+  bar: { paddingHorizontal: space.screenInset },
+  body: { flex: 1 },
+  bodyContent: {
+    flexGrow: 1,
+    gap: space.sectionGap,
     paddingHorizontal: space.screenInset,
   },
-  body: { flex: 1 },
-  bodyContent: { flexGrow: 1, gap: space.sectionGap },
   spacer: { flex: 1 },
 }));
 
@@ -45,14 +47,16 @@ export interface EarTrainerScreenProps {
   readonly insets: ScreenInsets;
   readonly onBack?: () => void;
   readonly onOpenHistory?: () => void;
-  readonly onInstallDrone?: () => void;
+  readonly droneAbsence?: DroneAbsence;
+  readonly onDroneAction?: () => void;
 }
 
 export function EarTrainerScreen({
   insets,
   onBack,
   onOpenHistory,
-  onInstallDrone,
+  droneAbsence = 'notInstalled',
+  onDroneAction,
 }: EarTrainerScreenProps) {
   const styles = useStyles();
   const { host, store, useDrone } = useEarTrainer();
@@ -113,7 +117,9 @@ export function EarTrainerScreen({
 
   return (
     <View style={[styles.screen, frame]}>
-      <AppBar title={TITLE} onBack={onBack} actions={actions} />
+      <View style={styles.bar}>
+        <AppBar title={TITLE} onBack={onBack} actions={actions} />
+      </View>
       <ScrollView
         style={styles.body}
         contentContainerStyle={styles.bodyContent}
@@ -126,7 +132,9 @@ export function EarTrainerScreen({
           accessibilityLabel={`Exercise: ${title}. Change exercise`}
           onPress={openSheet}
         />
-        {showMissing ? <DroneMissingCard onInstall={onInstallDrone} /> : null}
+        {showMissing ? (
+          <DroneMissingCard absence={droneAbsence} onAction={onDroneAction} />
+        ) : null}
         <View style={styles.spacer} />
         <QuizReadout readout={readoutOf(state, shown, idleReference)} />
         <View style={styles.spacer} />

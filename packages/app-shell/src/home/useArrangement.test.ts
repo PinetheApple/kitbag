@@ -29,8 +29,8 @@ import { useHomeTools } from './useHomeTools.ts';
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true;
 
-const DRONE_ID = 'drone';
-const DRONE_ROUTE = `/t/${DRONE_ID}`;
+const DOWNLOADED_ID = 'not-a-tool';
+const DOWNLOADED_ROUTE = `/t/${DOWNLOADED_ID}`;
 
 function catalogue(
   ...tools: ReturnType<typeof catalogueTool>[]
@@ -44,16 +44,16 @@ function catalogue(
 }
 
 const INSTALLED = catalogue(
-  catalogueTool(DRONE_ID, {
+  catalogueTool(DOWNLOADED_ID, {
     installedVersion: '1.0.2',
     installedManifest: installedManifest({
-      name: 'Drone',
-      routes: [DRONE_ROUTE],
-      homeTile: { label: 'Drone', route: DRONE_ROUTE },
+      name: 'Not a tool',
+      routes: [DOWNLOADED_ROUTE],
+      homeTile: { label: 'Not a tool', route: DOWNLOADED_ROUTE },
     }),
   }),
 );
-const REMOVED = catalogue(catalogueTool(DRONE_ID));
+const REMOVED = catalogue(catalogueTool(DOWNLOADED_ID));
 
 let latest: ReturnType<typeof useArrangement> | undefined;
 let renderer: ReactTestRenderer | undefined;
@@ -105,21 +105,21 @@ describe('Home arrangement as tools come and go', () => {
     land(INSTALLED);
     act(() => {
       latest?.onArrange(
-        applyArrangeAction(arranged(), DRONE_ID, ARRANGE_ACTION.hide),
+        applyArrangeAction(arranged(), DOWNLOADED_ID, ARRANGE_ACTION.hide),
       );
     });
-    expect(visibleIds()).not.toContain(DRONE_ID);
+    expect(visibleIds()).not.toContain(DOWNLOADED_ID);
 
     land(REMOVED);
     land(INSTALLED);
 
-    expect(visibleIds().at(-1)).toBe(DRONE_ID);
+    expect(visibleIds().at(-1)).toBe(DOWNLOADED_ID);
   });
 
   it('keeps a saved tile of a tool it has not read yet', () => {
     const saved = [
       { toolId: TOOL_ID.metronome, size: '1x1', hidden: false },
-      { toolId: DRONE_ID, size: '2x1', hidden: false },
+      { toolId: DOWNLOADED_ID, size: '2x1', hidden: false },
     ];
     act(() => {
       getHomeLayoutStore().getState().arrange(saved);

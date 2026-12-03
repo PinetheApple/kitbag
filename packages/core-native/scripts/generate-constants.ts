@@ -12,6 +12,7 @@ import {
 import { renderToolRulesCpp } from './tool-rules-cpp.ts';
 import {
   renderBakedToolStatusKotlin,
+  renderToolHostRuntimeKotlin,
   renderToolRulesKotlin,
 } from './tool-rules-kotlin.ts';
 
@@ -24,6 +25,13 @@ const rulesFile = join(
   'packages',
   'app-shell',
   'tool-bundle-rules.json',
+);
+
+const hostRuntimeFile = join(
+  repoRoot,
+  'packages',
+  'app-shell',
+  'tool-host-runtime.json',
 );
 
 const statusFile = join(repoRoot, 'tools', 'status.json');
@@ -75,6 +83,10 @@ const outputs: readonly (readonly [string, string])[] = [
   [
     join(kotlinRoot, 'tools', 'ToolBundleRules.gen.kt'),
     renderToolRulesKotlin(readFileSync(rulesFile, 'utf8')),
+  ],
+  [
+    join(kotlinRoot, 'tools', 'ToolHostRuntime.gen.kt'),
+    renderToolHostRuntimeKotlin(readFileSync(hostRuntimeFile, 'utf8')),
   ],
   [
     join(kotlinRoot, 'tools', 'ToolStatus.gen.kt'),

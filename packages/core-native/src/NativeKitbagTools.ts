@@ -42,6 +42,8 @@ export type ToolCatalogueTool = Readonly<{
   installedProblem: string | null;
   highWaterVersion: string | null;
   installedManifest: ToolInstalledManifest | null;
+  lifecycle?: string | null;
+  replacementAvailable?: boolean;
 }>;
 
 export type ToolCatalogue = Readonly<{
@@ -67,6 +69,7 @@ export interface Spec extends TurboModule {
   installTool(toolId: string, allowOlder: boolean): Promise<boolean>;
   cancelToolInstall(toolId: string): void;
   removeTool(toolId: string): Promise<void>;
+  checkToolStatus(): Promise<string>;
   readonly onToolInstall: CodegenTypes.EventEmitter<ToolInstallEvent>;
 }
 

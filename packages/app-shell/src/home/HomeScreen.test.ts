@@ -1,6 +1,7 @@
 import { space } from '@kitbag/core-design';
-import type { ToolCatalogue } from '@kitbag/core-native';
+import { KB_TOOL_DOWNLOADS, type ToolCatalogue } from '@kitbag/core-native';
 import {
+  configureToolUpdateCheck,
   DOWNLOAD_OFFER,
   type DownloadOffer,
   type LastToolTile,
@@ -46,13 +47,20 @@ interface MoreDownloads {
 
 const OFFER: DownloadOffer = {
   kind: DOWNLOAD_OFFER.list,
-  tools: [catalogueTool('recorder'), catalogueTool('trainer')],
+  tools: [catalogueTool('recorder'), catalogueTool('count')],
 };
 
 const more = vi.hoisted(() => {
   const none: MoreDownloads = { offer: null, data: {} };
   return { none, downloads: none };
 });
+
+const statusCheck = vi.hoisted(() => vi.fn());
+
+vi.mock('@kitbag/core-native', async (original) => ({
+  ...(await original<Record<string, unknown>>()),
+  checkToolStatus: statusCheck,
+}));
 
 const home = vi.hoisted(() => ({
   tiles: [] as GridTile[][],
@@ -146,6 +154,9 @@ vi.mock('@kitbag/core-state', async (original) => {
 vi.mock('@/tools/compiledToolsContext', () => ({
   useCompiledTools: () => ({
     tuner: { useHomeSubtext: () => 'Standard' },
+    drone: { useHomeSubtext: () => 'A3 · root' },
+    intonation: { useHomeSubtext: () => '5th above A3 · best ±5 ¢' },
+    earTrainer: { useHomeSubtext: () => 'A major · 90% last time' },
     sync: { useHomeSubtext: () => home.lockedSubtext },
   }),
 }));
@@ -190,6 +201,12 @@ vi.mock('./MoreToolsSheet.tsx', () => ({
     return null;
   },
 }));
+
+configureToolUpdateCheck({
+  downloads: () => Promise.resolve(KB_TOOL_DOWNLOADS.on),
+  checkStatus: statusCheck,
+  afterAccepted: () => Promise.resolve(),
+});
 
 const { HomeScreen } = await import('./HomeScreen.tsx');
 const { TOOL_ID } = await import('./registry.ts');
@@ -258,7 +275,15 @@ describe('HomeScreen tiles and More tools', () => {
 
   it('on a fresh install puts only Practice history under More tools', () => {
     expect(listed([])).toEqual({
-      tiles: [TOOL_ID.metronome, TOOL_ID.tuner, TOOL_ID.library, TOOL_ID.stems],
+      tiles: [
+        TOOL_ID.metronome,
+        TOOL_ID.tuner,
+        TOOL_ID.library,
+        TOOL_ID.stems,
+        TOOL_ID.drone,
+        TOOL_ID.intonation,
+        TOOL_ID.earTrainer,
+      ],
       subtitle: '1 tool',
       more: [TOOL_ID.practiceHistory],
     });
@@ -266,7 +291,14 @@ describe('HomeScreen tiles and More tools', () => {
 
   it('leaves a tool that is off out of both', () => {
     expect(listed([TOOL_ID.tuner])).toEqual({
-      tiles: [TOOL_ID.metronome, TOOL_ID.library, TOOL_ID.stems],
+      tiles: [
+        TOOL_ID.metronome,
+        TOOL_ID.library,
+        TOOL_ID.stems,
+        TOOL_ID.drone,
+        TOOL_ID.intonation,
+        TOOL_ID.earTrainer,
+      ],
       subtitle: '1 tool',
       more: [TOOL_ID.practiceHistory],
     });
@@ -346,28 +378,31 @@ describe('HomeScreen Play along row', () => {
 });
 
 describe('HomeScreen downloaded tool tiles', () => {
-  const DRONE_ID = 'drone';
-  const DRONE_ROUTE = `/t/${DRONE_ID}`;
-  const DRONE_SUMMARY = 'Reference tones under your playing';
+  const DOWNLOADED_ID = 'not-a-tool';
+  const DOWNLOADED_ROUTE = `/t/${DOWNLOADED_ID}`;
+  const DOWNLOADED_SUMMARY = 'Reference tones under your playing';
   const BUILT_TILES = [
     TOOL_ID.metronome,
     TOOL_ID.tuner,
     TOOL_ID.library,
     TOOL_ID.stems,
+    TOOL_ID.drone,
+    TOOL_ID.intonation,
+    TOOL_ID.earTrainer,
   ];
   const CATALOGUE: ToolCatalogue = {
     hostVersionName: null,
     indexProblem: null,
     highWaterProblem: null,
     tools: [
-      catalogueTool(DRONE_ID, {
+      catalogueTool(DOWNLOADED_ID, {
         installedVersion: '1.0.2',
         installedManifest: installedManifest({
-          name: 'Drone',
+          name: 'Not a tool',
           icon: 'sound',
-          summary: DRONE_SUMMARY,
-          routes: [DRONE_ROUTE],
-          homeTile: { label: 'Drone', route: DRONE_ROUTE },
+          summary: DOWNLOADED_SUMMARY,
+          routes: [DOWNLOADED_ROUTE],
+          homeTile: { label: 'Not a tool', route: DOWNLOADED_ROUTE },
         }),
       }),
     ],
@@ -402,45 +437,50 @@ describe('HomeScreen downloaded tool tiles', () => {
   it('puts the tile after the other tiles, with its summary', () => {
     storeState.catalogue = CATALOGUE;
     const tiles = shown();
-    expect(tiles.map((tile) => tile.id)).toEqual([...BUILT_TILES, DRONE_ID]);
-    expect(tiles.at(-1)?.subtext).toBe(DRONE_SUMMARY);
+    expect(tiles.map((tile) => tile.id)).toEqual([
+      ...BUILT_TILES,
+      DOWNLOADED_ID,
+    ]);
+    expect(tiles.at(-1)?.subtext).toBe(DOWNLOADED_SUMMARY);
   });
 
   it('opens the tool on its route', () => {
     storeState.catalogue = CATALOGUE;
     home.push.mockClear();
     shown().at(-1)?.onPress?.();
-    expect(home.push.mock.calls).toEqual([[DRONE_ROUTE]]);
+    expect(home.push.mock.calls).toEqual([[DOWNLOADED_ROUTE]]);
   });
 
   it('never shows the tile of a tool that is off', () => {
     storeState.catalogue = CATALOGUE;
-    storeState.off = [DRONE_ID];
+    storeState.off = [DOWNLOADED_ID];
     expect(shownIds()).toEqual(BUILT_TILES);
   });
 
   it('never shows the tile of a tool the breaker stopped', () => {
     storeState.catalogue = CATALOGUE;
-    storeState.stopped = [DRONE_ID];
+    storeState.stopped = [DOWNLOADED_ID];
     expect(shownIds()).toEqual(BUILT_TILES);
   });
 
   it('lists a hidden downloaded tool under More tools', () => {
     storeState.catalogue = CATALOGUE;
-    storeState.arrangement = [{ toolId: DRONE_ID, size: '1x1', hidden: true }];
-    expect(shownIds()).not.toContain(DRONE_ID);
+    storeState.arrangement = [
+      { toolId: DOWNLOADED_ID, size: '1x1', hidden: true },
+    ];
+    expect(shownIds()).not.toContain(DOWNLOADED_ID);
     expect(home.moreSheets[0]?.items.map((item) => item.tool.id)).toContain(
-      DRONE_ID,
+      DOWNLOADED_ID,
     );
   });
 
   it('continues to the downloaded tool last used', () => {
     storeState.catalogue = CATALOGUE;
-    storeState.toolId = DRONE_ID;
+    storeState.toolId = DOWNLOADED_ID;
     shown();
     expect(home.rows[0]).toMatchObject({
-      title: 'Continue · Drone',
-      subtitle: DRONE_SUMMARY,
+      title: 'Continue · Not a tool',
+      subtitle: DOWNLOADED_SUMMARY,
     });
   });
 
@@ -450,38 +490,38 @@ describe('HomeScreen downloaded tool tiles', () => {
     expect(shownIds()).toEqual(BUILT_TILES);
 
     storeState.loaded = true;
-    storeState.stopped = [DRONE_ID];
+    storeState.stopped = [DOWNLOADED_ID];
     expect(shownIds()).toEqual(BUILT_TILES);
   });
 
   describe('Continue before the tool list is read', () => {
     const UNSUMMARISED: LastToolTile = {
-      name: 'Drone',
+      name: 'Not a tool',
       icon: 'sound',
-      route: DRONE_ROUTE,
+      route: DOWNLOADED_ROUTE,
     };
-    const TILE: LastToolTile = { ...UNSUMMARISED, summary: DRONE_SUMMARY };
+    const TILE: LastToolTile = { ...UNSUMMARISED, summary: DOWNLOADED_SUMMARY };
     const continueRow = () => {
       shown();
       return home.rows.find((row) => row.title.startsWith('Continue'));
     };
 
     it('shows the stored tile of the downloaded tool on the first frame', () => {
-      Object.assign(storeState, { toolId: DRONE_ID, tile: TILE });
+      Object.assign(storeState, { toolId: DOWNLOADED_ID, tile: TILE });
       expect(continueRow()).toMatchObject({
-        title: 'Continue · Drone',
-        subtitle: DRONE_SUMMARY,
+        title: 'Continue · Not a tool',
+        subtitle: DOWNLOADED_SUMMARY,
       });
     });
 
     it('shows no subtitle for a tool with no summary', () => {
-      Object.assign(storeState, { toolId: DRONE_ID, tile: UNSUMMARISED });
+      Object.assign(storeState, { toolId: DOWNLOADED_ID, tile: UNSUMMARISED });
       expect(continueRow()?.subtitle).toBeUndefined();
     });
 
     it('hides it once the read finds the tool removed', () => {
       Object.assign(storeState, {
-        toolId: DRONE_ID,
+        toolId: DOWNLOADED_ID,
         tile: TILE,
         catalogue: { ...CATALOGUE, tools: [] },
       });
@@ -489,9 +529,20 @@ describe('HomeScreen downloaded tool tiles', () => {
     });
 
     it('hides it while the tool is off', () => {
-      Object.assign(storeState, { toolId: DRONE_ID, tile: TILE });
-      storeState.off = [DRONE_ID];
+      Object.assign(storeState, { toolId: DOWNLOADED_ID, tile: TILE });
+      storeState.off = [DOWNLOADED_ID];
       expect(continueRow()).toBeUndefined();
     });
+  });
+});
+
+describe('HomeScreen and the tool update check', () => {
+  it('never checks for tool updates when Home mounts', async () => {
+    renderRecorded(createElement(HomeScreen));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+
+    expect(statusCheck).not.toHaveBeenCalled();
   });
 });

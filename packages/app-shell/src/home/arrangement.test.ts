@@ -38,6 +38,9 @@ describe('homeArrangement', () => {
       TOOL_ID.tuner,
       TOOL_ID.library,
       TOOL_ID.stems,
+      TOOL_ID.drone,
+      TOOL_ID.intonation,
+      TOOL_ID.earTrainer,
       TOOL_ID.practiceHistory,
     ]);
     expect(visibleIds(homeArrangement(undefined, HOME_TOOLS))).not.toContain(
@@ -59,6 +62,9 @@ describe('homeArrangement', () => {
       { toolId: TOOL_ID.stems, size: '2x1', hidden: false },
       { toolId: TOOL_ID.metronome, size: '1x1', hidden: false },
       { toolId: TOOL_ID.library, size: '1x1', hidden: false },
+      { toolId: TOOL_ID.drone, size: '1x1', hidden: false },
+      { toolId: TOOL_ID.intonation, size: '1x1', hidden: false },
+      { toolId: TOOL_ID.earTrainer, size: '1x1', hidden: false },
       { toolId: TOOL_ID.practiceHistory, size: '1x1', hidden: true },
       { toolId: TOOL_ID.tuner, size: '1x1', hidden: true },
     ]);
@@ -82,7 +88,7 @@ describe('arrange accessibility actions', () => {
 
   it('offers move up but not move down on the last tile', () => {
     expect(
-      arrangeActions(DEFAULT_ARRANGEMENT, tile(TOOL_ID.stems)).map(
+      arrangeActions(DEFAULT_ARRANGEMENT, tile(TOOL_ID.earTrainer)).map(
         (a) => a.name,
       ),
     ).toEqual([
@@ -114,6 +120,9 @@ describe('arrange accessibility actions', () => {
       TOOL_ID.metronome,
       TOOL_ID.library,
       TOOL_ID.stems,
+      TOOL_ID.drone,
+      TOOL_ID.intonation,
+      TOOL_ID.earTrainer,
       TOOL_ID.practiceHistory,
     ]);
     expect(
@@ -149,6 +158,9 @@ describe('arrange accessibility actions', () => {
       TOOL_ID.tuner,
       TOOL_ID.library,
       TOOL_ID.stems,
+      TOOL_ID.drone,
+      TOOL_ID.intonation,
+      TOOL_ID.earTrainer,
       TOOL_ID.metronome,
     ]);
   });
@@ -176,18 +188,39 @@ describe('Home tiles and More tools', () => {
 
   it('on a fresh install lists Practice history under More tools only', () => {
     expect(listed(undefined, [])).toEqual({
-      tiles: [TOOL_ID.metronome, TOOL_ID.tuner, TOOL_ID.library, TOOL_ID.stems],
+      tiles: [
+        TOOL_ID.metronome,
+        TOOL_ID.tuner,
+        TOOL_ID.library,
+        TOOL_ID.stems,
+        TOOL_ID.drone,
+        TOOL_ID.intonation,
+        TOOL_ID.earTrainer,
+      ],
       more: [TOOL_ID.practiceHistory],
     });
   });
 
   it('lists a hidden tool under More tools and a tool that is off nowhere', () => {
     expect(listed(hiding([TOOL_ID.stems]), [TOOL_ID.tuner])).toEqual({
-      tiles: [TOOL_ID.metronome, TOOL_ID.library],
+      tiles: [
+        TOOL_ID.metronome,
+        TOOL_ID.library,
+        TOOL_ID.drone,
+        TOOL_ID.intonation,
+        TOOL_ID.earTrainer,
+      ],
       more: [TOOL_ID.practiceHistory, TOOL_ID.stems],
     });
     expect(listed(hiding([TOOL_ID.tuner]), [TOOL_ID.tuner])).toEqual({
-      tiles: [TOOL_ID.metronome, TOOL_ID.library, TOOL_ID.stems],
+      tiles: [
+        TOOL_ID.metronome,
+        TOOL_ID.library,
+        TOOL_ID.stems,
+        TOOL_ID.drone,
+        TOOL_ID.intonation,
+        TOOL_ID.earTrainer,
+      ],
       more: [TOOL_ID.practiceHistory],
     });
   });
@@ -210,21 +243,21 @@ describe('Home tiles and More tools', () => {
 });
 
 describe("a downloaded tool's tile", () => {
-  const DRONE_ID = 'drone';
-  const DRONE: HomeToolEntry = {
-    id: DRONE_ID,
-    name: 'Drone',
+  const DOWNLOADED_ID = 'not-a-tool';
+  const DOWNLOADED: HomeToolEntry = {
+    id: DOWNLOADED_ID,
+    name: 'Not a tool',
     icon: 'moreTools',
-    routes: [{ path: `/t/${DRONE_ID}` }],
-    homeTile: { label: 'Drone', route: `/t/${DRONE_ID}` },
+    routes: [{ path: `/t/${DOWNLOADED_ID}` }],
+    homeTile: { label: 'Not a tool', route: `/t/${DOWNLOADED_ID}` },
     layout: '1x1',
     summary: 'Reference tones under your playing',
   };
-  const WITH_DRONE = [...HOME_TOOLS, DRONE];
+  const WITH_DOWNLOADED = [...HOME_TOOLS, DOWNLOADED];
   const ALL_ON = toolOnTest([], NOTHING_STOPPED);
-  const SAVED_WITH_DRONE: HomeArrangement = [
+  const SAVED_WITH_DOWNLOADED: HomeArrangement = [
     { toolId: TOOL_ID.metronome, size: '1x1', hidden: false },
-    { toolId: DRONE_ID, size: '2x1', hidden: false },
+    { toolId: DOWNLOADED_ID, size: '2x1', hidden: false },
     { toolId: TOOL_ID.tuner, size: '1x1', hidden: false },
     { toolId: TOOL_ID.library, size: '1x1', hidden: false },
     { toolId: TOOL_ID.stems, size: '1x1', hidden: false },
@@ -237,67 +270,76 @@ describe("a downloaded tool's tile", () => {
       TOOL_ID.stems,
       ARRANGE_ACTION.moveUp,
     );
-    expect(ids(homeArrangement(saved, WITH_DRONE))).toEqual([
+    expect(ids(homeArrangement(saved, WITH_DOWNLOADED))).toEqual([
       TOOL_ID.metronome,
       TOOL_ID.tuner,
       TOOL_ID.stems,
       TOOL_ID.library,
-      DRONE_ID,
+      DOWNLOADED_ID,
       TOOL_ID.practiceHistory,
     ]);
-    const fresh = shownArrangement(undefined, WITH_DRONE, ALL_ON);
+    const fresh = shownArrangement(undefined, WITH_DOWNLOADED, ALL_ON);
     expect(visibleIds(fresh)).toEqual([
       TOOL_ID.metronome,
       TOOL_ID.tuner,
       TOOL_ID.library,
       TOOL_ID.stems,
-      DRONE_ID,
+      DOWNLOADED_ID,
     ]);
   });
 
   it('keeps its saved place and size once the tool list is read', () => {
-    const shown = shownArrangement(SAVED_WITH_DRONE, WITH_DRONE, ALL_ON);
-    expect(shown).toEqual(SAVED_WITH_DRONE);
+    const shown = shownArrangement(
+      SAVED_WITH_DOWNLOADED,
+      WITH_DOWNLOADED,
+      ALL_ON,
+    );
+    expect(shown).toEqual(SAVED_WITH_DOWNLOADED);
   });
 
   it('keeps its place and size through an edit made before the tool list is read', () => {
-    const before = shownArrangement(SAVED_WITH_DRONE, HOME_TOOLS, ALL_ON);
-    expect(ids(before)).not.toContain(DRONE_ID);
+    const before = shownArrangement(SAVED_WITH_DOWNLOADED, HOME_TOOLS, ALL_ON);
+    expect(ids(before)).not.toContain(DOWNLOADED_ID);
     const edited = applyArrangeAction(
       before,
       TOOL_ID.stems,
       ARRANGE_ACTION.hide,
     );
-    const saved = arrangedWithOff(SAVED_WITH_DRONE, edited, HOME_TOOLS, ALL_ON);
-    const after = shownArrangement(saved, WITH_DRONE, ALL_ON);
+    const saved = arrangedWithOff(
+      SAVED_WITH_DOWNLOADED,
+      edited,
+      HOME_TOOLS,
+      ALL_ON,
+    );
+    const after = shownArrangement(saved, WITH_DOWNLOADED, ALL_ON);
     expect(visibleIds(after)).toEqual([
       TOOL_ID.metronome,
-      DRONE_ID,
+      DOWNLOADED_ID,
       TOOL_ID.tuner,
       TOOL_ID.library,
     ]);
-    expect(after.find((t) => t.toolId === DRONE_ID)?.size).toBe('2x1');
+    expect(after.find((t) => t.toolId === DOWNLOADED_ID)?.size).toBe('2x1');
   });
 
   it('leaves Home and More tools once its tool is removed', () => {
     const hidden = applyArrangeAction(
-      SAVED_WITH_DRONE,
-      DRONE_ID,
+      SAVED_WITH_DOWNLOADED,
+      DOWNLOADED_ID,
       ARRANGE_ACTION.hide,
     );
     const shown = shownArrangement(hidden, HOME_TOOLS, ALL_ON);
-    expect(ids(shown)).not.toContain(DRONE_ID);
+    expect(ids(shown)).not.toContain(DOWNLOADED_ID);
     expect(moreTools(shown, HOME_TOOLS).map((t) => t.id)).not.toContain(
-      DRONE_ID,
+      DOWNLOADED_ID,
     );
   });
 });
 
 describe('savedOnPhone', () => {
-  const DRONE_ID = 'drone';
+  const DOWNLOADED_ID = 'not-a-tool';
   const SAVED: SavedArrangement = [
     { toolId: TOOL_ID.metronome, size: '1x1', hidden: false },
-    { toolId: DRONE_ID, size: '1x1', hidden: true },
+    { toolId: DOWNLOADED_ID, size: '1x1', hidden: true },
   ];
   const read = (...tools: ReturnType<typeof catalogueTool>[]) => {
     const catalogue: ToolCatalogue = {
@@ -314,13 +356,13 @@ describe('savedOnPhone', () => {
   });
 
   it('drops the tile of a tool no longer on the phone once the list is read', () => {
-    expect(savedOnPhone(SAVED, read(catalogueTool(DRONE_ID)))).toEqual([
+    expect(savedOnPhone(SAVED, read(catalogueTool(DOWNLOADED_ID)))).toEqual([
       { toolId: TOOL_ID.metronome, size: '1x1', hidden: false },
     ]);
   });
 
   it('keeps the tile of a broken install', () => {
-    const broken = catalogueTool(DRONE_ID, {
+    const broken = catalogueTool(DOWNLOADED_ID, {
       installedVersion: '1.0.2',
       installedProblem: KB_TOOL_REJECTION.incompatible,
     });

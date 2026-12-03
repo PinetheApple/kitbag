@@ -305,6 +305,16 @@ export { newToolsOff, type ToolsHistory } from './tools/newTools.ts';
 export { useToolCatalogue } from './tools/useToolCatalogue.ts';
 export { useToolInstall } from './tools/useToolInstall.ts';
 export {
+  configureToolUpdateCheck,
+  createToolUpdateCheckStore,
+  getToolUpdateCheckStore,
+  UPDATE_CHECK,
+  type ToolUpdateCheckRuntime,
+  type ToolUpdateCheckStore,
+  type UpdateCheck,
+} from './toolUpdates/store.ts';
+export { useToolUpdateCheck } from './toolUpdates/useToolUpdateCheck.ts';
+export {
   configureToolBreaker,
   getToolBreakerStore,
   type ToolBreakerRuntime,
@@ -313,6 +323,17 @@ export {
 export { followToolBreakerResets } from './toolBreaker/follow.ts';
 export { useToolBreaker } from './toolBreaker/useToolBreaker.ts';
 export { createToolStore } from './toolStore/createToolStore.ts';
+export { jsonToolData } from './toolStore/jsonToolData.ts';
+export type {
+  ScopedJson,
+  ScopedToolData,
+  ToolDataOperation,
+} from './toolStore/persistedToolStore.ts';
+export {
+  scopedToolStoreFactory,
+  type ScopedToolStoreFactory,
+} from './toolStore/scopedToolStoreFactory.ts';
+export { flushToolStores } from './toolStore/toolStoreRegistry.ts';
 export { creditLinkText, type SourceCredit } from './creditLink.ts';
 export { useAppearance } from './appearance/useAppearance.ts';
 export { useGetSongBpmKey } from './getSongBpmKey/useGetSongBpmKey.ts';

@@ -5,14 +5,17 @@ import {
   space,
   textRoles,
   textStyle,
+  type IconName,
 } from '@kitbag/core-design';
+import type { DroneAbsence } from '@kitbag/core-plugin-api';
 import { Text, View } from 'react-native';
 
-import {
-  DRONE_MISSING_BODY,
-  DRONE_MISSING_TITLE,
-  INSTALL_DRONE,
-} from './earText.ts';
+import { DRONE_ABSENT } from './earText.ts';
+
+const ACTION_ICON: Readonly<Record<DroneAbsence, IconName>> = {
+  switchedOff: 'settings',
+  notInstalled: 'saveInto',
+};
 
 const useStyles = createThemedStyles((theme) => ({
   body: { gap: space.chipGap, alignItems: 'flex-start' },
@@ -21,22 +24,24 @@ const useStyles = createThemedStyles((theme) => ({
 }));
 
 export interface DroneMissingCardProps {
-  readonly onInstall: (() => void) | undefined;
+  readonly absence: DroneAbsence;
+  readonly onAction: (() => void) | undefined;
 }
 
-export function DroneMissingCard({ onInstall }: DroneMissingCardProps) {
+export function DroneMissingCard({ absence, onAction }: DroneMissingCardProps) {
   const styles = useStyles();
+  const copy = DRONE_ABSENT[absence];
   return (
     <Card emphasis="warning" statusIcon="warning" statusLabel="Warning">
       <View style={styles.body}>
-        <Text style={styles.title}>{DRONE_MISSING_TITLE}</Text>
-        <Text style={styles.reason}>{DRONE_MISSING_BODY}</Text>
-        {onInstall === undefined ? null : (
+        <Text style={styles.title}>{copy.title}</Text>
+        <Text style={styles.reason}>{copy.body}</Text>
+        {onAction === undefined ? null : (
           <Button
-            label={INSTALL_DRONE}
-            icon="saveInto"
+            label={copy.action}
+            icon={ACTION_ICON[absence]}
             size="small"
-            onPress={onInstall}
+            onPress={onAction}
           />
         )}
       </View>

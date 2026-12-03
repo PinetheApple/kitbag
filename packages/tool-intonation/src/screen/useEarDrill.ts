@@ -84,6 +84,9 @@ export function useEarDrill(options: EarDrillOptions): EarDrill {
   const latest = useLatest({ state, options });
   const startedAt = useRef(0);
   const starting = useRef(false);
+  const alive = useRef(true);
+  const ownsDrone = useRef(false);
+  const closed = useCallback(() => !alive.current, []);
   const grip = useSharedValue(0);
   const origin = useSharedValue(0);
   const offset = useSharedValue(0);
@@ -128,6 +131,12 @@ export function useEarDrill(options: EarDrillOptions): EarDrill {
     [offset, retune, tone, note, armed],
   );
 
+  const releaseDrone = useCallback(() => {
+    if (!ownsDrone.current) return;
+    ownsDrone.current = false;
+    latest.current.options.drone.stop();
+  }, [latest]);
+
   const record = useCallback(
     (session: EarSession) => {
       const made = earRecord(session, {
@@ -144,12 +153,13 @@ export function useEarDrill(options: EarDrillOptions): EarDrill {
   const finish = useCallback(
     (session: EarSession) => {
       silence();
+      releaseDrone();
       const made = record(session);
       const summary = made === null ? null : earSummary(session);
       setState((now) => ({ ...now, phase: 'idle', summary }));
       scheduleOnUI(retune, 0);
     },
-    [silence, record, retune],
+    [silence, releaseDrone, record, retune],
   );
 
   const answer = useCallback(
@@ -185,21 +195,30 @@ export function useEarDrill(options: EarDrillOptions): EarDrill {
     const { drone } = chosen;
     if (!drone.installed) return;
     starting.current = true;
-    const startedDrone = !drone.on;
-    if (startedDrone) drone.play();
+    if (!drone.on) {
+      ownsDrone.current = true;
+      drone.play();
+    }
     void (async () => {
       try {
         await tone.setNote(note, chosen.target.rootMidi);
+        if (closed()) return;
         await tone.setInterval(note, chosen.target.intervalIndex);
+        if (closed()) return;
         const session = startEarSession(
           chosen.settings.startBand,
           chosen.settings.limit,
         );
         const offsetCents = detuneOffset(session.band, Math.random);
         startedAt.current = Date.now();
-        if (!(await sound(offsetCents))) {
+        const ok = await sound(offsetCents);
+        if (closed()) {
           silence();
-          if (startedDrone) drone.stop();
+          return;
+        }
+        if (!ok) {
+          silence();
+          releaseDrone();
           setState({ ...idleState(chosen.settings), startFailed: true });
           return;
         }
@@ -215,13 +234,17 @@ export function useEarDrill(options: EarDrillOptions): EarDrill {
         starting.current = false;
       }
     })();
-  }, [latest, tone, note, sound, silence]);
+  }, [latest, closed, tone, note, sound, silence, releaseDrone]);
 
   const next = useCallback(() => {
     const now = latest.current.state;
     if (now.phase !== 'result') return;
     const offsetCents = detuneOffset(now.session.band, Math.random);
     void sound(offsetCents).then((ok) => {
+      if (!alive.current) {
+        silence();
+        return;
+      }
       const after = latest.current.state;
       if (after.phase !== 'result') {
         if (after.phase === 'idle') silence();
@@ -238,9 +261,10 @@ export function useEarDrill(options: EarDrillOptions): EarDrill {
       return;
     }
     silence();
+    releaseDrone();
     setState(idleState(latest.current.options.settings));
     scheduleOnUI(retune, 0);
-  }, [latest, finish, silence, retune]);
+  }, [latest, finish, silence, releaseDrone, retune]);
 
   const nudge = useCallback(
     (cents: number) => {
@@ -271,14 +295,18 @@ export function useEarDrill(options: EarDrillOptions): EarDrill {
     },
   });
 
-  useEffect(
-    () => () => {
-      const now = latest.current.state;
-      if (now.phase !== 'idle') record(now.session);
-      void tone.stop(note);
-    },
-    [latest, record, tone, note],
-  );
+  const close = useCallback(() => {
+    alive.current = false;
+    const now = latest.current.state;
+    if (now.phase !== 'idle') record(now.session);
+    void tone.stop(note);
+    releaseDrone();
+  }, [latest, record, tone, note, releaseDrone]);
+
+  useEffect(() => {
+    alive.current = true;
+    return close;
+  }, [close]);
 
   return {
     state,

@@ -446,6 +446,8 @@ export const KB_TOOL_REJECTION = {
   status: 'E_TOOL_STATUS',
   revoked: 'E_TOOL_REVOKED',
   stopped: 'E_TOOL_STOPPED',
+  paused: 'E_TOOL_PAUSED',
+  withdrawn: 'E_TOOL_WITHDRAWN',
 } as const;
 export type KB_TOOL_REJECTION = (typeof KB_TOOL_REJECTION)[keyof typeof KB_TOOL_REJECTION];
 
@@ -468,3 +470,21 @@ export const KB_TOOL_DOWNLOADS = {
   off: 'TOOL_DOWNLOADS_OFF',
 } as const;
 export type KB_TOOL_DOWNLOADS = (typeof KB_TOOL_DOWNLOADS)[keyof typeof KB_TOOL_DOWNLOADS];
+
+/** Why an installed tool is not plainly on (ToolLifecycle in ToolInstallCodes.kt). */
+export const KB_TOOL_LIFECYCLE = {
+  needsUpdate: 'TOOL_LIFECYCLE_NEEDS_UPDATE',
+  pausedByKitbag: 'TOOL_LIFECYCLE_PAUSED_BY_KITBAG',
+  withdrawn: 'TOOL_LIFECYCLE_WITHDRAWN',
+  stopped: 'TOOL_LIFECYCLE_STOPPED',
+} as const;
+export type KB_TOOL_LIFECYCLE = (typeof KB_TOOL_LIFECYCLE)[keyof typeof KB_TOOL_LIFECYCLE];
+
+/** Outcomes of a tool status check (ToolStatusCheck in ToolInstallCodes.kt). */
+export const KB_TOOL_STATUS_CHECK = {
+  accepted: 'TOOL_STATUS_CHECK_ACCEPTED',
+  unchanged: 'TOOL_STATUS_CHECK_UNCHANGED',
+  rejected: 'TOOL_STATUS_CHECK_REJECTED',
+  offline: 'TOOL_STATUS_CHECK_OFFLINE',
+} as const;
+export type KB_TOOL_STATUS_CHECK = (typeof KB_TOOL_STATUS_CHECK)[keyof typeof KB_TOOL_STATUS_CHECK];

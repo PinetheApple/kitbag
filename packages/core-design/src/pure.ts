@@ -43,6 +43,7 @@ export * from './components/useQueueNotices.ts';
 export * from './components/useQueuePresses.ts';
 export * from './components/useQueueBarAction.ts';
 export * from './separator.ts';
+export * from './a4.ts';
 export * from './tunerVisuals.ts';
 export * from './timeSignature.ts';
 export * from './subdivisionText.ts';

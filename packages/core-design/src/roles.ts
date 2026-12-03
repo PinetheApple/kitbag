@@ -3,6 +3,7 @@ import { fontFamily, ledRadius, radii, type TypeRole } from './tokens.ts';
 
 export const space = {
   inlineKeyGap: 2,
+  dockHintInset: 2,
   barPreviewGap: 3,
   segmentInset: 3,
   chipGap: 6,
@@ -73,6 +74,9 @@ export const size = {
   buttonPrompt: 40,
   stepInlineLarge: 36,
   stepInlineLargeKey: 28,
+  stepInlineTall: 40,
+  stepInlineTallKey: 44,
+  stepValueTallMinWidth: 56,
   segmentLargeOption: 34,
   segmentTabOption: 40,
   segmentPickerOption: 40,

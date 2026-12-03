@@ -1,21 +1,31 @@
-import type { ToolHost, ToolPlugin } from '@kitbag/core-plugin-api';
-import { useState } from 'react';
+import type { ToolPlugin } from '@kitbag/core-plugin-api';
+import { useState, type ComponentType } from 'react';
 
 import {
   EarTrainerContext,
   INITIAL_STATE,
   type EarTrainerTool,
 } from './context.ts';
-import { trainerDrone } from './drone.ts';
+import { trainerDrone, type EarTrainerHost } from './drone.ts';
 import { manifest } from './manifest.ts';
+import { lastSessionText } from './screen/earText.ts';
 import {
   EarTrainerScreen,
   type EarTrainerScreenProps,
 } from './screen/EarTrainerScreen.tsx';
 
-export function register(host: ToolHost): ToolPlugin {
+export interface EarTrainerPlugin extends ToolPlugin {
+  readonly screens: {
+    readonly trainer: ComponentType<EarTrainerScreenProps>;
+  };
+  readonly useHomeSubtext: () => string;
+}
+
+export function register(host: EarTrainerHost): EarTrainerPlugin {
   const { id, name, icon } = manifest;
   const store = host.store.createToolStore(INITIAL_STATE);
+  const useHomeSubtext = () =>
+    store((state) => lastSessionText(state.history)) ?? manifest.summary;
   function EarTrainerRoute(props: EarTrainerScreenProps) {
     const [tool] = useState<EarTrainerTool>(() => ({
       host,
@@ -33,5 +43,7 @@ export function register(host: ToolHost): ToolPlugin {
     name,
     icon,
     routes: [{ path: manifest.routes.home, screen: EarTrainerRoute }],
+    screens: { trainer: EarTrainerRoute },
+    useHomeSubtext,
   };
 }

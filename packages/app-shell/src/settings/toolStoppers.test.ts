@@ -9,19 +9,30 @@ function fakeTools(
   stemSetId: number | null,
   songId: number | null = null,
   lock?: object,
+  droneOn = false,
 ) {
   const release = vi.fn();
   const close = vi.fn();
   const closeSong = vi.fn();
   const unlock = vi.fn();
   const stopClick = vi.fn();
+  const stopDrone = vi.fn();
   const stoppers = toolStoppers({
     metronome: { active: () => running, release },
     stemPlayer: { getState: () => ({ setId: stemSetId, close }) },
     songPlayer: { getState: () => ({ songId, close: closeSong }) },
     playAlong: { getState: () => ({ lock, unlock, stopClick }) },
+    drone: { active: () => droneOn, stop: stopDrone },
   });
-  return { stoppers, release, close, closeSong, unlock, stopClick };
+  return {
+    stoppers,
+    release,
+    close,
+    closeSong,
+    unlock,
+    stopClick,
+    stopDrone,
+  };
 }
 
 describe('toolStoppers', () => {
@@ -66,6 +77,24 @@ describe('toolStoppers', () => {
     stoppers[TOOL_ID.sync]?.();
     expect(unlock).toHaveBeenCalledOnce();
     expect(stopClick).toHaveBeenCalledOnce();
+  });
+
+  it('stops a sounding drone', () => {
+    const { stoppers, stopDrone } = fakeTools(
+      false,
+      null,
+      null,
+      undefined,
+      true,
+    );
+    stoppers[TOOL_ID.drone]?.();
+    expect(stopDrone).toHaveBeenCalledOnce();
+  });
+
+  it('leaves a silent drone alone', () => {
+    const { stoppers, stopDrone } = fakeTools(false, null);
+    stoppers[TOOL_ID.drone]?.();
+    expect(stopDrone).not.toHaveBeenCalled();
   });
 
   it('stops a click-alone Play along without unlocking', () => {

@@ -43,9 +43,12 @@ export type {
 } from './NativeKitbagLibrary';
 export { getKitbagStemDeck } from './NativeKitbagStemDeck';
 export {
+  checkToolStatus,
   nativeToolInstaller,
+  toolLifecycle,
   type NativeToolInstaller,
   type ToolInstallUpdate,
+  type ToolLifecycle,
 } from './toolInstaller.ts';
 export type {
   ToolCatalogue,

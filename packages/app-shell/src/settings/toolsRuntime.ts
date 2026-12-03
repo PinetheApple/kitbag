@@ -3,11 +3,8 @@ import {
   configureToolInstall,
   configureToolsPersistence,
   followDownloadedSwitches,
-  getPlayAlongStore,
   getToolInstallStore,
   getToolsStore,
-  songPlayerStore,
-  stemPlayerStore,
 } from '@kitbag/core-state';
 
 import {
@@ -16,9 +13,7 @@ import {
 } from '@/home/registry';
 import { databaseExisted, getDatabase } from '@/runtime/database';
 import { storedPreference } from '@/runtime/storedPreference';
-import { metronomeTransport } from '@/runtime/transportRuntime';
 
-import { stopWhenSwitchedOff, toolStoppers } from './toolStoppers.ts';
 import { toolsPersistence } from './toolsPreference.ts';
 
 configureToolsPersistence(
@@ -45,13 +40,3 @@ followDownloadedSwitches(
 );
 
 void getToolInstallStore().getState().refresh();
-
-stopWhenSwitchedOff(
-  getToolsStore(),
-  toolStoppers({
-    metronome: metronomeTransport,
-    stemPlayer: stemPlayerStore,
-    songPlayer: songPlayerStore,
-    playAlong: { getState: () => getPlayAlongStore().getState() },
-  }),
-);

@@ -70,6 +70,7 @@ class ToolInstallerTest {
     trust = trust,
     index = source,
     hostVersionCode = TestIndex.HOST_VERSION_CODE,
+    hostRuntime = TestTool.RUNTIME,
     state = state,
     downloader = ToolDownloader(connector),
     space = space,
@@ -96,7 +97,7 @@ class ToolInstallerTest {
 
   private fun loadedBytecode(): ByteArray {
     val handOff = KeptHandOff()
-    InstalledToolLoader(installed, RULES, FixedTrust(ring), handOff, NoMarkers).load(TestTool.ID)
+    InstalledToolLoader(installed, RULES, FixedTrust(ring), TestTool.compatibility(), handOff, NoMarkers) { null }.load(TestTool.ID)
     return handOff.bytecode.single()
   }
 
@@ -216,7 +217,7 @@ class ToolInstallerTest {
 
   @Test
   fun `a build the tool status revokes is refused before it is written or raises the high-water mark`() {
-    val revoked = FixedTrust(ring) { it.manifestSha256 == TestIndex.manifestSha(v1) }
+    val revoked = FixedTrust(ring, revoked = { it.manifestSha256 == TestIndex.manifestSha(v1) })
     val listener = RecordingListener()
 
     installer(TestIndex.of(key, TestIndex.entry(v1)), serving(v1), trust = revoked).install(request(), ToolJob(), listener)
@@ -466,6 +467,42 @@ class ToolInstallerTest {
   }
 
   @Test
+  fun `a withdrawn build keeps loading, but installing it again is refused`() {
+    install(v1)
+    val withdrawn =
+      FixedTrust(ring, revoked = { it.id == TestTool.ID && it.manifestSha256 == TestIndex.manifestSha(v1) })
+    val handOff = KeptHandOff()
+    val listener = RecordingListener()
+
+    InstalledToolLoader(installed, RULES, withdrawn, TestTool.compatibility(), handOff, NoMarkers) { null }.load(TestTool.ID)
+    installer(TestIndex.of(key, TestIndex.entry(v1)), serving(v1), trust = withdrawn).install(request(), ToolJob(), listener)
+
+    assertArrayEquals(TestTool.BYTECODE, handOff.bytecode.single())
+    assertEquals(ToolRejection.REVOKED, listener.last.failure)
+  }
+
+  @Test
+  fun `a tool the status file pauses still installs`() {
+    val listener = RecordingListener()
+
+    installer(TestIndex.of(key, TestIndex.entry(v1)), serving(v1), trust = FixedTrust(ring, paused = setOf(TestTool.ID)))
+      .install(request(), ToolJob(), listener)
+
+    assertEquals(ToolInstallStage.INSTALLED, listener.last.stage)
+    assertArrayEquals(v1, installedBytes())
+  }
+
+  @Test
+  fun `a build for another runtime is incompatible`() {
+    val manifest = TestTool.manifestsForOtherRuntimes(key.keyId).getValue(RULES.runtimePackageFields.first())
+
+    val listener = install(TestTool.signed(key, manifest))
+
+    assertEquals(ToolRejection.INCOMPATIBLE, listener.last.failure)
+    assertNull(installedBytes())
+  }
+
+  @Test
   fun `a build for another host API major is incompatible`() {
     val listener = install(build(TestTool.VERSION, hostApiMajor = RULES.hostApiMajor + 1))
 
@@ -479,8 +516,9 @@ class ToolInstallerTest {
     val index = TestIndex.of(key, TestIndex.entry(v1))
     val serving = installer(index, serving(v1))
 
-    val check = InstalledToolCheck(installed, RULES, ToolCompatibility(RULES, TestIndex.HOST_VERSION_CODE)) { ring }
-    val catalogue = ToolCatalogueReader(check, serving, state).read()
+    val check = InstalledToolCheck(installed, RULES, TestTool.compatibility(), FixedTrust(ring))
+    val lifecycles = ToolLifecycles(FixedTrust(ring)) { false }
+    val catalogue = ToolCatalogueReader(check, serving, state, lifecycles).read()
 
     assertNull(catalogue.indexProblem)
     assertEquals(listOf(TestTool.ID), catalogue.ids)
@@ -488,10 +526,25 @@ class ToolInstallerTest {
     assertEquals("2.0.0", catalogue.highWater[TestTool.ID]?.version)
     installed.kbtFile(TestTool.ID).writeBytes(v1.copyOf(v1.size - 1))
     assertNull(catalogue.highWaterProblem)
-    assertEquals(ToolRejection.ZIP, ToolCatalogueReader(check, serving, state).read().installed.single().problem)
-    assertEquals(ToolRejection.INDEX, ToolCatalogueReader(check, installer(null, serving(v1)), state).read().indexProblem)
+    assertEquals(ToolRejection.ZIP, ToolCatalogueReader(check, serving, state, lifecycles).read().installed.single().problem)
+    assertEquals(ToolRejection.INDEX, ToolCatalogueReader(check, installer(null, serving(v1)), state, lifecycles).read().indexProblem)
     File(installed.toolsDir, ".installer.json").writeText("{not json")
-    assertEquals(ToolRejection.IO, ToolCatalogueReader(check, serving, state).read().highWaterProblem)
+    assertEquals(ToolRejection.IO, ToolCatalogueReader(check, serving, state, lifecycles).read().highWaterProblem)
+  }
+
+  @Test
+  fun `start cleanup and reading the catalogue with lifecycles open no connection`() {
+    install(v1)
+    val connector = serving(v1)
+    val check = InstalledToolCheck(installed, RULES, TestTool.compatibility(), FixedTrust(ring))
+    val paused = ToolLifecycles(FixedTrust(ring, paused = setOf(TestTool.ID))) { false }
+    val started = installer(TestIndex.of(key, TestIndex.entry(v1)), connector)
+
+    started.cleanAtStart()
+    val catalogue = ToolCatalogueReader(check, started, state, paused).read()
+
+    assertEquals(ToolLifecycle.PAUSED_BY_KITBAG, catalogue.lifecycles[TestTool.ID]?.lifecycle)
+    assertTrue(connector.opened.isEmpty())
   }
 
   @Test

@@ -16,7 +16,7 @@ import {
 } from './catalogueTool.test-helper.ts';
 import { toolEnabledKey } from './toolsPreference.ts';
 
-const DRONE_ID = 'drone';
+const DOWNLOADED_ID = 'not-a-tool';
 const SWITCHED_OFF = 'false';
 
 const native = vi.hoisted(() => ({
@@ -61,7 +61,7 @@ const CATALOGUE: ToolCatalogue = {
   indexProblem: null,
   highWaterProblem: null,
   tools: [
-    catalogueTool(DRONE_ID, {
+    catalogueTool(DOWNLOADED_ID, {
       installedVersion: '1.0.2',
       installedManifest: installedManifest(),
     }),
@@ -87,7 +87,7 @@ beforeEach(() => {
 
 describe('toolsRuntime', () => {
   it('has the stored off switches loaded when the catalogue lands', async () => {
-    stored.set(toolEnabledKey(DRONE_ID), SWITCHED_OFF);
+    stored.set(toolEnabledKey(DOWNLOADED_ID), SWITCHED_OFF);
     await import('./toolsRuntime.ts');
     const { getToolInstallStore, getToolsStore } =
       await import('@kitbag/core-state');
@@ -102,7 +102,7 @@ describe('toolsRuntime', () => {
     await vi.waitFor(() => {
       expect(offOnRead).toHaveLength(1);
     });
-    expect(offOnRead[0]).toContain(DRONE_ID);
+    expect(offOnRead[0]).toContain(DOWNLOADED_ID);
     expect(native.catalogue).toHaveBeenCalledOnce();
     expect(native.install).not.toHaveBeenCalled();
     expect(native.setDownloads).not.toHaveBeenCalled();

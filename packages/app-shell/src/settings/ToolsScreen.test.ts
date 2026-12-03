@@ -84,8 +84,8 @@ const { ToolsScreen } = await import('./ToolsScreen.tsx');
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true;
 
-const RECORDER = catalogueTool('recorder', {
-  name: 'Practice recorder',
+const NOT_A_TOOL = catalogueTool('not-a-tool', {
+  name: 'Not a tool',
   icon: 'mic',
   summary: 'Record with the click, play it back',
   version: '0.9.0',
@@ -161,7 +161,7 @@ beforeEach(() => {
     hostVersionName: '0.31.0',
     indexProblem: null,
     highWaterProblem: null,
-    tools: [RECORDER],
+    tools: [NOT_A_TOOL],
   });
   native.setDownloads.mockResolvedValue(undefined);
 });
@@ -211,9 +211,9 @@ describe('Settings, Tools', () => {
         hostVersionName: '0.31.0',
         indexProblem: null,
         highWaterProblem: null,
-        tools: [RECORDER],
+        tools: [NOT_A_TOOL],
       },
-      data: { recorder: { bytes: 38_000_000, items: 12 } },
+      data: { 'not-a-tool': { bytes: 38_000_000, items: 12 } },
     });
     await act(async () => {
       mounted = create(
@@ -221,7 +221,7 @@ describe('Settings, Tools', () => {
           onBack: () => undefined,
           onOpenTool: () => undefined,
           onOpenOptIn,
-          removedToolId: 'recorder',
+          removedToolId: 'not-a-tool',
         }),
       );
       await Promise.resolve();
@@ -229,7 +229,7 @@ describe('Settings, Tools', () => {
     const snack =
       mounted?.root.findAll((n) => isHost(n, 'NoticeSnackbar')) ?? [];
     expect(snack.map((n) => n.props.message as unknown)).toEqual([
-      'Practice recorder removed. Its data is kept.',
+      'Not a tool removed. Its data is kept.',
     ]);
   });
 
@@ -238,7 +238,7 @@ describe('Settings, Tools', () => {
       hostVersionName: '0.31.0',
       indexProblem: null,
       highWaterProblem: null,
-      tools: [{ ...RECORDER, installedVersion: '0.9.0' }],
+      tools: [{ ...NOT_A_TOOL, installedVersion: '0.9.0' }],
     });
     const root = await mount(KB_TOOL_DOWNLOADS.on);
     expect(rowsWithSwitch(root)).toEqual([true]);
@@ -271,7 +271,7 @@ describe('Settings, Tools', () => {
         hostVersionName: '0.31.0',
         indexProblem: null,
         highWaterProblem: null,
-        tools: [RECORDER],
+        tools: [NOT_A_TOOL],
       },
       data: {},
     });
@@ -299,7 +299,7 @@ describe('Settings, Tools', () => {
       indexProblem: null,
       highWaterProblem: null,
       tools: [
-        { ...RECORDER, installedBytes: 2_600_000, installedProblem: 'zip' },
+        { ...NOT_A_TOOL, installedBytes: 2_600_000, installedProblem: 'zip' },
       ],
     });
     const root = await mount(KB_TOOL_DOWNLOADS.on);
@@ -319,11 +319,11 @@ describe('Settings, Tools', () => {
       highWaterProblem: null,
       tools: [
         {
-          ...catalogueTool('drone', { name: null, version: null }),
+          ...catalogueTool('not-a-tool', { name: null, version: null }),
           installedVersion: '1.0.2',
           installedBytes: 2_600_000,
           installedProblem: KB_TOOL_REJECTION.incompatible,
-          installedManifest: installedManifest({ name: 'Drone' }),
+          installedManifest: installedManifest({ name: 'Not a tool' }),
         },
       ],
     });
@@ -335,7 +335,7 @@ describe('Settings, Tools', () => {
     expect(labels).not.toContain(TO_DOWNLOAD_LABEL);
     expect(rowsWithSwitch(root)).toEqual([false]);
     const row = root.find((n) => isHost(n, 'ListRow'));
-    expect(row.props.title).toBe('Drone');
+    expect(row.props.title).toBe('Not a tool');
     expect(row.props.subtitle).toBe(`${NEEDS_UPDATE} · 2.6 MB`);
   });
 

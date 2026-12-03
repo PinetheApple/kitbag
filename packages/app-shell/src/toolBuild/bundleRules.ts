@@ -19,6 +19,7 @@ const MIB = 1_048_576;
 const MAX_INFLATED_MIB = 64;
 const KIB = 1_024;
 const STATUS_MAX_KIB = 32;
+const ES256_DER_SIGNATURE_MAX_BYTES = 72;
 const RELEASE_HOST = 'github.com';
 const RELEASE_REPO = 'PinetheApple/kitbag';
 
@@ -32,6 +33,8 @@ export const BUNDLE_RULES = {
     assetsDir: 'assets',
     index: 'tools-index.json',
     indexSig: 'tools-index.json.sig',
+    status: 'tools-status.json',
+    statusSig: 'tools-status.json.sig',
     kbtExtension: '.kbt',
     keyPins: 'tool-keys.json',
   },
@@ -49,6 +52,7 @@ export const BUNDLE_RULES = {
     host: RELEASE_HOST,
     repo: RELEASE_REPO,
     downloadPath: 'releases/download',
+    latestDownloadPath: 'releases/latest/download',
     tagPrefix: 'v',
   },
   hbc: {
@@ -67,6 +71,7 @@ export const BUNDLE_RULES = {
   statusSchema: {
     version: 1,
     maxBytes: STATUS_MAX_KIB * KIB,
+    sigMaxBytes: ES256_DER_SIGNATURE_MAX_BYTES,
     issuedAt: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$',
     fields: {
       schema: 'schema',

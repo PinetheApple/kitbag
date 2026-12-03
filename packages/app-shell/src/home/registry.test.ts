@@ -149,7 +149,7 @@ describe('downloadedHomeTools', () => {
   });
 
   it('leaves out a tool that is only listed for download', () => {
-    expect(idsOf(catalogueTool('drone'))).toEqual([]);
+    expect(idsOf(catalogueTool('not-a-tool'))).toEqual([]);
   });
 
   it('leaves out a built-in tool the catalogue also carries', () => {

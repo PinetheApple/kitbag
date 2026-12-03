@@ -17,7 +17,7 @@ const CATALOGUE: ToolCatalogue = {
       installedVersion: '0.9.0',
       installedManifest: installedManifest(),
     }),
-    catalogueTool('drone', {
+    catalogueTool('not-a-tool', {
       installedVersion: '1.0.2',
       installedProblem: KB_TOOL_REJECTION.signature,
     }),
@@ -51,7 +51,7 @@ describe('homeTools', () => {
     expect(homeTools(CATALOGUE, true).onPhone).toEqual([
       ...HOME_TOOL_IDS,
       'recorder',
-      'drone',
+      'not-a-tool',
     ]);
   });
 });

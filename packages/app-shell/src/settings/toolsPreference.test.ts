@@ -1,6 +1,11 @@
 import type { ToolsHistory } from '@kitbag/core-state';
 import { describe, expect, it } from 'vitest';
 
+import {
+  BUILT_TOOL_IDS,
+  TOOL_ID,
+  TOOL_IDS_BEFORE_SWITCH_TRACKING,
+} from '../home/registry.ts';
 import type { StoredPreference } from '../runtime/storedPreference.ts';
 
 import { toolEnabledKey, toolsPersistence } from './toolsPreference.ts';
@@ -100,6 +105,26 @@ describe('a tool built into a later version', () => {
     const { stored } = memory();
     toolsPersistence(stored, ROSTER, FRESH).load();
     expect(toolsPersistence(stored, UPDATED, FRESH).load()).toEqual(['drone']);
+  });
+
+  it('starts the Intonation trainer off on an existing install', () => {
+    const shipped: ToolsHistory = {
+      builtBeforeTracking: TOOL_IDS_BEFORE_SWITCH_TRACKING,
+      existingInstall: () => true,
+    };
+    expect(
+      toolsPersistence(memory().stored, BUILT_TOOL_IDS, shipped).load(),
+    ).toContain(TOOL_ID.intonation);
+  });
+
+  it('starts the Ear trainer off on an existing install', () => {
+    const shipped: ToolsHistory = {
+      builtBeforeTracking: TOOL_IDS_BEFORE_SWITCH_TRACKING,
+      existingInstall: () => true,
+    };
+    expect(
+      toolsPersistence(memory().stored, BUILT_TOOL_IDS, shipped).load(),
+    ).toContain(TOOL_ID.earTrainer);
   });
 
   it('keeps the switch the user set across a restart', () => {

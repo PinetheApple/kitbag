@@ -551,6 +551,34 @@ describe('collectConstants (tool install codes)', () => {
     ]);
     expect(renderConstants(c)).toContain("  off: 'TOOL_DOWNLOADS_OFF',");
   });
+
+  it('reads the lifecycle states from ToolInstallCodes.kt', () => {
+    const c = collectConstants(realSources);
+    expect(c.toolLifecycles.map((l) => l.name)).toEqual([
+      'NeedsUpdate',
+      'PausedByKitbag',
+      'Withdrawn',
+      'Stopped',
+    ]);
+    expect(renderConstants(c)).toContain(
+      "  pausedByKitbag: 'TOOL_LIFECYCLE_PAUSED_BY_KITBAG',",
+    );
+  });
+});
+
+describe('collectConstants (tool status checks)', () => {
+  it('reads the status check outcomes from ToolInstallCodes.kt', () => {
+    const c = collectConstants(realSources);
+    expect(c.toolStatusChecks.map((s) => s.name)).toEqual([
+      'Accepted',
+      'Unchanged',
+      'Rejected',
+      'Offline',
+    ]);
+    expect(renderConstants(c)).toContain(
+      "  offline: 'TOOL_STATUS_CHECK_OFFLINE',",
+    );
+  });
 });
 
 describe('collectConstants (tool rejections)', () => {

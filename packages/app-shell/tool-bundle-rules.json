@@ -8,6 +8,8 @@
     "assetsDir": "assets",
     "index": "tools-index.json",
     "indexSig": "tools-index.json.sig",
+    "status": "tools-status.json",
+    "statusSig": "tools-status.json.sig",
     "kbtExtension": ".kbt",
     "keyPins": "tool-keys.json"
   },
@@ -28,6 +30,7 @@
     "host": "github.com",
     "repo": "PinetheApple/kitbag",
     "downloadPath": "releases/download",
+    "latestDownloadPath": "releases/latest/download",
     "tagPrefix": "v"
   },
   "hbc": {
@@ -46,6 +49,7 @@
   "statusSchema": {
     "version": 1,
     "maxBytes": 32768,
+    "sigMaxBytes": 72,
     "issuedAt": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$",
     "fields": {
       "schema": "schema",

@@ -413,8 +413,11 @@ All checks run natively; JavaScript never sees unverified bytes.
      the disk.
    - Verify `manifest.sig`; check every file's sha256 and size against `files`; check
      compatibility (section 6) and rollback (4.4). Only then move it into place.
-2. **Every load.** Kotlin re-verifies `manifest.sig` with any pinned, unrevoked tool
-   key, retired ones included, reads `bundle.hbc` **once** into
+2. **Every load.** Kotlin refuses a tool the status file's `disabledTools` pauses,
+   re-verifies `manifest.sig` with any pinned, unrevoked tool key, retired ones
+   included, compares the manifest's `runtime` with the host's generated fingerprint
+   (section 6), and refuses a withdrawn build once this release's index lists a
+   same-or-newer replacement. It reads `bundle.hbc` **once** into
    memory, checks its sha256 against the manifest, and hands those exact bytes to C++,
    which checks the Hermes bytecode version and calls `evaluateJavaScript`. One read,
    so nothing can swap the file between check and evaluation. SHA-256 of a bundle under
@@ -429,9 +432,9 @@ Terms, each with the label the user sees:
 
 | Term | Meaning | Label |
 |---|---|---|
-| Revoked | A key or tool build listed in the status file; never loaded again | "Withdrawn" |
+| Revoked | A key or tool build listed in the status file. A revoked key's builds are refused at load; a revoked build is never installed again and keeps loading until the index lists a replacement | "Withdrawn" |
 | Disabled | Switched off by the user, the crash-loop breaker (section 11), the status file's `disabledTools`, or an incompatible host (section 6) | "Off", "Stopped working", "Paused by Kitbag", "Needs an update" |
-| Withdrawn | The user-visible state of a revoked build; data kept, Remove and Get offered | "Withdrawn" |
+| Withdrawn | The user-visible state of a revoked build: it runs under a warning until the index has another build, then it stops opening and Reinstall is offered; data kept, Remove offered | "Withdrawn" |
 
 - **Rollback.** The host keeps a per-tool high-water mark (version and
   `manifestSha256`) of the newest build it installed. It refuses a lower version unless
@@ -888,7 +891,8 @@ Build mechanism:
   `registryRoutes.test.ts` gains the rule that downloadable tools own only `/t/<id>`
   routes.
 - **Load** on first open: a JSI function in core-native (`loadTool(id)`) runs 4.3's
-  checks and evaluates; the host calls the bundle's `register(host)` and checks the
+  checks (paused by `disabledTools`, signature, runtime fingerprint, withdrawn with a
+  replacement) and evaluates; the host calls the bundle's `register(host)` and checks the
   returned `ToolPlugin`'s `id` and routes against the manifest. Measured eval cost in
   the spike: 0.4 ms for bytecode.
 - **Unload and reload.** Hermes cannot unload evaluated code. Disabling drops the
@@ -896,10 +900,10 @@ Build mechanism:
   tool that has not run this session takes effect at once; updating one that has run
   says "Restart Kitbag to finish" (**inferred**: re-evaluating the same prefix might
   work but leaves two copies of module state).
-- **Failure screen.** A React error boundary around every tool route catches render
-  errors and shows "<Tool> stopped working" with Disable and Back, never a dead end
-  (§12.6). Load failures (bad signature, missing file, incompatible) show the same
-  screen with the reason in plain words.
+- **Failure screen.** A React error boundary around every `/t/` tool route catches
+  render errors and shows "<Tool> stopped working" with Disable and Back, never a dead
+  end (§12.6). Load failures (bad signature, withdrawn, incompatible, paused) show the
+  same screen with the reason in plain words; a missing file goes Home (#849).
 - **Crash isolation limits.** Tools share the JS runtime, heap and UI thread with the
   host. An error thrown in an event handler or timer reaches the global handler and can
   take the app down; a worklet error on the UI thread is fatal; an infinite loop
@@ -911,6 +915,8 @@ Build mechanism:
   loading (evaluate or `register`) stops the tool for the session at once, since the
   failed load is kept for the session. A crash while rendering that kills the app counts
   as a death while loading, because the mark is cleared only after the first commit.
+  A render error the boundary catches is not a death: it ends the mark and stops the
+  tool for the session once its failure screen is left.
   Restarting Kitbag, switching the tool back on, installing a new build or a breaker
   reset clears the stop. After a crash while loading, the tool loads again only after
   Kitbag restarts: switching it back on clears the stop, but opening it still goes Home.

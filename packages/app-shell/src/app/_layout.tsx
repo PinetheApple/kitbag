@@ -18,6 +18,7 @@ import '@/runtime/repeatHintRuntime';
 import '@/runtime/appearanceRuntime';
 import '@/runtime/countInRuntime';
 import '@/runtime/standaloneMetronomeRuntime';
+import '@/runtime/toolStoreRuntime';
 import '@/runtime/clickSoundRuntime';
 import '@/runtime/backupRuntime';
 import '@/runtime/transportRuntime';
@@ -26,6 +27,7 @@ import '@/runtime/readerFocusRuntime';
 import '@/settings/rigRuntime';
 import '@/settings/toolsRuntime';
 import '@/runtime/toolBreakerRuntime';
+import '@/runtime/toolUpdateCheckRuntime';
 
 import '@/global.css';
 
@@ -61,6 +63,7 @@ import { StyleSheet, useColorScheme } from 'react-native';
 
 import { launchDatabaseError } from '@/boot/databaseGate';
 import { compiledTools } from '@/compiledTools';
+import '@/settings/toolStoppersRuntime';
 import { DatabaseErrorScreen } from '@/boot/DatabaseErrorScreen';
 import { resolveThemeMode } from '@/runtime/appearance';
 import { applyAppearance } from '@/runtime/appearanceRuntime';

@@ -104,11 +104,11 @@ describe('row subtitles', () => {
 it('names an installed tool from its manifest when the index does not list it', () => {
   expect(
     toolName({
-      ...catalogueTool('drone', { name: null, version: null }),
+      ...catalogueTool('not-a-tool', { name: null, version: null }),
       installedVersion: '1.0.2',
-      installedManifest: installedManifest({ name: 'Drone' }),
+      installedManifest: installedManifest({ name: 'Not a tool' }),
     }),
-  ).toBe('Drone');
+  ).toBe('Not a tool');
 });
 
 it('says whether a removed tool kept its data', () => {
@@ -129,14 +129,17 @@ describe('toolSwitchStep', () => {
   });
 
   it('switches a downloaded tool on and off', () => {
-    expect(toolSwitchStep([], 'drone', false).off).toEqual(['drone']);
-    expect(toolSwitchStep(['drone'], 'drone', true).off).toEqual([]);
+    expect(toolSwitchStep([], 'not-a-tool', false).off).toEqual(['not-a-tool']);
+    expect(toolSwitchStep(['not-a-tool'], 'not-a-tool', true).off).toEqual([]);
   });
 
   const allButTuner = [
     TOOL_ID.metronome,
     TOOL_ID.library,
     TOOL_ID.stems,
+    TOOL_ID.drone,
+    TOOL_ID.intonation,
+    TOOL_ID.earTrainer,
     TOOL_ID.sync,
   ];
 

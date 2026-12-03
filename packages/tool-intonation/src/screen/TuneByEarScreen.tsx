@@ -12,6 +12,7 @@ import {
   unshared,
   type IconName,
 } from '@kitbag/core-design';
+import type { DroneAbsence } from '@kitbag/core-plugin-api';
 import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
@@ -138,6 +139,8 @@ export interface TuneByEarScreenProps {
   readonly onBack?: () => void;
   readonly onSelectMode?: (mode: IntonationMode) => void;
   readonly onOpenHistory?: () => void;
+  readonly droneAbsence?: DroneAbsence;
+  readonly onDroneAction?: () => void;
 }
 
 export function TuneByEarScreen({
@@ -145,6 +148,8 @@ export function TuneByEarScreen({
   onBack,
   onSelectMode,
   onOpenHistory,
+  droneAbsence = 'notInstalled',
+  onDroneAction,
 }: TuneByEarScreenProps) {
   const styles = useStyles();
   const { host, store, useDrone } = useIntonation();
@@ -243,7 +248,12 @@ export function TuneByEarScreen({
         style={styles.body}
         contentContainerStyle={styles.bodyContent}
       >
-        <DroneCard drone={drone} onOpen={openDrone} />
+        <DroneCard
+          drone={drone}
+          absence={droneAbsence}
+          onOpen={openDrone}
+          onAction={onDroneAction}
+        />
         <TargetRow
           rootMidi={target.rootMidi}
           intervalIndex={target.intervalIndex}
@@ -280,6 +290,7 @@ export function TuneByEarScreen({
       <EarDock
         phase={state.phase}
         canStart={drone.installed}
+        droneAbsence={droneAbsence}
         bottomInset={insets.bottom}
         onStart={drill.start}
         onStop={drill.stop}

@@ -28,6 +28,10 @@ export interface ToolStopperDeps {
       readonly stopClick: () => void;
     };
   };
+  readonly drone: {
+    readonly active: () => boolean;
+    readonly stop: () => void;
+  };
 }
 
 export function toolStoppers({
@@ -35,6 +39,7 @@ export function toolStoppers({
   stemPlayer,
   songPlayer,
   playAlong,
+  drone,
 }: ToolStopperDeps): ToolStoppers {
   return {
     [TOOL_ID.metronome]: () => {
@@ -52,6 +57,9 @@ export function toolStoppers({
       const follower = playAlong.getState();
       if (follower.lock !== undefined) follower.unlock();
       follower.stopClick();
+    },
+    [TOOL_ID.drone]: () => {
+      if (drone.active()) drone.stop();
     },
   };
 }

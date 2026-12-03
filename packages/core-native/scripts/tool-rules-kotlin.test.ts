@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   renderBakedToolStatusKotlin,
+  renderToolHostRuntimeKotlin,
   renderToolRulesKotlin,
 } from './tool-rules-kotlin.ts';
 
@@ -14,6 +15,13 @@ const RULES_FILE = join(
   '..',
   'app-shell',
   'tool-bundle-rules.json',
+);
+const HOST_RUNTIME_FILE = join(
+  import.meta.dirname,
+  '..',
+  '..',
+  'app-shell',
+  'tool-host-runtime.json',
 );
 const STATUS_FILE = join(
   import.meta.dirname,
@@ -51,6 +59,15 @@ describe('renderToolRulesKotlin', () => {
 
   it('refuses text that is not JSON', () => {
     expect(() => renderToolRulesKotlin('{')).toThrow();
+  });
+});
+
+describe('renderToolHostRuntimeKotlin', () => {
+  it('embeds the host runtime JSON unchanged as the fingerprint Kotlin compares', () => {
+    const json = readFileSync(HOST_RUNTIME_FILE, 'utf8');
+    const kotlin = renderToolHostRuntimeKotlin(json);
+    expect(kotlin).toContain('internal const val TOOL_HOST_RUNTIME_JSON = "');
+    expect(embedded(kotlin)).toEqual(JSON.parse(json));
   });
 });
 

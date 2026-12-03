@@ -24,7 +24,7 @@ import { useMoreToolsDownloads } from './useMoreToolsDownloads.ts';
 
 const TOOLS = [
   catalogueTool('recorder', { name: 'Practice recorder' }),
-  catalogueTool('trainer', { name: 'Intonation trainer' }),
+  catalogueTool('count', { name: 'Spoken count' }),
   catalogueTool('clicks', { name: 'Click trainers' }),
 ];
 
@@ -88,7 +88,7 @@ describe('More tools download offer', () => {
     expect(native.catalogue).toHaveBeenCalled();
     expect(offered()).toEqual({
       kind: DOWNLOAD_OFFER.list,
-      tools: ['recorder', 'trainer', 'clicks'],
+      tools: ['recorder', 'count', 'clicks'],
     });
     expect(moreToolsSubtext(1, seen?.offer ?? null)).toBe(
       '1 tool · 3 to download',

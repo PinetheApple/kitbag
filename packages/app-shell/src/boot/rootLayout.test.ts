@@ -14,6 +14,9 @@ const root = vi.hoisted(() => ({
   runtimes: [] as string[],
   stackOptions: undefined as { readonly contentStyle?: unknown } | undefined,
   passThrough: ({ children }: { readonly children?: ReactNode }) => children,
+  checkToolStatus: vi.fn(),
+  nativeToolInstaller: vi.fn(),
+  updateCheck: undefined as { readonly checkStatus: () => unknown } | undefined,
 }));
 
 vi.mock('@/runtime/cryptoRuntime', () => ({}));
@@ -37,6 +40,7 @@ vi.mock('@/runtime/swipeHintRuntime', () => ({}));
 vi.mock('@/runtime/repeatHintRuntime', () => ({}));
 vi.mock('@/runtime/countInRuntime', () => ({}));
 vi.mock('@/runtime/standaloneMetronomeRuntime', () => ({}));
+vi.mock('@/runtime/toolStoreRuntime', () => ({}));
 vi.mock('@/runtime/clickSoundRuntime', () => ({}));
 vi.mock('@/runtime/backupRuntime', () => ({}));
 vi.mock('@/runtime/transportRuntime', () => ({}));
@@ -47,6 +51,7 @@ vi.mock('@/settings/toolsRuntime', () => {
   root.runtimes.push(TOOLS_RUNTIME);
   return {};
 });
+vi.mock('@/settings/toolStoppersRuntime', () => ({}));
 vi.mock('@/runtime/toolBreakerRuntime', () => {
   root.runtimes.push(TOOL_BREAKER_RUNTIME);
   return {};
@@ -66,6 +71,17 @@ vi.mock('@kitbag/core-design', () => ({
 vi.mock('@kitbag/core-state', () => ({
   useAppearance: (select: (state: { theme: string }) => unknown) =>
     select({ theme: 'system' }),
+  configureToolUpdateCheck: (runtime: {
+    readonly checkStatus: () => unknown;
+  }) => {
+    root.updateCheck = runtime;
+  },
+  getToolInstallStore: () => undefined,
+}));
+vi.mock('@kitbag/core-native', async (original) => ({
+  ...(await original<Record<string, unknown>>()),
+  checkToolStatus: root.checkToolStatus,
+  nativeToolInstaller: root.nativeToolInstaller,
 }));
 vi.mock('expo-font', () => ({ useFonts: () => [true, null] }));
 vi.mock('expo-router', () => ({
@@ -154,5 +170,17 @@ describe('root layout', () => {
     expect(root.stackOptions?.contentStyle).toContainEqual({
       maxWidth: 'column cap',
     });
+  });
+
+  it('starts the app without checking tool status or touching the tools module', async () => {
+    renderRoot();
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+
+    expect(root.checkToolStatus).not.toHaveBeenCalled();
+    expect(root.nativeToolInstaller).not.toHaveBeenCalled();
+    void root.updateCheck?.checkStatus();
+    expect(root.checkToolStatus).toHaveBeenCalledOnce();
   });
 });
