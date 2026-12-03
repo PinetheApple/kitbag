@@ -294,6 +294,26 @@ describe('whether a downloaded tool adds a Home tile', () => {
     expect(addsHomeTile({ ...tool('clicks'), hasHomeTile: false })).toBe(false);
   });
 
+  it.each([
+    [
+      'an install that no longer fits',
+      { installedProblem: KB_TOOL_REJECTION.incompatible },
+    ],
+    [
+      'an install that needs an update',
+      { lifecycle: KB_TOOL_LIFECYCLE.needsUpdate },
+    ],
+  ])('follows the index for %s', (_, state) => {
+    expect(
+      addsHomeTile({
+        ...tool('drone', '1.0.2'),
+        hasHomeTile: true,
+        installedManifest: manifest({ homeTile: null }),
+        ...state,
+      }),
+    ).toBe(true);
+  });
+
   it('is unknown, so no, when the index predates the field', () => {
     expect(addsHomeTile(tool('drone'))).toBe(false);
     expect(addsHomeTile({ ...tool('drone'), hasHomeTile: null })).toBe(false);
