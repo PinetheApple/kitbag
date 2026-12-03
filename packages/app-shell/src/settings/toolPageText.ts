@@ -50,7 +50,6 @@ export const DOWNLOADING = 'Downloading';
 export const CHECKING = 'Checking the signature';
 export const THEN_INSTALLING = 'Then installing';
 export const INSTALLING = 'Installing';
-export const TRY_AGAIN = 'Try again';
 export const OPEN_NOW = 'Open now';
 export const DONE = 'Done';
 export const REMOVE = 'Remove';

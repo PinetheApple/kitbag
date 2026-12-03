@@ -2,21 +2,44 @@ import type { IconName } from '@kitbag/core-design';
 import type { ToolCatalogueTool } from '@kitbag/core-native';
 import { isListed } from '@kitbag/core-state';
 
-import { CAMERA, MICROPHONE, NOTIFICATION_ACCESS } from './toolPageText.ts';
+import { BUNDLE_RULES } from '../toolBuild/bundleRules.ts';
+import {
+  CAMERA,
+  MICROPHONE,
+  NOTIFICATION_ACCESS,
+  PERMISSION_ASKED,
+} from './toolPageText.ts';
 
-export interface ToolPermission {
+interface PermissionLook {
   readonly title: string;
   readonly icon: IconName;
 }
 
-const PERMISSIONS: ReadonlyMap<string, ToolPermission> = new Map([
-  ['mic', { title: MICROPHONE, icon: 'mic' }],
-  ['camera', { title: CAMERA, icon: 'camera' }],
-  [
-    'notificationListener',
-    { title: NOTIFICATION_ACCESS, icon: 'notificationAccess' },
-  ],
-]);
+export interface ToolPermission extends PermissionLook {
+  readonly name: string;
+  readonly subtitle?: string;
+}
+
+type PermissionName = (typeof BUNDLE_RULES.permissions)[number];
+
+const PERMISSIONS: Readonly<Record<PermissionName, PermissionLook>> = {
+  mic: { title: MICROPHONE, icon: 'mic' },
+  camera: { title: CAMERA, icon: 'camera' },
+  notificationListener: {
+    title: NOTIFICATION_ACCESS,
+    icon: 'notificationAccess',
+  },
+};
+
+function isPermissionName(name: string): name is PermissionName {
+  return Object.hasOwn(PERMISSIONS, name);
+}
+
+function permission(name: string): ToolPermission {
+  return isPermissionName(name)
+    ? { name, ...PERMISSIONS[name], subtitle: PERMISSION_ASKED }
+    : { name, title: name, icon: 'info' };
+}
 
 export function toolPermissions(
   tool: ToolCatalogueTool,
@@ -24,9 +47,7 @@ export function toolPermissions(
   const capabilities =
     tool.installedManifest?.capabilities ??
     (isListed(tool) ? tool.capabilities : null);
-  if (capabilities === null) return null;
-  return capabilities.flatMap((capability) => {
-    const permission = PERMISSIONS.get(capability);
-    return permission === undefined ? [] : [permission];
-  });
+  return capabilities === null
+    ? null
+    : [...new Set(capabilities)].map(permission);
 }
