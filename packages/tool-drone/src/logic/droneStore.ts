@@ -1,4 +1,8 @@
-import type { ToolHost, ToolStore } from '@kitbag/core-plugin-api';
+import type {
+  PersistedToolStore,
+  ToolHost,
+  ToolStore,
+} from '@kitbag/core-plugin-api';
 
 import { createCommandQueue } from './commandQueue.ts';
 import { clampTo, octaveStepped, withPitchClass } from './pitch.ts';
@@ -6,6 +10,7 @@ import type { DroneVoicing } from './voicings.ts';
 
 const FINE_CENTS_STEP = 1;
 const DEFAULT_VOICING: DroneVoicing = 'rootFifth';
+const SETTINGS_KEY = 'settings';
 
 export type DroneHost = Pick<ToolHost, 'store' | 'tone' | 'a4'>;
 
@@ -15,6 +20,9 @@ export interface DroneState {
   readonly timbre: number;
   readonly fineCents: number;
   readonly level: number;
+}
+
+export interface DronePower {
   readonly on: boolean;
 }
 
@@ -32,7 +40,8 @@ export interface DroneCommands {
 }
 
 export interface Drone {
-  readonly store: ToolStore<DroneState>;
+  readonly store: PersistedToolStore<DroneState>;
+  readonly power: ToolStore<DronePower>;
   readonly actions: DroneCommands;
 }
 
@@ -47,14 +56,17 @@ export function createDrone(host: DroneHost): Drone {
   );
   if (unison < 0) throw new Error('The engine has no unison');
 
-  const store = host.store.createToolStore<DroneState>({
-    note: constants.defaultNote,
-    voicing: DEFAULT_VOICING,
-    timbre: firstTimbre.id,
-    fineCents: 0,
-    level: constants.defaultLevel,
-    on: false,
-  });
+  const store = host.store.createToolStore<DroneState>(
+    {
+      note: constants.defaultNote,
+      voicing: DEFAULT_VOICING,
+      timbre: firstTimbre.id,
+      fineCents: 0,
+      level: constants.defaultLevel,
+    },
+    { persist: { key: SETTINGS_KEY } },
+  );
+  const power = host.store.createToolStore<DronePower>({ on: false });
   const queue = createCommandQueue();
 
   const sendNote = (note: number) => {
@@ -83,7 +95,7 @@ export function createDrone(host: DroneHost): Drone {
 
   const play = () => {
     const state = store.getState();
-    store.setState({ on: true });
+    power.setState({ on: true });
     sendNote(state.note);
     queue.send('interval', () => tone.setInterval(voice, unison));
     sendVoicing(state.voicing);
@@ -92,11 +104,11 @@ export function createDrone(host: DroneHost): Drone {
     sendLevel(state.level);
     queue.sendInOrder('start', async () => {
       const started = await tone.start(voice).catch(() => null);
-      if (started !== constants.ok) store.setState({ on: false });
+      if (started !== constants.ok) power.setState({ on: false });
     });
   };
   const stop = () => {
-    store.setState({ on: false });
+    power.setState({ on: false });
     queue.sendInOrder('stop', () => tone.stop(voice));
   };
 
@@ -110,7 +122,7 @@ export function createDrone(host: DroneHost): Drone {
     play,
     stop,
     toggle: () => {
-      if (store.getState().on) stop();
+      if (power.getState().on) stop();
       else play();
     },
     setRoot: (pitchClass) => {
@@ -146,5 +158,5 @@ export function createDrone(host: DroneHost): Drone {
     },
   };
 
-  return { store, actions };
+  return { store, power, actions };
 }

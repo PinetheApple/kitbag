@@ -1,30 +1,30 @@
 import type { ToolDataRepository } from '@kitbag/core-db';
-import { TOOL_ID_PATTERN } from '@kitbag/core-plugin-api';
+import {
+  TOOL_ID_PATTERN,
+  type Json,
+  type ToolData,
+  type ToolHost,
+} from '@kitbag/core-plugin-api';
 import {
   jsonToolData,
   scopedToolStoreFactory,
-  type ScopedJson,
-  type ScopedToolData,
-  type ScopedToolStoreFactory,
   type ToolDataOperation,
 } from '@kitbag/core-state';
 
 import { getDatabase } from '../runtime/database';
 
-export type ScopedToolHost<H> = Omit<H, 'data' | 'store'> & {
-  readonly data: ScopedToolData;
-  readonly store: ScopedToolStoreFactory;
-};
+export type ScopedToolHost<H> = Omit<H, 'data' | 'store'> &
+  Pick<ToolHost, 'data' | 'store'>;
 
 const appToolData = (): ToolDataRepository => getDatabase().toolData;
 
 function lazyToolData(
   toolId: string,
   openToolData: () => ToolDataRepository,
-): ScopedToolData {
+): ToolData {
   const scoped = () => jsonToolData(openToolData().forTool(toolId));
   return {
-    async get<T extends ScopedJson>(key: string): Promise<T | null> {
+    async get<T extends Json>(key: string): Promise<T | null> {
       return scoped().get<T>(key);
     },
     async set(key, value) {

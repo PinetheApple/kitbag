@@ -1,7 +1,7 @@
 import type {
+  PersistedToolStore,
   ToneConstants,
   ToolStateUpdate,
-  ToolStore,
   ToolTone,
 } from '@kitbag/core-plugin-api';
 import { useSyncExternalStore } from 'react';
@@ -41,7 +41,7 @@ export const CONSTANTS: ToneConstants = {
 
 export type ToneCall = readonly [string, ...number[]];
 
-function createStore<S extends object>(initial: S): ToolStore<S> {
+function createStore<S extends object>(initial: S): PersistedToolStore<S> {
   let state = initial;
   const listeners = new Set<(state: S, previous: S) => void>();
   const subscribe = (onChange: () => void) => {
@@ -53,6 +53,7 @@ function createStore<S extends object>(initial: S): ToolStore<S> {
   const useRead = <T>(selector: (state: S) => T): T =>
     useSyncExternalStore(subscribe, () => selector(state));
   return Object.assign(useRead, {
+    hydrated: Promise.resolve(),
     getState: () => state,
     setState: (update: ToolStateUpdate<S>) => {
       const previous = state;

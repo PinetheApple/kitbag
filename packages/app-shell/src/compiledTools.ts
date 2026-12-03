@@ -1,3 +1,4 @@
+import type { ToolDrone } from '@kitbag/core-plugin-api';
 import { polyRatioLabel } from '@kitbag/core-state';
 import { register as registerDrone } from '@kitbag/tool-drone';
 import { register as registerEarTrainer } from '@kitbag/tool-ear-trainer';
@@ -7,21 +8,35 @@ import { register as registerStems } from '@kitbag/tool-stems';
 import { register as registerSync } from '@kitbag/tool-sync';
 import { register as registerTuner } from '@kitbag/tool-tuner';
 
+import { TOOL_ID } from '@/home/toolRoutes';
 import { listening } from '@/listening/listening';
 import { attachDrone } from '@/toolHost/droneSlot';
+import { hostFor, type ScopedToolHost } from '@/toolHost/hostFor';
 import { toolHost } from '@/toolHost/toolHost';
 import { withProvidedDrone } from '@/tools/providedDrone';
 
 const metronome = { countInLabel, polyRatioLabel, useCustomSoundViews };
 
-const host = attachDrone({ ...toolHost, listening, metronome });
+const shared = { ...toolHost, listening, metronome };
+
+type CompiledToolHost = ScopedToolHost<typeof shared> & {
+  readonly drone?: ToolDrone;
+};
+
+const hosts = new Map<string, CompiledToolHost>();
+
+function hostOf(toolId: string): CompiledToolHost {
+  const built = hosts.get(toolId) ?? attachDrone(hostFor(toolId, shared));
+  hosts.set(toolId, built);
+  return built;
+}
 
 export const compiledTools = {
-  host,
-  drone: withProvidedDrone(registerDrone(host)),
-  intonation: registerIntonation(host),
-  earTrainer: registerEarTrainer(host),
-  stems: registerStems(host),
+  hostOf,
+  drone: withProvidedDrone(registerDrone(hostOf(TOOL_ID.drone))),
+  intonation: registerIntonation(hostOf(TOOL_ID.intonation)),
+  earTrainer: registerEarTrainer(hostOf(TOOL_ID.earTrainer)),
+  stems: registerStems(hostOf(TOOL_ID.stems)),
   sync: registerSync(),
   tuner: registerTuner(),
 };

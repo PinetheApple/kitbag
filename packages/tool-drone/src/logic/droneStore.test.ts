@@ -23,7 +23,11 @@ const UNISON = 1;
 function setup() {
   const fake = fakeHost();
   const drone = createDrone(fake.host);
-  return { fake, drone, state: () => drone.store.getState() };
+  return {
+    fake,
+    drone,
+    state: () => ({ ...drone.store.getState(), ...drone.power.getState() }),
+  };
 }
 
 describe('the drone at rest', () => {

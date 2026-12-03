@@ -13,6 +13,9 @@ export function useCompiledTools(): CompiledTools {
   return tools;
 }
 
-export function downloadedToolHost(host: CompiledTools['host']): ToolHost {
-  return host as ToolHost;
+export function downloadedToolHost(
+  tools: CompiledTools,
+  toolId: string,
+): ToolHost {
+  return tools.hostOf(toolId) as ToolHost;
 }
