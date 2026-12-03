@@ -1,6 +1,7 @@
 import { CATEGORIES } from '@kitbag/core-db';
 
 import { flushStandaloneMetronomePersistence } from '../metronome/standalonePersistence.ts';
+import { flushToolStores } from '../toolStore/toolStoreRegistry.ts';
 import { getBackup, type BackupDeps } from './runtime.ts';
 
 export const LIBRARY_BACKUP_FILE_NAME = 'kitbag_export.json';
@@ -23,6 +24,7 @@ export async function shareLibraryBackup(
   deps: BackupDeps = getBackup(),
 ): Promise<void> {
   flushStandaloneMetronomePersistence();
+  await flushToolStores();
   const contents = await deps.service().export(CATEGORIES);
   await deps.share(LIBRARY_BACKUP_FILE_NAME, contents);
 }
@@ -31,6 +33,7 @@ export async function saveLibraryBackup(
   deps: BackupDeps = getBackup(),
 ): Promise<boolean> {
   flushStandaloneMetronomePersistence();
+  await flushToolStores();
   const contents = await deps.service().export(CATEGORIES);
   return deps.save(LIBRARY_BACKUP_FILE_NAME, contents);
 }
