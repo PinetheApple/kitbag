@@ -10,6 +10,7 @@ import {
   isInstalled,
   isListed,
   isOnPhone,
+  isStopped,
   switchTool,
   TOOL_SWITCH,
   type ToolCounts,
@@ -49,21 +50,24 @@ export interface LifecycleBadge {
   readonly tone: BadgeTone;
 }
 
-const LIFECYCLE_BADGE: Readonly<
-  Partial<Record<KB_TOOL_LIFECYCLE, LifecycleBadge>>
-> = {
+export const STOPPED_BADGE: LifecycleBadge = {
+  label: STOPPED,
+  tone: 'warning',
+};
+
+const LIFECYCLE_BADGE: Readonly<Record<KB_TOOL_LIFECYCLE, LifecycleBadge>> = {
   [KB_TOOL_LIFECYCLE.needsUpdate]: { label: NEEDS_UPDATE, tone: 'warning' },
   [KB_TOOL_LIFECYCLE.pausedByKitbag]: {
     label: PAUSED_BY_KITBAG,
     tone: 'warning',
   },
-  [KB_TOOL_LIFECYCLE.stopped]: { label: STOPPED, tone: 'warning' },
+  [KB_TOOL_LIFECYCLE.stopped]: STOPPED_BADGE,
   [KB_TOOL_LIFECYCLE.withdrawn]: { label: WITHDRAWN, tone: 'danger' },
 };
 
 export function lifecycleBadge(tool: ToolCatalogueTool): LifecycleBadge | null {
   const state = toolLifecycle(tool)?.state;
-  return state === undefined ? null : (LIFECYCLE_BADGE[state] ?? null);
+  return state === undefined ? null : LIFECYCLE_BADGE[state];
 }
 
 export function joined(...parts: readonly string[]): string {
@@ -86,16 +90,20 @@ export function sizeOnPhoneBytes(tool: ToolCatalogueTool): number | null {
   return isListed(tool) ? tool.sizeBytes : null;
 }
 
-function installStatus(tool: ToolCatalogueTool): string {
+function installStatus(tool: ToolCatalogueTool, stopped: boolean): string {
   const version = tool.installedVersion ?? '';
+  if (stopped) return STOPPED;
   if (isInstalled(tool)) return version;
   const badge = lifecycleBadge(tool);
   if (badge !== null) return badge.label;
   return isBrokenInstall(tool) ? FAILED_CHECK : version;
 }
 
-export function downloadedSubtitle(tool: ToolCatalogueTool): string {
-  return joined(installStatus(tool), formatBytes(tool.installedBytes));
+export function downloadedSubtitle(
+  tool: ToolCatalogueTool,
+  stopped = isStopped(tool),
+): string {
+  return joined(installStatus(tool, stopped), formatBytes(tool.installedBytes));
 }
 
 export function toDownloadSubtitle(

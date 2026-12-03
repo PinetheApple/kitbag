@@ -24,7 +24,6 @@ import {
   isInstalled,
   isListed,
   isOnPhone,
-  isRefusedToLoad,
   type ToolDataUsage,
   type ToolJob,
 } from '@kitbag/core-state';
@@ -67,6 +66,7 @@ import {
   lifecycleBadge,
   NOT_INSTALLED,
   sizeOnPhoneBytes,
+  STOPPED_BADGE,
   toolName,
   toolSummary,
 } from './toolsText.ts';
@@ -115,13 +115,20 @@ interface StatusBadge {
   readonly withVersion: boolean;
 }
 
-function statusBadge(tool: ToolCatalogueTool, installed: boolean): StatusBadge {
+interface BadgeState {
+  readonly installed: boolean;
+  readonly stopped: boolean;
+}
+
+function statusBadge(
+  tool: ToolCatalogueTool,
+  { installed, stopped }: BadgeState,
+): StatusBadge {
+  if (stopped) return { ...STOPPED_BADGE, withVersion: true };
   if (installed)
     return { tone: 'success', label: INSTALLED_BADGE, withVersion: true };
   const lifecycle = lifecycleBadge(tool);
   if (lifecycle !== null) return { ...lifecycle, withVersion: true };
-  if (isRefusedToLoad(tool))
-    return { tone: 'default', label: shownVersion(tool), withVersion: false };
   if (isBrokenInstall(tool))
     return { tone: 'danger', label: FAILED_CHECK, withVersion: false };
   return { tone: 'default', label: NOT_INSTALLED, withVersion: false };
@@ -129,12 +136,12 @@ function statusBadge(tool: ToolCatalogueTool, installed: boolean): StatusBadge {
 
 function StatusBadges({
   tool,
-  installed,
+  state,
 }: {
   readonly tool: ToolCatalogueTool;
-  readonly installed: boolean;
+  readonly state: BadgeState;
 }) {
-  const badge = statusBadge(tool, installed);
+  const badge = statusBadge(tool, state);
   return (
     <>
       <Badge tone={badge.tone} label={badge.label} />
@@ -145,17 +152,17 @@ function StatusBadges({
 
 function Hero({
   tool,
-  installed,
+  state,
 }: {
   readonly tool: ToolCatalogueTool;
-  readonly installed: boolean;
+  readonly state: BadgeState;
 }) {
   const styles = useStyles();
   return (
     <View style={styles.hero}>
       <RowIcon icon={catalogueToolIcon(tool)} />
       <View style={styles.badges}>
-        <StatusBadges tool={tool} installed={installed} />
+        <StatusBadges tool={tool} state={state} />
         {addsToMetronome(tool) ? <Badge label={ADDS_TO_METRONOME} /> : null}
       </View>
     </View>
@@ -292,6 +299,7 @@ interface PageBodyProps {
   readonly job: ToolJob | undefined;
   readonly data: ToolDataUsage;
   readonly on: boolean;
+  readonly stopped: boolean;
   readonly onSwitch: (on: boolean) => void;
   readonly onDeleteData: () => void;
 }
@@ -303,6 +311,7 @@ export function PageBody({
   job,
   data,
   on,
+  stopped,
   onSwitch,
   onDeleteData,
 }: PageBodyProps) {
@@ -318,7 +327,7 @@ export function PageBody({
           onHome={installedHomeTile(tool) !== null}
         />
       )}
-      <Hero tool={tool} installed={model.installed} />
+      <Hero tool={tool} state={{ installed: model.installed, stopped }} />
       {summary === null ? null : <Text style={shared.body}>{summary}</Text>}
       {isInstalled(tool) ? (
         <OnThisPhone tool={tool} on={on} data={data} onSwitch={onSwitch} />

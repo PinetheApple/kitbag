@@ -162,14 +162,14 @@ describe('an install that no longer fits this Kitbag', () => {
 });
 
 describe('a tool Kitbag will not load', () => {
-  const REFUSED: ToolCatalogueTool = {
+  const DOWNLOADED: ToolCatalogueTool = {
     ...INSTALLED,
     installedManifest: installedManifest(),
   };
 
   it('says it is paused, keeps its size on the phone and offers only Remove', async () => {
     const root = await mount({
-      ...REFUSED,
+      ...DOWNLOADED,
       lifecycle: KB_TOOL_LIFECYCLE.pausedByKitbag,
     });
     expect(badges(root)).toEqual([PAUSED_BY_KITBAG, '0.9.0']);
@@ -180,7 +180,7 @@ describe('a tool Kitbag will not load', () => {
 
   it('says it was withdrawn and offers its replacement', async () => {
     const root = await mount({
-      ...REFUSED,
+      ...DOWNLOADED,
       lifecycle: KB_TOOL_LIFECYCLE.withdrawn,
       replacementAvailable: true,
     });
@@ -190,16 +190,17 @@ describe('a tool Kitbag will not load', () => {
 
   it('says it is stopped beside its version', async () => {
     const root = await mount({
-      ...REFUSED,
+      ...DOWNLOADED,
       lifecycle: KB_TOOL_LIFECYCLE.stopped,
     });
     expect(badges(root)).toEqual([STOPPED, '0.9.0']);
     expect(hasButton(root, REMOVE)).toBe(true);
+    expect(root.findAll((n) => isHost(n, 'EditSwitchRow'))).toHaveLength(1);
   });
 
   it('still says installed while withdrawn with no replacement, since it runs', async () => {
     const root = await mount({
-      ...REFUSED,
+      ...DOWNLOADED,
       lifecycle: KB_TOOL_LIFECYCLE.withdrawn,
       replacementAvailable: false,
     });

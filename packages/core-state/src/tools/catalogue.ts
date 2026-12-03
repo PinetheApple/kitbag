@@ -46,8 +46,19 @@ export interface DownloadOffer {
 const UNLOADABLE: readonly KB_TOOL_LIFECYCLE[] = [
   KB_TOOL_LIFECYCLE.needsUpdate,
   KB_TOOL_LIFECYCLE.pausedByKitbag,
-  KB_TOOL_LIFECYCLE.stopped,
 ];
+
+const NOTHING_STOPPED: readonly string[] = [];
+
+export function isStopped(
+  tool: ToolCatalogueTool,
+  stopped = NOTHING_STOPPED,
+): boolean {
+  return (
+    stopped.includes(tool.toolId) ||
+    toolLifecycle(tool)?.state === KB_TOOL_LIFECYCLE.stopped
+  );
+}
 
 export function isRefusedToLoad(tool: ToolCatalogueTool): boolean {
   const lifecycle = toolLifecycle(tool);
@@ -122,8 +133,6 @@ export function downloadOffer(
       : DOWNLOAD_OFFER.list;
   return { kind, tools };
 }
-
-const NOTHING_STOPPED: readonly string[] = [];
 
 export function onToolIds(
   sections: ToolSections,

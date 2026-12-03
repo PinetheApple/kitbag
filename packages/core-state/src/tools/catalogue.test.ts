@@ -20,6 +20,7 @@ import {
   isListed,
   isOnPhone,
   isRefusedToLoad,
+  isStopped,
   onToolIds,
   toolCounts,
   toolDataUsage,
@@ -149,8 +150,13 @@ describe('a tool Kitbag will not load', () => {
       'withdrawn with a replacement',
       { lifecycle: KB_TOOL_LIFECYCLE.withdrawn, replacementAvailable: true },
     ],
-    ['stopped', { lifecycle: KB_TOOL_LIFECYCLE.stopped }],
-    ['needing an update', { lifecycle: KB_TOOL_LIFECYCLE.needsUpdate }],
+    [
+      'needing an update',
+      {
+        lifecycle: KB_TOOL_LIFECYCLE.needsUpdate,
+        installedProblem: KB_TOOL_REJECTION.incompatible,
+      },
+    ],
   ])(
     'is neither installed, on nor on Home while %s, and stays under Downloaded',
     (_, state) => {
@@ -184,6 +190,22 @@ describe('a tool Kitbag will not load', () => {
       route: '/t/drone',
     });
     expect(onToolIds(sections, [])).toEqual([...BUILT, 'drone']);
+  });
+
+  it('stays installed while stopped, so its switch can clear the stop, and the breaker keeps it off', () => {
+    const stopped = { ...drone, lifecycle: KB_TOOL_LIFECYCLE.stopped };
+    const sections = toolSections(BUILT, catalogue([stopped]));
+    expect(isRefusedToLoad(stopped)).toBe(false);
+    expect(isInstalled(stopped)).toBe(true);
+    expect(onToolIds(sections, [], ['drone'])).toEqual(BUILT);
+  });
+
+  it('is stopped by the breaker for the session or by its lifecycle', () => {
+    expect(isStopped(drone, ['drone'])).toBe(true);
+    expect(isStopped({ ...drone, lifecycle: KB_TOOL_LIFECYCLE.stopped })).toBe(
+      true,
+    );
+    expect(isStopped(drone, ['chords'])).toBe(false);
   });
 
   it('ignores a lifecycle code this build does not know', () => {

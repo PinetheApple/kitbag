@@ -273,6 +273,7 @@ export {
   isListed,
   isOnPhone,
   isRefusedToLoad,
+  isStopped,
   NO_TOOL_DATA,
   onToolIds,
   toolCounts,

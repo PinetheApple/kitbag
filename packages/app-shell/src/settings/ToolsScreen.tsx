@@ -25,7 +25,9 @@ import { KB_TOOL_DOWNLOADS, type ToolCatalogueTool } from '@kitbag/core-native';
 import {
   findTool,
   isInstalled,
+  isStopped,
   NO_TOOL_DATA,
+  useToolBreaker,
   useToolCatalogue,
   useToolInstall,
   type ToolDataUsage,
@@ -140,16 +142,18 @@ function BuiltInSwitch({
 function DownloadedRow({
   tool,
   on,
+  stopped,
   onSwitch,
   onOpen,
 }: {
   readonly tool: ToolCatalogueTool;
   readonly on: boolean;
+  readonly stopped: boolean;
   readonly onSwitch: SwitchHandler;
   readonly onOpen: (toolId: string) => void;
 }) {
   const name = toolName(tool);
-  const subtitle = downloadedSubtitle(tool);
+  const subtitle = downloadedSubtitle(tool, stopped);
   const handleChange = useCallback(
     (value: boolean) => {
       onSwitch(tool.toolId, value);
@@ -305,6 +309,7 @@ export function ToolsScreen({
   const refresh = useToolInstall((s) => s.refresh);
   const turnOff = useToolInstall((s) => s.turnOff);
   const { sections, on: onIds } = useToolCatalogue(BUILT_TOOL_IDS);
+  const stopped = useToolBreaker((s) => s.stopped);
   const [note, setNote] = useState(TOOLS_NOTE);
   const [askingOff, setAskingOff] = useState(false);
   const notice = useNotice();
@@ -361,6 +366,7 @@ export function ToolsScreen({
           key={tool.toolId}
           tool={tool}
           on={onIds.includes(tool.toolId)}
+          stopped={isStopped(tool, stopped)}
           onSwitch={handleSwitch}
           onOpen={onOpenTool}
         />

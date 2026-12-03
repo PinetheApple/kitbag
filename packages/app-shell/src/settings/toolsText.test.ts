@@ -105,7 +105,13 @@ describe('row subtitles', () => {
     };
 
     it.each([
-      [NEEDS_UPDATE, { lifecycle: KB_TOOL_LIFECYCLE.needsUpdate }],
+      [
+        NEEDS_UPDATE,
+        {
+          lifecycle: KB_TOOL_LIFECYCLE.needsUpdate,
+          installedProblem: KB_TOOL_REJECTION.incompatible,
+        },
+      ],
       [PAUSED_BY_KITBAG, { lifecycle: KB_TOOL_LIFECYCLE.pausedByKitbag }],
       [STOPPED, { lifecycle: KB_TOOL_LIFECYCLE.stopped }],
       [
@@ -118,7 +124,11 @@ describe('row subtitles', () => {
       );
     });
 
-    it('takes needs update from its lifecycle, not its rejection code', () => {
+    it('says a tool the breaker stopped for this session is stopped', () => {
+      expect(downloadedSubtitle(DOWNLOADED, true)).toBe(`${STOPPED} · 2.6 MB`);
+    });
+
+    it('shows paused over an incompatible rejection, as native ranks them', () => {
       expect(
         downloadedSubtitle({
           ...DOWNLOADED,

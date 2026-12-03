@@ -165,13 +165,12 @@ describe('tool page frames', () => {
     expect(toolPageModel(BROKEN, undefined, ON, KEPT).keptData).toBeNull();
   });
 
-  it.each([
-    ['paused by Kitbag', KB_TOOL_LIFECYCLE.pausedByKitbag],
-    ['stopped', KB_TOOL_LIFECYCLE.stopped],
-  ])('offers only Remove for a tool %s, and no kept data', (_, lifecycle) => {
-    expect(
-      toolPageModel({ ...INSTALLED, lifecycle }, undefined, ON, KEPT),
-    ).toEqual({
+  it('offers only Remove for a tool paused by Kitbag, and no kept data', () => {
+    const paused = {
+      ...INSTALLED,
+      lifecycle: KB_TOOL_LIFECYCLE.pausedByKitbag,
+    };
+    expect(toolPageModel(paused, undefined, ON, KEPT)).toEqual({
       installed: false,
       card: null,
       dock: PAGE_DOCK.remove,

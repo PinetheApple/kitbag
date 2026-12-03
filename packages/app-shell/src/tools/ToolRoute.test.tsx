@@ -1,6 +1,10 @@
 // react-test-renderer is deprecated, but it alone exposes host props with no DOM.
 /* eslint-disable @typescript-eslint/no-deprecated */
-import type { ToolCatalogue, ToolLoadResult } from '@kitbag/core-native';
+import {
+  KB_TOOL_LIFECYCLE,
+  type ToolCatalogue,
+  type ToolLoadResult,
+} from '@kitbag/core-native';
 import type { ToolPlugin } from '@kitbag/core-plugin-api';
 import { act, createElement, type ComponentType } from 'react';
 import { create, type ReactTestRenderer } from 'react-test-renderer';
@@ -368,6 +372,20 @@ describe('the downloaded-tool route', () => {
 
   it('does not load a tool the breaker stopped, and goes Home', async () => {
     state.getToolBreakerStore().getState().loadCrashed(ID);
+    await open(ID);
+
+    expect(shown()).toBeNull();
+    expect(loader.loadTool).not.toHaveBeenCalled();
+    expect(router.dismissTo).toHaveBeenCalledWith('/');
+  });
+
+  it('does not load a tool its lifecycle stopped, and goes Home', async () => {
+    state.getToolInstallStore().setState({
+      catalogue: catalogueWith({
+        ...installed(),
+        lifecycle: KB_TOOL_LIFECYCLE.stopped,
+      }),
+    });
     await open(ID);
 
     expect(shown()).toBeNull();
