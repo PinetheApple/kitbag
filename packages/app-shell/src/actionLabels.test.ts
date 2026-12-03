@@ -11,11 +11,6 @@ const LABEL_DEFINITIONS: Readonly<Record<string, readonly string[]>> = {
   'core-design/src/actionLabels.ts': ['Try again', 'Undo'],
 };
 
-// #805 stays open until toolPageText.ts moves (blocked on PR #875).
-const NOT_YET_MOVED: Readonly<Record<string, readonly string[]>> = {
-  'app-shell/src/settings/toolPageText.ts': ['Try again'],
-};
-
 function labelLiterals(): Record<string, readonly string[]> {
   const found: Record<string, readonly string[]> = {};
   for (const pkg of readdirSync(PACKAGES)) {
@@ -34,7 +29,7 @@ function labelLiterals(): Record<string, readonly string[]> {
 }
 
 describe('action labels', () => {
-  it('are spelled out only in core-design apart from the not-yet-moved files', () => {
-    expect(labelLiterals()).toEqual({ ...LABEL_DEFINITIONS, ...NOT_YET_MOVED });
+  it('are spelled out only in core-design', () => {
+    expect(labelLiterals()).toEqual(LABEL_DEFINITIONS);
   });
 });
