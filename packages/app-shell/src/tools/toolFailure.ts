@@ -21,7 +21,6 @@ export type ToolFailure = (typeof TOOL_FAILURE)[keyof typeof TOOL_FAILURE];
 const FAILED_CHECK_CODES: readonly string[] = [
   KB_TOOL_REJECTION.zip,
   KB_TOOL_REJECTION.manifest,
-  KB_TOOL_REJECTION.untrustedKey,
   KB_TOOL_REJECTION.signature,
   KB_TOOL_REJECTION.files,
   KB_TOOL_REJECTION.wrongTool,
@@ -29,7 +28,7 @@ const FAILED_CHECK_CODES: readonly string[] = [
 ];
 
 const BY_LOAD_REJECTION: Readonly<Record<string, ToolFailure>> = {
-  [KB_TOOL_REJECTION.withdrawn]: TOOL_FAILURE.withdrawn,
+  [KB_TOOL_REJECTION.withdrawn]: TOOL_FAILURE.failedCheck,
   [KB_TOOL_REJECTION.incompatible]: TOOL_FAILURE.needsUpdate,
   [KB_TOOL_REJECTION.paused]: TOOL_FAILURE.paused,
 };
@@ -55,8 +54,6 @@ export function catalogueFailure(tool: ToolCatalogueTool): ToolFailure | null {
       return withdrawnFailure(tool, lifecycle.replacementAvailable);
     case KB_TOOL_LIFECYCLE.needsUpdate:
       return TOOL_FAILURE.needsUpdate;
-    case KB_TOOL_LIFECYCLE.pausedByKitbag:
-      return TOOL_FAILURE.paused;
     default:
       return tool.installedProblem === null
         ? null

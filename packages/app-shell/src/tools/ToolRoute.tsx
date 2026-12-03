@@ -80,7 +80,7 @@ export function ToolRoute() {
   const shownFailure = tool === undefined ? null : catalogueFailure(tool);
   const result = useToolLoad(
     id,
-    manifest !== undefined && shownFailure === null,
+    manifest !== undefined,
     host,
   );
   const screen =
