@@ -31,6 +31,20 @@ internal enum class ToolLifecycle {
   }
 }
 
+internal enum class ToolStatusCheck {
+  ACCEPTED,
+  UNCHANGED,
+  REJECTED,
+  OFFLINE,
+  ;
+
+  val code: String get() = "$STATUS_CHECK_PREFIX$name"
+
+  private companion object {
+    const val STATUS_CHECK_PREFIX = "TOOL_STATUS_CHECK_"
+  }
+}
+
 internal enum class ToolDownloads {
   UNASKED,
   ON,

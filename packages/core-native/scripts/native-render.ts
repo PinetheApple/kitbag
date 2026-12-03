@@ -322,5 +322,7 @@ ${renderStrings('KB_TOOL_INSTALL_STAGE', c.toolInstallStages)}
 /** States of the Tool downloads switch (ToolDownloads in ToolInstallCodes.kt). */
 ${renderStrings('KB_TOOL_DOWNLOADS', c.toolDownloads)}
 /** Why an installed tool is not plainly on (ToolLifecycle in ToolInstallCodes.kt). */
-${renderStrings('KB_TOOL_LIFECYCLE', c.toolLifecycles)}`;
+${renderStrings('KB_TOOL_LIFECYCLE', c.toolLifecycles)}
+/** Outcomes of a tool status check (ToolStatusCheck in ToolInstallCodes.kt). */
+${renderStrings('KB_TOOL_STATUS_CHECK', c.toolStatusChecks)}`;
 }

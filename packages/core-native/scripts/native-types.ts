@@ -167,6 +167,7 @@ export interface NativeConstants {
   readonly toolInstallStages: readonly StringConstant[];
   readonly toolDownloads: readonly StringConstant[];
   readonly toolLifecycles: readonly StringConstant[];
+  readonly toolStatusChecks: readonly StringConstant[];
   readonly toolRefusalKey: string;
   readonly toolRefusalDetailKey: string;
 }
