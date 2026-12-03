@@ -1,9 +1,9 @@
 import {
   createThemedStyles,
+  earTrainerKeys,
   earTrainerPad,
   earTrainerText,
   Icon,
-  size,
   textStyle,
 } from '@kitbag/core-design';
 import type { Degree } from '@kitbag/core-plugin-api';
@@ -11,8 +11,8 @@ import { useCallback } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { HEAR_AGAIN, RESULT_WORDS } from './earText.ts';
+import { PaddedRows } from './PaddedRows.tsx';
 import type { PadCellView } from './quizView.ts';
-import { fillerCount, rowsOf } from './rows.ts';
 
 type PadItem =
   | { readonly kind: 'degree'; readonly view: PadCellView }
@@ -20,17 +20,19 @@ type PadItem =
 
 const AGAIN_ITEM: PadItem = { kind: 'again' };
 
+function padKey(item: PadItem): string | number {
+  return item.kind === 'again' ? item.kind : item.view.cell.degree;
+}
+
 const useStyles = createThemedStyles((theme) => ({
   pad: { gap: earTrainerPad.gap },
-  row: { flexDirection: 'row', gap: earTrainerPad.gap },
-  filler: { flex: 1 },
   cell: {
     flex: 1,
     height: earTrainerPad.cellHeight,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: earTrainerPad.cellRadius,
-    borderWidth: size.stroke,
+    borderWidth: earTrainerKeys.border,
     borderColor: theme.color.line,
     backgroundColor: theme.color.surface1,
   },
@@ -55,15 +57,15 @@ const useStyles = createThemedStyles((theme) => ({
 
 interface DegreeKeyProps {
   readonly view: PadCellView;
-  readonly onAnswer: (degree: Degree) => void;
+  readonly onDegree: (degree: Degree) => void;
 }
 
-function DegreeKey({ view, onAnswer }: DegreeKeyProps) {
+function DegreeKey({ view, onDegree }: DegreeKeyProps) {
   const styles = useStyles();
   const { cell, mark, disabled } = view;
   const press = useCallback(() => {
-    onAnswer(cell.degree);
-  }, [onAnswer, cell.degree]);
+    onDegree(cell.degree);
+  }, [onDegree, cell.degree]);
   return (
     <Pressable
       accessibilityRole="button"
@@ -120,14 +122,14 @@ function HearAgainKey({ enabled, onPress }: HearAgainKeyProps) {
 export interface AnswerPadProps {
   readonly cells: readonly PadCellView[];
   readonly canHearAgain: boolean;
-  readonly onAnswer: (degree: Degree) => void;
+  readonly onDegree: (degree: Degree) => void;
   readonly onHearAgain: () => void;
 }
 
 export function AnswerPad({
   cells,
   canHearAgain,
-  onAnswer,
+  onDegree,
   onHearAgain,
 }: AnswerPadProps) {
   const styles = useStyles();
@@ -135,34 +137,24 @@ export function AnswerPad({
     ...cells.map((view): PadItem => ({ kind: 'degree', view })),
     AGAIN_ITEM,
   ];
-  const rows = rowsOf(items, earTrainerPad.columns);
+  const renderItem = useCallback(
+    (item: PadItem) =>
+      item.kind === 'again' ? (
+        <HearAgainKey enabled={canHearAgain} onPress={onHearAgain} />
+      ) : (
+        <DegreeKey view={item.view} onDegree={onDegree} />
+      ),
+    [canHearAgain, onHearAgain, onDegree],
+  );
   return (
     <View style={styles.pad}>
-      {rows.map((row, r) => (
-        <View key={r} style={styles.row}>
-          {row.map((item) =>
-            item.kind === 'again' ? (
-              <HearAgainKey
-                key="again"
-                enabled={canHearAgain}
-                onPress={onHearAgain}
-              />
-            ) : (
-              <DegreeKey
-                key={item.view.cell.degree}
-                view={item.view}
-                onAnswer={onAnswer}
-              />
-            ),
-          )}
-          {Array.from(
-            { length: fillerCount(row, earTrainerPad.columns) },
-            (_, f) => (
-              <View key={`filler-${String(f)}`} style={styles.filler} />
-            ),
-          )}
-        </View>
-      ))}
+      <PaddedRows
+        items={items}
+        columns={earTrainerPad.columns}
+        gap={earTrainerPad.gap}
+        keyOf={padKey}
+        renderItem={renderItem}
+      />
     </View>
   );
 }

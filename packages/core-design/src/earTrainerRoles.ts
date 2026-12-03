@@ -30,4 +30,18 @@ export const earTrainerText = {
   padName: textRoles.sheetHint,
   key: textRoles.rowTitle,
   progress: textRoles.editValue,
+  readoutValue: {
+    family: fontFamily.display,
+    weight: 700,
+    size: 64,
+    tracking: -0.03,
+    tabular: true,
+  },
+  readoutCaption: {
+    family: fontFamily.display,
+    weight: 400,
+    size: 13,
+    tracking: 0.08,
+    tabular: true,
+  },
 } as const satisfies Readonly<Record<string, TypeRole>>;

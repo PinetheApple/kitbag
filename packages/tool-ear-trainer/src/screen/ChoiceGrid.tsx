@@ -2,12 +2,13 @@ import {
   createThemedStyles,
   earTrainerKeys,
   earTrainerText,
+  hitSlopFor,
   textStyle,
 } from '@kitbag/core-design';
 import { useCallback } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { fillerCount, rowsOf } from './rows.ts';
+import { PaddedRows } from './PaddedRows.tsx';
 
 export interface Choice {
   readonly value: string;
@@ -16,10 +17,14 @@ export interface Choice {
   readonly on: boolean;
 }
 
+const KEY_SLOP = hitSlopFor(earTrainerKeys.keyHeight, earTrainerKeys.gap);
+
+function choiceKey(choice: Choice): string {
+  return choice.value;
+}
+
 const useStyles = createThemedStyles((theme) => ({
   grid: { gap: earTrainerKeys.gap },
-  row: { flexDirection: 'row', gap: earTrainerKeys.gap },
-  filler: { flex: 1 },
   key: {
     flex: 1,
     height: earTrainerKeys.keyHeight,
@@ -57,6 +62,7 @@ function ChoiceKey({ choice, role, onPress }: ChoiceKeyProps) {
       accessibilityRole={role}
       accessibilityLabel={choice.accessibilityLabel}
       accessibilityState={{ checked: choice.on }}
+      hitSlop={KEY_SLOP}
       style={[styles.key, choice.on && styles.keyOn, off && styles.keyOff]}
       onPress={press}
     >
@@ -89,27 +95,25 @@ export function ChoiceGrid({
   onPress,
 }: ChoiceGridProps) {
   const styles = useStyles();
+  const renderChoice = useCallback(
+    (choice: Choice) => (
+      <ChoiceKey choice={choice} role={role} onPress={onPress} />
+    ),
+    [role, onPress],
+  );
   return (
     <View
       accessibilityRole={role === 'radio' ? 'radiogroup' : 'none'}
       accessibilityLabel={accessibilityLabel}
       style={styles.grid}
     >
-      {rowsOf(choices, columns).map((row, r) => (
-        <View key={r} style={styles.row}>
-          {row.map((choice) => (
-            <ChoiceKey
-              key={choice.value}
-              choice={choice}
-              role={role}
-              onPress={onPress}
-            />
-          ))}
-          {Array.from({ length: fillerCount(row, columns) }, (_, f) => (
-            <View key={`filler-${String(f)}`} style={styles.filler} />
-          ))}
-        </View>
-      ))}
+      <PaddedRows
+        items={choices}
+        columns={columns}
+        gap={earTrainerKeys.gap}
+        keyOf={choiceKey}
+        renderItem={renderChoice}
+      />
     </View>
   );
 }

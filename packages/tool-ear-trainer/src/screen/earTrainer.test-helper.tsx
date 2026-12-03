@@ -41,6 +41,10 @@ export const VOICINGS = {
 const INTERVAL_COUNT = 13;
 const INSETS = { top: 0, bottom: 0 };
 const PURE_UNISON = { numerator: 1, denominator: 1, centsFromEqual: 0 };
+const TIMBRES = [
+  { id: 0, name: 'Sine' },
+  { id: 1, name: 'Organ' },
+];
 
 export function fakeTone() {
   const command = () => vi.fn<ToneCommand>(() => Promise.resolve(OK));
@@ -60,7 +64,7 @@ export function fakeTone() {
     constants: {
       voices: { drone: 0, note: NOTE_VOICE },
       voicings: VOICINGS,
-      timbres: [],
+      timbres: TIMBRES,
       noteBounds: { min: 0, max: 127 },
       levelBounds: { min: 0, max: 1 },
       fineCentsBounds: { min: -50, max: 50 },

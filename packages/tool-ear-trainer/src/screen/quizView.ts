@@ -16,6 +16,7 @@ import {
   rightCaption,
   wrongCaption,
 } from './earText.ts';
+import { answered } from './phase.ts';
 import type { QuizState } from './useEarQuiz.ts';
 
 export type CellMark = 'right' | 'wrong' | null;
@@ -43,10 +44,6 @@ export type Readout =
   | { readonly kind: 'blank' };
 
 const BLANK: Readout = { kind: 'blank' };
-
-function answered(session: EarSession): boolean {
-  return session.phase === 'right' || session.phase === 'wrong';
-}
 
 function markOf(session: EarSession, degree: Degree): CellMark {
   if (!answered(session)) return null;

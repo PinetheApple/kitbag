@@ -23,6 +23,7 @@ export * from './playerScroll.ts';
 export * from './listEdges.ts';
 export * from './textScale.ts';
 export * from './touchTarget.ts';
+export * from './pickerRows.ts';
 export * from './sheetRoom.ts';
 export * from './switch.ts';
 export * from './editRowGaps.ts';

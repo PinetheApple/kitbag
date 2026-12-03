@@ -9,6 +9,7 @@ export * from './textScale.ts';
 export * from './playerScroll.ts';
 export * from './listEdges.ts';
 export * from './touchTarget.ts';
+export * from './pickerRows.ts';
 export * from './editRowGaps.ts';
 export * from './icons.ts';
 export * from './dragReorder.ts';

@@ -6,7 +6,7 @@ import {
   type AppBarAction,
   type ScreenInsets,
 } from '@kitbag/core-design';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { useEarTrainer } from '../context.ts';
@@ -21,13 +21,14 @@ import {
   TITLE,
 } from './earText.ts';
 import { ExerciseSheet } from './ExerciseSheet.tsx';
-import { rootName, rootNear, tonicPitchClass } from './pitch.ts';
+import { isLive } from './phase.ts';
+import { rootName, rootNear } from './pitch.ts';
 import { QuizDock } from './QuizDock.tsx';
 import { QuizReadout } from './QuizReadout.tsx';
 import { padViews, readoutOf } from './quizView.ts';
 import { StatLine } from './StatLine.tsx';
 import { SummarySheet } from './SummarySheet.tsx';
-import { isLive, referenceOf, useEarQuiz } from './useEarQuiz.ts';
+import { referenceOf, useEarQuiz } from './useEarQuiz.ts';
 
 const useStyles = createThemedStyles((theme) => ({
   screen: {
@@ -80,12 +81,7 @@ export function EarTrainerScreen({
   const shown = session.phase === 'idle' ? settings : session.settings;
   const idleReference = referenceOf(settings, drone);
   const reference = session.phase === 'idle' ? idleReference : state.reference;
-
-  const pitchClass = tonicPitchClass(settings.key);
-  const { installed, setRoot } = drone;
-  useEffect(() => {
-    if (installed) setRoot(pitchClass);
-  }, [installed, setRoot, pitchClass]);
+  const onDegree = session.phase === 'asking' ? quiz.answer : quiz.audition;
 
   const openSheet = useCallback(() => {
     if (!live && state.result === null) setSheetOpen(true);
@@ -138,7 +134,7 @@ export function EarTrainerScreen({
         <AnswerPad
           cells={padViews(session, shown)}
           canHearAgain={live}
-          onAnswer={quiz.answer}
+          onDegree={onDegree}
           onHearAgain={quiz.hearAgain}
         />
       </ScrollView>

@@ -9,7 +9,7 @@ import {
 } from '@kitbag/core-plugin-api';
 
 const HALF_OCTAVE = SEMITONES_PER_OCTAVE / 2;
-const MIDI_OCTAVE_SHIFT = 1;
+const OCTAVE_OF_MIDI_ZERO = -1;
 
 export function tonicPitchClass(key: Key): number {
   const tonics: readonly KeyTonic[] = KEY_TONICS[key.mode];
@@ -33,6 +33,6 @@ export function rootNear(key: Key, nearMidi: number): number {
 
 export function rootName(key: Key, rootMidi: number): string {
   const octave =
-    Math.floor(rootMidi / SEMITONES_PER_OCTAVE) - MIDI_OCTAVE_SHIFT;
+    Math.floor(rootMidi / SEMITONES_PER_OCTAVE) + OCTAVE_OF_MIDI_ZERO;
   return `${key.tonic}${String(octave)}`;
 }

@@ -1,6 +1,8 @@
 import type { ToolDrone, ToolHost } from '@kitbag/core-plugin-api';
 import { useMemo } from 'react';
 
+import { ignore } from './async.ts';
+
 export interface TrainerDrone {
   readonly installed: boolean;
   readonly on: boolean;
@@ -11,8 +13,6 @@ export interface TrainerDrone {
 }
 
 export type UseTrainerDrone = () => TrainerDrone;
-
-const ignore = (): void => undefined;
 
 function missingDrone(rootMidi: number): UseTrainerDrone {
   const drone: TrainerDrone = {

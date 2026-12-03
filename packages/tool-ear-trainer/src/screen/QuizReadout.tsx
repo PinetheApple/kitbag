@@ -1,5 +1,6 @@
 import {
   createThemedStyles,
+  earTrainerText,
   Icon,
   space,
   textRoles,
@@ -23,14 +24,20 @@ const useStyles = createThemedStyles((theme) => ({
     color: theme.color.text2,
     textAlign: 'center',
   },
-  value: { ...textStyle(textRoles.tunerNote), color: theme.color.text },
+  value: {
+    ...textStyle(earTrainerText.readoutValue),
+    color: theme.color.text,
+  },
   valueRight: { color: theme.color.greenInk },
   captionRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.chipGap,
   },
-  caption: { ...textStyle(textRoles.tunerCaption), color: theme.color.text2 },
+  caption: {
+    ...textStyle(earTrainerText.readoutCaption),
+    color: theme.color.text2,
+  },
   hint: {
     ...textStyle(textRoles.sheetHint),
     color: theme.color.text2,

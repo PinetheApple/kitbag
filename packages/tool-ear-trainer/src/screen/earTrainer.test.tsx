@@ -27,7 +27,6 @@ const PICK_FIFTH = 0.6;
 const PICK_ROOT = 0.05;
 const PICK_SECOND = 0.2;
 const A_PITCH_CLASS = 9;
-const D_PITCH_CLASS = 2;
 const FIFTH = 7;
 const FOURTH = 5;
 const MAJOR_THIRD = 4;
@@ -78,7 +77,7 @@ describe('Ear trainer', () => {
     expect(screen.has('A major · notes')).toBe(true);
     expect(screen.has('Drone on A3 · degrees 1–7 · off')).toBe(true);
     expect(screen.has('0 of 0')).toBe(true);
-    expect(screen.drone?.setRoot).toHaveBeenCalledWith(A_PITCH_CLASS);
+    expect(screen.drone?.setRoot).not.toHaveBeenCalled();
     expect(screen.disabled('Hear again')).toBe(true);
     await screen.press('3, C♯');
     expect(screen.tone.setInterval).toHaveBeenLastCalledWith(
@@ -93,6 +92,7 @@ describe('Ear trainer', () => {
   it('plays the drone, then the question over it', async () => {
     const screen = await mount();
     await screen.press('Start');
+    expect(screen.drone?.setRoot).toHaveBeenCalledWith(A_PITCH_CLASS);
     expect(screen.drone?.play).toHaveBeenCalledOnce();
     expect(screen.has('QUESTION 1 · LISTEN')).toBe(true);
     expect(screen.has('Which degree?')).toBe(true);
@@ -107,6 +107,16 @@ describe('Ear trainer', () => {
     );
     expect(screen.tone.play).toHaveBeenCalledWith(NOTE_VOICE, NOTE_MS);
     expect(screen.has('Drone on A3 · degrees 1–7 · playing')).toBe(true);
+  });
+
+  it('leaves the note voice on its own timbre', async () => {
+    const screen = await mount();
+    expect(screen.tone.constants.timbres.length).toBeGreaterThan(0);
+    await startAndListen(screen);
+    await screen.press(WRONG_LABEL);
+    await flush(NOTE_MS + REPLAY_GAP_MS);
+    expect(screen.tone.play).toHaveBeenCalled();
+    expect(screen.tone.setTimbre).not.toHaveBeenCalled();
   });
 
   it('confirms a right answer and asks a new question after a second', async () => {
@@ -272,6 +282,38 @@ describe('Ear trainer', () => {
     ).toEqual(new Set([A3]));
   });
 
+  it('plays nothing more once the session ends during the cadence', async () => {
+    const screen = await mount({ withDrone: false });
+    await screen.press('Start');
+    await flush(CADENCE_STEP_MS);
+    const plays = screen.tone.play.mock.calls.length;
+    expect(plays).toBeGreaterThan(0);
+    await screen.press('End session');
+    await flush(QUESTION_AFTER_CADENCE_MS + NOTE_MS);
+    expect(screen.tone.play.mock.calls.length).toBe(plays);
+  });
+
+  it('plays nothing more once the screen closes during the drone lead-in', async () => {
+    const screen = await mount();
+    await screen.press('Start');
+    await flush(DRONE_LEAD_MS - 1);
+    unmountScreen();
+    await flush(DRONE_LEAD_MS + NOTE_MS);
+    expect(screen.tone.play).not.toHaveBeenCalled();
+    expect(screen.drone?.stop).toHaveBeenCalledOnce();
+  });
+
+  it('plays nothing more once the screen closes during the cadence', async () => {
+    const screen = await mount({ withDrone: false });
+    await screen.press('Start');
+    await flush(CADENCE_STEP_MS);
+    const plays = screen.tone.play.mock.calls.length;
+    expect(plays).toBeGreaterThan(0);
+    unmountScreen();
+    await flush(QUESTION_AFTER_CADENCE_MS + NOTE_MS);
+    expect(screen.tone.play.mock.calls.length).toBe(plays);
+  });
+
   it('plays a minor cadence with a harmonic-minor V', async () => {
     const screen = await mount({
       withDrone: false,
@@ -320,7 +362,7 @@ describe('Ear trainer', () => {
       tonic: 'D',
       mode: 'major',
     });
-    expect(screen.drone?.setRoot).toHaveBeenLastCalledWith(D_PITCH_CLASS);
+    expect(screen.drone?.setRoot).not.toHaveBeenCalled();
     await screen.press('Key D♭');
     await screen.press('Minor');
     expect(screen.store.getState().settings.key).toEqual({
