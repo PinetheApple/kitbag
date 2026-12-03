@@ -18,6 +18,10 @@ export function confirmHaptic(): void {
   playAndroidHaptic(AndroidHaptics.Confirm);
 }
 
+export function rejectHaptic(): void {
+  playAndroidHaptic(AndroidHaptics.Reject);
+}
+
 export function tickHaptic(): void {
   playAndroidHaptic(AndroidHaptics.Segment_Tick);
 }

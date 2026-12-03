@@ -61,6 +61,7 @@ export const V32_SCHEMA_VERSION = V31_SCHEMA_VERSION + 1;
 export const SCHEMA_VERSION = V32_SCHEMA_VERSION + 1;
 
 export const OLDEST_UPGRADABLE_VERSION = V7_SCHEMA_VERSION;
+export const EMPTY_DATABASE_VERSION = 0;
 
 export interface MigrationDriver {
   exec(sql: string): void;
@@ -127,7 +128,7 @@ const UPGRADES: readonly {
 ];
 
 function upgradeSteps(from: number): readonly string[] {
-  if (from === 0) return BASELINE;
+  if (from === EMPTY_DATABASE_VERSION) return BASELINE;
   return UPGRADES.filter(({ to }) => to > from).flatMap(({ steps }) => steps);
 }
 
@@ -140,7 +141,10 @@ function readUserVersion(driver: MigrationDriver): number {
 }
 
 function refuseUnsupported(fromVersion: number): void {
-  if (fromVersion !== 0 && fromVersion < OLDEST_UPGRADABLE_VERSION)
+  if (
+    fromVersion !== EMPTY_DATABASE_VERSION &&
+    fromVersion < OLDEST_UPGRADABLE_VERSION
+  )
     throw new DatabaseOpenError('legacy-version', { fromVersion });
   if (fromVersion > SCHEMA_VERSION)
     throw new DatabaseOpenError('newer-version', { fromVersion });
@@ -149,10 +153,10 @@ function refuseUnsupported(fromVersion: number): void {
 export function migrate(
   driver: MigrationDriver,
   beforeUpgrade: (fromVersion: number) => void = () => undefined,
-): void {
+): number {
   const fromVersion = readUserVersion(driver);
   refuseUnsupported(fromVersion);
-  if (fromVersion > 0 && fromVersion < SCHEMA_VERSION)
+  if (fromVersion > EMPTY_DATABASE_VERSION && fromVersion < SCHEMA_VERSION)
     beforeUpgrade(fromVersion);
   const migrationErrors =
     fromVersion < SCHEMA_VERSION
@@ -162,7 +166,7 @@ export function migrate(
     driver.exec('PRAGMA foreign_keys = ON');
   });
   const errors = [...migrationErrors, ...pragmaErrors];
-  if (errors.length === 0) return;
+  if (errors.length === 0) return fromVersion;
   const [cause, ...cleanupErrors] = errors;
   throw DatabaseOpenError.classify(
     migrationErrors.length > 0 ? 'migration' : 'foreign-keys',

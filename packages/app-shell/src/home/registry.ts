@@ -87,6 +87,15 @@ export const BUILT_TOOLS: readonly BuiltTool[] = HOME_TOOLS.filter(
 
 export const BUILT_TOOL_IDS: readonly string[] = BUILT_TOOLS.map((t) => t.id);
 
+// Frozen: the built tools of every version before switches were stored on first launch.
+export const TOOL_IDS_BEFORE_SWITCH_TRACKING: readonly string[] = [
+  TOOL_ID.metronome,
+  TOOL_ID.tuner,
+  TOOL_ID.library,
+  TOOL_ID.stems,
+  TOOL_ID.sync,
+];
+
 export function hasHomeTile(tool: HomeToolEntry): tool is BuiltTool {
   return tool.homeTile !== undefined;
 }

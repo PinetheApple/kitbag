@@ -9,7 +9,11 @@ import type { ClickSoundFiles } from './click-sound-files';
 import { createClickSoundRepository } from './click-sound-repository';
 import { DatabaseOpenError } from './database-open-error';
 import * as schema from './schema';
-import { migrate, type MigrationDriver } from './migrate';
+import {
+  EMPTY_DATABASE_VERSION,
+  migrate,
+  type MigrationDriver,
+} from './migrate';
 import {
   copyBeforeMigration,
   type MigrationCopyFiles,
@@ -89,12 +93,13 @@ export function connectDatabase(
   migrationCopyFiles: MigrationCopyFiles,
   backupRules: BackupRules,
 ) {
+  let fromVersion: number;
   try {
-    migrate(opSqliteMigrationDriver(connection), (fromVersion) => {
+    fromVersion = migrate(opSqliteMigrationDriver(connection), (version) => {
       copyBeforeMigration(
         opSqliteCopySql(connection),
         migrationCopyFiles,
-        fromVersion,
+        version,
       );
     });
     requireForeignKeys(connection);
@@ -114,6 +119,7 @@ export function connectDatabase(
     transactor: createTransactor((statement) => connection.execute(statement)),
   };
   return {
+    createdOnOpen: fromVersion === EMPTY_DATABASE_VERSION,
     setlists: createSetlistRepository(handle),
     playQueue: createPlayQueueRepository(handle),
     presets: createSongPresetRepository(handle),

@@ -5,12 +5,16 @@ const perform = vi.hoisted(() =>
 );
 
 vi.mock('expo-haptics', () => ({
-  AndroidHaptics: { Confirm: 'confirm', Segment_Tick: 'segment-tick' },
+  AndroidHaptics: {
+    Confirm: 'confirm',
+    Reject: 'reject',
+    Segment_Tick: 'segment-tick',
+  },
   performAndroidHapticsAsync: perform,
 }));
 vi.mock('react-native', () => ({ Platform: { OS: 'android' } }));
 
-const { confirmHaptic, setHapticsEnabled, tickHaptic } =
+const { confirmHaptic, rejectHaptic, setHapticsEnabled, tickHaptic } =
   await import('./haptics.ts');
 
 describe('haptics setting', () => {
@@ -19,15 +23,21 @@ describe('haptics setting', () => {
     setHapticsEnabled(true);
   });
 
-  it('plays both effects while haptics are on', () => {
+  it('plays every effect while haptics are on', () => {
     confirmHaptic();
+    rejectHaptic();
     tickHaptic();
-    expect(perform.mock.calls).toEqual([['confirm'], ['segment-tick']]);
+    expect(perform.mock.calls).toEqual([
+      ['confirm'],
+      ['reject'],
+      ['segment-tick'],
+    ]);
   });
 
-  it('plays neither effect while haptics are off', () => {
+  it('plays no effect while haptics are off', () => {
     setHapticsEnabled(false);
     confirmHaptic();
+    rejectHaptic();
     tickHaptic();
     expect(perform).not.toHaveBeenCalled();
   });
