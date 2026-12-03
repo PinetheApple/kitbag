@@ -45,11 +45,14 @@ let renderer: ReactTestRenderer | undefined;
 function library(
   files: RowFiles | null,
   codes: LibraryConstants | null = CODES,
+  stemsFiles: RowFiles | null = files,
 ) {
   const rowFiles = new Map<string, RowFiles>();
   if (files !== null) {
     rowFiles.set(rowKey(FAILED), files);
-    rowFiles.set(rowKey(STEMS), files);
+  }
+  if (stemsFiles !== null) {
+    rowFiles.set(rowKey(STEMS), stemsFiles);
   }
   act(() => {
     songLibraryStore.setState({ rows: [FAILED, STEMS], codes, rowFiles });
@@ -79,8 +82,10 @@ describe('row files and analysis failure from the library store', () => {
   });
 
   it('reads the files of the row it is given', () => {
-    library('missing');
+    library('missing', CODES, 'present');
     expect(seenFor(FAILED).files).toBe('missing');
+    renderer?.unmount();
+    expect(seenFor(STEMS).files).toBe('present');
   });
 
   it('reads null files for a row the store has not checked', () => {
