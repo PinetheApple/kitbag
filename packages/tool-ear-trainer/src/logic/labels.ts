@@ -1,6 +1,12 @@
+import {
+  spellDegree,
+  type Degree,
+  type Key,
+  type Mode,
+} from '@kitbag/core-plugin-api';
+
 import { chordName } from './chords.ts';
 import type { EarSettings, LabelStyle, QuestionKind } from './settings.ts';
-import { spellDegree, type Degree, type Key, type Mode } from './theory.ts';
 
 const SOLFEGE: Readonly<Record<Mode, Readonly<Record<Degree, string>>>> = {
   major: { 1: 'Do', 2: 'Re', 3: 'Mi', 4: 'Fa', 5: 'Sol', 6: 'La', 7: 'Ti' },

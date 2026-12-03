@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
+import { hostApiFits } from '../toolHost/hostApi.ts';
 import { checkNotTestKey, verifySigned, type KeyTrust } from './gateKeys.ts';
 import { revokesBuild } from './gateStatus.ts';
 import {
@@ -112,8 +113,7 @@ function checkHostFit(
 ): void {
   const { host, hostApi } = manifest;
   problems.check(
-    hostApi.major === index.hostApi.major &&
-      hostApi.minMinor <= index.hostApi.minor,
+    hostApiFits(hostApi, index.hostApi),
     `${asset}: hostApi ${String(hostApi.major)}.${String(hostApi.minMinor)} does not fit the host's`,
   );
   problems.check(

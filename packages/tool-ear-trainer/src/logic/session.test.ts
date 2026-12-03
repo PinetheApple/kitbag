@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import type { Degree } from '@kitbag/core-plugin-api';
+
 import {
   advance,
   answerQuestion,
@@ -11,7 +13,6 @@ import {
   type EarSession,
 } from './session.ts';
 import type { EarSettings } from './settings.ts';
-import type { Degree } from './theory.ts';
 
 const SETTINGS: EarSettings = {
   key: { tonic: 'A', mode: 'major' },

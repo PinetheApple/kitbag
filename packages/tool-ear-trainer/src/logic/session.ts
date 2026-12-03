@@ -1,6 +1,7 @@
+import type { Degree } from '@kitbag/core-plugin-api';
+
 import { isComplete, type EarSettings } from './settings.ts';
 import { EMPTY_TALLY, scoreAnswer, type Tally } from './tally.ts';
-import type { Degree } from './theory.ts';
 
 export type Rng = () => number;
 

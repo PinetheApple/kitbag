@@ -160,11 +160,131 @@ export interface ToolMetronome {
   readonly useCustomSoundViews: () => readonly MetronomeCustomSound[];
 }
 
+export type ToneVoice = number;
+export type ToneField =
+  'sounding' | 'note' | 'interval' | 'voicing' | 'timbre' | 'level';
+export type ToneCommand = (voice: ToneVoice) => Promise<number>;
+export type ToneValueCommand = (
+  voice: ToneVoice,
+  value: number,
+) => Promise<number>;
+export type WorkletFlagRead = () => boolean;
+export type WorkletVoiceFlagRead = (voice: ToneVoice) => boolean;
+export type WorkletVoiceFieldRead = (
+  field: ToneField,
+  voice: ToneVoice,
+) => number;
+export type WorkletVoiceWrite = (voice: ToneVoice, value: number) => void;
+
+export interface Bounds {
+  readonly min: number;
+  readonly max: number;
+}
+
+export interface ToneTimbre {
+  readonly id: number;
+  readonly name: string;
+}
+
+export interface ToneConstants {
+  readonly voices: { readonly drone: ToneVoice; readonly note: ToneVoice };
+  readonly voicings: {
+    readonly root: number;
+    readonly rootFifth: number;
+    readonly major: number;
+    readonly minor: number;
+    readonly diminished: number;
+  };
+  readonly timbres: readonly ToneTimbre[];
+  readonly noteBounds: Bounds;
+  readonly levelBounds: Bounds;
+  readonly fineCentsBounds: Bounds;
+  readonly detuneCentsBounds: Bounds;
+  readonly intervalCount: number;
+  readonly defaultNote: number;
+  readonly defaultLevel: number;
+  readonly maxNoteMs: number;
+  readonly noSetting: number;
+  readonly ok: number;
+}
+
+export interface ToneReads {
+  readonly sounding: WorkletVoiceFlagRead;
+  readonly field: WorkletVoiceFieldRead;
+}
+
+// Commands stay off the UI thread: a setter can wait on the engine lock.
+export interface ToolTone {
+  readonly start: ToneCommand;
+  readonly play: ToneValueCommand;
+  readonly stop: ToneCommand;
+  readonly setNote: ToneValueCommand;
+  readonly setInterval: ToneValueCommand;
+  readonly setVoicing: ToneValueCommand;
+  readonly setTimbre: ToneValueCommand;
+  readonly setFineCents: ToneValueCommand;
+  readonly setLevel: ToneValueCommand;
+  readonly reads: ToneReads;
+  readonly writeDetune: WorkletVoiceWrite;
+  readonly constants: ToneConstants;
+}
+
+export interface ToolTunerReads {
+  readonly cents: WorkletRead;
+  readonly measuredNote: WorkletRead;
+  readonly targetNote: WorkletRead;
+  readonly canHear: WorkletFlagRead;
+}
+
+// Commands stay off the UI thread: a setter can wait on the engine lock.
+export interface ToolTuner {
+  readonly start: () => Promise<number>;
+  readonly stop: () => Promise<void>;
+  readonly setChromatic: () => Promise<number>;
+  readonly setTargetNote: (midiNote: number) => Promise<number>;
+  readonly reads: ToolTunerReads;
+  readonly noNote: number;
+  readonly micDenied: number;
+}
+
+export interface A4Range extends Bounds {
+  readonly default: number;
+}
+
+export interface ToolA4 {
+  readonly useHz: () => number;
+  readonly getHz: () => number;
+  readonly setHz: (hz: number) => void;
+  readonly range: A4Range;
+}
+
+export interface DroneSheetProps {
+  readonly onClose: () => void;
+}
+
+export interface DroneActions {
+  readonly play: () => void;
+  readonly stop: () => void;
+  readonly setRoot: (pitchClass: number) => void;
+}
+
+export interface ToolDrone {
+  readonly Sheet: ComponentType<DroneSheetProps>;
+  readonly actions: DroneActions;
+  readonly useOn: () => boolean;
+  readonly useRootMidi: () => number;
+  readonly useSummary: () => string;
+}
+
 export interface ToolHost<Listening = ToolListening> {
   readonly engine: ToolEngine;
   readonly store: ToolStoreFactory;
   readonly listening: Listening;
   readonly metronome: ToolMetronome;
+  readonly tone: ToolTone;
+  readonly tuner: ToolTuner;
+  readonly a4: ToolA4;
+  readonly drone?: ToolDrone;
 }
 
 export type RegisterTool = (host: ToolHost) => ToolPlugin;
@@ -216,3 +336,5 @@ export interface ToolRegistry {
   readonly module: (specifier: string) => unknown;
   readonly register: (id: string, register: RegisterTool) => void;
 }
+
+export * from './theory.ts';

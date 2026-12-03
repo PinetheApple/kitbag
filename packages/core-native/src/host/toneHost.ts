@@ -1,3 +1,5 @@
+import type { ToneField } from '@kitbag/core-plugin-api';
+
 import {
   KB_TONE_DETUNE_CENTS_BOUNDS,
   type KB_TONE_VOICE,
@@ -12,8 +14,7 @@ export const TONE_FIELD = {
   voicing: 'tone_voicing_',
   timbre: 'tone_timbre_',
   level: 'tone_level_',
-} as const;
-export type ToneField = keyof typeof TONE_FIELD;
+} as const satisfies Record<ToneField, string>;
 
 /** Must equal kToneDetuneCents in cpp/KitbagHostObject.cpp. */
 export const TONE_DETUNE_CENTS_PREFIX = 'tone_detune_cents_';

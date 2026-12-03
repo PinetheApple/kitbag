@@ -1,4 +1,11 @@
 import type { StemSetRecord } from '@kitbag/core-db';
+import {
+  KEY_TONICS,
+  LETTER_PITCH_CLASSES,
+  modulo,
+  SEMITONES_PER_OCTAVE,
+  type Letter,
+} from '@kitbag/core-plugin-api';
 
 import { MANUAL_TEMPO_LABEL } from '../manualTempo/manualTempo.ts';
 import { UNSHIFTED_KEY } from './mix.ts';
@@ -49,16 +56,6 @@ export interface PlaybackShift {
   readonly key: number;
 }
 
-const SEMITONES_PER_OCTAVE = 12;
-const NATURAL_SEMITONES: Readonly<Record<string, number>> = {
-  C: 0,
-  D: 2,
-  E: 4,
-  F: 5,
-  G: 7,
-  A: 9,
-  B: 11,
-};
 const ACCIDENTAL_SEMITONES: Readonly<Record<string, number>> = {
   '': 0,
   '#': 1,
@@ -66,34 +63,8 @@ const ACCIDENTAL_SEMITONES: Readonly<Record<string, number>> = {
   b: -1,
   '♭': -1,
 };
-const MAJOR_SPELLING = [
-  'C',
-  'D♭',
-  'D',
-  'E♭',
-  'E',
-  'F',
-  'F♯',
-  'G',
-  'A♭',
-  'A',
-  'B♭',
-  'B',
-] as const;
-const MINOR_SPELLING = [
-  'C',
-  'C♯',
-  'D',
-  'E♭',
-  'E',
-  'F',
-  'F♯',
-  'G',
-  'G♯',
-  'A',
-  'B♭',
-  'B',
-] as const;
+const MAJOR_SPELLING = KEY_TONICS.major;
+const MINOR_SPELLING = KEY_TONICS.minor;
 const TONIC = /^([A-Ga-g])([#♯b♭]?)$/u;
 const SPOKEN_ACCIDENTALS: readonly (readonly [RegExp, string])[] = [
   [/♭/gu, ' flat'],
@@ -104,16 +75,14 @@ function pitchClass(tonic: string): number | null {
   const match = TONIC.exec(tonic);
   if (match === null) return null;
   const [, letter = '', accidental = ''] = match;
-  const natural = NATURAL_SEMITONES[letter.toUpperCase()] ?? 0;
+  const natural = LETTER_PITCH_CLASSES[letter.toUpperCase() as Letter];
   return natural + (ACCIDENTAL_SEMITONES[accidental] ?? 0);
 }
 
 function transposed(parts: KeyParts, semitones: number): KeyParts | null {
   const from = pitchClass(parts.tonic);
   if (from === null) return null;
-  const to =
-    (((from + semitones) % SEMITONES_PER_OCTAVE) + SEMITONES_PER_OCTAVE) %
-    SEMITONES_PER_OCTAVE;
+  const to = modulo(from + semitones, SEMITONES_PER_OCTAVE);
   const spelling = parts.mode === 'minor' ? MINOR_SPELLING : MAJOR_SPELLING;
   return { ...parts, tonic: spelling[to] ?? parts.tonic };
 }

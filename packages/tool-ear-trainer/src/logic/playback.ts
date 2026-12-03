@@ -1,6 +1,7 @@
+import { semitonesAbove, type Degree, type Key } from '@kitbag/core-plugin-api';
+
 import { chordQuality, type ChordQuality } from './chords.ts';
 import type { QuestionKind } from './settings.ts';
-import { semitonesAbove, type Degree, type Key } from './theory.ts';
 
 export interface Playback {
   readonly interval: number;
