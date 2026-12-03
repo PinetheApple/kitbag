@@ -20,6 +20,7 @@ import {
   makeScratch,
   opensslSign,
   OTHER_HOST_VERSION,
+  OWNER_PINS,
   readManifest,
   REVOKED_TOOL_FIELD,
   run,
@@ -363,6 +364,15 @@ describe('tools-gate.sh', () => {
     const result = gate(signed, pins, '--release');
     expect(result.status).toBe(EXIT_REJECTED);
     expect(result.output).toContain('the pin file holds test-revocation-1');
+  });
+
+  it("blames only the test signer when a test-signed set is gated as a release against the owner's pins", () => {
+    const result = gate(signed, OWNER_PINS, '--release');
+    expect(result.status).toBe(EXIT_REJECTED);
+    expect(result.output).toContain(
+      'tools-index.json is signed by test-tools-1, which is not a pinned current or next tool key',
+    );
+    expect(result.output).toContain('a release is signed by no test- key');
   });
 
   it('rejects an index whose host version is not this release', () => {
