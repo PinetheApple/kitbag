@@ -1,4 +1,8 @@
-import { KB_TOOL_DOWNLOADS, KB_TOOL_STATUS_CHECK } from '@kitbag/core-native';
+import {
+  KB_TOOL_DOWNLOADS,
+  KB_TOOL_STATUS_CHECK,
+  type ToolStatusReport,
+} from '@kitbag/core-native';
 
 import { configuredStore } from '../configuredStore.ts';
 
@@ -14,12 +18,13 @@ export type UpdateCheck = (typeof UPDATE_CHECK)[keyof typeof UPDATE_CHECK];
 
 export interface ToolUpdateCheckRuntime {
   readonly downloads: () => Promise<KB_TOOL_DOWNLOADS>;
-  readonly checkStatus: () => Promise<KB_TOOL_STATUS_CHECK>;
+  readonly checkStatus: () => Promise<ToolStatusReport>;
   readonly afterAccepted: () => Promise<unknown>;
 }
 
 export interface ToolUpdateCheckStore {
   readonly check: UpdateCheck;
+  readonly newerKitbag: string | null;
   readonly checkOnFocus: () => void;
 }
 
@@ -32,7 +37,11 @@ const SHOWN: Readonly<Record<KB_TOOL_STATUS_CHECK, UpdateCheck>> = {
 
 const NO_NATIVE: ToolUpdateCheckRuntime = {
   downloads: () => Promise.resolve(KB_TOOL_DOWNLOADS.unasked),
-  checkStatus: () => Promise.resolve(KB_TOOL_STATUS_CHECK.offline),
+  checkStatus: () =>
+    Promise.resolve({
+      outcome: KB_TOOL_STATUS_CHECK.offline,
+      newerKitbag: null,
+    }),
   afterAccepted: () => Promise.resolve(),
 };
 
@@ -62,17 +71,19 @@ const updateCheck = configuredStore<
         return;
       }
       setState({ check: UPDATE_CHECK.checking });
-      const outcome = await checkStatus();
-      setState({ check: SHOWN[outcome] });
+      const { outcome, newerKitbag } = await checkStatus();
+      setState({ check: SHOWN[outcome], newerKitbag });
       if (outcome === KB_TOOL_STATUS_CHECK.accepted)
         await refreshAfterAccepted();
     };
 
     return {
       check: UPDATE_CHECK.none,
+      newerKitbag: null,
       checkOnFocus: () => {
         if (running) return;
         running = true;
+        setState({ newerKitbag: null });
         if (getState().check !== UPDATE_CHECK.none)
           setState({ check: UPDATE_CHECK.checking });
         run()

@@ -329,7 +329,7 @@ own `{major, minor}`; a manifest's `{major, minMinor}` is checked against it (se
       "icon": "chords", "summary": "Chord and scale reference, transposer, capo",
       "asset": "tool-chords-1.0.0.kbt", "size": 198431, "unpackedSize": 196608,
       "kbtSha256": "<64 hex>", "manifestSha256": "<64 hex>",
-      "capabilities": [], "requires": [], "changelog": "First release."
+      "capabilities": [], "requires": [], "hasHomeTile": true, "changelog": "First release."
     }
   ]
 }
@@ -337,7 +337,10 @@ own `{major, minor}`; a manifest's `{major, minMinor}` is checked against it (se
 
 `size` is the `.kbt`'s download size. `unpackedSize` and `requires` copy the manifest's
 `size` and `requires` (`[]` when the manifest has none); both are required, and the
-installer refuses a build whose manifest disagrees with its entry.
+installer refuses a build whose manifest disagrees with its entry. An index signed before
+`hasHomeTile` existed omits it, and the tool page then says nothing about what the tool adds
+until it is installed. tools-gate.sh refuses an index entry without `hasHomeTile`, so a set
+signed by older tooling must be re-signed, not re-gated as it is.
 
 ### 3.3 Signed status (`tools-status.json` + `.sig`)
 

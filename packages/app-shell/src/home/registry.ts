@@ -55,7 +55,7 @@ export function withSummary<T extends object>(
 function manifestEntry(
   manifest: CompiledToolManifest & { readonly icon: IconName },
   layout: HomeLayout,
-): HomeToolEntry {
+): BuiltTool {
   const { id, name, icon, routes } = manifest;
   const homeTile = { label: name, route: routes.home };
   const entry = { id, name, icon, routes: routesOf(routes), homeTile, layout };
@@ -105,6 +105,26 @@ export const BUILT_TOOLS: readonly BuiltTool[] = HOME_TOOLS.filter(
 export const BUILT_TOOL_IDS: readonly string[] = BUILT_TOOLS.map((t) => t.id);
 
 export const HOME_TOOL_IDS: readonly string[] = HOME_TOOLS.map((t) => t.id);
+
+export const STARTS_ON_TOOL_IDS: readonly string[] = [TOOL_ID.metronome];
+
+const isStartsOn = (tool: BuiltTool) => STARTS_ON_TOOL_IDS.includes(tool.id);
+
+const COMPILED_MANIFESTS: readonly (CompiledToolManifest & {
+  readonly icon: IconName;
+})[] = Object.values(TOOL_MANIFESTS);
+
+function inThisBuildRow(tool: BuiltTool): BuiltTool {
+  const manifest = COMPILED_MANIFESTS.find((m) => m.id === tool.id);
+  return manifest === undefined ? tool : manifestEntry(manifest, tool.layout);
+}
+
+export const STARTS_ON_TOOLS: readonly BuiltTool[] =
+  BUILT_TOOLS.filter(isStartsOn);
+
+export const IN_THIS_BUILD_TOOLS: readonly BuiltTool[] = BUILT_TOOLS.filter(
+  (tool) => !isStartsOn(tool),
+).map(inThisBuildRow);
 
 // Frozen: the built tools of every version before switches were stored on first launch.
 export const TOOL_IDS_BEFORE_SWITCH_TRACKING: readonly string[] = [
