@@ -120,12 +120,14 @@ configureToolInstall({
   },
 });
 
+const GITHUB_BUILD = true;
+const FDROID_BUILD = false;
 const onOpenOptIn = vi.fn<() => void>();
 let mounted: ReactTestRenderer | undefined;
 
 async function mount(
   downloads: KB_TOOL_DOWNLOADS,
-  downloadsTools = true,
+  downloadsTools = GITHUB_BUILD,
 ): Promise<ReactTestInstance> {
   native.downloads.mockResolvedValue(downloads);
   await act(async () => {
@@ -504,7 +506,7 @@ describe('Settings, Tools on the F-Droid build', () => {
 
   it('puts the Metronome under Built in and every other compiled tool under In this build, each with its summary (7f)', async () => {
     getToolsStore().setState({ off: IN_BUILD_IDS });
-    const root = await mount(KB_TOOL_DOWNLOADS.on, false);
+    const root = await mount(KB_TOOL_DOWNLOADS.on, FDROID_BUILD);
     expect(sectionLabels(root)).toEqual([BUILT_IN_LABEL, IN_THIS_BUILD_LABEL]);
     expect(switchRows(root)).toEqual([
       { title: 'Metronome', subtitle: 'Core', value: true },
@@ -514,7 +516,7 @@ describe('Settings, Tools on the F-Droid build', () => {
         value: false,
       })),
     ]);
-    expect(switchRows(root)[1]).toEqual({
+    expect(switchRows(root).find((row) => row.title === 'Tuner')).toEqual({
       title: 'Tuner',
       subtitle: 'Chromatic and instrument tuning',
       value: false,
@@ -523,7 +525,7 @@ describe('Settings, Tools on the F-Droid build', () => {
   });
 
   it('shows no downloads, sizes or opt-in', async () => {
-    const root = await mount(KB_TOOL_DOWNLOADS.on, false);
+    const root = await mount(KB_TOOL_DOWNLOADS.on, FDROID_BUILD);
     expect(root.findAll((n) => isHost(n, 'ListRow'))).toHaveLength(0);
     expect(root.findAll((n) => isHost(n, 'EditRow'))).toHaveLength(0);
     expect(rendered()).not.toContain(TO_DOWNLOAD_LABEL);
@@ -534,14 +536,14 @@ describe('Settings, Tools on the F-Droid build', () => {
 
   it('drops the starts-off hint once a compiled tool is on (7g)', async () => {
     getToolsStore().setState({ off: IN_BUILD_IDS.slice(1) });
-    const root = await mount(KB_TOOL_DOWNLOADS.on, false);
+    const root = await mount(KB_TOOL_DOWNLOADS.on, FDROID_BUILD);
     expect(rendered()).not.toContain(IN_THIS_BUILD_HINT);
     expect(switchRows(root)[1]?.value).toBe(true);
   });
 
   it('adds a compiled tool by switching it on', async () => {
     getToolsStore().setState({ off: IN_BUILD_IDS });
-    const root = await mount(KB_TOOL_DOWNLOADS.on, false);
+    const root = await mount(KB_TOOL_DOWNLOADS.on, FDROID_BUILD);
     const [, tuner] = root.findAll((n) => isHost(n, 'ListSwitchRow'));
     act(() => {
       (tuner?.props.onValueChange as (on: boolean) => void)(true);

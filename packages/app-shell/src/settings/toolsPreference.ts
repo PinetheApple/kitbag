@@ -5,7 +5,7 @@ import {
 } from '@kitbag/core-state';
 
 import {
-  CORE_TOOL_IDS,
+  STARTS_ON_TOOL_IDS,
   TOOL_IDS_BEFORE_SWITCH_TRACKING,
 } from '../home/registry.ts';
 import type { StoredPreference } from '../runtime/storedPreference.ts';
@@ -25,7 +25,9 @@ export function toolsHistory(
     builtBeforeTracking: TOOL_IDS_BEFORE_SWITCH_TRACKING,
     existingInstall,
   };
-  return downloadsTools ? history : { ...history, startsOn: CORE_TOOL_IDS };
+  return downloadsTools
+    ? history
+    : { ...history, startsOn: STARTS_ON_TOOL_IDS };
 }
 
 function storedSwitches(stored: (key: string) => StoredPreference) {

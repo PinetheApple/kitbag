@@ -55,7 +55,7 @@ export function withSummary<T extends object>(
 function manifestEntry(
   manifest: CompiledToolManifest & { readonly icon: IconName },
   layout: HomeLayout,
-): HomeToolEntry {
+): BuiltTool {
   const { id, name, icon, routes } = manifest;
   const homeTile = { label: name, route: routes.home };
   const entry = { id, name, icon, routes: routesOf(routes), homeTile, layout };
@@ -106,26 +106,25 @@ export const BUILT_TOOL_IDS: readonly string[] = BUILT_TOOLS.map((t) => t.id);
 
 export const HOME_TOOL_IDS: readonly string[] = HOME_TOOLS.map((t) => t.id);
 
-export const CORE_TOOL_IDS: readonly string[] = [TOOL_ID.metronome];
+export const STARTS_ON_TOOL_IDS: readonly string[] = [TOOL_ID.metronome];
 
-const isCore = (tool: BuiltTool) => CORE_TOOL_IDS.includes(tool.id);
+const isStartsOn = (tool: BuiltTool) => STARTS_ON_TOOL_IDS.includes(tool.id);
 
-const COMPILED_MANIFESTS: readonly CompiledToolManifest[] =
-  Object.values(TOOL_MANIFESTS);
+const COMPILED_MANIFESTS: readonly (CompiledToolManifest & {
+  readonly icon: IconName;
+})[] = Object.values(TOOL_MANIFESTS);
 
-const manifestSummary = (toolId: string) =>
-  COMPILED_MANIFESTS.find((manifest) => manifest.id === toolId)?.summary;
-
-export const CORE_TOOLS: readonly BuiltTool[] = BUILT_TOOLS.filter(isCore);
-
-function inThisBuild(tool: BuiltTool): BuiltTool {
-  return withSummary(tool, manifestSummary(tool.id));
+function inThisBuildRow(tool: BuiltTool): BuiltTool {
+  const manifest = COMPILED_MANIFESTS.find((m) => m.id === tool.id);
+  return manifest === undefined ? tool : manifestEntry(manifest, tool.layout);
 }
 
-const compiledOnly = BUILT_TOOLS.filter((tool) => !isCore(tool));
+export const STARTS_ON_TOOLS: readonly BuiltTool[] =
+  BUILT_TOOLS.filter(isStartsOn);
 
-export const IN_THIS_BUILD_TOOLS: readonly BuiltTool[] =
-  compiledOnly.map(inThisBuild);
+export const IN_THIS_BUILD_TOOLS: readonly BuiltTool[] = BUILT_TOOLS.filter(
+  (tool) => !isStartsOn(tool),
+).map(inThisBuildRow);
 
 // Frozen: the built tools of every version before switches were stored on first launch.
 export const TOOL_IDS_BEFORE_SWITCH_TRACKING: readonly string[] = [
