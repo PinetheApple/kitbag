@@ -11,9 +11,9 @@ import { initialConfig } from '../metronome/store.ts';
 import { sameSong } from '../tempoLadder/store.ts';
 import { chosenSession } from './libraryOffer.ts';
 import {
+  compatibleIdentity,
   identityOf,
   presetForTrack,
-  sameIdentity,
   type TrackIdentity,
 } from './presetLookup.ts';
 import type { PlayAlongPattern } from './pattern.ts';
@@ -203,7 +203,7 @@ export function trackPresets(
     if (!changed && !force && recalledFor !== undefined) return;
     if (changed) {
       const identity = seen && identityOf(seen);
-      if (!sameIdentity(recalledFor, identity)) {
+      if (!compatibleIdentity(recalledFor, identity)) {
         appliedId = undefined;
         setState({
           hasSavedPreset: false,

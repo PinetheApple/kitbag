@@ -394,6 +394,20 @@ describe('recall for the chosen track', () => {
     expect(fake.store.getState().hasSavedPreset).toBe(true);
   });
 
+  it('keeps an edit made after recall while a playing report drops the duration', async () => {
+    const fake = watched(
+      fakePlayAlong({ shelf: presetShelf([savedPreset()]) }),
+    );
+    await settle();
+    fake.store.getState().setSubdivision(DUPLET);
+    fake.report([snapshot({ durationMs: null })]);
+    await settle();
+    fake.report([snapshot({ durationMs: TRACK_MS })]);
+    await settle();
+    expect(fake.store.getState().pattern.subdivision).toBe(DUPLET);
+    expect(fake.store.getState().hasSavedPreset).toBe(true);
+  });
+
   it('recalls once the duration arrives and drops it for another cut', async () => {
     const fake = watched(
       fakePlayAlong({
