@@ -1,7 +1,7 @@
 import { endToolLoading, type ToolLoadResult } from '@kitbag/core-native';
-import { useToolBreaker, useToolInstall } from '@kitbag/core-state';
+import { useToolInstall } from '@kitbag/core-state';
 import { useLocalSearchParams } from 'expo-router';
-import { createElement, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { HomeRedirect } from '@/home/HomeRedirect';
 import { BUILT_TOOL_IDS } from '@/home/registry';
@@ -10,8 +10,12 @@ import {
   downloadedToolHost,
   useCompiledTools,
 } from './compiledToolsContext.ts';
+import { brokenInstallFailure, loadFailure } from './toolFailure.ts';
+import { ToolErrorBoundary } from './ToolErrorBoundary.tsx';
+import { ToolFailureScreen } from './ToolFailureScreen.tsx';
 import {
-  findInstalledManifest,
+  findDownloadedTool,
+  installedManifestOf,
   routesDeclared,
   screenFor,
 } from './toolPaths.ts';
@@ -53,19 +57,14 @@ function useCatalogue() {
   return { catalogue, unreadable };
 }
 
-// Runs after the screen's own commit, so a first render that throws keeps the
-// loading mark and the next start counts a death while loading.
-function useLoadSettled(
+function useLoadEnded(
   id: string,
   result: ToolLoadResult | undefined,
-  shown: boolean,
+  mounting: boolean,
 ): void {
-  const reset = useToolBreaker((s) => s.reset);
   useEffect(() => {
-    if (result === undefined) return;
-    endToolLoading(id);
-    if (shown) reset(id);
-  }, [id, result, shown, reset]);
+    if (result !== undefined && !mounting) endToolLoading(id);
+  }, [id, result, mounting]);
 }
 
 export function ToolRoute() {
@@ -73,10 +72,11 @@ export function ToolRoute() {
   const segments = useRouteSegments();
   const host = downloadedToolHost(useCompiledTools().host);
   const { catalogue, unreadable } = useCatalogue();
-  const manifest =
+  const tool =
     catalogue === null
       ? undefined
-      : findInstalledManifest(catalogue, BUILT_TOOL_IDS, id);
+      : findDownloadedTool(catalogue, BUILT_TOOL_IDS, id);
+  const manifest = installedManifestOf(tool);
   const result = useToolLoad(id, manifest !== undefined, host);
   const screen =
     result?.ok === true &&
@@ -84,11 +84,18 @@ export function ToolRoute() {
     routesDeclared(result.plugin, manifest.routes)
       ? screenFor(result.plugin, segments)
       : undefined;
-  useLoadSettled(id, result, screen !== undefined);
+  const failure =
+    tool === undefined
+      ? null
+      : (brokenInstallFailure(tool) ?? loadFailure(result));
+  useLoadEnded(id, result, screen !== undefined);
 
   if (unreadable) return <HomeRedirect />;
   if (catalogue === null) return null;
+  if (failure !== null)
+    return <ToolFailureScreen toolId={id} failure={failure} />;
   if (manifest === undefined) return <HomeRedirect />;
   if (result === undefined) return null;
-  return screen === undefined ? <HomeRedirect /> : createElement(screen);
+  if (screen === undefined) return <HomeRedirect />;
+  return <ToolErrorBoundary key={id} toolId={id} screen={screen} />;
 }

@@ -915,6 +915,8 @@ Build mechanism:
   loading (evaluate or `register`) stops the tool for the session at once, since the
   failed load is kept for the session. A crash while rendering that kills the app counts
   as a death while loading, because the mark is cleared only after the first commit.
+  A render error the boundary catches is not a death: it ends the mark and stops the
+  tool for the session once its failure screen is left.
   Restarting Kitbag, switching the tool back on, installing a new build or a breaker
   reset clears the stop. After a crash while loading, the tool loads again only after
   Kitbag restarts: switching it back on clears the stop, but opening it still goes Home.

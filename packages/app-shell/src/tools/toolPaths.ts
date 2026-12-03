@@ -1,5 +1,9 @@
 import { isInstalled, toolSections } from '@kitbag/core-state';
-import type { ToolCatalogue, ToolInstalledManifest } from '@kitbag/core-native';
+import type {
+  ToolCatalogue,
+  ToolCatalogueTool,
+  ToolInstalledManifest,
+} from '@kitbag/core-native';
 import type {
   PluginScreen,
   RouteDescriptor,
@@ -64,17 +68,30 @@ function isRoute(route: unknown): route is RouteDescriptor {
   );
 }
 
+export function findDownloadedTool(
+  catalogue: ToolCatalogue,
+  builtIds: readonly string[],
+  id: string,
+): ToolCatalogueTool | undefined {
+  return toolSections(builtIds, catalogue).downloaded.find(
+    (entry) => entry.toolId === id,
+  );
+}
+
+export function installedManifestOf(
+  tool: ToolCatalogueTool | undefined,
+): ToolInstalledManifest | undefined {
+  return tool !== undefined && isInstalled(tool)
+    ? (tool.installedManifest ?? undefined)
+    : undefined;
+}
+
 export function findInstalledManifest(
   catalogue: ToolCatalogue,
   builtIds: readonly string[],
   id: string,
 ): ToolInstalledManifest | undefined {
-  const tool = toolSections(builtIds, catalogue).downloaded.find(
-    (entry) => entry.toolId === id,
-  );
-  return tool !== undefined && isInstalled(tool)
-    ? (tool.installedManifest ?? undefined)
-    : undefined;
+  return installedManifestOf(findDownloadedTool(catalogue, builtIds, id));
 }
 
 export function routesDeclared(
