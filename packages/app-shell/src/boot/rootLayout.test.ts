@@ -31,6 +31,7 @@ vi.mock('@/runtime/swipeHintRuntime', () => ({}));
 vi.mock('@/runtime/repeatHintRuntime', () => ({}));
 vi.mock('@/runtime/countInRuntime', () => ({}));
 vi.mock('@/runtime/standaloneMetronomeRuntime', () => ({}));
+vi.mock('@/runtime/toolStoreRuntime', () => ({}));
 vi.mock('@/runtime/clickSoundRuntime', () => ({}));
 vi.mock('@/runtime/backupRuntime', () => ({}));
 vi.mock('@/runtime/transportRuntime', () => ({}));

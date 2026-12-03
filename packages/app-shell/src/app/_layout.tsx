@@ -18,6 +18,7 @@ import '@/runtime/repeatHintRuntime';
 import '@/runtime/appearanceRuntime';
 import '@/runtime/countInRuntime';
 import '@/runtime/standaloneMetronomeRuntime';
+import '@/runtime/toolStoreRuntime';
 import '@/runtime/clickSoundRuntime';
 import '@/runtime/backupRuntime';
 import '@/runtime/transportRuntime';

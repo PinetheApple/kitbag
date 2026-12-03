@@ -24,7 +24,7 @@ internal class ToolManifest(
   val size: Long,
   val builtWith: String,
   val changelog: String?,
-  val bytecodeVersion: Int,
+  val runtime: ToolRuntime,
   val files: List<ToolManifestFile>,
   val minVersionCode: Long,
   val maxVersionCode: Long?,
@@ -123,8 +123,10 @@ internal class ToolManifestParser(private val rules: ToolBundleRules) {
     val files = checkFiles(m.opt(FILES), problems)
     problems.check(files == null || sizeIsSumOfFiles(m.opt(SIZE), files), "size is not the sum of files[].size")
     if (problems.list.isNotEmpty()) reject(ToolRejection.MANIFEST, problems.list.joinToString("; "))
-    val bytecodeVersion = asLong(m.getJSONObject(RUNTIME).get(rules.bytecodeVersionField))
-    if (bytecodeVersion > Int.MAX_VALUE) reject(ToolRejection.MANIFEST, "runtime.${rules.bytecodeVersionField} is out of range")
+    val runtime = m.getJSONObject(RUNTIME)
+    if (asLong(runtime.get(rules.bytecodeVersionField)) > Int.MAX_VALUE) {
+      reject(ToolRejection.MANIFEST, "runtime.${rules.bytecodeVersionField} is out of range")
+    }
     val host = m.getJSONObject(HOST)
     val maxVersionCode = if (host.isNull(MAX_VERSION_CODE)) null else asLong(host.get(MAX_VERSION_CODE))
     val hostApi = m.getJSONObject(HOST_API)
@@ -142,7 +144,7 @@ internal class ToolManifestParser(private val rules: ToolBundleRules) {
       size = asLong(m.get(SIZE)),
       builtWith = host.getString(BUILT_WITH),
       changelog = optionalText(m, CHANGELOG),
-      bytecodeVersion = bytecodeVersion.toInt(),
+      runtime = ToolRuntime.parse(runtime, rules),
       files = files!!,
       minVersionCode = asLong(host.get(MIN_VERSION_CODE)),
       maxVersionCode = maxVersionCode,

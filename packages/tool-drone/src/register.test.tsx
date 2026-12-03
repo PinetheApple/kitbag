@@ -62,14 +62,14 @@ describe('register', () => {
     expect(reads()).toEqual([
       'false',
       String(CONSTANTS.defaultNote),
-      'A3 · root',
+      'A3 · root + 5th',
     ]);
     await screen.press('Play drone');
-    await screen.tap('Root + 5th');
+    await screen.tap('Root');
     await screen.run(() => {
       drone.actions.setRoot(C_PITCH_CLASS);
     });
-    expect(reads()).toEqual(['true', String(C3), 'C3 · root + 5th']);
+    expect(reads()).toEqual(['true', String(C3), 'C3 · root']);
   });
 
   it('says whether the drone is on, outside React', () => {

@@ -42,23 +42,34 @@ internal class InstalledToolLoader(
   private val installed: InstalledTools,
   private val rules: ToolBundleRules,
   private val trust: ToolTrustState,
+  private val compatibility: ToolCompatibility,
   private val handOff: BytecodeHandOff,
   private val markers: ToolLoadMarking,
+  private val index: () -> ToolIndex?,
 ) {
   fun load(id: String) {
     val file = installed.kbtFile(id)
     try {
       if (markers.isStopped(id)) reject(ToolRejection.STOPPED, "$id stopped while loading; it loads again after a restart")
+      trust.refusePaused(id)
       if (!file.isFile) reject(ToolRejection.NOT_INSTALLED, "$id is not installed")
       if (file.length() > rules.inflatedMaxBytes) reject(ToolRejection.ZIP, "$id is larger than any bundle may be")
       val tool = ToolVerifier(rules, trust.keys).verify(file.readBytes(), id, ToolKeyUse.LOAD)
-      trust.refuseRevoked(tool)
+      compatibility.check(tool.manifest)
+      refuseReplacedWithdrawn(tool)
       markers.markLoading(id)
       handOffVerified(tool)
     } catch (error: Throwable) {
       handOff.drop(id)
       endMark(id, error)
       throw error
+    }
+  }
+
+  private fun refuseReplacedWithdrawn(tool: VerifiedTool) {
+    if (!trust.revokes(tool.id, tool.manifest.version, tool.manifestSha256)) return
+    if (trust.isReplacement(index()?.entry(tool.id), tool.manifest, tool.manifestSha256)) {
+      reject(ToolRejection.WITHDRAWN, "${tool.id} ${tool.manifest.version} is withdrawn and the index lists its replacement")
     }
   }
 

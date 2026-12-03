@@ -30,10 +30,24 @@ describe('1a: the Drone off', () => {
   it('reads the root and voicing at arm’s length', async () => {
     const { Panel } = setup();
     const screen = await mount(<Panel insets={INSETS} />);
-    await screen.tap('Root + 5th');
     expect(screen.has('Drone')).toBe(true);
     expect(screen.has('A3')).toBe(true);
     expect(screen.has('ROOT + 5TH · 220.0 HZ')).toBe(true);
+  });
+
+  it('starts on root + 5th, as drawn', async () => {
+    const { Panel } = setup();
+    const screen = await mount(<Panel insets={INSETS} />);
+    const selected = screen
+      .byLabel('Voicing')
+      .findAll(
+        (node) =>
+          typeof node.type === 'string' &&
+          node.props.accessibilityRole === 'radio' &&
+          checked(node),
+      )
+      .map((node) => node.props.accessibilityLabel as string);
+    expect(selected).toEqual(['Root + 5th']);
   });
 
   it('draws the twelve roots, the four voicings and the engine timbres', async () => {
@@ -146,7 +160,7 @@ describe('1c: A4 shared with the Tuner', () => {
     await screen.adjust('A4 reference', 'increment');
     expect(fake.a4Writes).toEqual([441, SHARP_A4]);
     expect(screen.labelled('A4 reference, 442 hertz')).toHaveLength(1);
-    expect(screen.has('ROOT · 221.0 HZ')).toBe(true);
+    expect(screen.has('ROOT + 5TH · 221.0 HZ')).toBe(true);
   });
 
   it('follows an A4 the Tuner sets', async () => {

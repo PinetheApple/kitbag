@@ -1,11 +1,13 @@
 import {
   KB_TOOL_DOWNLOADS,
   KB_TOOL_INSTALL_STAGE,
+  KB_TOOL_LIFECYCLE,
   KB_TOOL_REJECTION,
 } from './generated/nativeConstants.gen.ts';
 import {
   getKitbagTools,
   type ToolCatalogue,
+  type ToolCatalogueTool,
   type ToolInstallEvent,
 } from './NativeKitbagTools';
 
@@ -15,6 +17,11 @@ export type ToolInstallUpdate = Readonly<
     failure: KB_TOOL_REJECTION | null;
   }
 >;
+
+export type ToolLifecycle = Readonly<{
+  state: KB_TOOL_LIFECYCLE;
+  replacementAvailable: boolean;
+}>;
 
 export interface NativeToolInstaller {
   readonly downloads: () => Promise<KB_TOOL_DOWNLOADS>;
@@ -41,6 +48,12 @@ function update(event: ToolInstallEvent): ToolInstallUpdate | undefined {
   if (stage === undefined || (event.failure !== null && failure === null))
     return undefined;
   return { ...event, stage, failure };
+}
+
+export function toolLifecycle(tool: ToolCatalogueTool): ToolLifecycle | null {
+  const state = oneOf(KB_TOOL_LIFECYCLE, tool.lifecycle ?? null);
+  if (state === undefined) return null;
+  return { state, replacementAvailable: tool.replacementAvailable === true };
 }
 
 async function downloads(

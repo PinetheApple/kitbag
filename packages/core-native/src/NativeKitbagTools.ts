@@ -42,6 +42,8 @@ export type ToolCatalogueTool = Readonly<{
   installedProblem: string | null;
   highWaterVersion: string | null;
   installedManifest: ToolInstalledManifest | null;
+  lifecycle?: string | null;
+  replacementAvailable?: boolean;
 }>;
 
 export type ToolCatalogue = Readonly<{

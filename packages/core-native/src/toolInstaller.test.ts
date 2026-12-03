@@ -4,6 +4,7 @@ import { beforeEach, expect, expectTypeOf, it, vi } from 'vitest';
 import {
   KB_TOOL_DOWNLOADS,
   KB_TOOL_INSTALL_STAGE,
+  KB_TOOL_LIFECYCLE,
   KB_TOOL_REJECTION,
 } from './generated/nativeConstants.gen.ts';
 import type {
@@ -27,7 +28,8 @@ const tools = vi.hoisted(() => ({
 
 vi.mock('./NativeKitbagTools', () => ({ getKitbagTools: () => tools }));
 
-const { nativeToolInstaller } = await import('./toolInstaller.ts');
+const { nativeToolInstaller, toolLifecycle } =
+  await import('./toolInstaller.ts');
 
 const EVENT: ToolInstallEvent = {
   toolId: 'chords',
@@ -163,4 +165,28 @@ it('passes the catalogue through with each tool’s installed manifest, or null'
     unpackedBytes: 196608,
     requires: ['drone'],
   });
+});
+
+it('reads a tool’s lifecycle as a generated state, or null when it has none', () => {
+  const withdrawn = {
+    ...TOOL,
+    lifecycle: KB_TOOL_LIFECYCLE.withdrawn,
+    replacementAvailable: true,
+  };
+
+  expect(toolLifecycle(withdrawn)).toEqual({
+    state: KB_TOOL_LIFECYCLE.withdrawn,
+    replacementAvailable: true,
+  });
+  expect(
+    toolLifecycle({ ...TOOL, lifecycle: KB_TOOL_LIFECYCLE.pausedByKitbag }),
+  ).toEqual({
+    state: KB_TOOL_LIFECYCLE.pausedByKitbag,
+    replacementAvailable: false,
+  });
+  expect(toolLifecycle(TOOL)).toBeNull();
+  expect(toolLifecycle({ ...TOOL, lifecycle: null })).toBeNull();
+  expect(
+    toolLifecycle({ ...TOOL, lifecycle: 'TOOL_LIFECYCLE_NAPPING' }),
+  ).toBeNull();
 });

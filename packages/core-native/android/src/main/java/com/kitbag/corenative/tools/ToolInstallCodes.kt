@@ -17,6 +17,20 @@ internal enum class ToolInstallStage {
   }
 }
 
+internal enum class ToolLifecycle {
+  NEEDS_UPDATE,
+  PAUSED_BY_KITBAG,
+  WITHDRAWN,
+  STOPPED,
+  ;
+
+  val code: String get() = "$LIFECYCLE_PREFIX$name"
+
+  private companion object {
+    const val LIFECYCLE_PREFIX = "TOOL_LIFECYCLE_"
+  }
+}
+
 internal enum class ToolDownloads {
   UNASKED,
   ON,

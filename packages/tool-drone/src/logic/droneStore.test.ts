@@ -31,7 +31,7 @@ describe('the drone at rest', () => {
     const { state } = setup();
     expect(state()).toEqual({
       note: A3,
-      voicing: 'root',
+      voicing: 'rootFifth',
       timbre: CONSTANTS.timbres[0]?.id,
       fineCents: 0,
       level: CONSTANTS.defaultLevel,
@@ -55,7 +55,7 @@ describe('play and stop', () => {
     expect(fake.calls).toEqual([
       ['setNote', DRONE, A3],
       ['setInterval', DRONE, UNISON],
-      ['setVoicing', DRONE, CONSTANTS.voicings.root],
+      ['setVoicing', DRONE, CONSTANTS.voicings.rootFifth],
       ['setTimbre', DRONE, CONSTANTS.timbres[0]?.id],
       ['setFineCents', DRONE, 0],
       ['setLevel', DRONE, CONSTANTS.defaultLevel],
@@ -117,12 +117,12 @@ describe('live changes', () => {
 
   it('only set the drone while it is off, without starting it', async () => {
     const { fake, drone, state } = setup();
-    drone.actions.setVoicing('rootFifth');
+    drone.actions.setVoicing('minor');
     await fake.settle();
-    expect(state().voicing).toBe('rootFifth');
+    expect(state().voicing).toBe('minor');
     expect(state().on).toBe(false);
     expect(fake.calls).toEqual([
-      ['setVoicing', DRONE, CONSTANTS.voicings.rootFifth],
+      ['setVoicing', DRONE, CONSTANTS.voicings.minor],
     ]);
   });
 
