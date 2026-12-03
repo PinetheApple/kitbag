@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 
 interface Resolution {
   readonly type: string;
@@ -123,5 +123,28 @@ describe('fdroid metro resolver', () => {
     expect(
       config.resolver.resolveRequest(context, REACT_NATIVE, PLATFORM).filePath,
     ).toBe(reactNativeIndex);
+  });
+});
+
+describe('fdroid metro resolver outside the workspace sources', () => {
+  const vendored = mkdtempSync(join(APP, 'node_modules', 'fdroid-fixture-'));
+  const module = join(vendored, 'index.js');
+  writeFileSync(module, '');
+  writeFileSync(join(vendored, 'index.fdroid.js'), '');
+
+  afterAll(() => {
+    rmSync(vendored, { recursive: true });
+  });
+
+  it('never swaps a node_modules file for its fdroid sibling', () => {
+    const config = requireFromApp(FDROID_CONFIG) as MetroConfig;
+    const context = {
+      originModulePath: join(APP, 'src', 'appBar.ts'),
+      resolveRequest: () => ({ type: 'sourceFile', filePath: module }),
+    };
+
+    expect(
+      config.resolver.resolveRequest(context, 'vendored', PLATFORM).filePath,
+    ).toBe(module);
   });
 });
