@@ -2,7 +2,7 @@ package com.kitbag.corenative.tools
 
 import java.io.ByteArrayOutputStream
 
-internal class ToolStatusResult(val check: ToolStatusCheck, val newerKitbag: String?)
+internal class ToolStatusResult(val outcome: ToolStatusCheck, val newerKitbag: String?)
 
 internal class ToolStatusChecker(
   private val rules: ToolBundleRules,
@@ -15,8 +15,7 @@ internal class ToolStatusChecker(
 
   fun check(): ToolStatusResult {
     if (!mayConnect()) reject(ToolRejection.DOWNLOADS_OFF, "tool downloads are not on")
-    val status = status()
-    return ToolStatusResult(status, newerKitbag())
+    return ToolStatusResult(status(), newerKitbag())
   }
 
   private fun status(): ToolStatusCheck {
@@ -46,6 +45,8 @@ internal class ToolStatusChecker(
     } catch (stopped: ToolInstallStopped) {
       return null
     } catch (error: ToolRejected) {
+      return null
+    } catch (tooDeep: StackOverflowError) {
       return null
     }
     return latest.versionName.takeIf { latest.versionCode > hostVersionCode }

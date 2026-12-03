@@ -49,7 +49,7 @@ export {
   type NativeToolInstaller,
   type ToolInstallUpdate,
   type ToolLifecycle,
-  type ToolStatusOutcome,
+  type ToolStatusReport,
 } from './toolInstaller.ts';
 export type {
   ToolCatalogue,

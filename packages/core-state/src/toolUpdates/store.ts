@@ -1,7 +1,7 @@
 import {
   KB_TOOL_DOWNLOADS,
   KB_TOOL_STATUS_CHECK,
-  type ToolStatusOutcome,
+  type ToolStatusReport,
 } from '@kitbag/core-native';
 
 import { configuredStore } from '../configuredStore.ts';
@@ -18,7 +18,7 @@ export type UpdateCheck = (typeof UPDATE_CHECK)[keyof typeof UPDATE_CHECK];
 
 export interface ToolUpdateCheckRuntime {
   readonly downloads: () => Promise<KB_TOOL_DOWNLOADS>;
-  readonly checkStatus: () => Promise<ToolStatusOutcome>;
+  readonly checkStatus: () => Promise<ToolStatusReport>;
   readonly afterAccepted: () => Promise<unknown>;
 }
 

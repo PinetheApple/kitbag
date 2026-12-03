@@ -49,8 +49,14 @@ class ToolStatusCheckerTest {
   private fun pausingNothing(issuedAt: String, signer: TestToolKey = revocation) =
     TestStatus.signed(signer, TestStatus.json(revocation.keyId, issuedAt))
 
-  private fun releasedAs(versionCode: Long, versionName: String = NEWER_NAME, signer: TestToolKey = tools): SignedToolIndex {
+  private fun releasedAs(
+    versionCode: Long,
+    versionName: String = NEWER_NAME,
+    signer: TestToolKey = tools,
+    padding: Int = 0,
+  ): SignedToolIndex {
     val json = TestIndex.json(signer).put("host", JSONObject().put("versionName", versionName).put("versionCode", versionCode))
+    if (padding > 0) json.put(PADDING, PADDING_CHAR.repeat(padding))
     return TestIndex.signed(signer, json)
   }
 
@@ -82,7 +88,7 @@ class ToolStatusCheckerTest {
   private fun result(connector: ToolConnector): ToolStatusResult =
     ToolStatusChecker(RULES, ToolDownloader(connector), trust, TestIndex.HOST_VERSION_CODE) { downloadsOn }.check()
 
-  private fun check(connector: ToolConnector): ToolStatusCheck = result(connector).check
+  private fun check(connector: ToolConnector): ToolStatusCheck = result(connector).outcome
 
   private fun pausedInCatalogue(): Boolean {
     val installed = InstalledToolState(TestTool.ID, null, 0, null, null, keyRevoked = false)
@@ -91,12 +97,12 @@ class ToolStatusCheckerTest {
 
   @Test
   fun `fetches the status and its signature from the latest release, and the next catalogue read applies it`() {
-    val connector = serving(pausing(TestStatus.ISSUED_AT))
+    val connector = serving(pausing(TestStatus.ISSUED_AT), releasedAs(TestIndex.HOST_VERSION_CODE))
     assertFalse(pausedInCatalogue())
 
     assertEquals(ToolStatusCheck.ACCEPTED, check(connector))
 
-    assertEquals(listOf(statusUrl, sigUrl), connector.opened.take(STATUS_ASSETS).map { it.toString() })
+    assertEquals(listOf(statusUrl, sigUrl, indexUrl, indexSigUrl), connector.opened.map { it.toString() })
     assertTrue(pausedInCatalogue())
     assertNotNull(store.saved)
   }
@@ -156,8 +162,8 @@ class ToolStatusCheckerTest {
 
     assertEquals(0, declared.read)
     assertTrue(undeclared.read <= RULES.statusMaxBytes + 1)
-    assertFalse(declaring.opened.any { it.toString() == sigUrl })
-    assertFalse(streaming.opened.any { it.toString() == sigUrl })
+    assertEquals(listOf(statusUrl, indexUrl), declaring.opened.map { it.toString() })
+    assertEquals(listOf(statusUrl, indexUrl), streaming.opened.map { it.toString() })
     assertNull(store.saved)
   }
 
@@ -220,9 +226,20 @@ class ToolStatusCheckerTest {
 
     val checked = result(connector)
 
-    assertEquals(ToolStatusCheck.ACCEPTED, checked.check)
+    assertEquals(ToolStatusCheck.ACCEPTED, checked.outcome)
     assertEquals(NEWER_NAME, checked.newerKitbag)
     assertEquals(listOf(statusUrl, sigUrl, indexUrl, indexSigUrl), connector.opened.map { it.toString() })
+  }
+
+  @Test
+  fun `an index larger than a status file but within the index cap is read and names the newer Kitbag`() {
+    val large = releasedAs(TestIndex.HOST_VERSION_CODE + 1, padding = RULES.statusMaxBytes)
+    assertTrue(large.bytes.size in RULES.statusMaxBytes + 1..RULES.indexMaxBytes)
+
+    val checked = result(serving(pausing(TestStatus.ISSUED_AT), large))
+
+    assertEquals(ToolStatusCheck.ACCEPTED, checked.outcome)
+    assertEquals(NEWER_NAME, checked.newerKitbag)
   }
 
   @Test
@@ -243,7 +260,7 @@ class ToolStatusCheckerTest {
     for ((issuedAt, index) in listOf(TestStatus.ISSUED_AT to forged, TestStatus.LATER to unpinned)) {
       val checked = result(serving(pausing(issuedAt), index))
 
-      assertEquals(ToolStatusCheck.ACCEPTED, checked.check)
+      assertEquals(ToolStatusCheck.ACCEPTED, checked.outcome)
       assertNull(checked.newerKitbag)
     }
   }
@@ -254,7 +271,7 @@ class ToolStatusCheckerTest {
 
     val checked = result(serving(revoking, releasedAs(TestIndex.HOST_VERSION_CODE + 1)))
 
-    assertEquals(ToolStatusCheck.ACCEPTED, checked.check)
+    assertEquals(ToolStatusCheck.ACCEPTED, checked.outcome)
     assertNull(checked.newerKitbag)
   }
 
@@ -280,11 +297,11 @@ class ToolStatusCheckerTest {
     val first = result(bigIndex)
     val second = result(bigSignature)
 
-    assertEquals(ToolStatusCheck.ACCEPTED, first.check)
+    assertEquals(ToolStatusCheck.ACCEPTED, first.outcome)
     assertNull(first.newerKitbag)
     assertTrue(index.read <= RULES.indexMaxBytes + 1)
     assertFalse(bigIndex.opened.any { it.toString() == indexSigUrl })
-    assertEquals(ToolStatusCheck.UNCHANGED, second.check)
+    assertEquals(ToolStatusCheck.UNCHANGED, second.outcome)
     assertNull(second.newerKitbag)
     assertTrue(signature.read <= RULES.indexSigMaxBytes + 1)
   }
@@ -293,7 +310,7 @@ class ToolStatusCheckerTest {
   fun `a release with no signed index (404) names nothing and leaves the status outcome`() {
     val checked = result(serving(pausing(TestStatus.ISSUED_AT)))
 
-    assertEquals(ToolStatusCheck.ACCEPTED, checked.check)
+    assertEquals(ToolStatusCheck.ACCEPTED, checked.outcome)
     assertNull(checked.newerKitbag)
   }
 
@@ -304,14 +321,15 @@ class ToolStatusCheckerTest {
 
     val checked = result(connector)
 
-    assertEquals(ToolStatusCheck.OFFLINE, checked.check)
+    assertEquals(ToolStatusCheck.OFFLINE, checked.outcome)
     assertEquals(NEWER_NAME, checked.newerKitbag)
   }
 
   private companion object {
     const val OVERSIZE = 4
     const val UNDECLARED = -1L
-    const val STATUS_ASSETS = 2
+    const val PADDING = "padding"
+    const val PADDING_CHAR = "x"
     const val NEWER_NAME = "0.102.0"
   }
 }

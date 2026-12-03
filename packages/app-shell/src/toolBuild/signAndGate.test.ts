@@ -410,14 +410,28 @@ describe('tools-gate.sh', () => {
     },
   );
 
-  it('rejects a re-signed index over the size an installed Kitbag reads', () => {
-    const dir = copySet(signed, 'big-index');
+  function resignedAtSize(name: string, bytes: number): string {
+    const dir = copySet(signed, name);
     const file = path.join(dir, 'tools-index.json');
-    const { indexMaxBytes } = BUNDLE_RULES.limits;
-    const padding = 'x'.repeat(indexMaxBytes);
-    writeFileSync(file, JSON.stringify({ ...readIndex(dir), padding }));
+    const index = readIndex(dir);
+    const unpadded = Buffer.byteLength(
+      JSON.stringify({ ...index, padding: '' }),
+    );
+    const padding = 'x'.repeat(bytes - unpadded);
+    writeFileSync(file, JSON.stringify({ ...index, padding }));
     opensslSign(tools.key, file, path.join(dir, 'tools-index.json.sig'));
-    const result = gate(dir, pins);
+    return dir;
+  }
+
+  it('passes a re-signed index of exactly the size an installed Kitbag reads', () => {
+    const { indexMaxBytes } = BUNDLE_RULES.limits;
+    const result = gate(resignedAtSize('max-index', indexMaxBytes), pins);
+    expect(result.status, result.output).toBe(EXIT_OK);
+  });
+
+  it('rejects a re-signed index one byte over the size an installed Kitbag reads', () => {
+    const { indexMaxBytes } = BUNDLE_RULES.limits;
+    const result = gate(resignedAtSize('big-index', indexMaxBytes + 1), pins);
     expect(result.status).toBe(EXIT_REJECTED);
     expect(result.output).toContain(`larger than ${String(indexMaxBytes)}`);
   });

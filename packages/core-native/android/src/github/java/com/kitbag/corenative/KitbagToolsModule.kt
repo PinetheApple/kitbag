@@ -179,7 +179,7 @@ class KitbagToolsModule(reactContext: ReactApplicationContext) : NativeKitbagToo
   override fun checkToolStatus(promise: Promise) = submit(checks, promise) {
     val result = statusChecker.check()
     Arguments.createMap().apply {
-      putString("outcome", result.check.code)
+      putString("outcome", result.outcome.code)
       putString("newerKitbag", result.newerKitbag)
     }
   }

@@ -19,7 +19,7 @@ export type ToolInstallUpdate = Readonly<
   }
 >;
 
-export type ToolStatusOutcome = Readonly<{
+export type ToolStatusReport = Readonly<{
   outcome: KB_TOOL_STATUS_CHECK;
   newerKitbag: string | null;
 }>;
@@ -80,7 +80,7 @@ async function readKnownCode<T extends string>(
   return knownCode(codes, what, await read());
 }
 
-export async function checkToolStatus(): Promise<ToolStatusOutcome> {
+export async function checkToolStatus(): Promise<ToolStatusReport> {
   const result = await getKitbagTools().checkToolStatus();
   return {
     outcome: knownCode(

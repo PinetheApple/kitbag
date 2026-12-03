@@ -49,7 +49,7 @@ internal class ToolIndexVerifier(
     return ToolIndex(host.versionName, entries)
   }
 
-  // A later release may change the schema; the signed host fields are all a newer-release check reads.
+  // A later release may change the schema.
   fun verifyHost(signed: SignedToolIndex): ToolIndexHost = host(verified(signed))
 
   private fun verified(signed: SignedToolIndex): JSONObject {
