@@ -2,6 +2,7 @@ import {
   createThemedStyles,
   earTrainerKeys,
   earTrainerText,
+  hitBoxStyle,
   hitSlopFor,
   textStyle,
 } from '@kitbag/core-design';
@@ -17,7 +18,13 @@ export interface Choice {
   readonly on: boolean;
 }
 
-const KEY_SLOP = hitSlopFor(earTrainerKeys.keyHeight, earTrainerKeys.gap);
+const KEY_REACH = hitSlopFor(earTrainerKeys.keyHeight, earTrainerKeys.gap);
+const KEY_HIT_BOX = hitBoxStyle({
+  top: KEY_REACH,
+  right: 0,
+  bottom: KEY_REACH,
+  left: 0,
+});
 
 function choiceKey(choice: Choice): string {
   return choice.value;
@@ -25,8 +32,8 @@ function choiceKey(choice: Choice): string {
 
 const useStyles = createThemedStyles((theme) => ({
   grid: { gap: earTrainerKeys.gap },
+  hit: { flex: 1, ...KEY_HIT_BOX },
   key: {
-    flex: 1,
     height: earTrainerKeys.keyHeight,
     alignItems: 'center',
     justifyContent: 'center',
@@ -62,19 +69,22 @@ function ChoiceKey({ choice, role, onPress }: ChoiceKeyProps) {
       accessibilityRole={role}
       accessibilityLabel={choice.accessibilityLabel}
       accessibilityState={{ checked: choice.on }}
-      hitSlop={KEY_SLOP}
-      style={[styles.key, choice.on && styles.keyOn, off && styles.keyOff]}
+      style={styles.hit}
       onPress={press}
     >
-      <Text
-        style={[
-          styles.label,
-          choice.on && styles.labelOn,
-          off && styles.labelOff,
-        ]}
+      <View
+        style={[styles.key, choice.on && styles.keyOn, off && styles.keyOff]}
       >
-        {choice.label}
-      </Text>
+        <Text
+          style={[
+            styles.label,
+            choice.on && styles.labelOn,
+            off && styles.labelOff,
+          ]}
+        >
+          {choice.label}
+        </Text>
+      </View>
     </Pressable>
   );
 }
