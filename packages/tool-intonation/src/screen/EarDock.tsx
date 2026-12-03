@@ -2,13 +2,12 @@ import {
   Button,
   ButtonRow,
   createThemedStyles,
+  DockHint,
   space,
-  textRoles,
-  textStyle,
 } from '@kitbag/core-design';
 import type { DroneAbsence } from '@kitbag/core-plugin-api';
 import { useMemo } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { NO_DRONE_HINTS, START_HINT } from './earText.ts';
 import type { DrillPhase } from './useEarDrill.ts';
@@ -30,11 +29,6 @@ const useStyles = createThemedStyles((theme) => ({
     paddingTop: space.sectionGap,
     paddingBottom: space.screenInset,
     backgroundColor: theme.color.bg,
-  },
-  hint: {
-    ...textStyle(textRoles.sheetHint),
-    color: theme.color.text2,
-    textAlign: 'center',
   },
 }));
 
@@ -63,9 +57,9 @@ export function EarDock({
           disabled={!canStart}
           onPress={onStart}
         />
-        <Text style={styles.hint}>
+        <DockHint>
           {canStart ? START_HINT : NO_DRONE_HINTS[droneAbsence]}
-        </Text>
+        </DockHint>
       </View>
     );
   }
