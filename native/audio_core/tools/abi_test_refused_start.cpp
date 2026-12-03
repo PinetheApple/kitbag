@@ -223,7 +223,44 @@ void ExpectPauseHoldsWhilePlaying(const RefusedStart& path, const char* label) {
   kb_engine_destroy(engine);
 }
 
+struct CountIns {
+  bool first = false;
+  bool again = false;
+};
+
+CountIns CountInsAroundDropped(void (*undo)(kb_engine*)) {
+  CountIns counts;
+  kb_engine* engine = nullptr;
+  if (kb_engine_create(&engine) != KB_OK) return counts;
+  kb_metronome_set_count_in(engine, 1, 0, 0);
+  kb_metronome_start(engine);
+  Recover(engine);
+  counts.first = kb_metronome_counting_in(engine) != 0;
+  for (int i = 0; i < kMostQueued; ++i) QueueTempo(engine);
+  undo(engine);
+  Recover(engine);
+  kb_metronome_start(engine);
+  Recover(engine);
+  counts.again = kb_metronome_counting_in(engine) != 0;
+  kb_engine_destroy(engine);
+  return counts;
+}
+
+void ExpectDroppedStopKeepsItsKind() {
+  const CountIns stopped = CountInsAroundDropped(kb_metronome_stop);
+  Check(
+      stopped.first && stopped.again,
+      "refused start: a dropped stop re-arms the count-in"
+  );
+  const CountIns paused = CountInsAroundDropped(kb_metronome_pause);
+  Check(
+      paused.first && !paused.again,
+      "refused start: a dropped pause leaves the count-in spent"
+  );
+}
+
 void RunRunningMetronomeRefusals() {
+  ExpectDroppedStopKeepsItsKind();
   ExpectPauseHoldsWhilePlaying(
       {QueueTempo, kb_metronome_start, kb_metronome_stop, ClickRunning},
       "refused start: a full ring never loses a running click's stop"
