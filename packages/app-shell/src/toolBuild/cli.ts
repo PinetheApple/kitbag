@@ -1,4 +1,7 @@
+import path from 'node:path';
 import { parseArgs } from 'node:util';
+
+import { downloadablePackages } from 'eslint-plugin-kitbag';
 
 import { buildTool } from './buildTool.ts';
 import { BuildError } from './paths.ts';
@@ -18,6 +21,7 @@ const OPTIONS = {
   work: { type: 'string' },
   keys: { type: 'string' },
   status: { type: 'string' },
+  'status-sig': { type: 'string' },
   'key-id': { type: 'string' },
   'host-version': { type: 'string' },
   'host-version-code': { type: 'string' },
@@ -89,6 +93,7 @@ async function main(argv: string[]): Promise<void> {
         dir,
         keysFile: required(values, 'keys'),
         statusFile: required(values, 'status'),
+        statusSigFile: values['status-sig'],
         host: host(values),
         release: values.release,
       });
@@ -96,6 +101,10 @@ async function main(argv: string[]): Promise<void> {
       if (problems.length > 0) process.exitCode = EXIT_FAILED;
       return;
     }
+    case 'downloadable':
+      for (const name of downloadablePackages(dir))
+        console.log(path.join(dir, name));
+      return;
     default:
       throw new BuildError(`unknown command ${String(command)}`);
   }

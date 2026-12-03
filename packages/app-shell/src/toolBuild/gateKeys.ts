@@ -25,7 +25,8 @@ export interface Signed {
   readonly keyId: string;
 }
 
-const { roles, statuses, signingStatuses, toolRole } = BUNDLE_RULES.keys;
+const { roles, statuses, signingStatuses, toolRole, revocationRole } =
+  BUNDLE_RULES.keys;
 const PIN = BUNDLE_RULES.pinFields;
 
 function isOneOf<T extends string>(
@@ -95,7 +96,24 @@ export function readKeys(keysFile: string, problems: Problems): PinnedKey[] {
   });
 }
 
-export function verifySigned(
+interface Signer {
+  readonly trusts: (key: PinnedKey) => boolean;
+  readonly kind: string;
+}
+
+const TOOL_SIGNER: Signer = {
+  trusts: (key) =>
+    key.role === toolRole && isOneOf(key.status, signingStatuses),
+  kind: 'current or next tool key',
+};
+
+const STATUS_SIGNER: Signer = {
+  trusts: (key) => key.role === revocationRole,
+  kind: 'revocation key',
+};
+
+function verifyWith(
+  signer: Signer,
   signed: Signed,
   trust: KeyTrust,
   problems: Problems,
@@ -107,21 +125,32 @@ export function verifySigned(
     );
     return;
   }
-  const key = trust.keys.find(
-    (k) =>
-      k.keyId === keyId &&
-      k.role === toolRole &&
-      isOneOf(k.status, signingStatuses),
-  );
+  const key = trust.keys.find((k) => k.keyId === keyId && signer.trusts(k));
   if (key === undefined) {
     problems.add(
-      `${label} is signed by ${keyId}, which is not a pinned current or next tool key`,
+      `${label} is signed by ${keyId}, which is not a pinned ${signer.kind}`,
     );
     return;
   }
   if (!verifyEs256(signed.bytes, signed.signature, key.spkiBase64)) {
     problems.add(`${label} does not verify with ${keyId}`);
   }
+}
+
+export function verifySigned(
+  signed: Signed,
+  trust: KeyTrust,
+  problems: Problems,
+): void {
+  verifyWith(TOOL_SIGNER, signed, trust, problems);
+}
+
+export function verifyStatusSigned(
+  signed: Signed,
+  trust: KeyTrust,
+  problems: Problems,
+): void {
+  verifyWith(STATUS_SIGNER, signed, trust, problems);
 }
 
 export function checkNotTestKey(

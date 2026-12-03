@@ -115,10 +115,12 @@ cli() {
 pairs=$(cli stamp --key-id "$KEY_ID" --work "$WORK" "$DIR") ||
   fail "could not stamp the bundles in $DIR (reason above)" "$EXIT_SIGN_FAILED"
 signed=0
-while IFS=$'\t' read -r input output; do
-  sign "$input" "$output"
-  signed=$((signed + 1))
-done <<<"$pairs"
+if [[ -n $pairs ]]; then
+  while IFS=$'\t' read -r input output; do
+    sign "$input" "$output"
+    signed=$((signed + 1))
+  done <<<"$pairs"
+fi
 index_pair=$(cli seal --key-id "$KEY_ID" --work "$WORK" --host-version "$host_version" --host-version-code "$host_code" "$DIR") ||
   fail "could not write the signed bundles and the index (reason above)" "$EXIT_SIGN_FAILED"
 IFS=$'\t' read -r index_input index_output <<<"$index_pair"

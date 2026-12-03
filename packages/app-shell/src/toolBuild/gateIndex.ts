@@ -8,6 +8,7 @@ import {
   checkReleasePins,
   readKeys,
   verifySigned,
+  verifyStatusSigned,
   type KeyTrust,
 } from './gateKeys.ts';
 import { readToolStatus } from './gateStatus.ts';
@@ -26,6 +27,7 @@ export interface GateRequest {
   readonly dir: string;
   readonly keysFile: string;
   readonly statusFile: string;
+  readonly statusSigFile?: string | undefined;
   readonly host: HostRelease;
   readonly release: boolean;
 }
@@ -78,11 +80,38 @@ function checkStrayKbts(
     problems.check(listed.has(asset), `${asset} is not in ${INDEX_FILE}`);
 }
 
+function checkStatusSigned(
+  request: GateRequest,
+  sigFile: string,
+  trust: KeyTrust,
+  problems: Problems,
+): void {
+  const label = request.statusFile;
+  if (
+    !problems.check(existsSync(sigFile), `${label} has no signature ${sigFile}`)
+  )
+    return;
+  const keyId = trust.status.signerKeyId;
+  verifyStatusSigned(
+    {
+      label,
+      bytes: readFileSync(label),
+      signature: readFileSync(sigFile),
+      keyId,
+    },
+    trust,
+    problems,
+  );
+  if (request.release) checkNotTestKey(label, keyId, problems);
+}
+
 export function gateToolSet(request: GateRequest): string[] {
   const problems = new Problems();
   const keys = readKeys(request.keysFile, problems);
   if (request.release) checkReleasePins(keys, problems);
   const trust: KeyTrust = { keys, status: readToolStatus(request.statusFile) };
+  if (request.statusSigFile !== undefined)
+    checkStatusSigned(request, request.statusSigFile, trust, problems);
   const indexPath = path.join(request.dir, INDEX_FILE);
   const sigPath = path.join(request.dir, INDEX_SIG_FILE);
   if (!existsSync(indexPath) || !existsSync(sigPath)) {

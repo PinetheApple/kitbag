@@ -28,6 +28,7 @@ export interface RevokedToolBuild {
 
 export interface ToolStatusFile {
   readonly file: string;
+  readonly signerKeyId: string;
   readonly revokedKeys: ReadonlySet<string>;
   readonly revokedTools: readonly RevokedToolBuild[];
 }
@@ -97,6 +98,7 @@ export function readToolStatus(file: string): ToolStatusFile {
   }
   return {
     file,
+    signerKeyId: (status[FIELD.signature] as { keyId: string }).keyId,
     revokedKeys: new Set(revokedKeys as string[]),
     revokedTools: revokedTools as RevokedToolBuild[],
   };

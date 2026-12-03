@@ -28,12 +28,9 @@ const STAMPED_SUFFIX = '.manifest.json';
 const SIG_SUFFIX = '.manifest.sig';
 
 export function kbtFiles(dir: string): string[] {
-  const files = readdirSync(dir)
+  return readdirSync(dir)
     .filter((name) => name.endsWith(KBT_EXTENSION))
     .sort();
-  if (files.length === 0)
-    throw new BuildError(`no *${KBT_EXTENSION} in ${dir}`);
-  return files;
 }
 
 function zipEntry(entries: readonly ZipEntry[], name: string): Buffer {
