@@ -567,7 +567,7 @@ if(KITBAG_BUILD_TOOLS)
     tools/tone/tone_test_detune.cpp
     tools/tone/tone_test_articulation.cpp
     tools/tone/tone_test_queue.cpp)
-  target_include_directories(tone_verify PRIVATE tools)
+  target_include_directories(tone_verify PRIVATE src tools)
   target_link_libraries(tone_verify PRIVATE kitbag_core Threads::Threads m)
 
   add_library(click_soak_lib STATIC
