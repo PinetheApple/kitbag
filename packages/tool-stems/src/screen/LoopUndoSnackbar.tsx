@@ -1,4 +1,4 @@
-import { Snackbar, snackbar } from '@kitbag/core-design';
+import { Snackbar, snackbar, UNDO_LABEL } from '@kitbag/core-design';
 import { useLiveStemPlayer } from '@kitbag/core-state';
 import { useCallback } from 'react';
 
@@ -17,7 +17,7 @@ export function LoopUndoSnackbar() {
     <Snackbar
       key={`${String(undoableLoop.startSec)}-${String(undoableLoop.endSec)}`}
       message={undoMessage(loop)}
-      actionLabel="Undo"
+      actionLabel={UNDO_LABEL}
       bottom={snackbar.aboveDock}
       onAction={onUndo}
       onTimeout={dismissLoopUndo}

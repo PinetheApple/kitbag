@@ -1,4 +1,9 @@
-import { createThemedStyles, EmptyState, space } from '@kitbag/core-design';
+import {
+  createThemedStyles,
+  EmptyState,
+  space,
+  TRY_AGAIN_LABEL,
+} from '@kitbag/core-design';
 import { useLibrary } from '@kitbag/core-state';
 import { useCallback, useMemo, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -26,7 +31,7 @@ function LibraryUnavailable() {
       icon="warning"
       title="Your songs could not be opened"
       reason="The song library failed to load. The metronome still works."
-      action={{ label: 'Try again', onPress: retry }}
+      action={{ label: TRY_AGAIN_LABEL, onPress: retry }}
     />
   );
 }

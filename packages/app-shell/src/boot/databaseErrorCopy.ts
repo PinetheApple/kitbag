@@ -4,7 +4,7 @@ import {
   sqliteResultCode,
   type DatabaseOpenError,
 } from '@kitbag/core-db';
-import type { IconName } from '@kitbag/core-design';
+import { TRY_AGAIN_LABEL, type IconName } from '@kitbag/core-design';
 
 export type DatabaseErrorFrame =
   'newer' | 'migration' | 'storageFull' | 'storageReadOnly' | 'open';
@@ -51,7 +51,7 @@ export const DATABASE_ERROR_COPY: Readonly<
 };
 
 export const DATABASE_ERROR_TEXT = {
-  retry: 'Try again',
+  retry: TRY_AGAIN_LABEL,
   saveCopy: 'Save a copy',
   saveHint:
     'Save a copy puts your song list, setlists and settings in a file you choose.',

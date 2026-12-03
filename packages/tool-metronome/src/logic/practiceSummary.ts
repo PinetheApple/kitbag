@@ -1,4 +1,4 @@
-import { countLabel } from '@kitbag/core-design';
+import { countLabel, TRY_AGAIN_LABEL } from '@kitbag/core-design';
 import type {
   getPracticeSessionStore,
   metronomeStore,
@@ -76,7 +76,7 @@ export function summarySheetOnMount(
 export function summaryButtons(save: SaveState): SummaryButtons {
   const saving = save === 'saving';
   return {
-    saveLabel: save === 'failed' ? 'Try again' : 'Save session',
+    saveLabel: save === 'failed' ? TRY_AGAIN_LABEL : 'Save session',
     saveDisabled: saving,
     discardDisabled: saving,
   };
