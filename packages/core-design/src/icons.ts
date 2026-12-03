@@ -61,6 +61,7 @@ export const iconGlyphs = {
   countingIn: 'timer-sand-empty',
   swipeTempo: 'arrow-up-down',
   polyrhythm: 'waveform',
+  earTrainer: 'ear-hearing',
   analyzing: 'refresh',
   useDetected: 'refresh',
   error: 'alert-circle',
