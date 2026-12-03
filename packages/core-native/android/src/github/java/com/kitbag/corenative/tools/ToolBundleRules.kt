@@ -44,6 +44,7 @@ internal class ToolBundleRules(json: JSONObject) {
   val releaseLatestDownloadPath: String = release.getString("latestDownloadPath")
   val releaseTagPrefix: String = release.getString("tagPrefix")
   val manifestFields: Set<String> = json.getJSONArray("manifestFields").strings().toSet()
+  val permissions: Set<String> = json.getJSONArray("permissions").strings().toSet()
   val bytecodeVersionField: String = runtimeFields.getString("bytecodeVersion")
   val runtimePackageFields: List<String> = runtimeFields.getJSONObject("packages").keys().asSequence().toList()
 

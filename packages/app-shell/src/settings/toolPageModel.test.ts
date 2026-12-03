@@ -1,6 +1,7 @@
 import {
   KB_TOOL_DOWNLOADS,
   KB_TOOL_INSTALL_STAGE,
+  KB_TOOL_LIFECYCLE,
   KB_TOOL_REJECTION,
   type KB_TOOL_INSTALL_STAGE as Stage,
   type ToolCatalogueTool,
@@ -162,6 +163,32 @@ describe('tool page frames', () => {
 
   it('shows no kept data for a broken install, whose data stays with it', () => {
     expect(toolPageModel(BROKEN, undefined, ON, KEPT).keptData).toBeNull();
+  });
+
+  it('offers only Remove for a tool paused by Kitbag, and no kept data', () => {
+    const paused = {
+      ...INSTALLED,
+      lifecycle: KB_TOOL_LIFECYCLE.pausedByKitbag,
+    };
+    expect(toolPageModel(paused, undefined, ON, KEPT)).toEqual({
+      installed: false,
+      card: null,
+      dock: PAGE_DOCK.remove,
+      keptData: null,
+    });
+  });
+
+  it('offers Reinstall for a withdrawn build the index replaces', () => {
+    const withdrawn = {
+      ...INSTALLED,
+      lifecycle: KB_TOOL_LIFECYCLE.withdrawn,
+      replacementAvailable: true,
+    };
+    expect(toolPageModel(withdrawn, undefined, ON, KEPT)).toMatchObject({
+      installed: false,
+      dock: PAGE_DOCK.reinstall,
+      keptData: null,
+    });
   });
 
   it('shows the data a removed tool left behind (6e)', () => {
