@@ -9,7 +9,7 @@ import {
 import type { MediaSessionSnapshot } from '@kitbag/core-native';
 
 import { sameSong } from '../tempoLadder/store.ts';
-import { sameFollowedTrack, songOf, trackOf } from './track.ts';
+import { songOf } from './track.ts';
 
 export interface TrackIdentity {
   readonly song: SongIdentity;
@@ -49,13 +49,6 @@ export const sameIdentity = (
     : sameSong(a.song, b.song) &&
       a.source === b.source &&
       sameLength(a.lengthSeconds, b.lengthSeconds);
-
-export const sameSourceTrack = (
-  followed: MediaSessionSnapshot | undefined,
-  seen: MediaSessionSnapshot | undefined,
-) =>
-  followed?.packageName === seen?.packageName &&
-  sameFollowedTrack(followed && trackOf(followed), seen);
 
 const presetIdentity = (preset: SongPreset): TrackIdentity | undefined =>
   preset.title === null || preset.source === null

@@ -13,13 +13,19 @@ import { chosenSession } from './libraryOffer.ts';
 import {
   identityOf,
   presetForTrack,
-  sameSourceTrack,
+  sameIdentity,
   type TrackIdentity,
 } from './presetLookup.ts';
 import type { PlayAlongPattern } from './pattern.ts';
 import type { PlayAlongRuntime } from './runtime.ts';
 import type { PlayAlongStore } from './store.ts';
-import { findSession, sameTrack, songOf } from './track.ts';
+import {
+  durationArrived,
+  findSession,
+  sameSourceTrack,
+  sameTrack,
+  songOf,
+} from './track.ts';
 
 export const SAVE_REFUSAL = {
   notLocked: 'not-locked',
@@ -192,17 +198,21 @@ export function trackPresets(
 
   const onTrack = (force: boolean) => {
     const seen = chosenSession(runtime);
-    const changed = !sameSourceTrack(followed, seen);
+    const changed =
+      !sameSourceTrack(followed, seen) || durationArrived(followed, seen);
     if (!changed && !force && recalledFor !== undefined) return;
     if (changed) {
+      const identity = seen && identityOf(seen);
+      if (!sameIdentity(recalledFor, identity)) {
+        appliedId = undefined;
+        setState({
+          hasSavedPreset: false,
+          savedPhaseMs: undefined,
+          presetRecalled: false,
+        });
+      }
       followed = seen;
-      recalledFor = seen && identityOf(seen);
-      appliedId = undefined;
-      setState({
-        hasSavedPreset: false,
-        savedPhaseMs: undefined,
-        presetRecalled: false,
-      });
+      recalledFor = identity;
     }
     if (seen !== undefined && recalledFor !== undefined)
       void recall(seen, recalledFor);
