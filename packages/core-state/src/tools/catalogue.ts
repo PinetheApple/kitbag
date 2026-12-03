@@ -45,7 +45,6 @@ export interface DownloadOffer {
 
 const UNLOADABLE: readonly KB_TOOL_LIFECYCLE[] = [
   KB_TOOL_LIFECYCLE.needsUpdate,
-  KB_TOOL_LIFECYCLE.pausedByKitbag,
 ];
 
 const NOTHING_STOPPED: readonly string[] = [];

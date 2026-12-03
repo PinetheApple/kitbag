@@ -366,7 +366,7 @@ export function ToolsScreen({
           key={tool.toolId}
           tool={tool}
           on={onIds.includes(tool.toolId)}
-          stopped={isStopped(tool, stopped)}
+          stopped={isStopped(tool, stopped.slice(0, 0))}
           onSwitch={handleSwitch}
           onOpen={onOpenTool}
         />
