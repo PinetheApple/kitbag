@@ -231,6 +231,12 @@ export function useEarQuiz(options: EarQuizOptions): EarQuiz {
     start();
   }, [closeResult, start]);
 
+  const recordOnClose = useCallback(
+    (record: Parameters<typeof latest.current.onRecord>[0]) =>
+      latest.current.onRecord(record),
+    [latest],
+  );
+
   useEffect(() => {
     const box = run.current;
     return () => {
@@ -238,9 +244,9 @@ export function useEarQuiz(options: EarQuizOptions): EarQuiz {
       const record = isLive(box.state.session)
         ? recordOf(box.state.session)
         : null;
-      if (record !== null) latest.current.onRecord(record);
+      if (record !== null) recordOnClose(record);
     };
-  }, [recordOf, latest]);
+  }, [recordOf, recordOnClose]);
 
   return {
     state,
