@@ -13,6 +13,7 @@ import {
   MODES,
   noteName,
   octaveOf,
+  pitchClassOf as midiPitchClass,
   scaleOf,
   SEMITONES_PER_OCTAVE,
   SHARP_NAMES,
@@ -249,8 +250,8 @@ describe('note names', () => {
     expect(noteName(56.4, SHARP_NAMES)).toBe('G♯3');
   });
 
-  it('put A4 at MIDI 69', () => {
-    expect(A4_MIDI).toBe(69);
+  it('name A4 as A4', () => {
+    expect(noteName(A4_MIDI)).toBe('A4');
   });
 
   it('use scientific pitch notation with C4 = 60', () => {
@@ -273,5 +274,40 @@ describe('note names', () => {
     expect(octaveOf(59)).toBe(3);
     expect(octaveOf(60)).toBe(4);
     expect(octaveOf(59.6)).toBe(4);
+  });
+});
+
+describe('pitchClassOf', () => {
+  it('wraps a note into its pitch class, rounding first', () => {
+    expect(midiPitchClass(57)).toBe(9);
+    expect(midiPitchClass(0)).toBe(0);
+    expect(midiPitchClass(59.6)).toBe(0);
+    expect(midiPitchClass(-1)).toBe(11);
+  });
+});
+
+describe('the shared values', () => {
+  it.each([
+    ['CHROMATIC_NAMES', CHROMATIC_NAMES],
+    ['SHARP_NAMES', SHARP_NAMES],
+    ['MODES', MODES],
+    ['KEY_TONICS.major', KEY_TONICS.major],
+    ['KEY_TONICS.minor', KEY_TONICS.minor],
+    ['KEYS', KEYS],
+    ['DEGREES', DEGREES],
+  ])('refuse a write to %s', (_name, list) => {
+    expect(() => {
+      (list as unknown[])[0] = 'X';
+    }).toThrow(TypeError);
+  });
+
+  it.each([
+    ['KEY_TONICS', KEY_TONICS],
+    ['LETTER_PITCH_CLASSES', LETTER_PITCH_CLASSES],
+    ['a key', KEYS[0]],
+  ])('refuse a write to %s', (_name, record) => {
+    expect(() => {
+      (record as Record<string, unknown>).major = 'X';
+    }).toThrow(TypeError);
   });
 });
