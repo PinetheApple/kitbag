@@ -303,9 +303,10 @@ Notes:
   the loader checks these fields instead.
 - `routes` and `homeTile` are in the manifest, so Home, Settings and the router can
   list a tool **without evaluating it**. Code is evaluated on first open.
-- `capabilities` names facade features (`engine.drone`, `mic`), not Android
-  permissions. The Get screen states them; the host refuses a capability it does not
-  have.
+- `capabilities` lists permission names the host knows (`BUNDLE_RULES.permissions`:
+  `mic`, `camera`, `notificationListener`). The tool page states them; the build and
+  the host refuse any other name. Feature capabilities would get their own list beside
+  it when a host slice needs gating.
 - `keyId` and `alg` are inside the signed bytes; the signature is `manifest.sig`,
   since a signature cannot sign itself.
 
