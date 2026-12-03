@@ -163,6 +163,8 @@ describe('the tool update check', () => {
     store.getState().checkOnFocus();
 
     expect(store.getState().check).toBe(UPDATE_CHECK.checking);
+    await settle();
+    expect(deps.checkStatus).toHaveBeenCalledTimes(2);
     answer(KB_TOOL_STATUS_CHECK.offline);
     await settle();
     expect(store.getState().check).toBe(UPDATE_CHECK.offline);
