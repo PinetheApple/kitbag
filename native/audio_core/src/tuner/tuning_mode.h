@@ -57,6 +57,9 @@ class TuningMode {
  private:
   enum class Mode { kAuto, kManual, kChromatic };
 
+  void
+  CopyTuning(int32_t instrument, const int32_t* string_midis, int32_t count);
+  void SelectString(int32_t string_index, bool note_target);
   void DeriveHopCounts();
   void OnHop();
   void AdvancePause();

@@ -62,26 +62,52 @@ bool OutOfBand(const kb_tuner_state& s) {
          std::fabs(s.tuning_error_cents) > s.in_tune_threshold_cents;
 }
 
-// Every timbre settled on cents by 600 ms, or, with settle off, out of band
-// from the first hop; the log of the first timbre to fail is reported.
-void ExpectEvery(int32_t target, int32_t offset, double cents, bool settle) {
+void ExpectEveryReads(int32_t target, int32_t offset, double cents) {
   for (const Partials& timbre : kTimbres) {
     const Log log = Measure(target, offset, timbre);
-    const bool ok =
-        settle ? HoldsFrom(log, IndexAt(log, 0.6), ReadsAt(target, cents))
-               : HoldsFrom(log, 0, OutOfBand);
-    if (ok && &timbre != &kTimbres[std::size(kTimbres) - 1]) continue;
+    if (HoldsFrom(log, IndexAt(log, 0.6), ReadsAt(target, cents))) continue;
     Expect(
-        ok,
+        false,
         log,
-        "one-note MIDI %d, tone %+d st -> %s %+.0fc, every timbre",
+        "one-note MIDI %d, tone %+d st -> reads %+.0fc",
         target,
         offset,
-        settle ? "reads" : "never in band, target",
         cents
     );
     return;
   }
+  Expect(
+      true,
+      {},
+      "one-note MIDI %d, tone %+d st -> reads %+.0fc",
+      target,
+      offset,
+      cents
+  );
+}
+
+// From the first hop, where the reads check does not look: a vowel an octave
+// below puts its strongest partial on the target itself.
+void ExpectEveryOutOfBand(int32_t target, int32_t offset) {
+  for (const Partials& timbre : kTimbres) {
+    const Log log = Measure(target, offset, timbre);
+    if (HoldsFrom(log, 0, OutOfBand)) continue;
+    Expect(
+        false,
+        log,
+        "one-note MIDI %d, tone %+d st -> never in band",
+        target,
+        offset
+    );
+    return;
+  }
+  Expect(
+      true,
+      {},
+      "one-note MIDI %d, tone %+d st -> never in band",
+      target,
+      offset
+  );
 }
 
 bool NeverHeard(const Log& log) {
@@ -129,12 +155,12 @@ void RunOctaveTests() {
   StringTargetsKeepTheirRange();
   RejectsBadNotes();
   for (const int32_t target : {64, 57, 69}) {
-    ExpectEvery(target, 0, 0.0, true);
-    ExpectEvery(target, -12, -1200.0, true);
-    ExpectEvery(target, -7, -700.0, true);
-    ExpectEvery(target, 12, 0.0, false);
-    ExpectEvery(target, 12, 1200.0, true);
-    ExpectEvery(target, 7, 700.0, true);
+    ExpectEveryReads(target, 0, 0.0);
+    ExpectEveryReads(target, -12, -1200.0);
+    ExpectEveryOutOfBand(target, -12);
+    ExpectEveryReads(target, -7, -700.0);
+    ExpectEveryReads(target, 12, 1200.0);
+    ExpectEveryReads(target, 7, 700.0);
   }
 }
 
