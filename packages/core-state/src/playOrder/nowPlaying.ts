@@ -2,6 +2,7 @@ import type { QueuedSong } from '@kitbag/core-db';
 
 import { songPlayerStore } from '../songPlayer/store.ts';
 import { useLiveSongPlayer } from '../songPlayer/useSongPlayer.ts';
+import type { LoopState } from '../stemPlayer/stateTypes.ts';
 import { stemPlayerStore } from '../stemPlayer/store.ts';
 import { useLiveStemPlayer } from '../stemPlayer/useStemPlayer.ts';
 import type { PlayerKind } from './order.ts';
@@ -37,10 +38,14 @@ export function shownSong(): QueuedSong | null {
   );
 }
 
+const LOOP_HELD = (s: { readonly loop: LoopState }) => s.loop.kind === 'on';
+
 export function useShownLoopHeld(): boolean {
-  const stems = useLiveStemPlayer((s) => stemShown(s) && s.loop.kind === 'on');
-  const single = useLiveSongPlayer((s) => songShown(s) && s.loop.kind === 'on');
-  return stems || single;
+  const kind = useShownSong()?.kind;
+  const stems = useLiveStemPlayer(LOOP_HELD);
+  const single = useLiveSongPlayer(LOOP_HELD);
+  if (kind === 'stems') return stems;
+  return kind === 'song' && single;
 }
 
 export function useShownSong(): QueuedSong | null {
