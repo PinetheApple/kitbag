@@ -27,6 +27,8 @@ import {
   songBadge,
   useLiveSongPlayer,
   useLiveStemPlayer,
+  useRowFailure,
+  useRowFiles,
   type LibraryRow,
   type RowTap,
   type SongBadge,
@@ -45,7 +47,6 @@ import {
   type RowPlace,
 } from './rowText.ts';
 import { useIsCurrentRow, useShownPlaying } from './nowPlaying.ts';
-import { useRowFailure, useRowFiles } from './rowFailureHooks.ts';
 
 const MORE_HIT_BOX = hitBoxStyle(
   hitExtension(libraryList.moreWidth, minTouchTargetDp, {

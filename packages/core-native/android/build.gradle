@@ -9,7 +9,7 @@ def reactNativeAbis = project.property('reactNativeArchitectures').toString().sp
 
 android {
   namespace "com.kitbag.corenative"
-  // AGP 9 only creates unit-test tasks for the tested build type; CI runs testReleaseUnitTest.
+  // AGP 9 only creates unit-test tasks for the tested build type.
   testBuildType "release"
 
   compileSdk rootProject.ext.compileSdkVersion
@@ -33,6 +33,26 @@ android {
         arguments "-DANDROID_STL=c++_shared",
                   "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384"
         abiFilters(*reactNativeAbis)
+      }
+    }
+  }
+
+  flavorDimensions "distribution"
+  productFlavors {
+    github {
+      dimension "distribution"
+      externalNativeBuild {
+        cmake {
+          arguments "-DKITBAG_TOOL_DOWNLOADS=ON"
+        }
+      }
+    }
+    fdroid {
+      dimension "distribution"
+      externalNativeBuild {
+        cmake {
+          arguments "-DKITBAG_TOOL_DOWNLOADS=OFF"
+        }
       }
     }
   }

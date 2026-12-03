@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "keys": [
+    {
+      "keyId": "test-revocation-1",
+      "role": "revocation",
+      "spkiBase64": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE2gakWNkrWDJEqENrTjbJGHMY7JZ+8CKvHKak49WGQ+uDAcaUTNSBr+3YVylDVZzgeKH09J88OVB6JNMyNe6dRQ=="
+    },
+    {
+      "keyId": "test-tools-1",
+      "role": "tools",
+      "status": "current",
+      "spkiBase64": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAElIwxuhxOO56kaDlSveOWhYbBXb6/NffkPWIU1261FYXViTUYuSRiPm1ZSccsxR9d9nLdrYj6XfWddZLWojWphw=="
+    }
+  ]
+}

@@ -1,9 +1,5 @@
-import {
-  TextInput,
-  type StyleProp,
-  type TextInputProps,
-  type TextStyle,
-} from 'react-native';
+import type { ComponentProps } from 'react';
+import { TextInput, type TextInputProps } from 'react-native';
 import Animated, {
   useAnimatedProps,
   useAnimatedReaction,
@@ -19,12 +15,14 @@ import { useSheetContentLive } from './sheetContentLive.ts';
 
 const AnimatedTextInput = Animated.createAnimatedComponent(TextInput);
 
+type LiveTextStyle = ComponentProps<typeof AnimatedTextInput>['style'];
+
 export interface LiveTextProps {
   readonly text: SharedValue<string>;
   readonly role: TextRoleName;
   readonly color?: ColorToken;
   readonly align?: 'left' | 'center' | 'right';
-  readonly style?: StyleProp<TextStyle>;
+  readonly style?: LiveTextStyle;
 }
 
 // Hidden from screen readers: a measurement-rate value would flood them.

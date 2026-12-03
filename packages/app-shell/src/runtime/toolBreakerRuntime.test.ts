@@ -1,12 +1,15 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const ID = 'drone';
-const forgetToolDeaths = vi.hoisted(() => vi.fn<(id: string) => void>());
+const native = vi.hoisted(() => ({
+  downloadsTools: vi.fn<() => boolean>(),
+  toolStartState: vi.fn(),
+  forgetToolDeaths: vi.fn<(id: string) => void>(),
+}));
 
 vi.mock('@kitbag/core-native', async (original) => ({
   ...(await original<Record<string, unknown>>()),
-  toolStartState: () => Promise.resolve({ diedLoading: [ID], stopped: [ID] }),
-  forgetToolDeaths,
+  ...native,
 }));
 
 function settle(): Promise<void> {
@@ -16,7 +19,17 @@ function settle(): Promise<void> {
 }
 
 describe('toolBreakerRuntime', () => {
+  beforeEach(() => {
+    vi.resetModules();
+    vi.clearAllMocks();
+    native.toolStartState.mockResolvedValue({
+      diedLoading: [ID],
+      stopped: [ID],
+    });
+  });
+
   it('stops what native stopped, and a switch back on forgets its deaths', async () => {
+    native.downloadsTools.mockReturnValue(true);
     await import('./toolBreakerRuntime');
     const state = await import('@kitbag/core-state');
     await settle();
@@ -27,6 +40,20 @@ describe('toolBreakerRuntime', () => {
     state.getToolsStore().getState().setOff([]);
 
     expect(breaker.getState().stopped).toEqual([]);
-    expect(forgetToolDeaths).toHaveBeenCalledWith(ID);
+    expect(native.forgetToolDeaths).toHaveBeenCalledWith(ID);
+  });
+
+  it('never reaches the tools module on a build without tool downloads', async () => {
+    native.downloadsTools.mockReturnValue(false);
+    await import('./toolBreakerRuntime');
+    const state = await import('@kitbag/core-state');
+    await settle();
+
+    state.getToolsStore().getState().setOff([ID]);
+    state.getToolsStore().getState().setOff([]);
+
+    expect(state.getToolBreakerStore().getState().stopped).toEqual([]);
+    expect(native.toolStartState).not.toHaveBeenCalled();
+    expect(native.forgetToolDeaths).not.toHaveBeenCalled();
   });
 });

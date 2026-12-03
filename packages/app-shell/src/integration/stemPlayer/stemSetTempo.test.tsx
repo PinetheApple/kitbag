@@ -1,15 +1,12 @@
 // react-test-renderer is deprecated, but it alone exposes host props with no DOM.
 /* eslint-disable @typescript-eslint/no-deprecated */
-import { SET_TEMPO_COPY } from '@kitbag/core-design';
+import { SET_TEMPO_COPY, UNDO_LABEL } from '@kitbag/core-design';
 import { MANUAL_TEMPO_LABEL, stemPlayerStore } from '@kitbag/core-state';
 import { act } from 'react';
 import type { ReactTestInstance } from 'react-test-renderer';
 import { describe, expect, it } from 'vitest';
 
-import {
-  NO_GRID_REASON,
-  UNDO,
-} from '@kitbag/tool-stems/src/logic/meterEdit.ts';
+import { NO_GRID_REASON } from '@kitbag/tool-stems/src/logic/meterEdit.ts';
 import { SET_TEMPO_UNLOCKS } from '@kitbag/tool-stems/src/logic/setTempoView.ts';
 import {
   at,
@@ -102,7 +99,7 @@ describe('a stem song with no grid', () => {
     const p = await mountTracked(NO_GRID);
     await toStepTwo(p);
     await saved(p);
-    await p.press(UNDO);
+    await p.press(UNDO_LABEL);
     await flush();
     expect(p.store.getState()).toMatchObject({
       manualTempo: null,

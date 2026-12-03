@@ -19,7 +19,9 @@ import {
 const pkgRoot = join(import.meta.dirname, '..');
 const repoRoot = join(pkgRoot, '..', '..');
 const nativeRoot = join(repoRoot, 'native', 'audio_core');
-const kotlinRoot = join(pkgRoot, 'android/src/main/java/com/kitbag/corenative');
+const kotlinPackage = 'java/com/kitbag/corenative';
+const kotlinMain = join(pkgRoot, 'android/src/main', kotlinPackage);
+const kotlinGithub = join(pkgRoot, 'android/src/github', kotlinPackage);
 const rulesFile = join(
   repoRoot,
   'packages',
@@ -58,7 +60,7 @@ const sources: NativeSources = {
   metronomeSlotHeader: read('include', 'kitbag_metronome_slot_api.h'),
   toneHeader: read('include', 'kitbag_tone_api.h'),
   outputRoutes: readFileSync(
-    join(kotlinRoot, 'route', 'OutputRoutes.kt'),
+    join(kotlinMain, 'route', 'OutputRoutes.kt'),
     'utf8',
   ),
   toolEvalHeader: readFileSync(
@@ -66,13 +68,14 @@ const sources: NativeSources = {
     'utf8',
   ),
   toolRejections: readFileSync(
-    join(kotlinRoot, 'tools', 'ToolRejected.kt'),
+    join(kotlinGithub, 'tools', 'ToolRejected.kt'),
     'utf8',
   ),
   toolInstallCodes: readFileSync(
-    join(kotlinRoot, 'tools', 'ToolInstallCodes.kt'),
+    join(kotlinGithub, 'tools', 'ToolInstallCodes.kt'),
     'utf8',
   ),
+  distribution: readFileSync(join(kotlinMain, 'Distribution.kt'), 'utf8'),
 };
 
 const outputs: readonly (readonly [string, string])[] = [
@@ -81,15 +84,15 @@ const outputs: readonly (readonly [string, string])[] = [
     renderConstants(collectConstants(sources)),
   ],
   [
-    join(kotlinRoot, 'tools', 'ToolBundleRules.gen.kt'),
+    join(kotlinGithub, 'tools', 'ToolBundleRules.gen.kt'),
     renderToolRulesKotlin(readFileSync(rulesFile, 'utf8')),
   ],
   [
-    join(kotlinRoot, 'tools', 'ToolHostRuntime.gen.kt'),
+    join(kotlinGithub, 'tools', 'ToolHostRuntime.gen.kt'),
     renderToolHostRuntimeKotlin(readFileSync(hostRuntimeFile, 'utf8')),
   ],
   [
-    join(kotlinRoot, 'tools', 'ToolStatus.gen.kt'),
+    join(kotlinGithub, 'tools', 'ToolStatus.gen.kt'),
     renderBakedToolStatusKotlin(readFileSync(statusFile, 'utf8')),
   ],
   [

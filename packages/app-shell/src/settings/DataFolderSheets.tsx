@@ -2,6 +2,7 @@ import {
   Sheet,
   SheetHint,
   TRY_AGAIN_LABEL,
+  UNDO_LABEL,
   type IconName,
 } from '@kitbag/core-design';
 import type {
@@ -49,7 +50,6 @@ import {
   RESUME,
   STOP_MOVING,
   STOP_TITLE,
-  UNDO,
   type MediaSize,
 } from './dataFolderText.ts';
 import type { DataFolderSheetsModel } from './useDataFolderSheets.ts';
@@ -63,7 +63,7 @@ const LABELS: Readonly<Record<DataFolderAction, string>> = {
   stop: STOP_MOVING,
   keepMoving: KEEP_MOVING,
   resume: RESUME,
-  undo: UNDO,
+  undo: UNDO_LABEL,
   notNow: NOT_NOW,
   ok: OK,
   chooseAnother: CHOOSE_ANOTHER,

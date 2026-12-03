@@ -3,11 +3,14 @@ import { createContext, useContext } from 'react';
 
 import type { IntonationHost, UseTrainerDrone } from './drone.ts';
 import {
+  DEFAULT_HOLD_SECONDS,
   DEFAULT_START_BAND,
   type AnswerLimit,
   type BandCents,
+  type HoldSeconds,
   type IntonationHistory,
   type IntonationMode,
+  type SessionMinutes,
 } from './logic.ts';
 import { FIFTH_INTERVAL } from './screen/earText.ts';
 
@@ -20,9 +23,15 @@ export interface EarSettings {
   readonly limit: AnswerLimit;
 }
 
+export interface HoldSettings {
+  readonly holdSeconds: HoldSeconds;
+  readonly limit: SessionMinutes;
+}
+
 export interface IntonationState {
   readonly mode: IntonationMode;
   readonly ear: EarSettings;
+  readonly hold: HoldSettings;
   readonly history: IntonationHistory;
 }
 
@@ -33,6 +42,7 @@ export const INITIAL_STATE: IntonationState = {
     startBand: DEFAULT_START_BAND,
     limit: 'open',
   },
+  hold: { holdSeconds: DEFAULT_HOLD_SECONDS, limit: 'open' },
   history: [],
 };
 

@@ -52,7 +52,7 @@ readonly RED=$'\033[31m'
 readonly GREEN=$'\033[32m'
 readonly YELLOW=$'\033[33m'
 
-readonly APK=packages/app-shell/android/app/build/outputs/apk/release/app-release.apk
+readonly APK=packages/app-shell/android/app/build/outputs/apk/github/release/app-github-release.apk
 readonly PACKAGE=com.kitbag.app
 
 step() { printf '%s==> %s%s\n' "$BOLD" "$1" "$RESET"; }
@@ -111,7 +111,7 @@ else
   # A stale APK is otherwise reinstalled silently when the build fails.
   rm -f "$APK"
   step "Building release APK"
-  (cd packages/app-shell/android && ./gradlew :app:assembleRelease -q) || {
+  (cd packages/app-shell/android && ./gradlew :app:assembleGithubRelease -q) || {
     fail "build failed"
     exit "$EXIT_FAILED"
   }
