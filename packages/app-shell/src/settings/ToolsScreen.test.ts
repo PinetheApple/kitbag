@@ -249,7 +249,7 @@ describe('Settings, Tools', () => {
       hostVersionName: '0.31.0',
       indexProblem: null,
       highWaterProblem: null,
-      tools: [{ ...RECORDER, installedVersion: '0.9.0' }],
+      tools: [{ ...NOT_A_TOOL, installedVersion: '0.9.0' }],
     });
     getToolBreakerStore().setState({ stopped: ['recorder'] });
     const root = await mount(KB_TOOL_DOWNLOADS.on);
