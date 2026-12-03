@@ -83,7 +83,7 @@ double DropDb(int32_t timbre) {
 
 void CheckHoldsQuietly() {
   constexpr double kQuietDropDb = 6.0;
-  for (const int32_t timbre : kPicker) {
+  for (int32_t timbre = 0; timbre < KB_TONE_TIMBRES; ++timbre) {
     const double drop = DropDb(timbre);
     const bool quiet = kHoldsQuietly[timbre] != 0;
     char message[160];

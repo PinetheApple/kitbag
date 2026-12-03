@@ -27,6 +27,7 @@ struct Layout {
   double pitch_midi;
   uint32_t loop_start;
   uint32_t loop_end;
+  double rate = kRate;
 };
 
 double Hz(double midi) {
@@ -45,7 +46,7 @@ SampleZone Zone(const Layout& layout, Pcm pcm) {
     zone.frames.push_back(pcm(layout.loop_start + i));
   }
   zone.pitch_midi = layout.pitch_midi;
-  zone.rate = kRate;
+  zone.rate = layout.rate;
   zone.loop_start = layout.loop_start;
   zone.loop_end = layout.loop_end;
   return zone;
@@ -131,7 +132,19 @@ void CheckMovesInTime() {
   bank.zones.push_back(Zone({kHigh, 500, 1300}, RecordingIndex));
   CheckMoveInTime(bank, kLow, kHigh, 1500);
   CheckMoveInTime(bank, kHigh, kLow, 2000);
+  // 700 frames is before either zone's first loop.
   CheckMoveInTime(bank, kLow, kHigh, 700);
+}
+
+// The new zone is recorded at half the rate, so it resumes at half as many of
+// its own frames, not the same count.
+void CheckMoveAcrossRates() {
+  constexpr double kLow = 60.0;
+  constexpr double kHigh = 72.0;
+  SampleBank bank;
+  bank.zones.push_back(Zone({kLow, 300, 900}, RecordingIndex));
+  bank.zones.push_back(Zone({kHigh, 500, 1300, kRate / 2}, RecordingIndex));
+  CheckMoveInTime(bank, kLow, kHigh, 1500);
 }
 
 constexpr uint32_t kSeamPeriod = 300;
@@ -261,6 +274,7 @@ void CheckStrikeStaysInZone() {
 void RunSourceTests() {
   CheckStrikeStaysInZone();
   CheckMovesInTime();
+  CheckMoveAcrossRates();
   CheckSeam();
   CheckCrossfadesSettle();
 }

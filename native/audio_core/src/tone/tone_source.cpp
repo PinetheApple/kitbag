@@ -85,8 +85,8 @@ void ToneSources::BeginFade(const Source& to) {
   TuneAll(now_);
 }
 
-// Tones that stay in their zone continue unchanged in the other slot, so the
-// crossfade between the two is silent for them.
+// A tone that stays in its zone is copied to the other slot as it is, so both
+// slots play the same samples and the crossfade is inaudible for it.
 void ToneSources::ContinueInOtherSlot() {
   const int32_t other = 1 - now_.slot;
   for (size_t t = 0; t < players_[other].size(); ++t) {
