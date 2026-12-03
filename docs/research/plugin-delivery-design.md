@@ -303,9 +303,11 @@ Notes:
   the loader checks these fields instead.
 - `routes` and `homeTile` are in the manifest, so Home, Settings and the router can
   list a tool **without evaluating it**. Code is evaluated on first open.
-- `capabilities` names facade features (`engine.drone`, `mic`), not Android
-  permissions. The Get screen states them; the host refuses a capability it does not
-  have.
+- `capabilities` lists permission names the host knows (`BUNDLE_RULES.permissions`:
+  `mic`, `camera`, `notificationListener`). The tool page states them; the build and
+  the host refuse any other name. Feature capabilities would get their own list beside
+  it when a host slice needs gating. An older host refuses a tool naming a permission it
+  does not know as a bad manifest, not as needing a newer Kitbag (#930).
 - `keyId` and `alg` are inside the signed bytes; the signature is `manifest.sig`,
   since a signature cannot sign itself.
 
@@ -684,8 +686,8 @@ when written): `git grep` over relative imports in `packages/core-state/src` and
 ### 8.1 Inert stubs
 
 An inert stub is native code that stays in the APK but that nothing in the core calls:
-only a tool reaches it, through a `ToolHost` slice its manifest names in
-`capabilities`. Permissions stay declared (Android reads them only at install time)
+only a tool reaches it, through a `ToolHost` slice. A slice will be gated by a separate
+feature-capability list, not `capabilities`. Permissions stay declared (Android reads them only at install time)
 and are requested only from the tool, through `host.permissions.request(...)`.
 
 | Tool | Native parts left as stubs | Permission, requested only from the tool |
