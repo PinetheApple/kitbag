@@ -25,6 +25,8 @@ internal class ToolIndexEntry(
   val capabilities: List<String>,
 )
 
+internal class ToolIndexHost(val versionName: String, val versionCode: Long)
+
 internal class ToolIndex(val hostVersionName: String, val tools: List<ToolIndexEntry>) {
   fun entry(id: String): ToolIndexEntry? = tools.firstOrNull { it.id == id }
 }
@@ -35,6 +37,22 @@ internal class ToolIndexVerifier(
   private val hostVersionCode: Long,
 ) {
   fun verify(signed: SignedToolIndex): ToolIndex {
+    val json = verified(signed)
+    if (whole(json.opt(SCHEMA)) != rules.schemaVersion.toLong()) fail("is not schema ${rules.schemaVersion}")
+    val host = host(json)
+    if (host.versionCode != hostVersionCode) {
+      reject(ToolRejection.OTHER_RELEASE, "${rules.indexFile} is for versionCode ${host.versionCode}, this build is $hostVersionCode")
+    }
+    val tools = json.optJSONArray(TOOLS) ?: fail("has no tools list")
+    val entries = (0 until tools.length()).map { entry(tools.opt(it)) ?: fail("tools entry $it is malformed") }
+    if (entries.map { it.id }.toSet().size != entries.size) fail("lists a tool twice")
+    return ToolIndex(host.versionName, entries)
+  }
+
+  // A later release may change the schema.
+  fun verifyHost(signed: SignedToolIndex): ToolIndexHost = host(verified(signed))
+
+  private fun verified(signed: SignedToolIndex): JSONObject {
     val json = parse(signed.bytes)
     val keyId = signingKeyId(json)
     val key = keys.signer(keyId, ToolKeyUse.INSTALL)
@@ -42,17 +60,14 @@ internal class ToolIndexVerifier(
     if (!keys.verify(signed.bytes, signed.signature, key)) {
       reject(ToolRejection.SIGNATURE, "${rules.indexSigFile} does not verify with $keyId")
     }
-    if (whole(json.opt(SCHEMA)) != rules.schemaVersion.toLong()) fail("is not schema ${rules.schemaVersion}")
+    return json
+  }
+
+  private fun host(json: JSONObject): ToolIndexHost {
     val host = json.optJSONObject(HOST) ?: fail("names no host")
     val versionCode = whole(host.opt(VERSION_CODE)) ?: fail("has no host versionCode")
-    if (versionCode != hostVersionCode) {
-      reject(ToolRejection.OTHER_RELEASE, "${rules.indexFile} is for versionCode $versionCode, this build is $hostVersionCode")
-    }
     val versionName = text(host.opt(VERSION_NAME), rules.semver) ?: fail("has no host versionName")
-    val tools = json.optJSONArray(TOOLS) ?: fail("has no tools list")
-    val entries = (0 until tools.length()).map { entry(tools.opt(it)) ?: fail("tools entry $it is malformed") }
-    if (entries.map { it.id }.toSet().size != entries.size) fail("lists a tool twice")
-    return ToolIndex(versionName, entries)
+    return ToolIndexHost(versionName, versionCode)
   }
 
   private fun parse(bytes: ByteArray): JSONObject =
