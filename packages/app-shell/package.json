@@ -24,6 +24,7 @@
     "@kitbag/core-plugin-api": "workspace:*",
     "@kitbag/core-state": "workspace:*",
     "@kitbag/tool-drone": "workspace:*",
+    "@kitbag/tool-ear-trainer": "workspace:*",
     "@kitbag/tool-intonation": "workspace:*",
     "@kitbag/tool-library": "workspace:*",
     "@kitbag/tool-metronome": "workspace:*",

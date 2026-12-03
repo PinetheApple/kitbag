@@ -12,11 +12,11 @@ import {
   unshared,
   type IconName,
 } from '@kitbag/core-design';
+import type { DroneAbsence } from '@kitbag/core-plugin-api';
 import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
 import { useIntonation, type EarSettings } from '../context.ts';
-import type { DroneAbsence } from '../drone.ts';
 import {
   addSession,
   bestRatioForTarget,
