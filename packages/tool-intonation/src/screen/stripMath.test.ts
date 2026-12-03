@@ -12,6 +12,7 @@ import {
 
 const BOUNDS = { min: -100, max: 100 };
 const ROW = 375;
+const REACH = 18;
 const FONT_SCALES = [
   { scale: 1, edge: 22, centre: 40, end: 33 },
   { scale: 2, edge: 44, centre: 80, end: 66 },
@@ -53,19 +54,32 @@ describe('stripMath', () => {
         [0, w.edge],
       ] as const) {
         const tickX = stripFraction(cents) * ROW;
-        const left = tickLabelLeft(tickX, width, ROW, 'centre');
+        const left = tickLabelLeft(tickX, width, ROW, 'centre', REACH);
         expect(left + width / 2).toBeCloseTo(tickX);
       }
     });
 
     it('pins the end labels to the strip edges', () => {
-      expect(tickLabelLeft(0, w.end, ROW, 'start')).toBe(0);
-      expect(tickLabelLeft(ROW, w.end, ROW, 'end') + w.end).toBe(ROW);
+      expect(tickLabelLeft(0, w.end, ROW, 'start', REACH)).toBe(0);
+      expect(tickLabelLeft(ROW, w.end, ROW, 'end', REACH) + w.end).toBe(ROW);
     });
 
-    it('keeps a centred label on the strip at either end', () => {
-      expect(tickLabelLeft(0, w.edge, ROW, 'centre')).toBe(0);
-      expect(tickLabelLeft(ROW, w.edge, ROW, 'centre') + w.edge).toBe(ROW);
+    it('centres a result label past the strip edge into the screen inset', () => {
+      const tickX = (w.centre - REACH) / 2;
+      expect(tickLabelLeft(tickX, w.centre, ROW, 'centre', REACH)).toBe(
+        -REACH / 2,
+      );
+      expect(
+        tickLabelLeft(ROW - tickX, w.centre, ROW, 'centre', REACH) +
+          w.centre / 2,
+      ).toBe(ROW - tickX);
+    });
+
+    it('clamps a centred label only at the content-area edge', () => {
+      expect(tickLabelLeft(0, w.centre, ROW, 'centre', REACH)).toBe(-REACH);
+      expect(
+        tickLabelLeft(ROW, w.centre, ROW, 'centre', REACH) + w.centre,
+      ).toBe(ROW + REACH);
     });
   });
 });

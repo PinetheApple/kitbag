@@ -62,9 +62,11 @@ export function tickLabelLeft(
   labelWidth: number,
   rowWidth: number,
   align: TickAlign,
+  overhang: number,
 ): number {
+  const reach = align === 'centre' ? overhang : 0;
   const left = tickX - labelWidth * ALIGN_SHARE[align];
-  return Math.min(Math.max(0, rowWidth - labelWidth), Math.max(0, left));
+  return Math.max(-reach, Math.min(rowWidth + reach - labelWidth, left));
 }
 
 export function missOf(offsetCents: number, gripCents: number): number {

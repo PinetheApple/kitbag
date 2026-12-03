@@ -2,6 +2,7 @@ import {
   createThemedStyles,
   intonationStrip as strip,
   intonationText,
+  space,
   textStyle,
 } from '@kitbag/core-design';
 import { useCallback, useState } from 'react';
@@ -17,6 +18,8 @@ interface StripTickLabel {
   readonly align: TickAlign;
   readonly emphasis: boolean;
 }
+
+const LABEL_OVERHANG = space.screenInset + strip.tickInset;
 
 interface LabelSize {
   readonly width: number;
@@ -113,6 +116,7 @@ function TickLabel({
                 size.width,
                 rowWidth,
                 label.align,
+                LABEL_OVERHANG,
               ),
             },
           ],
