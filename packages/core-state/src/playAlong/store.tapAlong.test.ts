@@ -238,6 +238,50 @@ describe('taps through pauses, seeks and track changes', () => {
     expect(fake.store.getState().lock?.bpm).toBe(BPM);
   });
 
+  function pausedReportingStart(fake: Fake, atMs: number) {
+    vi.advanceTimersByTime(atMs - Date.now());
+    fake.report([
+      snapshot({
+        playing: false,
+        speed: 0,
+        positionMs: 0,
+        positionUpdatedAtMs: atMs,
+      }),
+    ]);
+  }
+
+  function resumedFrom(fake: Fake, positionMs: number) {
+    fake.report([snapshot({ positionMs, positionUpdatedAtMs: Date.now() })]);
+  }
+
+  it('keeps taps through a pause reported at position 0 and locks once tapping carries on', () => {
+    const fake = songAt();
+    tapEvery(fake, BEAT_MS, FOUR);
+    const pauseAt = Date.now() + BEAT_MS / 2;
+    pausedReportingStart(fake, pauseAt);
+    vi.advanceTimersByTime(PAUSE_MS);
+    expect(fake.store.getState().tapAlong.cleared).toBeUndefined();
+    expect(fake.store.getState().tapAlong.taps).toHaveLength(FOUR);
+    const resumeAt = Date.now();
+    resumedFrom(fake, songMsAt(pauseAt));
+    tapAt(fake, resumeAt + BEAT_MS / 2);
+    expect(fake.store.getState().tapAlong.taps).toHaveLength(FOUR + 1);
+    vi.advanceTimersByTime(STOP_MS);
+    expect(fake.store.getState().lock?.bpm).toBe(BPM);
+  });
+
+  it('clears the taps when play resumes from the start after a pause reported at position 0', () => {
+    const fake = songAt();
+    tapEvery(fake, BEAT_MS, 2);
+    pausedReportingStart(fake, Date.now() + BEAT_MS / 2);
+    vi.advanceTimersByTime(PAUSE_MS);
+    resumedFrom(fake, 0);
+    expect(fake.store.getState().tapAlong).toMatchObject({
+      taps: [],
+      cleared: TAPS_CLEARED.seek,
+    });
+  });
+
   it('clears the taps on a seek', () => {
     const fake = songAt();
     tapEvery(fake, BEAT_MS, 2);
