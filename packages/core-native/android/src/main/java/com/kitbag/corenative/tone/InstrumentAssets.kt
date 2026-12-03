@@ -4,17 +4,29 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.util.concurrent.Executor
+import java.util.concurrent.RejectedExecutionException
 
 sealed interface InstrumentLoad {
   data class Loaded(val result: Int) : InstrumentLoad
 
-  data class Refused(val message: String, val cause: IOException?) : InstrumentLoad
+  data class Refused(val message: String, val cause: Throwable?) : InstrumentLoad
 }
 
 class InstrumentLoads(private val executor: Executor, private val assets: InstrumentAssets) {
   fun load(name: String, native: (String) -> Int, done: (InstrumentLoad) -> Unit) {
-    executor.execute { done(assets.load(name, native)) }
+    try {
+      executor.execute { done(loadOrRefuse(name, native)) }
+    } catch (error: RejectedExecutionException) {
+      done(InstrumentLoad.Refused("Instrument loads have stopped", error))
+    }
   }
+
+  private fun loadOrRefuse(name: String, native: (String) -> Int): InstrumentLoad =
+    try {
+      assets.load(name, native)
+    } catch (error: Throwable) {
+      InstrumentLoad.Refused("Could not load instrument $name", error)
+    }
 }
 
 class InstrumentAssets(

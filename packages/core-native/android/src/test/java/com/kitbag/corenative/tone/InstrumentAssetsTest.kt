@@ -6,6 +6,8 @@ import java.io.IOException
 import java.io.InputStream
 import java.nio.file.Files
 import java.util.concurrent.Executor
+import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -119,6 +121,25 @@ class InstrumentAssetsTest {
     queued.forEach { it.run() }
     assertEquals(listOf<InstrumentLoad>(InstrumentLoad.Loaded(ENGINE_RESULT)), seen)
     assertEquals(1, engineCalls)
+  }
+
+  @Test
+  fun refusesALoadThatThrowsAnythingSoThePromiseSettles() {
+    val loads = InstrumentLoads(Executor { runnable -> runnable.run() }, assets)
+    val seen = mutableListOf<InstrumentLoad>()
+    loads.load("piano", { throw IllegalStateException("decoder crashed") }) { seen += it }
+    val refused = seen.single() as InstrumentLoad.Refused
+    assertTrue(refused.cause is IllegalStateException)
+  }
+
+  @Test
+  fun refusesALoadAfterTheExecutorHasShutDown() {
+    val stopped = Executors.newSingleThreadExecutor().apply { shutdown() }
+    val loads = InstrumentLoads(stopped, assets)
+    val seen = mutableListOf<InstrumentLoad>()
+    loads.load("piano", { ENGINE_RESULT }) { seen += it }
+    val refused = seen.single() as InstrumentLoad.Refused
+    assertTrue(refused.cause is RejectedExecutionException)
   }
 
   private companion object {

@@ -53,6 +53,7 @@ vi.mock('react-native-worklets', async (original) => ({
 
 const FIFTH = 7;
 const GUITAR = 6;
+const OLDER_SUMMARY = 'A3 · root';
 const ENGINE_REFUSED = 1;
 const STRIP_WIDTH = 400;
 const SHARP_OFFSET_RNG = 0.15;
@@ -85,7 +86,10 @@ async function mount({
   withoutVoicing = false,
 }: MountOptions = {}) {
   const fakes = fakeHost(droneAtRegister);
-  if (withoutVoicing) Reflect.deleteProperty(fakes.drone, 'useVoicing');
+  if (withoutVoicing) {
+    Reflect.deleteProperty(fakes.drone, 'useVoicing');
+    Reflect.set(fakes.drone, 'useSummary', () => OLDER_SUMMARY);
+  }
   const plugin = register(fakes.host);
   fakes.switchDrone(withDrone);
   const route = plugin.routes[0];
@@ -213,7 +217,7 @@ describe('the drone row', () => {
 
   it('falls back to the summary of a drone with no voicing read', async () => {
     const screen = await mount({ withoutVoicing: true });
-    expect(screen.has('A3 · root · Piano · Piano · off')).toBe(true);
+    expect(screen.has('A3 · root · Piano · off')).toBe(true);
   });
 
   it('follows an instrument picked in another tool', async () => {

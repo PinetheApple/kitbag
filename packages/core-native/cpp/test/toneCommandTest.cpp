@@ -36,6 +36,9 @@ constexpr double kFifth = 7.0;
 constexpr double kCents = -12.5;
 constexpr double kLevel = 0.25;
 constexpr double kPiano = KB_TONE_TIMBRE_PIANO;
+constexpr double kSine = KB_TONE_TIMBRE_SINE;
+constexpr double kPad = KB_TONE_TIMBRE_PAD;
+constexpr double kTimbreCount = KB_TONE_TIMBRES;
 constexpr const char* kInstrumentDir = "/cache/instruments/piano";
 
 void record(const char* name, int32_t voice) {
@@ -128,6 +131,11 @@ void expectLoadDecodesOffTheLockAndPublishesUnderIt() {
     calls.clear();
     got = kitbag::commandToneLoadInstrument(bad, kInstrumentDir);
     if (got != KB_ERROR_INVALID_ARGUMENT || !calls.empty()) failLoad("bad timbre load", got);
+  }
+  for (const double synthesised : {kSine, kPad, kTimbreCount}) {
+    calls.clear();
+    got = kitbag::commandToneLoadInstrument(synthesised, kInstrumentDir);
+    if (got != KB_ERROR_INVALID_ARGUMENT || !calls.empty()) failLoad("unsampled timbre load", got);
   }
   calls.clear();
   got = kitbag::commandToneLoadInstrument(kPiano, nullptr);
