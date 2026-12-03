@@ -1,4 +1,8 @@
-import { KB_TOOL_REJECTION, type ToolCatalogueTool } from '@kitbag/core-native';
+import {
+  KB_TOOL_LIFECYCLE,
+  KB_TOOL_REJECTION,
+  type ToolCatalogueTool,
+} from '@kitbag/core-native';
 import { describe, expect, it } from 'vitest';
 
 import { installedManifest } from './catalogueTool.test-helper.ts';
@@ -20,6 +24,7 @@ import {
   DOWNLOAD_SIZE_LABEL,
   HOME_TILE_ENTRY,
   HOME_TILE_ENTRY_DETAIL,
+  INSTALLED_BADGE,
   METRONOME_ENTRY,
   METRONOME_ENTRY_DETAIL,
   MICROPHONE,
@@ -27,11 +32,17 @@ import {
   NO_PERMISSIONS_DETAIL,
   PERMISSION_ASKED,
   PERMISSIONS_LABEL,
+  reinstallLabel,
   REMOVE,
   SIZE_ON_PHONE_LABEL,
   TOOL_SIZE_LABEL,
 } from './toolPageText.ts';
-import { NEEDS_UPDATE } from './toolsText.ts';
+import {
+  NEEDS_UPDATE,
+  PAUSED_BY_KITBAG,
+  STOPPED,
+  WITHDRAWN,
+} from './toolsText.ts';
 
 describe('what the tool page says about the tool', () => {
   it('gives the download size as the size on the phone before install, since tools stay zipped (3a)', async () => {
@@ -124,6 +135,7 @@ describe('an install that no longer fits this Kitbag', () => {
     name: null,
     installedVersion: '0.8.0',
     installedProblem: KB_TOOL_REJECTION.incompatible,
+    lifecycle: KB_TOOL_LIFECYCLE.needsUpdate,
     installedManifest: installedManifest({ name: 'Recorder (old)' }),
   };
 
@@ -146,5 +158,51 @@ describe('an install that no longer fits this Kitbag', () => {
     const root = await mount(INCOMPATIBLE);
     expect(rowValue(root, DOWNLOAD_SIZE_LABEL)).toBe('1.6 MB');
     expect(rowLabels(root)).not.toContain(SIZE_ON_PHONE_LABEL);
+  });
+});
+
+describe('a tool Kitbag will not load', () => {
+  const REFUSED: ToolCatalogueTool = {
+    ...INSTALLED,
+    installedManifest: installedManifest(),
+  };
+
+  it('says it is paused, keeps its size on the phone and offers only Remove', async () => {
+    const root = await mount({
+      ...REFUSED,
+      lifecycle: KB_TOOL_LIFECYCLE.pausedByKitbag,
+    });
+    expect(badges(root)).toEqual([PAUSED_BY_KITBAG, '0.9.0']);
+    expect(rowValue(root, SIZE_ON_PHONE_LABEL)).toBe('4.1 MB');
+    expect(hasButton(root, REMOVE)).toBe(true);
+    expect(hasButton(root, reinstallLabel(TOOL.sizeBytes))).toBe(false);
+  });
+
+  it('says it was withdrawn and offers its replacement', async () => {
+    const root = await mount({
+      ...REFUSED,
+      lifecycle: KB_TOOL_LIFECYCLE.withdrawn,
+      replacementAvailable: true,
+    });
+    expect(badges(root)).toEqual([WITHDRAWN, '0.9.0']);
+    expect(hasButton(root, reinstallLabel(TOOL.sizeBytes))).toBe(true);
+  });
+
+  it('says it is stopped beside its version', async () => {
+    const root = await mount({
+      ...REFUSED,
+      lifecycle: KB_TOOL_LIFECYCLE.stopped,
+    });
+    expect(badges(root)).toEqual([STOPPED, '0.9.0']);
+    expect(hasButton(root, REMOVE)).toBe(true);
+  });
+
+  it('still says installed while withdrawn with no replacement, since it runs', async () => {
+    const root = await mount({
+      ...REFUSED,
+      lifecycle: KB_TOOL_LIFECYCLE.withdrawn,
+      replacementAvailable: false,
+    });
+    expect(badges(root)).toContain(INSTALLED_BADGE);
   });
 });

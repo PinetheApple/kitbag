@@ -3,6 +3,7 @@
 import type { ToolData } from '@kitbag/core-db';
 import {
   KB_TOOL_DOWNLOADS,
+  KB_TOOL_LIFECYCLE,
   KB_TOOL_REJECTION,
   type NativeToolInstaller,
 } from '@kitbag/core-native';
@@ -29,6 +30,7 @@ import {
   DOWNLOADS_OFF_NOTE,
   FAILED_CHECK,
   NEEDS_UPDATE,
+  PAUSED_BY_KITBAG,
   TO_DOWNLOAD_LABEL,
 } from './toolsText.ts';
 
@@ -329,6 +331,7 @@ describe('Settings, Tools', () => {
           installedVersion: '1.0.2',
           installedBytes: 2_600_000,
           installedProblem: KB_TOOL_REJECTION.incompatible,
+          lifecycle: KB_TOOL_LIFECYCLE.needsUpdate,
           installedManifest: installedManifest({ name: 'Not a tool' }),
         },
       ],
@@ -343,6 +346,31 @@ describe('Settings, Tools', () => {
     const row = root.find((n) => isHost(n, 'ListRow'));
     expect(row.props.title).toBe('Not a tool');
     expect(row.props.subtitle).toBe(`${NEEDS_UPDATE} · 2.6 MB`);
+  });
+
+  it('lists a tool Kitbag paused under Downloaded with its state and no switch', async () => {
+    native.catalogue.mockResolvedValue({
+      hostVersionName: '0.31.0',
+      indexProblem: null,
+      highWaterProblem: null,
+      tools: [
+        {
+          ...NOT_A_TOOL,
+          installedVersion: '0.9.0',
+          installedBytes: 2_600_000,
+          lifecycle: KB_TOOL_LIFECYCLE.pausedByKitbag,
+        },
+      ],
+    });
+    const root = await mount(KB_TOOL_DOWNLOADS.on);
+    const labels = root
+      .findAll((n) => isHost(n, 'SectionHeader'))
+      .map((n) => n.props.label as unknown);
+    expect(labels).toContain(DOWNLOADED_LABEL);
+    expect(labels).not.toContain(TO_DOWNLOAD_LABEL);
+    expect(rowsWithSwitch(root)).toEqual([false]);
+    const row = root.find((n) => isHost(n, 'ListRow'));
+    expect(row.props.subtitle).toBe(`${PAUSED_BY_KITBAG} · 2.6 MB`);
   });
 
   it('asks before turning downloads off (2b)', async () => {

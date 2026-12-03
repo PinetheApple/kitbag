@@ -21,9 +21,10 @@ import {
   addsToMetronome,
   installedHomeTile,
   isBrokenInstall,
-  isIncompatible,
   isInstalled,
   isListed,
+  isOnPhone,
+  isRefusedToLoad,
   type ToolDataUsage,
   type ToolJob,
 } from '@kitbag/core-state';
@@ -63,7 +64,7 @@ import {
 import { useToolScreenStyles } from './toolScreenStyles.ts';
 import {
   FAILED_CHECK,
-  NEEDS_UPDATE,
+  lifecycleBadge,
   NOT_INSTALLED,
   sizeOnPhoneBytes,
   toolName,
@@ -117,8 +118,10 @@ interface StatusBadge {
 function statusBadge(tool: ToolCatalogueTool, installed: boolean): StatusBadge {
   if (installed)
     return { tone: 'success', label: INSTALLED_BADGE, withVersion: true };
-  if (isIncompatible(tool))
-    return { tone: 'warning', label: NEEDS_UPDATE, withVersion: true };
+  const lifecycle = lifecycleBadge(tool);
+  if (lifecycle !== null) return { ...lifecycle, withVersion: true };
+  if (isRefusedToLoad(tool))
+    return { tone: 'default', label: shownVersion(tool), withVersion: false };
   if (isBrokenInstall(tool))
     return { tone: 'danger', label: FAILED_CHECK, withVersion: false };
   return { tone: 'default', label: NOT_INSTALLED, withVersion: false };
@@ -222,8 +225,7 @@ function builtForThisRelease(
 ): string | null {
   const host = catalogue.hostVersionName;
   if (host === null || isBrokenInstall(tool)) return null;
-  const sameBuild =
-    !isInstalled(tool) || tool.installedVersion === tool.version;
+  const sameBuild = !isOnPhone(tool) || tool.installedVersion === tool.version;
   return sameBuild ? builtForValue(host) : null;
 }
 

@@ -1,4 +1,8 @@
-import { KB_TOOL_DOWNLOADS, KB_TOOL_REJECTION } from '@kitbag/core-native';
+import {
+  KB_TOOL_DOWNLOADS,
+  KB_TOOL_LIFECYCLE,
+  KB_TOOL_REJECTION,
+} from '@kitbag/core-native';
 import { describe, expect, it } from 'vitest';
 
 import { TOOL_ID } from '../home/registry.ts';
@@ -10,6 +14,9 @@ import {
 import {
   downloadedSubtitle,
   LAST_ON_REASON,
+  NEEDS_UPDATE,
+  PAUSED_BY_KITBAG,
+  STOPPED,
   removedNotice,
   TOOLS_INTRO,
   TOOLS_NOTE,
@@ -17,6 +24,7 @@ import {
   toolName,
   toolsRowSummary,
   toolSwitchStep,
+  WITHDRAWN,
 } from './toolsText.ts';
 
 const RECORDER = catalogueTool('recorder', {
@@ -83,9 +91,52 @@ describe('row subtitles', () => {
         installedVersion: '0.9.0',
         installedBytes: 1_600_000,
         installedProblem: KB_TOOL_REJECTION.incompatible,
+        lifecycle: KB_TOOL_LIFECYCLE.needsUpdate,
         installedManifest: installedManifest({ unpackedBytes: 4_100_000 }),
       }),
     ).toBe('Needs update · 1.6 MB');
+  });
+
+  describe('a tool with a lifecycle state', () => {
+    const DOWNLOADED = {
+      ...RECORDER,
+      installedVersion: '1.0.2',
+      installedBytes: 2_600_000,
+    };
+
+    it.each([
+      [NEEDS_UPDATE, { lifecycle: KB_TOOL_LIFECYCLE.needsUpdate }],
+      [PAUSED_BY_KITBAG, { lifecycle: KB_TOOL_LIFECYCLE.pausedByKitbag }],
+      [STOPPED, { lifecycle: KB_TOOL_LIFECYCLE.stopped }],
+      [
+        WITHDRAWN,
+        { lifecycle: KB_TOOL_LIFECYCLE.withdrawn, replacementAvailable: true },
+      ],
+    ])('says %s in place of its version', (label, state) => {
+      expect(downloadedSubtitle({ ...DOWNLOADED, ...state })).toBe(
+        `${label} · 2.6 MB`,
+      );
+    });
+
+    it('takes needs update from its lifecycle, not its rejection code', () => {
+      expect(
+        downloadedSubtitle({
+          ...DOWNLOADED,
+          installedProblem: KB_TOOL_REJECTION.incompatible,
+          lifecycle: KB_TOOL_LIFECYCLE.pausedByKitbag,
+        }),
+      ).toBe(`${PAUSED_BY_KITBAG} · 2.6 MB`);
+    });
+
+    it('keeps its version while withdrawn with no replacement, since it still runs', () => {
+      expect(
+        downloadedSubtitle({
+          ...DOWNLOADED,
+          lifecycle: KB_TOOL_LIFECYCLE.withdrawn,
+          replacementAvailable: false,
+        }),
+      ).toBe('1.0.2 · 2.6 MB');
+    });
   });
 
   it('gives a tool to download its size and summary', () => {

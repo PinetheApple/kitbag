@@ -2,6 +2,8 @@ import type { IconName } from '@kitbag/core-design';
 import {
   KB_TOOL_DOWNLOADS,
   KB_TOOL_INSTALL_STAGE,
+  KB_TOOL_LIFECYCLE,
+  toolLifecycle,
   type ToolCatalogueTool,
 } from '@kitbag/core-native';
 import {
@@ -11,6 +13,7 @@ import {
   isFinished,
   isInstalled,
   isListed,
+  isOnPhone,
   type InstallFailure,
   type ToolDataUsage,
   type ToolJob,
@@ -71,13 +74,19 @@ function failedPage(
   return { card: failure, dock: PAGE_DOCK.retry };
 }
 
+function canReinstall(tool: ToolCatalogueTool): boolean {
+  if (!isListed(tool)) return false;
+  const withdrawn = toolLifecycle(tool)?.state === KB_TOOL_LIFECYCLE.withdrawn;
+  return withdrawn || isBrokenInstall(tool);
+}
+
 function idleDock(
   tool: ToolCatalogueTool,
   downloads: KB_TOOL_DOWNLOADS | null,
 ): PageDock {
   if (isInstalled(tool)) return PAGE_DOCK.remove;
-  if (isBrokenInstall(tool))
-    return isListed(tool) ? PAGE_DOCK.reinstall : PAGE_DOCK.remove;
+  if (isOnPhone(tool))
+    return canReinstall(tool) ? PAGE_DOCK.reinstall : PAGE_DOCK.remove;
   return downloads === KB_TOOL_DOWNLOADS.off
     ? PAGE_DOCK.optIn
     : PAGE_DOCK.install;
@@ -108,7 +117,6 @@ export function toolPageModel(
   const page = jobPage(tool, job, downloads);
   const installed = isInstalled(tool) || page.card === INSTALLED_CARD;
   const running = job !== undefined && !isFinished(job);
-  const kept =
-    !installed && !running && !isBrokenInstall(tool) && data.items > 0;
+  const kept = !installed && !running && !isOnPhone(tool) && data.items > 0;
   return { ...page, installed, keptData: kept ? data : null };
 }
