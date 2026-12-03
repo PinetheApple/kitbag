@@ -19,12 +19,17 @@ import {
   writeToneDetune,
   type KB_TONE_VOICE as ToneVoiceId,
 } from '@kitbag/core-native';
-import type {
-  ToneConstants,
-  ToneField,
-  ToneVoice,
-  ToolTone,
+import {
+  SEMITONES_PER_OCTAVE,
+  type ToneConstants,
+  type ToneField,
+  type ToneInterval,
+  type ToneVoice,
+  type ToolTone,
 } from '@kitbag/core-plugin-api';
+
+const CENTS_PER_OCTAVE = 1200;
+const CENTS_PER_SEMITONE = CENTS_PER_OCTAVE / SEMITONES_PER_OCTAVE;
 
 function readSounding(voice: ToneVoice): boolean {
   'worklet';
@@ -39,6 +44,20 @@ function readField(field: ToneField, voice: ToneVoice): number {
 function writeDetune(voice: ToneVoice, cents: number): void {
   'worklet';
   writeToneDetune(voice as ToneVoiceId, cents);
+}
+
+function pureInterval(
+  ratio: { numerator: number; denominator: number },
+  semitones: number,
+): ToneInterval {
+  const { numerator, denominator } = ratio;
+  return {
+    numerator,
+    denominator,
+    centsFromEqual:
+      CENTS_PER_OCTAVE * Math.log2(numerator / denominator) -
+      CENTS_PER_SEMITONE * semitones,
+  };
 }
 
 const constants: ToneConstants = {
@@ -62,6 +81,7 @@ const constants: ToneConstants = {
   fineCentsBounds: KB_TONE_FINE_CENTS_BOUNDS,
   detuneCentsBounds: KB_TONE_DETUNE_CENTS_BOUNDS,
   intervalCount: KB_TONE_INTERVAL_RATIOS.length,
+  intervals: KB_TONE_INTERVAL_RATIOS.map(pureInterval),
   defaultNote: KB_TONE_DEFAULT_NOTE,
   defaultLevel: KB_TONE_DEFAULT_LEVEL,
   maxNoteMs: KB_TONE_MAX_NOTE_MS,
