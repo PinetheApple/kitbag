@@ -6,10 +6,16 @@ import {
   missOf,
   stripFraction,
   STRIP_FULL_SCALE_CENTS,
+  tickLabelLeft,
   toneDetune,
 } from './stripMath.ts';
 
 const BOUNDS = { min: -100, max: 100 };
+const ROW = 375;
+const FONT_SCALES = [
+  { scale: 1, edge: 22, centre: 40, end: 33 },
+  { scale: 2, edge: 44, centre: 80, end: 66 },
+];
 
 describe('stripMath', () => {
   it('maps the ±50 ¢ strip onto the width', () => {
@@ -37,5 +43,29 @@ describe('stripMath', () => {
   it('scores the sounding pitch: offset plus grip, whole cents', () => {
     expect(missOf(23.4, -20)).toBe(3);
     expect(missOf(-18, -4)).toBe(-22);
+  });
+
+  describe.each(FONT_SCALES)('scale labels at font scale $scale', (w) => {
+    it('centres each result label on its tick', () => {
+      for (const [cents, width] of [
+        [-30, w.edge],
+        [-15, w.centre],
+        [0, w.edge],
+      ] as const) {
+        const tickX = stripFraction(cents) * ROW;
+        const left = tickLabelLeft(tickX, width, ROW, 'centre');
+        expect(left + width / 2).toBeCloseTo(tickX);
+      }
+    });
+
+    it('pins the end labels to the strip edges', () => {
+      expect(tickLabelLeft(0, w.end, ROW, 'start')).toBe(0);
+      expect(tickLabelLeft(ROW, w.end, ROW, 'end') + w.end).toBe(ROW);
+    });
+
+    it('keeps a centred label on the strip at either end', () => {
+      expect(tickLabelLeft(0, w.edge, ROW, 'centre')).toBe(0);
+      expect(tickLabelLeft(ROW, w.edge, ROW, 'centre') + w.edge).toBe(ROW);
+    });
   });
 });

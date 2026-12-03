@@ -49,6 +49,24 @@ export function toneDetune(
   return clamp(offsetCents + gripCents, bounds);
 }
 
+export type TickAlign = 'start' | 'centre' | 'end';
+
+const ALIGN_SHARE: Readonly<Record<TickAlign, number>> = {
+  start: 0,
+  centre: 0.5,
+  end: 1,
+};
+
+export function tickLabelLeft(
+  tickX: number,
+  labelWidth: number,
+  rowWidth: number,
+  align: TickAlign,
+): number {
+  const left = tickX - labelWidth * ALIGN_SHARE[align];
+  return Math.min(Math.max(0, rowWidth - labelWidth), Math.max(0, left));
+}
+
 export function missOf(offsetCents: number, gripCents: number): number {
   return Math.round(offsetCents + gripCents);
 }
