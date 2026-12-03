@@ -295,11 +295,11 @@ describe('Settings, Tools', () => {
       highWaterProblem: null,
       tools: [
         {
-          ...catalogueTool('drone', { name: null, version: null }),
+          ...catalogueTool('recorder', { name: null, version: null }),
           installedVersion: '1.0.2',
           installedBytes: 2_600_000,
           installedProblem: KB_TOOL_REJECTION.incompatible,
-          installedManifest: installedManifest({ name: 'Drone' }),
+          installedManifest: installedManifest({ name: 'Recorder' }),
         },
       ],
     });
@@ -311,7 +311,7 @@ describe('Settings, Tools', () => {
     expect(labels).not.toContain(TO_DOWNLOAD_LABEL);
     expect(rowsWithSwitch(root)).toEqual([false]);
     const row = root.find((n) => isHost(n, 'ListRow'));
-    expect(row.props.title).toBe('Drone');
+    expect(row.props.title).toBe('Recorder');
     expect(row.props.subtitle).toBe(`${NEEDS_UPDATE} · 2.6 MB`);
   });
 
