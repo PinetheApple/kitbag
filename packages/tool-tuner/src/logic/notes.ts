@@ -1,23 +1,18 @@
 import {
-  modulo,
   noteName as spelledNoteName,
   OCTAVE_OF_MIDI_ZERO,
   octaveOf,
+  pitchClassOf,
   SEMITONES_PER_OCTAVE,
   SHARP_NAMES,
 } from '@kitbag/core-theory';
 
 // Worklet-safe: the frame callback names the target note on the UI thread.
 
-function pitchClassIndex(midi: number): number {
-  'worklet';
-  return modulo(Math.round(midi), SEMITONES_PER_OCTAVE);
-}
-
 /** Letter and accidental only, e.g. "G" or "F♯". */
 export function pitchClassName(midi: number): string {
   'worklet';
-  return SHARP_NAMES[pitchClassIndex(midi)] ?? '';
+  return SHARP_NAMES[pitchClassOf(midi)] ?? '';
 }
 
 export function noteName(midi: number): string {

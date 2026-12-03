@@ -1,7 +1,11 @@
 import type { Bounds } from '@kitbag/core-plugin-api';
-import { A4_MIDI, modulo, SEMITONES_PER_OCTAVE } from '@kitbag/core-theory';
+import {
+  A4_MIDI,
+  pitchClassOf,
+  SEMITONES_PER_OCTAVE,
+} from '@kitbag/core-theory';
 
-export { noteName, octaveOf } from '@kitbag/core-theory';
+export { noteName, octaveOf, pitchClassOf } from '@kitbag/core-theory';
 
 const CENTS_PER_OCTAVE = 1200;
 const OCTAVE_RATIO = 2;
@@ -12,10 +16,6 @@ export function clampTo(value: number, bounds: Bounds): number {
 
 function within(value: number, bounds: Bounds): boolean {
   return value >= bounds.min && value <= bounds.max;
-}
-
-export function pitchClassOf(note: number): number {
-  return modulo(note, SEMITONES_PER_OCTAVE);
 }
 
 export function withPitchClass(
