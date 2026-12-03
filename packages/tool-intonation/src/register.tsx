@@ -10,6 +10,7 @@ import { trainerDrone, type IntonationHost } from './drone.ts';
 import type { IntonationMode } from './logic.ts';
 import { manifest } from './manifest.ts';
 import { lastTargetText } from './screen/earText.ts';
+import { SingOrPlayScreen } from './screen/SingOrPlayScreen.tsx';
 import {
   TuneByEarScreen,
   type TuneByEarScreenProps,
@@ -35,12 +36,14 @@ export function register(host: IntonationHost): IntonationPlugin {
       store,
       useDrone: trainerDrone(host),
     }));
-    const selectMode = useCallback((mode: IntonationMode) => {
-      store.setState({ mode });
+    const mode = store((state) => state.mode);
+    const selectMode = useCallback((next: IntonationMode) => {
+      store.setState({ mode: next });
     }, []);
+    const Screen = mode === 'singOrPlay' ? SingOrPlayScreen : TuneByEarScreen;
     return (
       <IntonationContext.Provider value={tool}>
-        <TuneByEarScreen {...props} onSelectMode={selectMode} />
+        <Screen {...props} onSelectMode={selectMode} />
       </IntonationContext.Provider>
     );
   }

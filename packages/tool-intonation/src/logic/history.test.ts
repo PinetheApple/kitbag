@@ -6,6 +6,7 @@ import {
   earRecord,
   holdRecord,
   inBandRatio,
+  nextSessionStart,
   removeSession,
   type HoldSessionRecord,
   type SessionMeta,
@@ -27,6 +28,19 @@ const held = [
   { centsFromPure: 4, dtSeconds: 3 },
   { centsFromPure: 40, dtSeconds: 1 },
 ].reduce(accumulateHold, startHoldSession());
+
+describe('session start', () => {
+  const NOW = 5000;
+
+  it('starts at the clock when it has moved on', () => {
+    expect(nextSessionStart(NOW - 1000, NOW)).toBe(NOW);
+  });
+
+  it('steps past the previous start when the clock has not moved', () => {
+    expect(nextSessionStart(NOW, NOW)).toBe(NOW + 1);
+    expect(nextSessionStart(NOW + 3, NOW)).toBe(NOW + 4);
+  });
+});
 
 describe('session records', () => {
   it('records a Sing or play session from its summary', () => {

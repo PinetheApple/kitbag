@@ -5,8 +5,8 @@ export {
   type IntonationPlugin,
   type IntonationScreenProps,
 } from './register.tsx';
+export type { ScreenInsets } from './screen/TrainerFrame.tsx';
 export {
   TuneByEarScreen,
-  type ScreenInsets,
   type TuneByEarScreenProps,
 } from './screen/TuneByEarScreen.tsx';
