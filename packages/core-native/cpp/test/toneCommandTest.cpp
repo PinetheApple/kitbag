@@ -24,6 +24,8 @@ constexpr double kMidi = 62.0;
 constexpr double kFifth = 7.0;
 constexpr double kCents = -12.5;
 constexpr double kLevel = 0.25;
+constexpr double kPiano = KB_TONE_TIMBRE_PIANO;
+constexpr const char* kInstrumentDir = "/cache/instruments/piano";
 
 void record(const char* name, int32_t voice) {
   calls += std::string(name) + (voice == KB_TONE_VOICE_NOTE ? " " : "-wrong-voice ");
@@ -75,6 +77,29 @@ void expectSettersPassThrough() {
          KB_OK, "timbre ");
   expect("fine", [] { return kitbag::commandToneSetFineCents(kVoice, kCents); }, KB_OK, "fine ");
   expect("level", [] { return kitbag::commandToneSetLevel(kVoice, kLevel); }, KB_OK, "level ");
+}
+
+void expectLoadPassesTheDirectory() {
+  calls.clear();
+  const int32_t got = kitbag::commandToneLoadInstrument(kPiano, kInstrumentDir);
+  if (got != KB_OK || calls != "load ") {
+    std::fprintf(stderr, "load: %d, calls '%s'\n", got, calls.c_str());
+    ++failures;
+  }
+  for (const double bad : {kNaN, kInfinity, kHalfVoice}) {
+    calls.clear();
+    if (kitbag::commandToneLoadInstrument(bad, kInstrumentDir) != KB_ERROR_INVALID_ARGUMENT ||
+        !calls.empty()) {
+      std::fprintf(stderr, "bad timbre load: calls '%s'\n", calls.c_str());
+      ++failures;
+    }
+  }
+  calls.clear();
+  if (kitbag::commandToneLoadInstrument(kPiano, nullptr) != KB_ERROR_INVALID_ARGUMENT ||
+      !calls.empty()) {
+    std::fprintf(stderr, "null directory load: calls '%s'\n", calls.c_str());
+    ++failures;
+  }
 }
 
 void expectCorruptingArgumentsRefused() {
@@ -143,11 +168,18 @@ extern "C" kb_result kb_tone_set_level(kb_engine*, int32_t voice, double level) 
   return queueResult;
 }
 
+extern "C" kb_result kb_tone_load_instrument(kb_engine*, int32_t timbre, const char* directory) {
+  const bool right = timbre == KB_TONE_TIMBRE_PIANO && std::string(directory) == kInstrumentDir;
+  calls += right ? "load " : "wrong-load ";
+  return KB_OK;
+}
+
 int main() {
   expectSoundsThenStartsDevice();
   expectRefusedDeviceStopsTheVoice();
   expectBusyQueueLeavesTheDevice();
   expectSettersPassThrough();
   expectCorruptingArgumentsRefused();
+  expectLoadPassesTheDirectory();
   return failures == 0 ? 0 : 1;
 }

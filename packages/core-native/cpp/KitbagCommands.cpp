@@ -414,5 +414,10 @@ int32_t commandToneSetFineCents(double voice, double cents) {
 int32_t commandToneSetLevel(double voice, double level) {
   return setToneReal(voice, level, kb_tone_set_level);
 }
+int32_t commandToneLoadInstrument(double timbre, const char* directory) {
+  const auto wholeTimbre = wholeInt32(timbre);
+  if (!wholeTimbre || directory == nullptr) return KB_ERROR_INVALID_ARGUMENT;
+  return kb_tone_load_instrument(commandEngine(), *wholeTimbre, directory);
+}
 
 }  // namespace kitbag

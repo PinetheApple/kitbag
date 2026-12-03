@@ -68,6 +68,9 @@ android {
       java {
         srcDirs += "${project.buildDir}/generated/source/codegen/java"
       }
+      assets {
+        srcDirs += "../../../native/audio_core/assets"
+      }
     }
   }
 

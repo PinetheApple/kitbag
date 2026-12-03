@@ -110,6 +110,7 @@ int32_t commandToneSetVoicing(double voice, double voicing);
 int32_t commandToneSetTimbre(double voice, double timbre);
 int32_t commandToneSetFineCents(double voice, double cents);
 int32_t commandToneSetLevel(double voice, double level);
+int32_t commandToneLoadInstrument(double timbre, const char* directory);
 
 }  // namespace kitbag
 

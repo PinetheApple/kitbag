@@ -18,6 +18,7 @@ import com.kitbag.corenative.library.MixdownExport
 import com.kitbag.corenative.library.UnsafeLibraryPathException
 import com.kitbag.corenative.route.OutputRoute
 import com.kitbag.corenative.route.OutputRouteWatcher
+import com.kitbag.corenative.tone.InstrumentAssets
 import com.kitbag.corenative.transport.Song
 import com.kitbag.corenative.transport.SongCommand
 import com.kitbag.corenative.transport.SongOrder
@@ -25,11 +26,14 @@ import com.kitbag.corenative.transport.appAction
 import com.kitbag.corenative.transport.TransportChange
 import com.kitbag.corenative.transport.TransportState
 import com.kitbag.corenative.transport.Playback
+import java.io.IOException
 
 class KitbagCommandsModule(reactContext: ReactApplicationContext) :
   NativeKitbagCommandsSpec(reactContext) {
 
   private val mixdown = MixdownExport(reactContext.cacheDir)
+  private val instrumentAssets =
+    InstrumentAssets(reactContext.assets::list, reactContext.assets::open, reactContext.codeCacheDir)
   private val transportListener: (TransportChange) -> Unit = ::emitTransport
   private val songStoppedListener: () -> Unit = ::emitOnSongStopped
   private val songEndedListener: () -> Unit = ::emitOnSongEnded
@@ -602,6 +606,21 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
     promise.resolve(nativeToneSetLevel(voice, level))
   }
 
+  override fun toneLoadInstrument(timbre: Double, instrument: String, promise: Promise) {
+    val directory =
+      try {
+        instrumentAssets.unpack(instrument)
+      } catch (error: IOException) {
+        promise.reject(E_INSTRUMENT_ASSETS, "Could not unpack instrument $instrument", error)
+        return
+      }
+    if (directory == null) {
+      promise.reject(E_INSTRUMENT_ASSETS, "No instrument named $instrument")
+      return
+    }
+    promise.resolve(nativeToneLoadInstrument(timbre, directory.path))
+  }
+
   private external fun nativeInstall(runtimePtr: Long)
   private external fun nativeStart(): Int
   private external fun nativeStop()
@@ -700,9 +719,11 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
   private external fun nativeToneSetTimbre(voice: Double, timbre: Double): Int
   private external fun nativeToneSetFineCents(voice: Double, cents: Double): Int
   private external fun nativeToneSetLevel(voice: Double, level: Double): Int
+  private external fun nativeToneLoadInstrument(timbre: Double, directory: String): Int
 
   companion object {
     private const val E_UNSAFE_PATH = "E_UNSAFE_PATH"
+    private const val E_INSTRUMENT_ASSETS = "E_INSTRUMENT_ASSETS"
     private const val DISTRIBUTION_KEY = "distribution"
 
     // Owned by KB_NO_OUTPUT_DEVICE_ID in kitbag_engine_hold_api.h.

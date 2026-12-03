@@ -282,6 +282,10 @@ export interface Spec extends TurboModule {
     voice: CodegenTypes.Int32,
     level: CodegenTypes.Double,
   ): Promise<number>;
+  toneLoadInstrument(
+    timbre: CodegenTypes.Int32,
+    instrument: string,
+  ): Promise<number>;
 
   transportShow(state: TransportShowState): void;
   transportHide(): void;
