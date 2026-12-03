@@ -6,6 +6,7 @@ import { AUTO_ADVANCE_MS, type Intro } from '../logic/settings.ts';
 import {
   flush,
   mount,
+  NOTE_VOICE,
   unmountScreen,
   VOICINGS,
 } from './earTrainer.test-helper.tsx';
@@ -13,6 +14,7 @@ import {
   AFTER_CADENCE_MS,
   CADENCE_STEP_MS,
   DRONE_LEAD_MS,
+  INTRO_NOTE_MS,
   INTRO_STEP_MS,
   introEndMs,
   introLastNoteEndMs,
@@ -91,6 +93,11 @@ describe('Ear trainer session intro', () => {
     expect(screen.byLabel('Skip intro')).toBeDefined();
     await flush(stepAt(2));
     expect(sounding(screen)).toEqual(['3, C♯']);
+    expect(INTRO_NOTE_MS).toBeLessThan(INTRO_STEP_MS);
+    expect(screen.tone.play).toHaveBeenLastCalledWith(
+      NOTE_VOICE,
+      INTRO_NOTE_MS,
+    );
     expect(screen.byLabel('1, played')).toBeDefined();
     expect(screen.byLabel('2, played')).toBeDefined();
     expect(screen.byLabel('3, sounding')).toBeDefined();
@@ -131,6 +138,7 @@ describe('Ear trainer session intro', () => {
     await flush(stepAt(1));
     const plays = screen.tone.play.mock.calls.length;
     unmountScreen();
+    expect(vi.getTimerCount()).toBe(0);
     await flush(introEndMs(DRONE_LEAD_MS, DEGREES_UP.length) + NOTE_MS);
     expect(screen.tone.play.mock.calls.length).toBe(plays);
     expect(screen.drone?.stop).toHaveBeenCalledOnce();

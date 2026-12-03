@@ -310,7 +310,6 @@ export function useEarQuiz(options: EarQuizOptions): EarQuiz {
 
   const audition = useCallback(
     (degree: Degree) => {
-      if (run.current.state.introRun !== null) return;
       const now = run.current.state.session;
       const settings = isLive(now) ? now.settings : latest.current.settings;
       audio.sound(settings, [degree], NO_CUE);
