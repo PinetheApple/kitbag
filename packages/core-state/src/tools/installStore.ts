@@ -155,7 +155,7 @@ function init(
     setState({ jobs: withoutJob(getState().jobs, toolId) });
   };
 
-  const refresh = async () => {
+  const readCatalogue = async () => {
     try {
       const [downloads, catalogue] = await Promise.all([
         native.downloads(),
@@ -177,13 +177,24 @@ function init(
     }
   };
 
+  let reading: Promise<boolean> | null = null;
+  const readAgain = () => {
+    const read = readCatalogue();
+    reading = read;
+    void read.then(() => {
+      if (reading === read) reading = null;
+    });
+    return read;
+  };
+  const refresh = () => reading ?? readAgain();
+
   const finish = (update: ToolInstallUpdate) => {
     if (update.stage === KB_TOOL_INSTALL_STAGE.cancelled) {
       dropJob(update.toolId);
       return;
     }
     setJob(update.toolId, jobOf(update));
-    void refresh();
+    void readAgain();
   };
 
   native.onUpdate((update) => {
@@ -250,11 +261,11 @@ function init(
     remove: async (toolId, options) => {
       await installer.remove(toolId, options);
       dropJob(toolId);
-      await refresh();
+      await readAgain();
     },
     deleteData: async (toolId) => {
       await installer.deleteData(toolId);
-      await refresh();
+      await readAgain();
     },
     dismiss: dropJob,
   };

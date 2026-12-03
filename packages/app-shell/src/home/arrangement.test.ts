@@ -1,18 +1,28 @@
+import { KB_TOOL_REJECTION, type ToolCatalogue } from '@kitbag/core-native';
 import type { SavedArrangement } from '@kitbag/core-state';
 import { describe, expect, it } from 'vitest';
 
+import { catalogueTool } from '../settings/catalogueTool.test-helper.ts';
 import {
   ARRANGE_ACTION,
   applyArrangeAction,
   arrangeActions,
+  arrangedWithOff,
   DEFAULT_ARRANGEMENT,
   homeArrangement,
   moreTools,
+  savedOnPhone,
   shownArrangement,
   type HomeArrangement,
 } from './arrangement.ts';
-import { BUILT_TOOL_IDS, TOOL_ID } from './registry.ts';
+import {
+  BUILT_TOOL_IDS,
+  HOME_TOOLS,
+  TOOL_ID,
+  type HomeToolEntry,
+} from './registry.ts';
 import { toolOnTest } from './toolsOn.ts';
+import { homeTools } from './useHomeTools.ts';
 
 const NOTHING_STOPPED: readonly string[] = [];
 
@@ -23,7 +33,7 @@ const visibleIds = (arrangement: HomeArrangement) =>
 
 describe('homeArrangement', () => {
   it('with nothing saved, lays out the grid tools in registry order', () => {
-    expect(ids(homeArrangement(undefined))).toEqual([
+    expect(ids(homeArrangement(undefined, HOME_TOOLS))).toEqual([
       TOOL_ID.metronome,
       TOOL_ID.tuner,
       TOOL_ID.library,
@@ -33,7 +43,7 @@ describe('homeArrangement', () => {
       TOOL_ID.earTrainer,
       TOOL_ID.practiceHistory,
     ]);
-    expect(visibleIds(homeArrangement(undefined))).not.toContain(
+    expect(visibleIds(homeArrangement(undefined, HOME_TOOLS))).not.toContain(
       TOOL_ID.practiceHistory,
     );
   });
@@ -48,7 +58,7 @@ describe('homeArrangement', () => {
       { toolId: TOOL_ID.metronome, size: '1x1', hidden: false },
       { toolId: TOOL_ID.tuner, size: '1x1', hidden: true },
     ];
-    expect(homeArrangement(saved)).toEqual([
+    expect(homeArrangement(saved, HOME_TOOLS)).toEqual([
       { toolId: TOOL_ID.stems, size: '2x1', hidden: false },
       { toolId: TOOL_ID.metronome, size: '1x1', hidden: false },
       { toolId: TOOL_ID.library, size: '1x1', hidden: false },
@@ -158,10 +168,14 @@ describe('arrange accessibility actions', () => {
 
 describe('Home tiles and More tools', () => {
   const listed = (saved: SavedArrangement | undefined, off: string[]) => {
-    const shown = shownArrangement(saved, toolOnTest(off, NOTHING_STOPPED));
+    const shown = shownArrangement(
+      saved,
+      HOME_TOOLS,
+      toolOnTest(off, NOTHING_STOPPED),
+    );
     return {
       tiles: visibleIds(shown),
-      more: moreTools(shown).map((tool) => tool.id),
+      more: moreTools(shown, HOME_TOOLS).map((tool) => tool.id),
     };
   };
 
@@ -225,5 +239,125 @@ describe('Home tiles and More tools', () => {
         expect([...tiles, ...more].sort()).toEqual([...on].sort());
       }
     }
+  });
+});
+
+describe("a downloaded tool's tile", () => {
+  const DOWNLOADED_ID = 'not-a-tool';
+  const DOWNLOADED: HomeToolEntry = {
+    id: DOWNLOADED_ID,
+    name: 'Not a tool',
+    icon: 'moreTools',
+    routes: [{ path: `/t/${DOWNLOADED_ID}` }],
+    homeTile: { label: 'Not a tool', route: `/t/${DOWNLOADED_ID}` },
+    layout: '1x1',
+    summary: 'Reference tones under your playing',
+  };
+  const WITH_DOWNLOADED = [...HOME_TOOLS, DOWNLOADED];
+  const ALL_ON = toolOnTest([], NOTHING_STOPPED);
+  const [FIRST_TILE, ...LATER_TILES] = DEFAULT_ARRANGEMENT;
+  if (FIRST_TILE === undefined) throw new Error('no tiles');
+  const SAVED_WITH_DOWNLOADED: HomeArrangement = [
+    FIRST_TILE,
+    { toolId: DOWNLOADED_ID, size: '2x1', hidden: false },
+    ...LATER_TILES,
+  ];
+
+  it('lands after the visible tiles and before the hidden ones', () => {
+    const saved = applyArrangeAction(
+      DEFAULT_ARRANGEMENT,
+      TOOL_ID.stems,
+      ARRANGE_ACTION.moveUp,
+    );
+    expect(ids(homeArrangement(saved, WITH_DOWNLOADED))).toEqual([
+      ...visibleIds(saved),
+      DOWNLOADED_ID,
+      ...ids(saved.filter((t) => t.hidden)),
+    ]);
+    const fresh = shownArrangement(undefined, WITH_DOWNLOADED, ALL_ON);
+    expect(visibleIds(fresh)).toEqual([
+      ...visibleIds(DEFAULT_ARRANGEMENT),
+      DOWNLOADED_ID,
+    ]);
+  });
+
+  it('keeps its saved place and size once the tool list is read', () => {
+    const shown = shownArrangement(
+      SAVED_WITH_DOWNLOADED,
+      WITH_DOWNLOADED,
+      ALL_ON,
+    );
+    expect(shown).toEqual(SAVED_WITH_DOWNLOADED);
+  });
+
+  it('keeps its place and size through an edit made before the tool list is read', () => {
+    const before = shownArrangement(SAVED_WITH_DOWNLOADED, HOME_TOOLS, ALL_ON);
+    expect(ids(before)).not.toContain(DOWNLOADED_ID);
+    const edited = applyArrangeAction(
+      before,
+      TOOL_ID.stems,
+      ARRANGE_ACTION.hide,
+    );
+    const saved = arrangedWithOff(
+      SAVED_WITH_DOWNLOADED,
+      edited,
+      HOME_TOOLS,
+      ALL_ON,
+    );
+    const after = shownArrangement(saved, WITH_DOWNLOADED, ALL_ON);
+    expect(visibleIds(after)).toEqual([
+      FIRST_TILE.toolId,
+      DOWNLOADED_ID,
+      ...visibleIds(LATER_TILES).filter((id) => id !== TOOL_ID.stems),
+    ]);
+    expect(after.find((t) => t.toolId === DOWNLOADED_ID)?.size).toBe('2x1');
+  });
+
+  it('leaves Home and More tools once its tool is removed', () => {
+    const hidden = applyArrangeAction(
+      SAVED_WITH_DOWNLOADED,
+      DOWNLOADED_ID,
+      ARRANGE_ACTION.hide,
+    );
+    const shown = shownArrangement(hidden, HOME_TOOLS, ALL_ON);
+    expect(ids(shown)).not.toContain(DOWNLOADED_ID);
+    expect(moreTools(shown, HOME_TOOLS).map((t) => t.id)).not.toContain(
+      DOWNLOADED_ID,
+    );
+  });
+});
+
+describe('savedOnPhone', () => {
+  const DOWNLOADED_ID = 'not-a-tool';
+  const SAVED: SavedArrangement = [
+    { toolId: TOOL_ID.metronome, size: '1x1', hidden: false },
+    { toolId: DOWNLOADED_ID, size: '1x1', hidden: true },
+  ];
+  const read = (...tools: ReturnType<typeof catalogueTool>[]) => {
+    const catalogue: ToolCatalogue = {
+      hostVersionName: null,
+      indexProblem: null,
+      highWaterProblem: null,
+      tools,
+    };
+    return homeTools(catalogue, true);
+  };
+
+  it('keeps every saved tile before the tool list is read', () => {
+    expect(savedOnPhone(SAVED, homeTools(null, true))).toBe(SAVED);
+  });
+
+  it('drops the tile of a tool no longer on the phone once the list is read', () => {
+    expect(savedOnPhone(SAVED, read(catalogueTool(DOWNLOADED_ID)))).toEqual([
+      { toolId: TOOL_ID.metronome, size: '1x1', hidden: false },
+    ]);
+  });
+
+  it('keeps the tile of a broken install', () => {
+    const broken = catalogueTool(DOWNLOADED_ID, {
+      installedVersion: '1.0.2',
+      installedProblem: KB_TOOL_REJECTION.incompatible,
+    });
+    expect(savedOnPhone(SAVED, read(broken))).toBe(SAVED);
   });
 });

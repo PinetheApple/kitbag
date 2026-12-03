@@ -45,8 +45,8 @@ vi.mock('@kitbag/core-state', async (original) => ({
   ...(await original<Record<string, unknown>>()),
   useSongLibrary: (select: (state: { codes: unknown }) => unknown) =>
     select({ codes: {} }),
-  analysisFailure: () => null,
-  rowFilesOf: () => null,
+  useRowFailure: () => null,
+  useRowFiles: () => null,
   useLibrary: () => () => undefined,
   useLiveStemPlayer: () => null,
   useLiveSongPlayer: () => null,

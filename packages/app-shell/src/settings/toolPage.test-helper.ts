@@ -139,6 +139,7 @@ configureToolInstall({
 
 export const onOptIn = vi.fn<(toolId: string) => void>();
 export const onRemoved = vi.fn<(toolId: string) => void>();
+export const onOpen = vi.fn<(route: string) => void>();
 let mounted: ReactTestRenderer | undefined;
 
 export function emit(
@@ -172,6 +173,7 @@ export async function mount(
         onBack: () => undefined,
         onOptIn,
         onRemoved,
+        onOpen,
       }),
     );
     await Promise.resolve();

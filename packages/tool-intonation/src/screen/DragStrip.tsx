@@ -143,7 +143,7 @@ const useStyles = createThemedStyles((theme) => ({
   },
 }));
 
-function DashedMark({
+export function DashedMark({
   variant,
 }: {
   readonly variant: keyof typeof DASHED_MARKS;

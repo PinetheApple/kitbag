@@ -6,6 +6,7 @@ import {
   space,
   textRoles,
   textStyle,
+  UNDO_LABEL,
   useTheme,
 } from '@kitbag/core-design';
 import {
@@ -20,7 +21,7 @@ import { Text, View } from 'react-native';
 
 import { ChoiceButtons } from '../settings/ChoiceButtons.tsx';
 import { moveErrorText, pausedHint } from '../settings/dataFolderMoveText.ts';
-import { pausedTitle, RESUME, UNDO } from '../settings/dataFolderText.ts';
+import { pausedTitle, RESUME } from '../settings/dataFolderText.ts';
 
 const useStyles = createThemedStyles((theme) => ({
   body: { gap: space.sectionGap },
@@ -92,8 +93,8 @@ export function MovePausedBanner() {
         <ChoiceButtons
           choices={[
             {
-              key: UNDO,
-              label: UNDO,
+              key: UNDO_LABEL,
+              label: UNDO_LABEL,
               primary: false,
               disabled: pending,
               onPress: undo,

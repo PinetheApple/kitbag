@@ -6,8 +6,12 @@ import {
   KB_TOOL_REJECTION,
   type NativeToolInstaller,
 } from '@kitbag/core-native';
-import { configureToolInstall, getToolInstallStore } from '@kitbag/core-state';
-import { act, createElement, type ReactNode } from 'react';
+import {
+  configureToolInstall,
+  getToolBreakerStore,
+  getToolInstallStore,
+} from '@kitbag/core-state';
+import { act, createElement, type ReactElement, type ReactNode } from 'react';
 import {
   create,
   type ReactTestInstance,
@@ -128,6 +132,11 @@ function isHost(node: ReactTestInstance, name: string): boolean {
   return (node.type as unknown) === name;
 }
 
+type SwitchElement = ReactElement<{
+  readonly value: boolean;
+  readonly onValueChange: (on: boolean) => void;
+}>;
+
 function rowsWithSwitch(root: ReactTestInstance): boolean[] {
   return root
     .findAll((n) => isHost(n, 'ListRow'))
@@ -238,6 +247,27 @@ describe('Settings, Tools', () => {
     });
     const root = await mount(KB_TOOL_DOWNLOADS.on);
     expect(rowsWithSwitch(root)).toEqual([true]);
+  });
+
+  it('shows a tool the breaker stopped as off, and switching it on clears the stop', async () => {
+    native.catalogue.mockResolvedValue({
+      hostVersionName: '0.31.0',
+      indexProblem: null,
+      highWaterProblem: null,
+      tools: [{ ...NOT_A_TOOL, installedVersion: '0.9.0' }],
+    });
+    getToolBreakerStore().setState({ stopped: [NOT_A_TOOL.toolId] });
+    const root = await mount(KB_TOOL_DOWNLOADS.on);
+    const toolSwitch = () =>
+      root.find((n) => isHost(n, 'ListRow')).props.trailing as SwitchElement;
+    expect(toolSwitch().props.value).toBe(false);
+
+    act(() => {
+      toolSwitch().props.onValueChange(true);
+    });
+
+    expect(getToolBreakerStore().getState().stopped).toEqual([]);
+    expect(toolSwitch().props.value).toBe(true);
   });
 
   it('names a removed tool the index never listed by its id', async () => {

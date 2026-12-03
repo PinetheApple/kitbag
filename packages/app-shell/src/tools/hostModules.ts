@@ -1,4 +1,5 @@
 import * as CoreDesign from '@kitbag/core-design';
+import * as CoreTheory from '@kitbag/core-theory';
 import type {
   CuratedReactNativeName,
   HostModuleImport,
@@ -44,6 +45,7 @@ const HOST_MODULES: Readonly<Record<HostModuleImport, unknown>> = {
   'react-native-gesture-handler': GestureHandler,
   'react-native-svg': Svg,
   '@kitbag/core-design': CoreDesign,
+  '@kitbag/core-theory': CoreTheory,
 };
 
 function isHostModule(specifier: string): specifier is HostModuleImport {

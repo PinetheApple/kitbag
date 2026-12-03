@@ -22,6 +22,7 @@
     "@kitbag/core-design": "workspace:*",
     "@kitbag/core-native": "workspace:*",
     "@kitbag/core-plugin-api": "workspace:*",
+    "@kitbag/core-theory": "workspace:*",
     "@kitbag/core-state": "workspace:*",
     "@kitbag/tool-drone": "workspace:*",
     "@kitbag/tool-ear-trainer": "workspace:*",

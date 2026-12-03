@@ -19,6 +19,7 @@ import {
 import type { ToolCatalogue, ToolCatalogueTool } from '@kitbag/core-native';
 import {
   addsToMetronome,
+  installedHomeTile,
   isBrokenInstall,
   isIncompatible,
   isInstalled,
@@ -83,14 +84,16 @@ function StatusCard({
   card,
   name,
   job,
+  onHome,
 }: {
   readonly card: PageCard;
   readonly name: string;
   readonly job: ToolJob | undefined;
+  readonly onHome: boolean;
 }) {
   const styles = useStyles();
   const shared = useToolScreenStyles();
-  const text = cardText(card, name, job);
+  const text = cardText(card, name, job, onHome);
   return (
     <Card emphasis={text.tone} statusIcon={text.icon} statusLabel={text.title}>
       <Text accessibilityLiveRegion="polite" style={styles.cardTitle}>
@@ -306,7 +309,12 @@ export function PageBody({
   return (
     <>
       {model.card === null ? null : (
-        <StatusCard card={model.card} name={toolName(tool)} job={job} />
+        <StatusCard
+          card={model.card}
+          name={toolName(tool)}
+          job={job}
+          onHome={installedHomeTile(tool) !== null}
+        />
       )}
       <Hero tool={tool} installed={model.installed} />
       {summary === null ? null : <Text style={shared.body}>{summary}</Text>}

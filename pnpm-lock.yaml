@@ -80,6 +80,9 @@ importers:
       '@kitbag/core-state':
         specifier: workspace:*
         version: link:../core-state
+      '@kitbag/core-theory':
+        specifier: workspace:*
+        version: link:../core-theory
       '@kitbag/tool-drone':
         specifier: workspace:*
         version: link:../tool-drone
@@ -311,6 +314,10 @@ importers:
         version: 5.1.0(@types/node@22.20.5)(vite@7.3.6(@types/node@22.20.5)(jiti@2.7.0)(lightningcss@1.30.1)(terser@5.49.0))
 
   packages/core-plugin-api:
+    dependencies:
+      '@kitbag/core-theory':
+        specifier: workspace:*
+        version: link:../core-theory
     devDependencies:
       '@types/react':
         specifier: ~19.3.0
@@ -318,9 +325,6 @@ importers:
       react-native-reanimated:
         specifier: 4.7.2
         version: 4.7.2(react-native-worklets@0.13.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
-      vitest:
-        specifier: ^5.1.0
-        version: 5.1.0(@types/node@22.20.5)(vite@7.3.6(@types/node@22.20.5)(jiti@2.7.0)(lightningcss@1.30.1)(terser@5.49.0))
 
   packages/core-state:
     dependencies:
@@ -333,6 +337,9 @@ importers:
       '@kitbag/core-plugin-api':
         specifier: workspace:*
         version: link:../core-plugin-api
+      '@kitbag/core-theory':
+        specifier: workspace:*
+        version: link:../core-theory
       zustand:
         specifier: ^5.0.16
         version: 5.0.16(@types/react@19.3.0)(react@19.3.0)
@@ -343,6 +350,24 @@ importers:
       react:
         specifier: 19.3.0
         version: 19.3.0
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/node@22.20.5)(vite@7.3.6(@types/node@22.20.5)(jiti@2.7.0)(lightningcss@1.30.1)(terser@5.49.0))
+
+  packages/core-theory:
+    devDependencies:
+      '@babel/core':
+        specifier: 7.29.7
+        version: 7.29.7
+      '@babel/preset-typescript':
+        specifier: 7.29.7
+        version: 7.29.7(@babel/core@7.29.7)
+      '@types/node':
+        specifier: ^22.20.5
+        version: 22.20.5
+      react-native-worklets:
+        specifier: 0.13.0
+        version: 0.13.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       vitest:
         specifier: ^5.1.0
         version: 5.1.0(@types/node@22.20.5)(vite@7.3.6(@types/node@22.20.5)(jiti@2.7.0)(lightningcss@1.30.1)(terser@5.49.0))
@@ -380,6 +405,9 @@ importers:
       '@kitbag/core-plugin-api':
         specifier: workspace:*
         version: link:../core-plugin-api
+      '@kitbag/core-theory':
+        specifier: workspace:*
+        version: link:../core-theory
     devDependencies:
       '@types/react':
         specifier: ~19.3.0
@@ -448,6 +476,9 @@ importers:
 
   packages/tool-intonation:
     dependencies:
+      '@kitbag/core-db':
+        specifier: workspace:*
+        version: link:../core-db
       '@kitbag/core-design':
         specifier: workspace:*
         version: link:../core-design
@@ -666,6 +697,9 @@ importers:
       '@kitbag/core-state':
         specifier: workspace:*
         version: link:../core-state
+      '@kitbag/core-theory':
+        specifier: workspace:*
+        version: link:../core-theory
     devDependencies:
       '@types/react':
         specifier: ~19.3.0

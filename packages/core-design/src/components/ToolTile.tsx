@@ -148,7 +148,7 @@ function Glyph({ name, style }: GlyphProps) {
 export interface ToolTileProps {
   readonly icon: IconName;
   readonly title: string;
-  readonly subtext: string;
+  readonly subtext?: string | undefined;
   readonly status: ToolStatus;
   readonly onPress?: (() => void) | undefined;
   readonly onLongPress?: (() => void) | undefined;
@@ -185,7 +185,7 @@ export function ToolTile({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${title}, ${subtext}`}
+      accessibilityLabel={rowLabel(title, subtext)}
       accessibilityState={{ disabled: upcoming }}
       disabled={upcoming}
       onPress={onPress}
@@ -203,7 +203,9 @@ export function ToolTile({
           {title}
         </Text>
       </View>
-      <Text style={styles.tileSubtext}>{subtext}</Text>
+      {subtext === undefined ? null : (
+        <Text style={styles.tileSubtext}>{subtext}</Text>
+      )}
     </Pressable>
   );
 }
@@ -286,7 +288,7 @@ export function ToolGrid({ tiles }: ToolGridProps) {
 export interface ToolRowProps {
   readonly icon: IconName;
   readonly title: string;
-  readonly subtitle: string;
+  readonly subtitle?: string | undefined;
   readonly status: ToolStatus;
   readonly onPress?: (() => void) | undefined;
   // `resume` draws the accent card with a play key: the Continue card.
@@ -322,7 +324,9 @@ export function ToolRow({
       </View>
       <View style={styles.rowBody}>
         <Text style={styles.rowTitle}>{title}</Text>
-        <Text style={styles.rowSubtitle}>{subtitle}</Text>
+        {subtitle === undefined ? null : (
+          <Text style={styles.rowSubtitle}>{subtitle}</Text>
+        )}
       </View>
       {resume ? (
         <View style={styles.play}>

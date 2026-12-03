@@ -12,7 +12,8 @@
     "@kitbag/core-design": "workspace:*",
     "@kitbag/core-native": "workspace:*",
     "@kitbag/core-plugin-api": "workspace:*",
-    "@kitbag/core-state": "workspace:*"
+    "@kitbag/core-state": "workspace:*",
+    "@kitbag/core-theory": "workspace:*"
   },
   "peerDependencies": {
     "react": ">=19",
