@@ -1,6 +1,8 @@
 import {
   createThemedStyles,
-  hitSlopFor,
+  hitBoxStyle,
+  hitExtension,
+  minTouchTargetDp,
   pitchKey,
   pitchKeyText,
   size,
@@ -12,7 +14,12 @@ import { Pressable, Text, View } from 'react-native';
 import { CHROMATIC_NAMES, type ChromaticName } from '../toneHost.ts';
 import { ROW_LABEL } from './droneCopy.ts';
 
-const KEY_HIT_SLOP = hitSlopFor(pitchKey.height, pitchKey.gap);
+const KEY_HIT_BOX = hitBoxStyle(
+  hitExtension(minTouchTargetDp, pitchKey.height, {
+    top: pitchKey.gap,
+    bottom: pitchKey.gap,
+  }),
+);
 const KEYS = CHROMATIC_NAMES.map((name, pitchClass) => ({ name, pitchClass }));
 const ROWS = Array.from({ length: KEYS.length / pitchKey.columns }, (_, row) =>
   KEYS.slice(row * pitchKey.columns, (row + 1) * pitchKey.columns),
@@ -21,9 +28,8 @@ const ROWS = Array.from({ length: KEYS.length / pitchKey.columns }, (_, row) =>
 const useStyles = createThemedStyles((theme) => ({
   grid: { gap: pitchKey.gap },
   row: { flexDirection: 'row', gap: pitchKey.gap },
+  cell: { ...KEY_HIT_BOX, flex: 1, minWidth: 0 },
   key: {
-    flex: 1,
-    minWidth: 0,
     height: pitchKey.height,
     borderRadius: pitchKey.radius,
     borderWidth: size.stroke,
@@ -57,11 +63,12 @@ function RootKey({ name, pitchClass, selected, onSelect }: RootKeyProps) {
       accessibilityRole="radio"
       accessibilityLabel={name}
       accessibilityState={{ checked: selected }}
-      hitSlop={KEY_HIT_SLOP}
-      style={[styles.key, selected && styles.keyOn]}
+      style={styles.cell}
       onPress={press}
     >
-      <Text style={[styles.label, selected && styles.labelOn]}>{name}</Text>
+      <View style={[styles.key, selected && styles.keyOn]}>
+        <Text style={[styles.label, selected && styles.labelOn]}>{name}</Text>
+      </View>
     </Pressable>
   );
 }

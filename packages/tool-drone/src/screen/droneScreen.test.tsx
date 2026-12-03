@@ -165,7 +165,10 @@ describe('both themes', () => {
     async (mode) => {
       const { Panel } = setup();
       const screen = await mount(<Panel insets={INSETS} />, mode);
-      const style = StyleSheet.flatten(screen.byLabel('A').props.style) as {
+      const [key] = screen
+        .byLabel('A')
+        .findAll((node) => String(node.type) === 'View');
+      const style = StyleSheet.flatten(key?.props.style) as {
         backgroundColor?: string;
       };
       expect(style.backgroundColor).toBe(buildTheme(mode).activeControlFill);
