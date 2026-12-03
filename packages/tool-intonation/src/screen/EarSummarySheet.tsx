@@ -33,7 +33,7 @@ const useStyles = createThemedStyles((theme) => ({
   band: { flexDirection: 'row', alignItems: 'center', gap: space.chipGap },
 }));
 
-function BandReached({ band }: { readonly band: BandCents }) {
+export function BandReached({ band }: { readonly band: BandCents }) {
   const styles = useStyles();
   return (
     <View style={styles.band}>

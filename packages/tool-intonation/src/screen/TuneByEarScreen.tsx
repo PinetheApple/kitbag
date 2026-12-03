@@ -40,6 +40,7 @@ import {
   signedCents,
   STOPPED_CAPTION,
   targetCaption,
+  targetDetail,
   tightenedHint,
   TONE_FAILED_CAPTION,
 } from './earText.ts';
@@ -257,8 +258,7 @@ export function TuneByEarScreen({
         <TargetRow
           rootMidi={target.rootMidi}
           intervalIndex={target.intervalIndex}
-          centsFromEqual={centsFromEqual}
-          inARow={IN_A_ROW_TO_TIGHTEN}
+          detail={targetDetail(IN_A_ROW_TO_TIGHTEN, centsFromEqual)}
           onPress={openExercise}
         />
         <View style={styles.spacer} />

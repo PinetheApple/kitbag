@@ -15,6 +15,8 @@ export const intonationStrip = {
 
 export const intonationMix = { bandRest: 0.18, bandHit: 0.35 } as const;
 
+export const intonationHold = { barHeight: 4, levelUpCardMs: 4000 } as const;
+
 export const intonationStatTile = {
   padV: space.rowGap,
   padH: space.sectionGap,

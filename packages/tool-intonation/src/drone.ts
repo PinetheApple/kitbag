@@ -21,7 +21,7 @@ export type DroneAbsence = 'switchedOff' | 'notInstalled';
 
 export type IntonationHost = Pick<
   ToolHost,
-  'store' | 'tone' | 'haptics' | 'drone'
+  'store' | 'tone' | 'tuner' | 'haptics' | 'drone'
 >;
 
 const ignore = (): void => undefined;

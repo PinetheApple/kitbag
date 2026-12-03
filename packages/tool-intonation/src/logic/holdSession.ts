@@ -86,16 +86,19 @@ export function startHoldSession(options: HoldOptions = {}): HoldSession {
 }
 
 function limitSeconds(session: HoldSession): number {
+  'worklet';
   return session.limit === 'open'
     ? Number.POSITIVE_INFINITY
     : session.limit * SECONDS_PER_MINUTE;
 }
 
 export function isHoldSessionDone(session: HoldSession): boolean {
+  'worklet';
   return session.sessionSeconds >= limitSeconds(session);
 }
 
 function usableSeconds(session: HoldSession, dtSeconds: number): number | null {
+  'worklet';
   if (!Number.isFinite(dtSeconds) || dtSeconds <= 0) return null;
   const left = limitSeconds(session) - session.sessionSeconds;
   return left > 0 ? Math.min(dtSeconds, left) : null;
@@ -105,6 +108,7 @@ function advanceHold(
   session: HoldSession,
   holdProgressSeconds: number,
 ): HoldSession {
+  'worklet';
   if (holdProgressSeconds < session.holdSeconds)
     return { ...session, holdProgressSeconds };
   return {
@@ -119,6 +123,7 @@ export function accumulateHold(
   session: HoldSession,
   sample: PitchSample,
 ): HoldSession {
+  'worklet';
   const dt = usableSeconds(session, sample.dtSeconds);
   if (dt === null) return session;
   const cents = sample.centsFromPure;

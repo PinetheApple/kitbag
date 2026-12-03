@@ -48,9 +48,7 @@ const INTERVALS = [
 
 export const INTERVAL_COUNT = INTERVALS.length;
 const FIFTH_NAME = '5th';
-export const FIFTH_INTERVAL = INTERVALS.findIndex(
-  ({ name }) => name === FIFTH_NAME,
-);
+export const FIFTH_INTERVAL = intervalIndexOf(FIFTH_NAME);
 const LETTERS: readonly Letter[] = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 const ACCIDENTAL: Readonly<Record<number, string>> = {
   [-1]: '♭',
@@ -58,12 +56,12 @@ const ACCIDENTAL: Readonly<Record<number, string>> = {
   1: '♯',
 };
 const MIDI_OCTAVE_SHIFT = 1;
-const MINUS = '−';
+export const MINUS = '−';
 const CENTS = '¢';
 const PERCENT = 100;
 const MISS_DECIMALS = 1;
 const FROM_EQUAL_DECIMALS = 1;
-const SEP = ' · ';
+export const SEP = ' · ';
 
 function octaveOf(naturalMidi: number): number {
   return Math.floor(naturalMidi / SEMITONES_PER_OCTAVE) - MIDI_OCTAVE_SHIFT;
@@ -119,13 +117,23 @@ export function signedCents(cents: number): string {
   return `${signOf(whole)}${String(Math.abs(whole))} ${CENTS}`;
 }
 
-function signedTenths(cents: number): string {
+export function intervalIndexOf(
+  name: (typeof INTERVALS)[number]['name'],
+): number {
+  return INTERVALS.findIndex((interval) => interval.name === name);
+}
+
+export function signedTenths(cents: number): string {
   const shown = Number(cents.toFixed(FROM_EQUAL_DECIMALS));
   return `${signOf(shown)}${Math.abs(shown).toFixed(FROM_EQUAL_DECIMALS)} ${CENTS}`;
 }
 
+export function pureDetail(centsFromEqual: number): string {
+  return `Pure, ${signedTenths(centsFromEqual)} from equal`;
+}
+
 export function targetDetail(inARow: number, centsFromEqual: number): string {
-  return `Pure, ${signedTenths(centsFromEqual)} from equal${SEP}${String(inARow)} in a row`;
+  return `${pureDetail(centsFromEqual)}${SEP}${String(inARow)} in a row`;
 }
 
 export function bandLabel(band: number): string {
@@ -142,6 +150,7 @@ export const STRIP_END_LABELS = {
 } as const;
 
 export const CENTRE_LABEL = 'Centre';
+export const ZERO_LABEL = '0';
 export const LISTEN_CAPTION = 'Listen · let go to answer';
 export const STOPPED_CAPTION = 'Stopped';
 export const START_HINT =
@@ -150,7 +159,6 @@ export const NO_DRONE_HINTS: Readonly<Record<DroneAbsence, string>> = {
   switchedOff: 'Starts once Drone is on.',
   notInstalled: 'Starts once Drone is installed.',
 };
-export const COMING_SOON = 'Coming soon';
 export const SAVED_NOTE = 'Saved on this phone.';
 export const TONE_FAILED_CAPTION = 'Couldn’t start the tone.';
 
