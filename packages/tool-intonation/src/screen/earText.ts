@@ -6,6 +6,7 @@ import {
   type Letter,
 } from '@kitbag/core-plugin-api';
 
+import type { DroneAbsence } from '../drone.ts';
 import {
   bestBandForTarget,
   type AnswerLimit,
@@ -145,7 +146,11 @@ export const LISTEN_CAPTION = 'Listen · let go to answer';
 export const STOPPED_CAPTION = 'Stopped';
 export const START_HINT =
   'Plays the drone, then a detuned tone. No microphone.';
-export const NO_DRONE_HINT = 'Starts once Drone is installed.';
+export const NO_DRONE_HINTS: Readonly<Record<DroneAbsence, string>> = {
+  switchedOff: 'Starts once Drone is on.',
+  notInstalled: 'Starts once Drone is installed.',
+};
+export const COMING_SOON = 'Coming soon';
 export const SAVED_NOTE = 'Saved on this phone.';
 export const TONE_FAILED_CAPTION = 'Couldn’t start the tone.';
 

@@ -9,12 +9,14 @@ import {
 import { useMemo } from 'react';
 import { Text, View } from 'react-native';
 
-import { NO_DRONE_HINT, START_HINT } from './earText.ts';
+import type { DroneAbsence } from '../drone.ts';
+import { NO_DRONE_HINTS, START_HINT } from './earText.ts';
 import type { DrillPhase } from './useEarDrill.ts';
 
 export interface EarDockProps {
   readonly phase: DrillPhase;
   readonly canStart: boolean;
+  readonly droneAbsence: DroneAbsence;
   readonly bottomInset: number;
   readonly onStart: () => void;
   readonly onStop: () => void;
@@ -39,6 +41,7 @@ const useStyles = createThemedStyles((theme) => ({
 export function EarDock({
   phase,
   canStart,
+  droneAbsence,
   bottomInset,
   onStart,
   onStop,
@@ -54,13 +57,15 @@ export function EarDock({
     return (
       <View style={[styles.dock, inset]}>
         <Button
-          fill
+          size="sheet"
           label="Start"
           icon="play"
           disabled={!canStart}
           onPress={onStart}
         />
-        <Text style={styles.hint}>{canStart ? START_HINT : NO_DRONE_HINT}</Text>
+        <Text style={styles.hint}>
+          {canStart ? START_HINT : NO_DRONE_HINTS[droneAbsence]}
+        </Text>
       </View>
     );
   }
@@ -70,6 +75,7 @@ export function EarDock({
       <ButtonRow>
         <Button
           fill
+          size="sheet"
           label="Stop"
           icon="stop"
           variant="ghost"
@@ -77,6 +83,7 @@ export function EarDock({
         />
         <Button
           fill
+          size="sheet"
           label={listening ? 'Check' : 'Next'}
           icon={listening ? 'check' : 'forward'}
           onPress={listening ? onCheck : onNext}

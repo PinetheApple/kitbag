@@ -73,11 +73,13 @@ let mounted: ReactTestRenderer | undefined;
 interface MountOptions {
   readonly withDrone?: boolean;
   readonly droneAtRegister?: boolean;
+  readonly props?: Partial<TuneByEarScreenProps>;
 }
 
 async function mount({
   withDrone = true,
   droneAtRegister = withDrone,
+  props = {},
 }: MountOptions = {}) {
   const fakes = fakeHost(droneAtRegister);
   const plugin = register(fakes.host);
@@ -90,7 +92,7 @@ async function mount({
     renderer = create(
       <ThemeProvider mode="dark">
         <SheetHost topInset={0}>
-          {createElement(screen, { insets: INSETS })}
+          {createElement(screen, { insets: INSETS, ...props })}
         </SheetHost>
       </ThemeProvider>,
     );
@@ -477,15 +479,30 @@ describe('Tune by ear', () => {
     expect(disabled(screen.byLabel('Start'))).toBe(true);
   });
 
-  it('offers both modes and keeps the choice', async () => {
+  it('offers Turn on Drone when Drone is switched off', async () => {
+    const turnOn = vi.fn();
+    const screen = await mount({
+      withDrone: false,
+      props: { droneAbsence: 'switchedOff', onDroneAction: turnOn },
+    });
+    expect(screen.has('Drone is off')).toBe(true);
+    expect(screen.has('Starts once Drone is on.')).toBe(true);
+    await screen.press('Turn on Drone');
+    expect(turnOn).toHaveBeenCalledOnce();
+  });
+
+  it('shows Sing or play as coming soon and keeps Tune by ear', async () => {
     const screen = await mount();
     await screen.press('Mode: Tune by ear. Change mode');
     expect(screen.has('Both modes use the same target, drone and bands.')).toBe(
       true,
     );
-    await screen.press(
-      'Sing or play. The microphone hears you hold the target.',
+    expect(screen.has('Coming soon')).toBe(true);
+    const sing = screen.byLabel(
+      'Sing or play. The microphone hears you hold the target.. Coming soon',
     );
-    expect(screen.store.getState().mode).toBe('singOrPlay');
+    expect(sing.props.disabled).toBe(true);
+    expect(disabled(sing)).toBe(true);
+    expect(screen.store.getState().mode).toBe('tuneByEar');
   });
 });
