@@ -91,12 +91,12 @@ vi.mock('@/settings/SettingsFrame', async () => {
   };
 });
 
-const ID = 'drone';
-const NAME = 'Drone';
+const ID = 'chords';
+const NAME = 'Chords';
 const ROOT = `/t/${ID}`;
 const VERSION = '1.0.2';
 const HOST_VERSION = '0.32.0';
-const SCREEN = 'DroneScreen';
+const SCREEN = 'ChordsScreen';
 const TOOL_PAGE = { pathname: '/settings/tools/[id]', params: { id: ID } };
 
 let renders = 0;
@@ -225,9 +225,9 @@ describe('a downloaded tool that throws while drawing', () => {
 
     expect(card(root)).toEqual({
       tone: 'danger',
-      title: 'Drone stopped working',
+      title: 'Chords stopped working',
     });
-    expect(buttons(root)).toEqual(['Back', 'Turn off Drone']);
+    expect(buttons(root)).toEqual(['Back', 'Turn off Chords']);
     expect(router.dismissTo).not.toHaveBeenCalled();
   });
 
@@ -254,7 +254,7 @@ describe('a downloaded tool that throws while drawing', () => {
 
   it('turns the tool off and goes back', async () => {
     const root = await open();
-    press(root, 'Turn off Drone');
+    press(root, 'Turn off Chords');
     expect(router.back).toHaveBeenCalledOnce();
     expect(state.getToolsStore().getState().off).toEqual([]);
     expect(router.dismissTo).not.toHaveBeenCalled();
@@ -297,13 +297,13 @@ describe('a downloaded tool that cannot be loaded', () => {
     [
       KB_TOOL_REJECTION.signature,
       'danger',
-      'Drone failed its check',
-      ['Back', 'Turn off Drone'],
+      'Chords failed its check',
+      ['Back', 'Turn off Chords'],
     ],
     [
       KB_TOOL_REJECTION.withdrawn,
       'danger',
-      'Drone 1.0.2 was withdrawn',
+      'Chords 1.0.2 was withdrawn',
       ['Open tool page', 'Back'],
     ],
     [
@@ -333,7 +333,7 @@ describe('a downloaded tool that cannot be loaded', () => {
     await open();
 
     expect(JSON.stringify(renderer?.toJSON())).toContain(
-      'Kitbag 0.32.0 changed what tools run on, so this Drone can’t open until you update it.',
+      'Kitbag 0.32.0 changed what tools run on, so this Chords can’t open until you update it.',
     );
   });
 
@@ -353,7 +353,7 @@ describe('a downloaded tool that cannot be loaded', () => {
         lifecycle: KB_TOOL_LIFECYCLE.withdrawn,
         replacementAvailable: true,
       },
-      'Drone 1.0.2 was withdrawn',
+      'Chords 1.0.2 was withdrawn',
     ],
     [
       'was signed with a withdrawn key and has no replacement',
@@ -367,7 +367,7 @@ describe('a downloaded tool that cannot be loaded', () => {
     [
       'is withdrawn with a replacement',
       { lifecycle: KB_TOOL_LIFECYCLE.withdrawn, replacementAvailable: true },
-      'Drone 1.0.2 was withdrawn',
+      'Chords 1.0.2 was withdrawn',
     ],
     [
       'is paused by Kitbag',
@@ -394,15 +394,15 @@ describe('a downloaded tool that cannot be loaded', () => {
     });
     const root = await open();
 
-    expect(card(root).title).toBe('Drone failed its check');
-    expect(buttons(root)).toEqual(['Back', 'Turn off Drone']);
+    expect(card(root).title).toBe('Chords failed its check');
+    expect(buttons(root)).toEqual(['Back', 'Turn off Chords']);
   });
 
   it('names the tool whose data is kept when it stopped working', async () => {
     await open();
 
     expect(JSON.stringify(renderer?.toJSON())).toContain(
-      'The rest of Kitbag still works, and Drone’s data is kept.',
+      'The rest of Kitbag still works, and Chords’s data is kept.',
     );
   });
 
@@ -442,7 +442,7 @@ describe('a downloaded tool that cannot be loaded', () => {
   it('turns a tool that failed its check off and goes back', async () => {
     await failsVerify(KB_TOOL_REJECTION.signature);
     const root = await open();
-    press(root, 'Turn off Drone');
+    press(root, 'Turn off Chords');
     leave();
 
     expect(router.back).toHaveBeenCalledOnce();

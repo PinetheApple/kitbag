@@ -37,6 +37,14 @@ vi.mock('react-native', async (original) => ({
   TurboModuleRegistry: { getEnforcing: () => native },
 }));
 
+vi.mock('./ToolFailureScreen.tsx', async () => {
+  const { createElement: h } = await import('react');
+  return {
+    ToolFailureScreen: (props: Record<string, unknown>) =>
+      h('ToolFailureScreen', props),
+  };
+});
+
 const ID = 'chords';
 const ROOT = `/t/${ID}`;
 const HOST = { engine: {}, store: {} };

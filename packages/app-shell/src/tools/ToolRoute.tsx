@@ -77,15 +77,19 @@ export function ToolRoute() {
       ? undefined
       : findDownloadedTool(catalogue, BUILT_TOOL_IDS, id);
   const manifest = installedManifestOf(tool);
-  const result = useToolLoad(id, manifest !== undefined, host);
+  const shownFailure = tool === undefined ? null : catalogueFailure(tool);
+  const result = useToolLoad(
+    id,
+    manifest !== undefined && shownFailure === null,
+    host,
+  );
   const screen =
     result?.ok === true &&
     manifest !== undefined &&
     routesDeclared(result.plugin, manifest.routes)
       ? screenFor(result.plugin, segments)
       : undefined;
-  const failure =
-    tool === undefined ? null : (catalogueFailure(tool) ?? loadFailure(result));
+  const failure = shownFailure ?? loadFailure(result);
   useLoadEnded(id, result, screen !== undefined);
 
   if (unreadable) return <HomeRedirect />;
