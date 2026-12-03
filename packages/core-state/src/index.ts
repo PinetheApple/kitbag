@@ -299,6 +299,7 @@ export {
   type ToolJob,
 } from './tools/installStore.ts';
 export { followDownloadedSwitches } from './tools/downloadedSwitches.ts';
+export { newToolsOff, type ToolsHistory } from './tools/newTools.ts';
 export { useToolCatalogue } from './tools/useToolCatalogue.ts';
 export { useToolInstall } from './tools/useToolInstall.ts';
 export { createToolStore } from './toolStore/createToolStore.ts';

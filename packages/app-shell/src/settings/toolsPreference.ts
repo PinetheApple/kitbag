@@ -1,4 +1,8 @@
-import type { ToolsPersistence } from '@kitbag/core-state';
+import {
+  newToolsOff,
+  type ToolsHistory,
+  type ToolsPersistence,
+} from '@kitbag/core-state';
 
 import type { StoredPreference } from '../runtime/storedPreference.ts';
 
@@ -9,10 +13,7 @@ export function toolEnabledKey(toolId: string): string {
   return `tool_enabled_${toolId}`;
 }
 
-export function toolsPersistence(
-  stored: (key: string) => StoredPreference,
-  roster: readonly string[],
-): ToolsPersistence {
+function storedSwitches(stored: (key: string) => StoredPreference) {
   const switches = new Map<string, StoredPreference>();
   const switchFor = (toolId: string): StoredPreference => {
     const known = switches.get(toolId);
@@ -21,15 +22,31 @@ export function toolsPersistence(
     switches.set(toolId, added);
     return added;
   };
+  return { switches, switchFor };
+}
+
+export function toolsPersistence(
+  stored: (key: string) => StoredPreference,
+  roster: readonly string[],
+  history: ToolsHistory,
+): ToolsPersistence {
+  const { switches, switchFor } = storedSwitches(stored);
   const offAmong = (toolIds: readonly string[]) =>
     toolIds.filter((toolId) => switchFor(toolId).read() === OFF);
-  return {
-    load: () => offAmong(roster),
-    loadFor: offAmong,
-    save: (off) => {
-      const toolIds = new Set([...roster, ...off, ...switches.keys()]);
-      for (const toolId of toolIds)
-        switchFor(toolId).write(off.includes(toolId) ? OFF : ON);
-    },
+  const save = (off: readonly string[]) => {
+    const toolIds = new Set([...roster, ...off, ...switches.keys()]);
+    for (const toolId of toolIds)
+      switchFor(toolId).write(off.includes(toolId) ? OFF : ON);
   };
+  const load = () => {
+    const storedIds = roster.filter(
+      (toolId) => switchFor(toolId).read() !== undefined,
+    );
+    const storedOff = offAmong(roster);
+    if (storedIds.length === roster.length) return storedOff;
+    const off = [...storedOff, ...newToolsOff(roster, storedIds, history)];
+    save(off);
+    return off;
+  };
+  return { load, loadFor: offAmong, save };
 }

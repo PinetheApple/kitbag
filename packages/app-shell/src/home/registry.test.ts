@@ -5,6 +5,7 @@ import {
   continueTarget,
   HOME_TOOLS,
   TOOL_ID,
+  TOOL_IDS_BEFORE_SWITCH_TRACKING,
 } from './registry.ts';
 
 const ALL_ON = () => true;
@@ -61,6 +62,18 @@ describe('the Practice history shortcut', () => {
     const shortcut = HOME_TOOLS.find((t) => t.id === TOOL_ID.practiceHistory);
     expect(shortcut?.homeTile?.route).toBe('/practice');
     expect(BUILT_TOOL_IDS).not.toContain(TOOL_ID.practiceHistory);
+  });
+});
+
+describe('TOOL_IDS_BEFORE_SWITCH_TRACKING', () => {
+  it('stays the five tools built before switches were stored', () => {
+    expect(TOOL_IDS_BEFORE_SWITCH_TRACKING).toEqual([
+      'metronome',
+      'tuner',
+      'library',
+      'stems',
+      'sync',
+    ]);
   });
 });
 
