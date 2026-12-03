@@ -28,7 +28,13 @@ cat > "$FAKE_BIN/clang-format" <<'STUB'
 #!/usr/bin/env bash
 printf '%s\n' "$@" > "$CLANG_FORMAT_ARGS"
 STUB
-printf '#!/usr/bin/env bash\nexit 0\n' > "$FAKE_BIN/clang-tidy"
+cat > "$FAKE_BIN/clang-tidy" <<'STUB'
+#!/usr/bin/env bash
+for arg in "$@"; do
+  [[ $arg == *bad.cpp ]] && echo "$arg:1:1: error: tidy rejects this"
+done
+exit 1
+STUB
 cat > "$FAKE_BIN/git" <<'STUB'
 #!/usr/bin/env bash
 [[ -n ${GIT_DIFF_FAILS:-} && $1 == diff ]] && exit 128
@@ -211,6 +217,15 @@ dir=$(make_fixture)
 printf '%s\n' {1..401} > "$dir/native/audio_core/src/long.cpp"
 run_lint "$dir" --cpp
 expect_status "--cpp still gates file length" "$EXIT_LINT_FAILED" "401 lines exceeds"
+
+dir=$(make_fixture)
+stage "$dir" native/audio_core/src/a.cpp native/audio_core/src/bad.cpp native/audio_core/src/c.cpp
+LINT_JOBS=2 run_lint "$dir" --cpp
+expect_status "LINT_JOBS=2 still reports a clang-tidy error from one file" "$EXIT_LINT_FAILED" \
+  "native/audio_core/src/bad.cpp:1:1: error: tidy rejects this"
+
+LINT_JOBS=0 run_lint "$dir" --cpp
+expect_status "a non-positive LINT_JOBS is a usage error" "$EXIT_USAGE" "LINT_JOBS"
 
 echo "usage"
 run_lint "$dir" --help
