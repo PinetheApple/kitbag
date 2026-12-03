@@ -83,8 +83,8 @@ vi.mock('@kitbag/core-state', async (original) => ({
     onAdd: vi.fn(),
     onCreate: vi.fn(),
   }),
-  analysisFailure: () => shown.failure,
-  rowFilesOf: () => shown.files,
+  useRowFailure: (row: unknown) => (row === null ? null : shown.failure),
+  useRowFiles: (row: unknown) => (row === null ? null : shown.files),
   cleanName: (name: string) => name,
 }));
 
