@@ -17,8 +17,10 @@ const TAPPED_BPM = 88;
 const TWO_TAPS = 2;
 const TOUCH_UPTIME_MS = 3000;
 const DEEP_SLEEP_GAP_MS = 60_000;
+const LIBRARY_WORDS = 'via your library';
 
 const drawn = vi.hoisted(() => ({
+  sheets: [] as Props[],
   keypad: [] as Props[],
   readouts: [] as Props[],
   presets: [] as Props[],
@@ -84,7 +86,10 @@ vi.mock('@kitbag/core-design', async (original) => {
   return {
     ...(await original<Record<string, unknown>>()),
     createThemedStyles: () => () => ({}),
-    Sheet: (props: Props) => h('section', null, props.children),
+    Sheet: (props: Props) => {
+      drawn.sheets.push(props);
+      return h('section', null, props.children);
+    },
     NumpadKeypad: capture(drawn.keypad),
     NumpadReadout: capture(drawn.readouts),
     PresetButton: capture(drawn.presets),
@@ -99,14 +104,15 @@ vi.mock('./playAlongHooks.ts', () => ({
 
 const { TempoSheet } = await import('./TempoSheet.tsx');
 
-function render(onDismiss = vi.fn()) {
+function render(onDismiss = vi.fn(), sourceWords = LIBRARY_WORDS) {
+  drawn.sheets.length = 0;
   drawn.keypad.length = 0;
   drawn.readouts.length = 0;
   drawn.presets.length = 0;
   renderToStaticMarkup(
     createElement(TempoSheet, {
       visible: true,
-      sourceWords: 'via your library',
+      sourceWords,
       bottomInset: 0,
       onDismiss,
     }),
@@ -245,4 +251,14 @@ it('shows an analysed tempo rounded while the ladder keeps it whole', () => {
     'Tap',
   ]);
   expect(ladder.bpm).toBe(ANALYSED_BPM);
+});
+
+it('names the source after the tempo it replaces', () => {
+  render();
+  expect(drawn.sheets[0]?.titleDetail).toBe(`was 172 ${LIBRARY_WORDS}`);
+});
+
+it('shows only the tempo it replaces when no source named it', () => {
+  render(vi.fn(), '');
+  expect(drawn.sheets[0]?.titleDetail).toBe('was 172');
 });

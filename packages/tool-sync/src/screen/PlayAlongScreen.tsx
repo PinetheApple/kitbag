@@ -9,6 +9,7 @@ import {
   playAlongView,
   type PlayAlongView,
 } from '../logic/playAlongView.ts';
+import { sheetSourceWords } from '../logic/sheetSourceWords.ts';
 import { MIN_SESSIONS_TO_CHOOSE } from '../logic/sourceRows.ts';
 import { ClickSoundSheet } from './ClickSoundSheet.tsx';
 import { PermissionExplainer } from './PermissionExplainer.tsx';
@@ -170,7 +171,7 @@ function PlayAlongSheets({
       />
       <TempoSheet
         visible={sheets.sheet === 'tempo'}
-        sourceWords={line.lead + line.rung}
+        sourceWords={sheetSourceWords(line)}
         bottomInset={bottomInset}
         onDismiss={close}
       />
