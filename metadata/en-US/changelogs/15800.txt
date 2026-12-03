@@ -1,0 +1,1 @@
+• Installed tools now get their own tile on Home, after your other tiles.
