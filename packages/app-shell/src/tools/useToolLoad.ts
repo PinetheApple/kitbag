@@ -15,9 +15,9 @@ interface Loaded {
   readonly result: ToolLoadResult;
 }
 
-function crashed(error: ToolLoadError): void {
+function recordCrash(error: ToolLoadError): void {
   console.error(error.message, error.cause);
-  getToolBreakerStore().getState().strike(error.id);
+  getToolBreakerStore().getState().loadCrashed(error.id);
 }
 
 export function useToolLoad(
@@ -29,10 +29,10 @@ export function useToolLoad(
   useEffect(() => {
     if (!installed) return undefined;
     let live = true;
-    void loadTool(id, { host, modules: hostModule, onCrash: crashed }).then(
+    void loadTool(id, { host, modules: hostModule, onCrash: recordCrash }).then(
       (result) => {
         if (live) setLoaded({ id, result });
-        else if (result.ok) endToolLoading(id);
+        else endToolLoading(id);
       },
     );
     return () => {

@@ -445,6 +445,7 @@ export const KB_TOOL_REJECTION = {
   tooLarge: 'E_TOOL_TOO_LARGE',
   status: 'E_TOOL_STATUS',
   revoked: 'E_TOOL_REVOKED',
+  stopped: 'E_TOOL_STOPPED',
 } as const;
 export type KB_TOOL_REJECTION = (typeof KB_TOOL_REJECTION)[keyof typeof KB_TOOL_REJECTION];
 

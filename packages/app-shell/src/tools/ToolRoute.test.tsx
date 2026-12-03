@@ -122,9 +122,6 @@ beforeEach(async () => {
     .getToolInstallStore()
     .setState({ catalogue: catalogueWith(installed()) });
   state.getToolsStore().setState({ off: [] });
-  state
-    .getToolBreakerStore()
-    .setState({ strikes: { [ID]: 1 }, stopped: [], diedLoading: [] });
   ({ default: Route } = await import('@/app/t/[tool]/index'));
 });
 
@@ -255,14 +252,16 @@ describe('the downloaded-tool route', () => {
     expect(router.dismissTo).toHaveBeenCalledWith('/');
   });
 
-  it('ends the loading mark and clears strikes once the screen has mounted', async () => {
+  it('ends the loading mark and clears render strikes once the screen has mounted', async () => {
+    state.getToolBreakerStore().getState().strikeRender(ID);
     await open(ID);
 
     expect(loader.endToolLoading).toHaveBeenCalledWith(ID);
-    expect(state.getToolBreakerStore().getState().strikes).toEqual({});
+    expect(state.getToolBreakerStore().getState().renderStrikes).toEqual({});
   });
 
-  it('keeps the loading mark and strikes when the first screen throws', async () => {
+  it('keeps the loading mark and render strikes when the first screen throws', async () => {
+    state.getToolBreakerStore().getState().strikeRender(ID);
     const thrown = new Error('render failed');
     function Broken(): never {
       throw thrown;
@@ -279,17 +278,58 @@ describe('the downloaded-tool route', () => {
 
     quiet.mockRestore();
     expect(loader.endToolLoading).not.toHaveBeenCalled();
-    expect(state.getToolBreakerStore().getState().strikes).toEqual({ [ID]: 1 });
+    expect(state.getToolBreakerStore().getState().renderStrikes).toEqual({
+      [ID]: 1,
+    });
   });
 
-  it('ends the loading mark but keeps strikes when nothing is shown', async () => {
+  it('ends the loading mark but keeps render strikes when nothing is shown', async () => {
+    state.getToolBreakerStore().getState().strikeRender(ID);
     await open(ID, ['chord', 'c']);
 
     expect(loader.endToolLoading).toHaveBeenCalledWith(ID);
-    expect(state.getToolBreakerStore().getState().strikes).toEqual({ [ID]: 1 });
+    expect(state.getToolBreakerStore().getState().renderStrikes).toEqual({
+      [ID]: 1,
+    });
   });
 
-  it('counts a load crash as a strike, and a second one stops the tool', async () => {
+  it('ends the loading mark after a failed load', async () => {
+    const { ToolLoadError, TOOL_LOAD_CODE, TOOL_LOAD_STAGE } =
+      await import('@kitbag/core-native');
+    loads({
+      ok: false,
+      error: new ToolLoadError(
+        ID,
+        TOOL_LOAD_STAGE.register,
+        TOOL_LOAD_CODE.notRegistered,
+      ),
+    });
+    await open(ID);
+
+    expect(loader.endToolLoading).toHaveBeenCalledExactlyOnceWith(ID);
+  });
+
+  it('ends the loading mark of a load that lands after the route has gone', async () => {
+    let land: (result: ToolLoadResult) => void = () => undefined;
+    loader.loadTool.mockReturnValue(
+      new Promise((resolve) => {
+        land = resolve;
+      }),
+    );
+    await open(ID);
+    act(() => {
+      renderer?.unmount();
+    });
+
+    await act(async () => {
+      land({ ok: true, plugin: PLUGIN });
+      await Promise.resolve();
+    });
+
+    expect(loader.endToolLoading).toHaveBeenCalledExactlyOnceWith(ID);
+  });
+
+  it('stops a tool on its first crash while loading', async () => {
     const { ToolLoadError, TOOL_LOAD_STAGE } =
       await import('@kitbag/core-native');
     loader.loadTool.mockReturnValue(new Promise(() => undefined));
@@ -311,7 +351,7 @@ describe('the downloaded-tool route', () => {
   });
 
   it('does not load a tool the breaker stopped, and goes Home', async () => {
-    state.getToolBreakerStore().setState({ stopped: [ID] });
+    state.getToolBreakerStore().getState().loadCrashed(ID);
     await open(ID);
 
     expect(shown()).toBeNull();

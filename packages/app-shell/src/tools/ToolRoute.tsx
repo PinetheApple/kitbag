@@ -53,8 +53,8 @@ function useCatalogue() {
   return { catalogue, unreadable };
 }
 
-// Runs after the screen's own commit, so a first render that throws never
-// clears the loading mark and the next start counts the strike.
+// Runs after the screen's own commit, so a first render that throws keeps the
+// loading mark and the next start counts a death while loading.
 function useLoadSettled(
   id: string,
   result: ToolLoadResult | undefined,

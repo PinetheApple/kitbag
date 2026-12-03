@@ -18,7 +18,7 @@ class ToolLoadMarkersTest {
 
   private fun dieLoading(id: String = TestTool.ID): ToolStartState {
     val start = markers()
-    start.loading(id)
+    start.markLoading(id)
     return start.startState()
   }
 
@@ -28,20 +28,20 @@ class ToolLoadMarkersTest {
   fun `a tool being loaded is on disk until its load ends`() {
     val markers = markers()
 
-    markers.loading(TestTool.ID)
+    markers.markLoading(TestTool.ID)
     assertTrue(file.readText().contains(TestTool.ID))
 
-    markers.ended(TestTool.ID)
+    markers.markEnded(TestTool.ID)
     assertFalse(file.exists())
   }
 
   @Test
   fun `ending another tool's load keeps this one's marker`() {
     val markers = markers()
-    markers.loading(TestTool.ID)
-    markers.loading(OTHER_ID)
+    markers.markLoading(TestTool.ID)
+    markers.markLoading(OTHER_ID)
 
-    markers.ended(OTHER_ID)
+    markers.markEnded(OTHER_ID)
 
     assertEquals(listOf(TestTool.ID), markers().startState().diedLoading)
   }
@@ -59,7 +59,7 @@ class ToolLoadMarkersTest {
   @Test
   fun `a load started this process is not reported as a death`() {
     val markers = markers()
-    markers.loading(TestTool.ID)
+    markers.markLoading(TestTool.ID)
 
     assertEquals(emptyList<String>(), markers.startState().diedLoading)
   }
@@ -76,8 +76,8 @@ class ToolLoadMarkersTest {
   fun `a load that ends without rendering does not break the run of deaths`() {
     dieLoading()
     markers().apply {
-      loading(TestTool.ID)
-      ended(TestTool.ID)
+      markLoading(TestTool.ID)
+      markEnded(TestTool.ID)
     }
     dieLoading()
 
@@ -101,9 +101,9 @@ class ToolLoadMarkersTest {
   fun `forgetting a tool's deaths starts its count again`() {
     dieLoading()
     markers().apply {
-      loading(TestTool.ID)
+      markLoading(TestTool.ID)
       forget(TestTool.ID)
-      ended(TestTool.ID)
+      markEnded(TestTool.ID)
     }
 
     dieLoading()
@@ -121,12 +121,26 @@ class ToolLoadMarkersTest {
   }
 
   @Test
-  fun `an unreadable marker file reports nothing, warns and is cleared`() {
-    file.writeText("{not json")
+  fun `an unreadable marker file reports nothing, warns and is set aside`() {
+    file.writeText(UNREADABLE)
 
     assertEquals(ToolStartState(emptyList(), emptyList()), markers().startState())
     assertEquals(1, warnings.size)
     assertFalse(file.exists())
+    assertEquals(listOf(UNREADABLE), dir.listFiles().orEmpty().map { it.readText() })
+  }
+
+  @Test
+  fun `forgetting a stopped tool lets this start load it again`() {
+    dieLoading()
+    dieLoading()
+    val start = markers()
+    assertTrue(start.isStopped(TestTool.ID))
+
+    start.forget(TestTool.ID)
+
+    assertFalse(start.isStopped(TestTool.ID))
+    assertEquals(ToolStartState(emptyList(), emptyList()), start.startState())
   }
 
   @Test
@@ -144,5 +158,6 @@ class ToolLoadMarkersTest {
   private companion object {
     const val MARKER_FILE = ".loading.json"
     const val OTHER_ID = "other"
+    const val UNREADABLE = "{not json"
   }
 }

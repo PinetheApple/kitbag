@@ -129,7 +129,7 @@ class KitbagToolsModule(reactContext: ReactApplicationContext) : NativeKitbagToo
 
   override fun forgetToolDeaths(toolId: String) = onIo("forget deaths of $toolId") { markers.forget(toolId) }
 
-  override fun endToolLoading(toolId: String) = onIo("end loading $toolId") { markers.ended(toolId) }
+  override fun endToolLoading(toolId: String) = onIo("end loading $toolId") { markers.markEnded(toolId) }
 
   private fun onIo(what: String, work: () -> Unit) {
     try {

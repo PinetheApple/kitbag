@@ -192,9 +192,7 @@ async function load(
       new ToolLoadError(id, TOOL_LOAD_STAGE.verify, nativeCode(error), error),
     );
   }
-  const result = evaluate(id, options);
-  if (!result.ok) endToolLoading(id);
-  return result;
+  return evaluate(id, options);
 }
 
 export function endToolLoading(id: string): void {

@@ -303,9 +303,7 @@ export { useToolCatalogue } from './tools/useToolCatalogue.ts';
 export { useToolInstall } from './tools/useToolInstall.ts';
 export {
   configureToolBreaker,
-  createToolBreakerStore,
   getToolBreakerStore,
-  TOOL_STRIKES_TO_STOP,
   type ToolBreakerRuntime,
   type ToolBreakerStore,
 } from './toolBreaker/store.ts';

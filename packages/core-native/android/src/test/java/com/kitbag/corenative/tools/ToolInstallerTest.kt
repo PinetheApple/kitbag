@@ -26,9 +26,11 @@ class ToolInstallerTest {
   }
 
   private object NoMarkers : ToolLoadMarking {
-    override fun loading(id: String) = Unit
+    override fun isStopped(id: String) = false
 
-    override fun ended(id: String) = Unit
+    override fun markLoading(id: String) = Unit
+
+    override fun markEnded(id: String) = Unit
   }
 
   private val root: File = Files.createTempDirectory("kitbag-installer").toFile().apply { deleteOnExit() }

@@ -308,14 +308,14 @@ it.each([
     },
   ],
   ['a bundle that registers nothing', () => undefined],
-])('ends the native loading mark after %s', async (_, arrange) => {
+  [
+    'a loaded tool',
+    () => {
+      evaluatesTo(ID, () => PLUGIN);
+    },
+  ],
+])('leaves the loading mark after %s', async (_, arrange) => {
   arrange();
-  await load();
-  expect(tools.endToolLoading).toHaveBeenCalledExactlyOnceWith(ID);
-});
-
-it('leaves the loading mark of a loaded tool for its first screen to end', async () => {
-  evaluatesTo(ID, () => PLUGIN);
   await load();
   expect(tools.endToolLoading).not.toHaveBeenCalled();
 });

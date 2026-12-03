@@ -14,29 +14,31 @@ import {
 import { resumeTest, toolOnTest } from './toolsOn.ts';
 
 const DOWNLOADED_ID = 'chords';
+const NOTHING_STOPPED: readonly string[] = [];
+const onTest = (off: readonly string[]) => toolOnTest(off, NOTHING_STOPPED);
 
 const ids = (tiles: readonly { readonly toolId: string }[]) =>
   tiles.map((t) => t.toolId);
 
 describe('toolOnTest', () => {
   it('has every tool on by default', () => {
-    const isOn = toolOnTest([]);
+    const isOn = onTest([]);
     expect(HOME_TOOLS.every((tool) => isOn(tool.id))).toBe(true);
   });
 
   it('reports a switched-off tool as off', () => {
-    expect(toolOnTest([TOOL_ID.tuner])(TOOL_ID.tuner)).toBe(false);
+    expect(onTest([TOOL_ID.tuner])(TOOL_ID.tuner)).toBe(false);
   });
 
   it('never switches off a tool the Tools screen does not list', () => {
-    expect(toolOnTest([TOOL_ID.practiceHistory])(TOOL_ID.practiceHistory)).toBe(
+    expect(onTest([TOOL_ID.practiceHistory])(TOOL_ID.practiceHistory)).toBe(
       true,
     );
   });
 
   it('switches a downloaded tool on and off by its id', () => {
-    expect(toolOnTest([])(DOWNLOADED_ID)).toBe(true);
-    expect(toolOnTest([DOWNLOADED_ID])(DOWNLOADED_ID)).toBe(false);
+    expect(onTest([])(DOWNLOADED_ID)).toBe(true);
+    expect(onTest([DOWNLOADED_ID])(DOWNLOADED_ID)).toBe(false);
   });
 
   it('treats a tool the crash-loop breaker stopped as off', () => {
@@ -45,12 +47,12 @@ describe('toolOnTest', () => {
   });
 
   it('switches Play along off like any built tool', () => {
-    expect(toolOnTest([TOOL_ID.sync])(TOOL_ID.sync)).toBe(false);
+    expect(onTest([TOOL_ID.sync])(TOOL_ID.sync)).toBe(false);
   });
 });
 
 describe('Home and Arrange with a tool off', () => {
-  const isOn = toolOnTest([TOOL_ID.tuner]);
+  const isOn = onTest([TOOL_ID.tuner]);
 
   it('leave the off tool out of the grid and the Arrange sheet', () => {
     expect(ids(shownArrangement(undefined, isOn))).toEqual([
@@ -80,7 +82,7 @@ describe('Home and Arrange with a tool off', () => {
       shownArrangement(undefined, isOn),
       isOn,
     );
-    expect(ids(shownArrangement(saved, toolOnTest([])))).toEqual(
+    expect(ids(shownArrangement(saved, onTest([])))).toEqual(
       ids(homeArrangement(undefined)),
     );
   });
@@ -89,7 +91,7 @@ describe('Home and Arrange with a tool off', () => {
 describe('Continue with a tool off', () => {
   it('skips the last tool when it is off', () => {
     expect(
-      continueTarget(TOOL_ID.tuner, HOME_TOOLS, toolOnTest([TOOL_ID.tuner])),
+      continueTarget(TOOL_ID.tuner, HOME_TOOLS, onTest([TOOL_ID.tuner])),
     ).toBeUndefined();
   });
 
@@ -103,12 +105,12 @@ describe('Continue with a tool off', () => {
   };
 
   it('never resumes a tool that died while loading', () => {
-    const isOn = resumeTest(toolOnTest([]), [DOWNLOADED_ID]);
+    const isOn = resumeTest(onTest([]), [DOWNLOADED_ID]);
     expect(continueTarget(DOWNLOADED_ID, [downloaded], isOn)).toBeUndefined();
   });
 
   it('resumes a downloaded tool that did not die while loading', () => {
-    const isOn = resumeTest(toolOnTest([]), [TOOL_ID.tuner]);
+    const isOn = resumeTest(onTest([]), [TOOL_ID.tuner]);
     expect(continueTarget(DOWNLOADED_ID, [downloaded], isOn)?.id).toBe(
       DOWNLOADED_ID,
     );
@@ -116,8 +118,7 @@ describe('Continue with a tool off', () => {
 
   it('still resumes the last tool when another is off', () => {
     expect(
-      continueTarget(TOOL_ID.tuner, HOME_TOOLS, toolOnTest([TOOL_ID.stems]))
-        ?.id,
+      continueTarget(TOOL_ID.tuner, HOME_TOOLS, onTest([TOOL_ID.stems]))?.id,
     ).toBe(TOOL_ID.tuner);
   });
 });

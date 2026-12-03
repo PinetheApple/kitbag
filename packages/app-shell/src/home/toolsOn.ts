@@ -4,11 +4,10 @@ import { useMemo } from 'react';
 import { BUILT_TOOL_IDS, HOME_TOOLS, type ToolOnTest } from './registry.ts';
 
 const COMPILED_IN_IDS = HOME_TOOLS.map((tool) => tool.id);
-const NONE: readonly string[] = [];
 
 export function toolOnTest(
   off: readonly string[],
-  stopped: readonly string[] = NONE,
+  stopped: readonly string[],
 ): ToolOnTest {
   const on = toolsOn(BUILT_TOOL_IDS, off);
   return (toolId) => {

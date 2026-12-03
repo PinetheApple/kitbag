@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { createToolInstallStore, type ToolJob } from '../tools/installStore.ts';
 import { createToolSwitchesStore } from '../tools/store.ts';
 import { followToolBreakerResets } from './follow.ts';
-import { createToolBreakerStore, TOOL_STRIKES_TO_STOP } from './store.ts';
+import { createToolBreakerStore } from './store.ts';
 
 const ID = 'drone';
 
@@ -25,8 +25,7 @@ function setup() {
   const tools = createToolSwitchesStore();
   const install = createToolInstallStore();
   followToolBreakerResets(breaker, tools, install);
-  for (let i = 0; i < TOOL_STRIKES_TO_STOP; i += 1)
-    breaker.getState().strike(ID);
+  breaker.getState().loadCrashed(ID);
   return { breaker, tools, install };
 }
 

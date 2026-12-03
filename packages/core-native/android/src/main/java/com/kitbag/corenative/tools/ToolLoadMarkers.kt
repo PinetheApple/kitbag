@@ -5,9 +5,11 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal interface ToolLoadMarking {
-  fun loading(id: String)
+  fun isStopped(id: String): Boolean
 
-  fun ended(id: String)
+  fun markLoading(id: String)
+
+  fun markEnded(id: String)
 }
 
 internal data class ToolStartState(val diedLoading: List<String>, val stopped: List<String>)
@@ -23,37 +25,51 @@ internal class ToolLoadMarkers(
   private var start: ToolStartState? = null
 
   @Synchronized
-  fun startState(): ToolStartState = start ?: takeStart()
+  fun startState(): ToolStartState = ensureStarted()
 
   @Synchronized
-  override fun loading(id: String) {
-    startState()
+  override fun isStopped(id: String): Boolean = id in ensureStarted().stopped
+
+  @Synchronized
+  override fun markLoading(id: String) {
+    ensureStarted()
     if (loadingNow.add(id)) save()
   }
 
   @Synchronized
-  override fun ended(id: String) {
-    startState()
+  override fun markEnded(id: String) {
+    ensureStarted()
     if (loadingNow.remove(id)) save()
   }
 
   @Synchronized
   fun forget(id: String) {
-    startState()
+    val current = ensureStarted()
+    start = ToolStartState(current.diedLoading - id, current.stopped - id)
     if (deaths.remove(id) != null) save()
   }
 
-  // A stop lasts one start: its count goes back to zero, so stopping again takes two new deaths.
+  private fun ensureStarted(): ToolStartState = start ?: takeStart()
+
   private fun takeStart(): ToolStartState {
-    val saved = file.read(Saved(emptyList(), emptyMap()), ::parse) ?: Saved(emptyList(), emptyMap())
+    val saved = readSaved()
     deaths.putAll(saved.deaths)
     for (id in saved.loading) deaths[id] = (deaths[id] ?: 0) + 1
-    val stopped = saved.loading.filter { deaths.getValue(it) >= DEATHS_TO_STOP }
-    stopped.forEach(deaths::remove)
-    return ToolStartState(saved.loading, stopped).also {
+    return ToolStartState(saved.loading, stopForThisStartOnly(saved.loading)).also {
       start = it
       save()
     }
+  }
+
+  private fun stopForThisStartOnly(diedLoading: List<String>): List<String> {
+    val stopped = diedLoading.filter { deaths.getValue(it) >= DEATHS_TO_STOP }
+    stopped.forEach(deaths::remove)
+    return stopped
+  }
+
+  private fun readSaved(): Saved {
+    val nothing = Saved(emptyList(), emptyMap())
+    return file.read(nothing, ::parse) ?: nothing.also { file.setAside() }
   }
 
   private fun parse(json: JSONObject): Saved {

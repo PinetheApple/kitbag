@@ -1,10 +1,12 @@
 package com.kitbag.corenative.tools
 
+import com.kitbag.corenative.library.JsonStateFile
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 
 class InstalledToolLoaderTest {
@@ -12,12 +14,17 @@ class InstalledToolLoaderTest {
 
   private class RecordingMarkers : ToolLoadMarking {
     val marked = mutableSetOf<String>()
+    val stopped = mutableSetOf<String>()
+    var endFailure: IOException? = null
 
-    override fun loading(id: String) {
+    override fun isStopped(id: String) = id in stopped
+
+    override fun markLoading(id: String) {
       marked += id
     }
 
-    override fun ended(id: String) {
+    override fun markEnded(id: String) {
+      endFailure?.let { throw it }
       marked -= id
     }
   }
@@ -47,13 +54,19 @@ class InstalledToolLoaderTest {
   private val markers = RecordingMarkers()
   private val native = RecordingHandOff(markers)
 
-  private fun loader(baked: ToolStatus = status()): InstalledToolLoader {
+  private fun loader(baked: ToolStatus = status(), marking: ToolLoadMarking = markers): InstalledToolLoader {
     val pins = TestPins.json(TestStatus.revocation(revocation), TestPins.tool(key, TestPins.RETIRED))
     val trust = ToolTrust(pins, RULES, baked, MemoryStatusStore())
-    return InstalledToolLoader(installed, RULES, trust, native, markers)
+    return InstalledToolLoader(installed, RULES, trust, native, marking)
   }
 
   private val loader = loader()
+
+  private fun stoppedOnDisk(): ToolLoadMarkers {
+    val file = File(installed.toolsDir.apply { mkdirs() }, MARKER_FILE)
+    file.writeText("""{"loading":["${TestTool.ID}"],"deaths":{"${TestTool.ID}":1}}""")
+    return ToolLoadMarkers(JsonStateFile(file, "test") { _, _ -> }) { RULES.id.matches(it) }
+  }
 
   private fun status(revokedKeys: List<String> = emptyList(), revokedTools: List<RevokedToolBuild> = emptyList()) =
     TestStatus.parsed(TestStatus.json(revocation.keyId, revokedKeys = revokedKeys, revokedTools = revokedTools))
@@ -102,6 +115,41 @@ class InstalledToolLoaderTest {
     rejectedWith { loader.load(TestTool.ID) }
 
     assertTrue(markers.marked.isEmpty())
+  }
+
+  @Test
+  fun `a tool stopped at this start is refused before anything is handed off`() {
+    install(TestTool.signed(key))
+    markers.stopped += TestTool.ID
+
+    assertEquals(ToolRejection.STOPPED, rejectedWith { loader.load(TestTool.ID) }?.rejection)
+    assertTrue(native.handedOff.isEmpty())
+    assertTrue(markers.marked.isEmpty())
+  }
+
+  @Test
+  fun `a stopped tool loads again once its deaths are forgotten`() {
+    install(TestTool.signed(key))
+    val onDisk = stoppedOnDisk()
+    val stopping = loader(marking = onDisk)
+
+    assertEquals(ToolRejection.STOPPED, rejectedWith { stopping.load(TestTool.ID) }?.rejection)
+    onDisk.forget(TestTool.ID)
+    stopping.load(TestTool.ID)
+
+    assertEquals(1, native.handedOff.size)
+  }
+
+  @Test
+  fun `a failure to end the mark never hides why the load failed`() {
+    install(tampered())
+    val endFailure = IOException("disk full")
+    markers.endFailure = endFailure
+
+    val rejected = rejectedWith { loader.load(TestTool.ID) }
+
+    assertEquals(ToolRejection.FILES, rejected?.rejection)
+    assertEquals(listOf<Throwable>(endFailure), rejected?.suppressed?.toList())
   }
 
   @Test
@@ -167,5 +215,9 @@ class InstalledToolLoaderTest {
 
     assertEquals(ToolRejection.UNTRUSTED_KEY, rejectedWith { revoked.load(TestTool.ID) }?.rejection)
     assertTrue(native.handedOff.isEmpty())
+  }
+
+  private companion object {
+    const val MARKER_FILE = ".loading.json"
   }
 }
