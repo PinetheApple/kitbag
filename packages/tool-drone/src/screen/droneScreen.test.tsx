@@ -38,8 +38,16 @@ describe('1a: the Drone off', () => {
   it('starts on root + 5th, as drawn', async () => {
     const { Panel } = setup();
     const screen = await mount(<Panel insets={INSETS} />);
-    expect(checked(screen.byLabel('Root + 5th'))).toBe(true);
-    expect(checked(screen.byLabel('Root'))).toBe(false);
+    const selected = screen
+      .byLabel('Voicing')
+      .findAll(
+        (node) =>
+          typeof node.type === 'string' &&
+          node.props.accessibilityRole === 'radio' &&
+          checked(node),
+      )
+      .map((node) => node.props.accessibilityLabel as string);
+    expect(selected).toEqual(['Root + 5th']);
   });
 
   it('draws the twelve roots, the four voicings and the engine timbres', async () => {
