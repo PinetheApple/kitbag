@@ -144,6 +144,27 @@ describe('what the tool page says about the tool', () => {
   });
 });
 
+describe('what a tool that is not installed adds', () => {
+  it('says it adds a Home tile when the index says so (3a)', async () => {
+    const root = await mount({ ...TOOL, hasHomeTile: true });
+    expect(rowLabels(root)).toContain(ADDS_LABEL);
+    expect(infoRows(root)).toContainEqual([
+      HOME_TILE_ENTRY,
+      HOME_TILE_ENTRY_DETAIL,
+    ]);
+  });
+
+  it('says nothing it adds when the index says it brings no tile', async () => {
+    const root = await mount({ ...TOOL, hasHomeTile: false });
+    expect(rowLabels(root)).not.toContain(ADDS_LABEL);
+  });
+
+  it('says nothing it adds when the index predates the field', async () => {
+    const root = await mount(TOOL);
+    expect(rowLabels(root)).not.toContain(ADDS_LABEL);
+  });
+});
+
 describe('an install that no longer fits this Kitbag', () => {
   const INCOMPATIBLE: ToolCatalogueTool = {
     ...TOOL,

@@ -36,6 +36,7 @@ export type ToolCatalogueTool = Readonly<{
   capabilities: readonly string[];
   unpackedBytes: CodegenTypes.Double;
   requires: readonly string[];
+  hasHomeTile?: boolean | null;
   installedVersion: string | null;
   installedManifestSha256: string | null;
   installedBytes: CodegenTypes.Double;

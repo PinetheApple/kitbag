@@ -2,6 +2,7 @@ package com.kitbag.corenative.tools
 
 import org.json.JSONArray
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ToolIndexVerifierTest {
@@ -41,6 +42,16 @@ class ToolIndexVerifierTest {
 
     assertEquals(TestTool.unpackedSize(), listed.unpackedSize)
     assertEquals(listOf("chords", "drone"), listed.requires)
+  }
+
+  @Test
+  fun `an index entry says whether the tool adds a Home tile, and an older one that does not say still lists it`() {
+    for (adds in listOf(true, false)) {
+      val entry = TestIndex.entry(kbt).put("hasHomeTile", adds)
+
+      assertEquals(adds, verify(TestIndex.of(current, entry)).entry(TestTool.ID)!!.hasHomeTile)
+    }
+    assertNull(verify(TestIndex.of(current, TestIndex.entry(kbt))).entry(TestTool.ID)!!.hasHomeTile)
   }
 
   @Test
@@ -104,6 +115,7 @@ class ToolIndexVerifierTest {
       TestIndex.json(current, TestIndex.entry(kbt).put("requires", JSONArray(listOf("Chords")))),
       TestIndex.json(current, TestIndex.entry(kbt).put("requires", JSONArray(listOf("chords", "chords")))),
       TestIndex.json(current, TestIndex.entry(kbt).put("requires", JSONArray(listOf(TestTool.ID)))),
+      TestIndex.json(current, TestIndex.entry(kbt).put("hasHomeTile", "yes")),
       TestIndex.json(current, TestIndex.entry(kbt)).put("schema", RULES.schemaVersion + 1),
     )
     for (json in cases) assertEquals(json.toString(), ToolRejection.INDEX, rejection(TestIndex.signed(current, json)))

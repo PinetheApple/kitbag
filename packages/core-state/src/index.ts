@@ -263,6 +263,7 @@ export {
   type ToolInstallerDeps,
 } from './tools/installer.ts';
 export {
+  addsHomeTile,
   addsToMetronome,
   DOWNLOAD_OFFER,
   downloadOffer,

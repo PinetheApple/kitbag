@@ -23,6 +23,7 @@ internal class ToolIndexEntry(
   val kbtSha256: String,
   val manifestSha256: String,
   val capabilities: List<String>,
+  val hasHomeTile: Boolean?,
 )
 
 internal class ToolIndexHost(val versionName: String, val versionCode: Long)
@@ -90,6 +91,7 @@ internal class ToolIndexVerifier(
     val id = text(fields.opt(ID), rules.id) ?: return null
     val unpackedSize = whole(fields.opt(UNPACKED_SIZE))?.takeIf { it in 0..rules.inflatedMaxBytes } ?: return null
     val requires = textList(fields.opt(REQUIRES))?.takeIf { rules.requiresOthers(it, id) } ?: return null
+    val hasHomeTile = if (fields.has(HAS_HOME_TILE)) fields.opt(HAS_HOME_TILE) as? Boolean ?: return null else null
     return ToolIndexEntry(
       id = id,
       version = text(fields.opt(VERSION), rules.semver) ?: return null,
@@ -103,6 +105,7 @@ internal class ToolIndexVerifier(
       kbtSha256 = text(fields.opt(KBT_SHA256), rules.sha256) ?: return null,
       manifestSha256 = text(fields.opt(MANIFEST_SHA256), rules.sha256) ?: return null,
       capabilities = textList(fields.opt(CAPABILITIES)) ?: return null,
+      hasHomeTile = hasHomeTile,
     )
   }
 
@@ -148,5 +151,6 @@ internal class ToolIndexVerifier(
     const val KBT_SHA256 = "kbtSha256"
     const val MANIFEST_SHA256 = "manifestSha256"
     const val CAPABILITIES = "capabilities"
+    const val HAS_HOME_TILE = "hasHomeTile"
   }
 }
