@@ -337,7 +337,8 @@ own `{major, minor}`; a manifest's `{major, minMinor}` is checked against it (se
 `size` and `requires` (`[]` when the manifest has none); both are required, and the
 installer refuses a build whose manifest disagrees with its entry. An index signed before
 `hasHomeTile` existed omits it, and the tool page then says nothing about what the tool adds
-until it is installed.
+until it is installed. tools-gate.sh refuses an index entry without `hasHomeTile`, so a set
+signed by older tooling must be re-signed, not re-gated as it is.
 
 ### 3.3 Signed status (`tools-status.json` + `.sig`)
 
