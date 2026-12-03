@@ -10,6 +10,11 @@ import { readZip } from './zip';
 export const SCRIPTS = path.resolve(import.meta.dirname, '../../../../scripts');
 export const FIXTURE = path.join(import.meta.dirname, 'fixtures/tool-sample');
 export const ASSET = 'tool-sample-1.2.3.kbt';
+export const OWNER_PINS = path.resolve(
+  import.meta.dirname,
+  '../../android/app/src/github/assets',
+  BUNDLE_RULES.files.keyPins,
+);
 export const HOST_VERSION = '0.101.0';
 export const OTHER_HOST_VERSION = '0.102.0';
 export const HOST_VERSION_CODE = 10100;

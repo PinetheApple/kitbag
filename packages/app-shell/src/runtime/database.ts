@@ -70,6 +70,11 @@ export function databaseStatus(): DatabaseStatus {
   return status;
 }
 
+export function databaseExisted(): boolean {
+  const current = databaseStatus();
+  return current.ok && !current.database.createdOnOpen;
+}
+
 export function retryDatabase(): DatabaseStatus {
   if (status?.ok !== true) status = open();
   return status;

@@ -8,6 +8,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
+  "dependencies": {
+    "@kitbag/core-plugin-api": "workspace:*"
+  },
   "devDependencies": {
     "vitest": "^5.1.0"
   }

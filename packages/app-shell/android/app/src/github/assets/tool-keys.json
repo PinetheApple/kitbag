@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "keys": [
+    {
+      "keyId": "revocation-1",
+      "role": "revocation",
+      "spkiBase64": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEEFx0QsU/C9ta91fbhA65X6aRIDNKGyAi7gDkfEkrEbb2iK51/m1verbBtb87hTFdszHYN9cU0AFYfYnxjXTqWg=="
+    },
+    {
+      "keyId": "tools-1",
+      "role": "tools",
+      "status": "current",
+      "spkiBase64": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEG5NkTUEGUZ1Y0HcGpWtTwbfTqn0bqzEPqtYEiuQcZ6V4EmYMHYKh0PJQaqNa7faO2iJZ08NQWmniqGdTb6MdFA=="
+    },
+    {
+      "keyId": "tools-2",
+      "role": "tools",
+      "status": "next",
+      "spkiBase64": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE4VHQRfqjCB9T79ngb+JvnOe+xyRWPGYeGYbgsW932vOdEvg1R/56U+FTxRLlM3YB52qVCFxgrXjf3VvnQl80bw=="
+    }
+  ]
+}

@@ -299,6 +299,7 @@ export {
   type ToolJob,
 } from './tools/installStore.ts';
 export { followDownloadedSwitches } from './tools/downloadedSwitches.ts';
+export { newToolsOff, type ToolsHistory } from './tools/newTools.ts';
 export { useToolCatalogue } from './tools/useToolCatalogue.ts';
 export { useToolInstall } from './tools/useToolInstall.ts';
 export {
@@ -338,6 +339,7 @@ export {
 export { useTuner } from './tuner/useTuner.ts';
 export { useA4 } from './a4/useA4.ts';
 export {
+  a4InForce,
   a4Store,
   createA4Store,
   type A4Actions,
@@ -371,10 +373,17 @@ export {
   stemSetClickViolation,
   type ClickRate,
 } from '@kitbag/core-db';
-export { MAX_BUSY_RETRIES, type TunerCommands } from './tuner/commands.ts';
+export {
+  busyRetryDelay,
+  createCommandQueue,
+  MAX_BUSY_RETRIES,
+  sendWithBusyRetry,
+  type TunerCommands,
+} from './tuner/commands.ts';
 export {
   configureTunerRuntime,
   configureTunings,
+  getTunerRuntime,
   type AppActivity,
   type AppActivitySource,
   type MicPermissionSource,

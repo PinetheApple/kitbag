@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MAX_BUSY_RETRIES } from '../tuner/commands.ts';
 import { createTunerStore } from '../tuner/store.ts';
 import { BUSY, GUITAR, makeFakes, settle } from '../tuner/store.test-helper.ts';
-import { createA4Store } from './store.ts';
+import { a4InForce, createA4Store } from './store.ts';
 
 const ORCHESTRAL_A4 = 442;
 const BAROQUE_A4 = 415;
@@ -91,5 +91,12 @@ describe('the shared A4', () => {
     a4.getState().setA4(BAROQUE_A4);
     await settle();
     expect(fakes.calls.at(-1)).toEqual(['tunerSetA4', BAROQUE_A4]);
+  });
+});
+
+describe('a4InForce', () => {
+  it('is the engine default until the user picks one', () => {
+    expect(a4InForce({ a4Hz: null })).toBe(KB_TUNER_A4_HZ.default);
+    expect(a4InForce({ a4Hz: BAROQUE_A4 })).toBe(BAROQUE_A4);
   });
 });

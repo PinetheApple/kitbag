@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { DEGREES } from '@kitbag/core-plugin-api';
+
 import { chordName, chordQuality, chordToneNames } from './chords.ts';
-import { DEGREES } from './theory.ts';
 
 const A_MAJOR = { tonic: 'A', mode: 'major' } as const;
 const E_FLAT_MAJOR = { tonic: 'E♭', mode: 'major' } as const;

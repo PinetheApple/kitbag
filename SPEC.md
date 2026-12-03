@@ -1749,10 +1749,15 @@ only door to the rest of the app: named engine commands and worklet reads,
 `createToolStore` (§13.4), the listening slice (the library lists, the song and
 stem mini-player, the queue sheet, the up-next row and the mixer frame hook, which
 the core renders and tools reuse), the metronome slice (`countInLabel`,
-`polyRatioLabel`, `useCustomSoundViews`), its own data rows, navigation scoped to its routes,
+`polyRatioLabel`, `useCustomSoundViews`), the tone slice (the tone voices'
+commands, worklet reads and worklet detune write), the tuner's worklet reads
+(cents, measured and target note, can-hear), the shared A4 (read, hook and set),
+its own data rows, navigation scoped to its routes,
 its bundle's assets, and the permissions and domain services its manifest names.
 
-`core-plugin-api` depends on nothing but types, `ToolHost`'s included. No runtime
+`core-plugin-api` depends on nothing but types, `ToolHost`'s included, and owns
+the shared music-theory primitives (key tonics per mode, note spelling,
+`SEMITONES_PER_OCTAVE`) as dependency-free runtime code. No runtime
 React, no store import, no native import; type-only React and Reanimated imports
 (`ComponentType`, `SharedValue`) may type the listening slice. If it needs more,
 the contract is wrong.

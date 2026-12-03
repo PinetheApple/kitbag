@@ -10,8 +10,11 @@ import {
   stemPlayerStore,
 } from '@kitbag/core-state';
 
-import { BUILT_TOOL_IDS } from '@/home/registry';
-import { getDatabase } from '@/runtime/database';
+import {
+  BUILT_TOOL_IDS,
+  TOOL_IDS_BEFORE_SWITCH_TRACKING,
+} from '@/home/registry';
+import { databaseExisted, getDatabase } from '@/runtime/database';
 import { storedPreference } from '@/runtime/storedPreference';
 import { metronomeTransport } from '@/runtime/transportRuntime';
 
@@ -23,6 +26,10 @@ configureToolsPersistence(
     (key) =>
       storedPreference(() => getDatabase().preferences, key, 'tool switch'),
     BUILT_TOOL_IDS,
+    {
+      builtBeforeTracking: TOOL_IDS_BEFORE_SWITCH_TRACKING,
+      existingInstall: databaseExisted,
+    },
   ),
 );
 

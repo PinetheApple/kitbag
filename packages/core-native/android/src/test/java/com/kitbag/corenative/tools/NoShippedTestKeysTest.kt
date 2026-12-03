@@ -15,10 +15,10 @@ class NoShippedTestKeysTest {
 
   @Test
   fun `no test- key is pinned in the main or github source sets`() {
-    val mustExist = listOf(File(CORE_NATIVE_MAIN), File(APP_MAIN))
+    val mustExist = listOf(File(CORE_NATIVE_MAIN), File(APP_MAIN), File(APP_GITHUB))
     for (dir in mustExist) assertTrue("${dir.absolutePath} must exist, or this test checks nothing", dir.isDirectory)
 
-    val found = (mustExist + File(APP_GITHUB)).filter { it.isDirectory }.flatMap { testKeysUnder(it) }
+    val found = mustExist.flatMap { testKeysUnder(it) }
 
     assertEquals(emptyList<String>(), found)
   }

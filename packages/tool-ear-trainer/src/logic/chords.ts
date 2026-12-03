@@ -6,7 +6,7 @@ import {
   spellDegree,
   type Degree,
   type Key,
-} from './theory.ts';
+} from '@kitbag/core-plugin-api';
 
 export const CHORD_QUALITIES = ['major', 'minor', 'diminished'] as const;
 export type ChordQuality = (typeof CHORD_QUALITIES)[number];
