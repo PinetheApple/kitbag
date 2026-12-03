@@ -170,15 +170,11 @@ class PlaybackService : Service() {
     )
   }
 
-  // Without the app there is no unlock to release the hold once the mixer runs, so the follow ends here.
   private fun songStarted() {
     val appListener = songStartedListener
     when (SongStartHandoff.of(PlayAlongService.following, appListener != null)) {
       SongStartHandoff.NOTIFY_APP -> appListener?.invoke()
-      SongStartHandoff.END_PLAY_ALONG -> {
-        EngineTransport.endPlayAlong()
-        PlayAlongService.hide(this)
-      }
+      SongStartHandoff.END_PLAY_ALONG -> PlayAlongService.endFollow(this)
       SongStartHandoff.NOTHING -> Unit
     }
   }
