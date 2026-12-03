@@ -20,6 +20,7 @@ import com.kitbag.corenative.route.OutputRoute
 import com.kitbag.corenative.route.OutputRouteWatcher
 import com.kitbag.corenative.tone.InstrumentAssets
 import com.kitbag.corenative.tone.InstrumentLoad
+import com.kitbag.corenative.tone.InstrumentLoads
 import com.kitbag.corenative.transport.Song
 import com.kitbag.corenative.transport.SongCommand
 import com.kitbag.corenative.transport.SongOrder
@@ -27,13 +28,18 @@ import com.kitbag.corenative.transport.appAction
 import com.kitbag.corenative.transport.TransportChange
 import com.kitbag.corenative.transport.TransportState
 import com.kitbag.corenative.transport.Playback
+import java.util.concurrent.Executors
 
 class KitbagCommandsModule(reactContext: ReactApplicationContext) :
   NativeKitbagCommandsSpec(reactContext) {
 
   private val mixdown = MixdownExport(reactContext.cacheDir)
-  private val instrumentAssets =
-    InstrumentAssets(reactContext.assets::list, reactContext.assets::open, reactContext.codeCacheDir)
+  private val instrumentExecutor = Executors.newSingleThreadExecutor()
+  private val instrumentLoads =
+    InstrumentLoads(
+      instrumentExecutor,
+      InstrumentAssets(reactContext.assets::list, reactContext.assets::open, reactContext.codeCacheDir),
+    )
   private val transportListener: (TransportChange) -> Unit = ::emitTransport
   private val songStoppedListener: () -> Unit = ::emitOnSongStopped
   private val songEndedListener: () -> Unit = ::emitOnSongEnded
@@ -67,6 +73,7 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
 
   // A reloaded module's init can run before the old one's invalidate.
   override fun invalidate() {
+    instrumentExecutor.shutdown()
     if (PlaybackService.listener === transportListener) PlaybackService.listener = null
     if (PlaybackService.songStoppedListener === songStoppedListener) {
       PlaybackService.songStoppedListener = null
@@ -611,14 +618,16 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
   }
 
   override fun toneLoadInstrument(timbre: Double, instrument: String, promise: Promise) {
-    when (val outcome = instrumentAssets.load(instrument) { nativeToneLoadInstrument(timbre, it) }) {
-      is InstrumentLoad.Loaded -> promise.resolve(outcome.result)
-      is InstrumentLoad.Refused ->
-        if (outcome.cause == null) {
-          promise.reject(E_INSTRUMENT_ASSETS, outcome.message)
-        } else {
-          promise.reject(E_INSTRUMENT_ASSETS, outcome.message, outcome.cause)
-        }
+    instrumentLoads.load(instrument, { nativeToneLoadInstrument(timbre, it) }) { outcome ->
+      when (outcome) {
+        is InstrumentLoad.Loaded -> promise.resolve(outcome.result)
+        is InstrumentLoad.Refused ->
+          if (outcome.cause == null) {
+            promise.reject(E_INSTRUMENT_ASSETS, outcome.message)
+          } else {
+            promise.reject(E_INSTRUMENT_ASSETS, outcome.message, outcome.cause)
+          }
+      }
     }
   }
 

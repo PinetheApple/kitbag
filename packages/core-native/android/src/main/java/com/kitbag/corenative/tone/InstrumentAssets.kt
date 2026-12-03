@@ -3,11 +3,18 @@ package com.kitbag.corenative.tone
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.util.concurrent.Executor
 
 sealed interface InstrumentLoad {
   data class Loaded(val result: Int) : InstrumentLoad
 
   data class Refused(val message: String, val cause: IOException?) : InstrumentLoad
+}
+
+class InstrumentLoads(private val executor: Executor, private val assets: InstrumentAssets) {
+  fun load(name: String, native: (String) -> Int, done: (InstrumentLoad) -> Unit) {
+    executor.execute { done(assets.load(name, native)) }
+  }
 }
 
 class InstrumentAssets(

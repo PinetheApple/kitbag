@@ -5,6 +5,7 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.nio.file.Files
+import java.util.concurrent.Executor
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -102,6 +103,22 @@ class InstrumentAssetsTest {
     val outcome = assets.load("piano") { throw AssertionError("engine called") }
     assertTrue(outcome is InstrumentLoad.Refused)
     assertTrue((outcome as InstrumentLoad.Refused).cause is IOException)
+  }
+
+
+  @Test
+  fun unpacksAndLoadsOnlyOnTheExecutorNotTheCaller() {
+    val queued = mutableListOf<Runnable>()
+    val loads = InstrumentLoads(Executor { runnable -> queued.add(runnable) }, assets)
+    val seen = mutableListOf<InstrumentLoad>()
+    var engineCalls = 0
+    loads.load("piano", { engineCalls += 1; ENGINE_RESULT }) { seen += it }
+    assertTrue(opened.isEmpty())
+    assertEquals(0, engineCalls)
+    assertTrue(seen.isEmpty())
+    queued.forEach { it.run() }
+    assertEquals(listOf<InstrumentLoad>(InstrumentLoad.Loaded(ENGINE_RESULT)), seen)
+    assertEquals(1, engineCalls)
   }
 
   private companion object {
