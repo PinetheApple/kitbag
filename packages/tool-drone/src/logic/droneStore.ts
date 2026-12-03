@@ -4,7 +4,6 @@ import { createCommandQueue } from './commandQueue.ts';
 import { clampTo, octaveStepped, withPitchClass } from './pitch.ts';
 import type { DroneVoicing } from './voicings.ts';
 
-const UNISON = 0;
 const FINE_CENTS_STEP = 1;
 
 export type DroneHost = Pick<ToolHost, 'store' | 'tone' | 'a4'>;
@@ -42,6 +41,10 @@ export function createDrone(host: DroneHost): Drone {
   const voice = constants.voices.drone;
   const firstTimbre = constants.timbres[0];
   if (firstTimbre === undefined) throw new Error('The engine has no timbre');
+  const unison = constants.intervals.findIndex(
+    ({ numerator, denominator }) => numerator === denominator,
+  );
+  if (unison < 0) throw new Error('The engine has no unison');
 
   const store = host.store.createToolStore<DroneState>({
     note: constants.defaultNote,
@@ -81,7 +84,7 @@ export function createDrone(host: DroneHost): Drone {
     const state = store.getState();
     store.setState({ on: true });
     sendNote(state.note);
-    queue.send('interval', () => tone.setInterval(voice, UNISON));
+    queue.send('interval', () => tone.setInterval(voice, unison));
     sendVoicing(state.voicing);
     sendTimbre(state.timbre);
     sendFineCents(state.fineCents);

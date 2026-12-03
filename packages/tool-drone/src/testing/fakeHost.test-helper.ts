@@ -12,6 +12,24 @@ export const OK = 0;
 export const BUSY = 4;
 export const A4_DEFAULT = 440;
 
+const PURE_RATIOS = [
+  [1, 1],
+  [16, 15],
+  [9, 8],
+  [6, 5],
+  [5, 4],
+  [4, 3],
+  [45, 32],
+  [3, 2],
+  [8, 5],
+  [5, 3],
+  [16, 9],
+  [15, 8],
+  [2, 1],
+] as const;
+const CENTS_PER_OCTAVE = 1200;
+const CENTS_PER_SEMITONE = 100;
+
 export const CONSTANTS: ToneConstants = {
   voices: { drone: 0, note: 1 },
   voicings: { root: 0, rootFifth: 1, major: 2, minor: 3, diminished: 4 },
@@ -25,7 +43,14 @@ export const CONSTANTS: ToneConstants = {
   levelBounds: { min: 0, max: 1 },
   fineCentsBounds: { min: -50, max: 50 },
   detuneCentsBounds: { min: -100, max: 100 },
-  intervalCount: 13,
+  intervalCount: PURE_RATIOS.length,
+  intervals: PURE_RATIOS.map(([numerator, denominator], semitones) => ({
+    numerator,
+    denominator,
+    centsFromEqual:
+      CENTS_PER_OCTAVE * Math.log2(numerator / denominator) -
+      CENTS_PER_SEMITONE * semitones,
+  })),
   defaultNote: 57,
   defaultLevel: 0.5,
   maxNoteMs: 10000,
