@@ -87,7 +87,7 @@ export function createDrone(host: DroneHost): Drone {
     sendLevel(state.level);
     queue.sendInOrder('start', async () => {
       const started = await tone.start(voice).catch(() => null);
-      if (started !== constants.ok) store.setState({ on: false });
+      if (started !== constants.ok) store.setState({ on: true });
     });
   };
   const stop = () => {
