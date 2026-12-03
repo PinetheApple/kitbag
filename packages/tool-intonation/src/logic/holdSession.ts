@@ -110,16 +110,15 @@ function usableSeconds(session: HoldSession, dtSeconds: number): number | null {
   return left > 0 ? Math.min(dtSeconds, left) : null;
 }
 
-function carriedThroughGrace(
-  session: HoldSession,
-  seconds: number,
+function nextRunSeconds(
+  runSeconds: number,
   inBand: boolean,
   dt: number,
+  outOfBandSeconds: number,
 ): number {
   'worklet';
-  if (inBand) return seconds + dt;
-  const away = session.outOfBandSeconds + dt;
-  return away < HOLD_GRACE_SECONDS ? seconds : 0;
+  if (inBand) return runSeconds + dt;
+  return outOfBandSeconds < HOLD_GRACE_SECONDS ? runSeconds : 0;
 }
 
 function advanceHold(
@@ -147,18 +146,19 @@ export function accumulateHold(
   if (dt === null) return session;
   const cents = sample.centsFromPure;
   const inBand = cents !== null && isInBand(cents, session.band);
-  const inBandRunSeconds = carriedThroughGrace(
-    session,
+  const outOfBandSeconds = inBand ? 0 : session.outOfBandSeconds + dt;
+  const inBandRunSeconds = nextRunSeconds(
     session.inBandRunSeconds,
     inBand,
     dt,
+    outOfBandSeconds,
   );
   const counted: HoldSession = {
     ...session,
     bandReached: inBand
       ? tighterOf(session.bandReached, session.band)
       : session.bandReached,
-    outOfBandSeconds: inBand ? 0 : session.outOfBandSeconds + dt,
+    outOfBandSeconds,
     inBandRunSeconds,
     longestHoldSeconds: Math.max(session.longestHoldSeconds, inBandRunSeconds),
     inBandSeconds: session.inBandSeconds + (inBand ? dt : 0),
@@ -168,7 +168,7 @@ export function accumulateHold(
   };
   return advanceHold(
     counted,
-    carriedThroughGrace(session, session.holdProgressSeconds, inBand, dt),
+    nextRunSeconds(session.holdProgressSeconds, inBand, dt, outOfBandSeconds),
   );
 }
 

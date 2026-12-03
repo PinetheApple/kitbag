@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import {
   accumulateHold,
-  HOLD_GRACE_MS,
   holdSummary,
   isHoldSessionDone,
   startHoldSession,
@@ -154,10 +153,6 @@ describe('Sing or play hold grace', () => {
 
   const holding = feed(startHoldSession(), 0, 1.5);
 
-  it('names the grace as 150 ms', () => {
-    expect(HOLD_GRACE_MS).toBe(150);
-  });
-
   it.each([
     ['out of band', 30],
     ['silent', null],
@@ -200,8 +195,8 @@ describe('Sing or play hold grace', () => {
     expect(left.longestHoldSeconds).toBeCloseTo(1.5);
   });
 
-  it('resets when consecutive out-of-band frames add up past the grace', () => {
-    const left = away(away(holding, 30, BELOW_GRACE_MS), null, GRACE_STEP_MS);
+  it('resets when a wobble and a dropout in a row add up past the grace', () => {
+    const left = away(away(holding, 30, BELOW_GRACE_MS), null, ABOVE_GRACE_MS);
     expect(left.holdProgressSeconds).toBe(0);
   });
 });

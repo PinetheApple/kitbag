@@ -336,7 +336,12 @@ describe('Sing or play', () => {
     screen.frames(WOBBLE_SECONDS);
     screen.sing(IN_BAND);
     screen.frames(driver.FRAME_MS / MS_PER_SECOND);
-    expect(screen.holdBar().now).toBeGreaterThanOrEqual(held);
+    const oneFramePercent =
+      (driver.FRAME_MS / MS_PER_SECOND / HOLD_SECONDS) * PERCENT;
+    const drift = Math.abs(
+      (screen.holdBar().now ?? 0) - held - oneFramePercent,
+    );
+    expect(drift).toBeLessThanOrEqual(1);
     screen.sing(SHARP);
     screen.frames(LONG_EXIT_SECONDS);
     expect(screen.holdBar().now).toBe(0);
