@@ -1,0 +1,1 @@
+• A downloaded tool that crashes or can't load now shows what went wrong and what you can do, instead of returning to Home.
