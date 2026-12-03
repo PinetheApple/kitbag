@@ -1,4 +1,4 @@
-import { type DroneAbsence } from '@kitbag/core-plugin-api';
+import type { DroneAbsence } from '@kitbag/core-plugin-api';
 import { keyName, type Degree, type Key } from '@kitbag/core-theory';
 
 import type { EarHistory } from '../logic/history.ts';

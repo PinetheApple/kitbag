@@ -1,4 +1,4 @@
-import { type ToolStore } from '@kitbag/core-plugin-api';
+import type { ToolStore } from '@kitbag/core-plugin-api';
 import { DEGREES } from '@kitbag/core-theory';
 import { createContext, useContext } from 'react';
 

@@ -1,4 +1,4 @@
-import { type DroneAbsence } from '@kitbag/core-plugin-api';
+import type { DroneAbsence } from '@kitbag/core-plugin-api';
 import {
   KEY_TONICS,
   LETTER_PITCH_CLASSES,

@@ -32,7 +32,7 @@ invalid cases (`src/rules/*.test.ts`). Run `pnpm --filter eslint-plugin-kitbag t
 A package whose `package.json` has `"kitbag": { "downloadable": true }` is in
 the zone. `downloadableZoneConfig(files, base)` builds its one config object:
 imports limited to the delivery allowlist and a curated `react-native`, no
-`require` or `import()`, and the two zone rules above. `base` carries the
+`require` or `import()`, and the zone rules above. `base` carries the
 caller's own `no-restricted-imports` and `no-restricted-syntax` entries, since
 the zone's options replace them for its files. The root `eslint.config.mjs`
 and the eval harness both call it, so the zone is enforced in `pnpm -w lint`
