@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { manifest, tool } from './catalogue.test-helper.ts';
 
 import {
+  addsHomeTile,
   addsToMetronome,
   DOWNLOAD_OFFER,
   downloadOffer,
@@ -267,6 +268,35 @@ describe('the Home tile of a downloaded tool', () => {
         installedManifest: manifest(),
       }),
     ).toBeNull();
+  });
+});
+
+describe('whether a downloaded tool adds a Home tile', () => {
+  it("follows an installed manifest over the index's listing", () => {
+    expect(
+      addsHomeTile({
+        ...tool('drone', '1.0.2'),
+        homeTile: false,
+        installedManifest: manifest(),
+      }),
+    ).toBe(true);
+    expect(
+      addsHomeTile({
+        ...tool('clicks', '1.0.0'),
+        homeTile: true,
+        installedManifest: manifest({ homeTile: null }),
+      }),
+    ).toBe(false);
+  });
+
+  it('follows the index for a tool that is not installed', () => {
+    expect(addsHomeTile({ ...tool('drone'), homeTile: true })).toBe(true);
+    expect(addsHomeTile({ ...tool('clicks'), homeTile: false })).toBe(false);
+  });
+
+  it('is unknown, so no, when the index predates the field', () => {
+    expect(addsHomeTile(tool('drone'))).toBe(false);
+    expect(addsHomeTile({ ...tool('drone'), homeTile: null })).toBe(false);
   });
 });
 

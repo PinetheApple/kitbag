@@ -94,6 +94,12 @@ export function installedHomeTile(
   return isInstalled(tool) ? (tool.installedManifest?.homeTile ?? null) : null;
 }
 
+export function addsHomeTile(tool: ToolCatalogueTool): boolean {
+  return isInstalled(tool)
+    ? installedHomeTile(tool) !== null
+    : tool.homeTile === true;
+}
+
 export function isOnPhone(tool: ToolCatalogueTool): boolean {
   return isInstalled(tool) || isBrokenInstall(tool) || isRefusedToLoad(tool);
 }
