@@ -107,17 +107,78 @@ bool Loads(const std::string& folder) {
   return ok;
 }
 
+kb_tone_bank* Decode(kb_engine* engine, const std::string& folder) {
+  static int stale = 0;
+  auto* bank = reinterpret_cast<kb_tone_bank*>(&stale);
+  kb_tone_decode_instrument(engine, folder.c_str(), &bank);
+  return bank;
+}
+
+void CheckDecode(
+    kb_engine* engine,
+    const std::string& good,
+    const std::string& bad
+) {
+  kb_tone_bank* bank = Decode(engine, good);
+  Check(
+      bank != nullptr &&
+          kb_tone_instrument_loaded(engine, KB_TONE_TIMBRE_GUITAR) == 0,
+      "two-step: a decode publishes nothing"
+  );
+  kb_tone_free_instrument(bank);
+  Check(
+      Decode(engine, bad) == nullptr,
+      "two-step: a bad decode hands back NULL"
+  );
+  kb_tone_free_instrument(nullptr);
+}
+
+void CheckPublish(
+    kb_engine* engine,
+    const std::string& good,
+    const std::string& bad
+) {
+  constexpr int32_t kGuitar = KB_TONE_TIMBRE_GUITAR;
+  const kb_result sine = kb_tone_publish_instrument(
+      engine,
+      KB_TONE_TIMBRE_SINE,
+      Decode(engine, good)
+  );
+  Check(
+      sine == KB_ERROR_INVALID_ARGUMENT &&
+          kb_tone_publish_instrument(engine, kGuitar, nullptr) ==
+              KB_ERROR_INVALID_ARGUMENT,
+      "two-step: an unsampled timbre or a NULL bank is refused"
+  );
+  Check(
+      kb_tone_publish_instrument(engine, kGuitar, Decode(engine, good)) ==
+              KB_OK &&
+          kb_tone_instrument_loaded(engine, kGuitar) == 1,
+      "two-step: publishing the decode loads the timbre"
+  );
+  Check(
+      kb_tone_publish_instrument(engine, kGuitar, Decode(engine, good)) ==
+              KB_OK &&
+          kb_tone_load_instrument(engine, kGuitar, bad.c_str()) == KB_OK,
+      "two-step: a loaded timbre takes no second bank"
+  );
+}
+
+void CheckTwoStep(const std::string& good, const std::string& bad) {
+  kb_engine* engine = NewEngine();
+  if (engine == nullptr) return;
+  CheckDecode(engine, good, bad);
+  CheckPublish(engine, good, bad);
+  kb_engine_destroy(engine);
+}
+
 }  // namespace
 
 void RunSampleRejectTests() {
   const std::string folder = std::string(KITBAG_TEST_SCRATCH) + "/reject";
-  Check(
-      Loads(Write(
-          folder,
-          {"control", Header() + "zone 60 0 0 4000 ok.wav\n", {kGood}}
-      )),
-      "reject: the control bank loads"
-  );
+  const Case control{"control", Header() + kZone, {kGood}};
+  Check(Loads(Write(folder, control)), "reject: the control bank loads");
+  CheckTwoStep(folder, folder + "-missing");
   for (const auto& cases : {IndexCases(), ZoneCases()}) {
     for (const Case& c : cases) {
       const std::string message = std::string("reject: ") + c.what;

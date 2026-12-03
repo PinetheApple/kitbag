@@ -134,18 +134,41 @@ kb_tone_set_detune_cents(kb_engine* engine, int32_t voice, double cents);
 /* Linear level, clamped to [0, 1]; the voice's chord never peaks above it. */
 KB_EXPORT kb_result
 kb_tone_set_level(kb_engine* engine, int32_t voice, double level);
-/* Loads the recordings of KB_TONE_TIMBRE_PIANO, _GUITAR or _STRINGS from
- * directory (its instrument.txt and the FLAC files it lists), decoding them all
- * into memory on the calling app thread; the audio callback only reads them.
- * Until loaded the timbre sounds a sustained additive placeholder. Loads once:
- * a later call returns KB_OK and changes nothing. KB_ERROR_INVALID_ARGUMENT for
- * another timbre, or a directory that is missing, malformed or undecodable. */
+/* Recordings decoded by kb_tone_decode_instrument, owned by the caller until
+ * passed to kb_tone_publish_instrument or kb_tone_free_instrument. */
+typedef struct kb_tone_bank kb_tone_bank;
+/* Decodes directory (its instrument.txt and the FLAC files it lists) into
+ * memory on the calling app thread. Takes no engine lock, so other engine calls
+ * proceed during the decode; any thread, concurrently with any call.
+ * *out is NULL unless KB_OK. KB_ERROR_INVALID_ARGUMENT for a null argument or a
+ * directory that is missing, malformed or undecodable. */
+KB_EXPORT kb_result kb_tone_decode_instrument(
+    const kb_engine* engine,
+    const char* directory,
+    kb_tone_bank** out
+);
+/* Makes bank the recordings of KB_TONE_TIMBRE_PIANO, _GUITAR or _STRINGS, and
+ * takes ownership of bank whatever it returns. Serialised with engine start and
+ * stop; never waits on a decode. Until published the timbre sounds a sustained
+ * additive placeholder. Publishes once: if the timbre already has recordings it
+ * returns KB_OK, frees bank and changes nothing. KB_ERROR_INVALID_ARGUMENT for
+ * a null engine or bank, or another timbre. */
+KB_EXPORT kb_result kb_tone_publish_instrument(
+    kb_engine* engine,
+    int32_t timbre,
+    kb_tone_bank* bank
+);
+/* Frees a bank that will not be published; NULL is a no-op. */
+KB_EXPORT void kb_tone_free_instrument(kb_tone_bank* bank);
+/* kb_tone_decode_instrument then kb_tone_publish_instrument; returns KB_OK
+ * without decoding if the timbre already has recordings, and
+ * KB_ERROR_INVALID_ARGUMENT for a timbre that has none to load. */
 KB_EXPORT kb_result kb_tone_load_instrument(
     kb_engine* engine,
     int32_t timbre,
     const char* directory
 );
-/* 1 once kb_tone_load_instrument has succeeded for the timbre. */
+/* 1 once the timbre has recordings published. */
 KB_EXPORT int32_t
 kb_tone_instrument_loaded(const kb_engine* engine, int32_t timbre);
 /* 1 while the voice is audible, release included. Lags up to a block. */

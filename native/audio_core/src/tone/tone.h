@@ -7,6 +7,7 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 
 #include "rt/frame_clock.h"
 #include "rt/rt_publisher.h"
@@ -33,9 +34,9 @@ class Tone {
   kb_result SetDetuneCents(int32_t voice, double cents);
   kb_result SetLevel(int32_t voice, double level);
   kb_result SetA4(double a4_hz);
-  kb_result LoadInstrument(
+  kb_result PublishInstrument(
       int32_t timbre,
-      const char* directory,
+      std::unique_ptr<SampleBank> bank,
       FrameClock clock,
       bool rt_reader_active
   );
