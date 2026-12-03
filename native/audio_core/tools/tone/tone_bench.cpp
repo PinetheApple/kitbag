@@ -15,26 +15,21 @@ constexpr double kBlockMicros = 10000.0;
 
 const char* const kNames[] = KB_TONE_TIMBRE_NAMES;
 
+const char* const kAssets[] = KB_TONE_TIMBRE_ASSETS;
+constexpr int32_t kSampled[] = KB_TONE_TIMBRE_SAMPLED;
+
 void Load(kb_engine* engine) {
-  const std::string root = KITBAG_INSTRUMENT_ASSETS;
-  kb_tone_load_instrument(
-      engine,
-      KB_TONE_TIMBRE_PIANO,
-      (root + "/piano").c_str()
-  );
-  kb_tone_load_instrument(
-      engine,
-      KB_TONE_TIMBRE_GUITAR,
-      (root + "/guitar").c_str()
-  );
-  kb_tone_load_instrument(
-      engine,
-      KB_TONE_TIMBRE_STRINGS,
-      (root + "/strings").c_str()
-  );
+  for (int32_t timbre = 0; timbre < KB_TONE_TIMBRES; ++timbre) {
+    if (kSampled[timbre] == 0) continue;
+    const std::string folder =
+        std::string(KITBAG_INSTRUMENT_ASSETS) + "/" + kAssets[timbre];
+    kb_tone_load_instrument(engine, timbre, folder.c_str());
+  }
 }
 
-double MicrosPerBlock(int32_t timbre) {
+double MicrosPerBlock(int32_t timbre, bool gliding) {
+  constexpr double kGlideCents = 100.0;
+  constexpr int kGlideBlocks = 25;
   kb_engine* engine = nullptr;
   if (kb_engine_create(&engine) != KB_OK) return 0.0;
   kb_engine_reserve_render_frames(engine, kBlockFrames);
@@ -45,6 +40,11 @@ double MicrosPerBlock(int32_t timbre) {
   std::vector<float> block(static_cast<size_t>(kBlockFrames) * 2);
   const auto start = std::chrono::steady_clock::now();
   for (int i = 0; i < kBlocks; ++i) {
+    if (gliding && i % kGlideBlocks == 0) {
+      const double cents =
+          (i / kGlideBlocks) % 2 == 0 ? kGlideCents : -kGlideCents;
+      kb_tone_set_detune_cents(engine, KB_TONE_VOICE_NOTE, cents);
+    }
     kb_engine_render(engine, block.data(), kBlockFrames);
   }
   const auto took = std::chrono::steady_clock::now() - start;
@@ -90,16 +90,18 @@ int main() {
   for (int32_t timbre = 0; timbre < KB_TONE_TIMBRES; ++timbre) {
     std::printf("%-8s  %6.2f\n", kNames[timbre], LevelDb(timbre));
   }
-  const double idle = MicrosPerBlock(KB_TONE_TIMBRE_SINE);
-  std::printf("timbre    us/block(3 tones)  us/block per tone  %% of 10 ms\n");
+  std::printf(
+      "timbre    us/block steady  us/block gliding  (3 tones, %% of 10 ms)\n"
+  );
   for (int32_t timbre = 0; timbre < KB_TONE_TIMBRES; ++timbre) {
-    const double micros = timbre == 0 ? idle : MicrosPerBlock(timbre);
+    const double steady = MicrosPerBlock(timbre, false);
+    const double gliding = MicrosPerBlock(timbre, true);
     std::printf(
-        "%-8s  %16.2f  %17.2f  %9.3f\n",
+        "%-8s  %15.2f  %16.2f  (%.3f %%)\n",
         kNames[timbre],
-        micros,
-        micros / kChordTones,
-        100.0 * micros / kBlockMicros
+        steady,
+        gliding,
+        100.0 * gliding / kBlockMicros
     );
   }
   return 0;

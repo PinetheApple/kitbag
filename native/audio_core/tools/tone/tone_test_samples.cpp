@@ -24,18 +24,13 @@ constexpr std::array<int32_t, 4> kHarmonics = {1, 2, 3, 4};
 struct Instrument {
   int32_t timbre;
   const char* name;
-  const char* folder;
 };
 
 const Instrument kSampled[] = {
-    {KB_TONE_TIMBRE_PIANO, "Piano", "/piano"},
-    {KB_TONE_TIMBRE_GUITAR, "Guitar", "/guitar"},
-    {KB_TONE_TIMBRE_STRINGS, "Strings", "/strings"},
+    {KB_TONE_TIMBRE_PIANO, "Piano"},
+    {KB_TONE_TIMBRE_GUITAR, "Guitar"},
+    {KB_TONE_TIMBRE_STRINGS, "Strings"},
 };
-
-std::string Folder(const Instrument& instrument) {
-  return std::string(KITBAG_INSTRUMENT_ASSETS) + instrument.folder;
-}
 
 void Report(bool ok, const char* format, const char* name, double value) {
   char message[200];
@@ -49,7 +44,7 @@ kb_engine* Loaded(const Instrument& instrument, int32_t voice) {
   kb_tone_load_instrument(
       engine,
       instrument.timbre,
-      Folder(instrument).c_str()
+      InstrumentFolder(instrument.timbre).c_str()
   );
   kb_tone_set_timbre(engine, voice, instrument.timbre);
   return engine;
@@ -131,7 +126,7 @@ struct Zone {
 };
 
 std::vector<Zone> Zones(const Instrument& instrument) {
-  std::ifstream index(Folder(instrument) + "/instrument.txt");
+  std::ifstream index(InstrumentFolder(instrument.timbre) + "/instrument.txt");
   std::string word;
   std::string file;
   double rate = 0.0;
@@ -189,7 +184,7 @@ void TestSeams(const Instrument& instrument) {
 void RunSamplePitchTests() {
   for (const Instrument& instrument : kSampled) {
     kb_engine* engine = NewEngine();
-    const std::string folder = Folder(instrument);
+    const std::string folder = InstrumentFolder(instrument.timbre);
     const bool loaded =
         engine != nullptr &&
         kb_tone_instrument_loaded(engine, instrument.timbre) == 0 &&

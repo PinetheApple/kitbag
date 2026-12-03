@@ -18,16 +18,15 @@ constexpr int32_t kA3 = 57;
 struct Instrument {
   int32_t timbre;
   const char* name;
-  const char* folder;
   bool sustained;
 };
 
 const Instrument kInstruments[] = {
-    {KB_TONE_TIMBRE_PIANO, "Piano", "/piano", false},
-    {KB_TONE_TIMBRE_GUITAR, "Guitar", "/guitar", false},
-    {KB_TONE_TIMBRE_STRINGS, "Strings", "/strings", true},
-    {KB_TONE_TIMBRE_PAD, "Pad", nullptr, true},
-    {KB_TONE_TIMBRE_SINE, "Sine", nullptr, true},
+    {KB_TONE_TIMBRE_PIANO, "Piano", false},
+    {KB_TONE_TIMBRE_GUITAR, "Guitar", false},
+    {KB_TONE_TIMBRE_STRINGS, "Strings", true},
+    {KB_TONE_TIMBRE_PAD, "Pad", true},
+    {KB_TONE_TIMBRE_SINE, "Sine", true},
 };
 
 void Report(bool ok, const char* format, const char* name, double value) {
@@ -39,11 +38,7 @@ void Report(bool ok, const char* format, const char* name, double value) {
 kb_engine* Loaded(const Instrument& instrument, int32_t voice) {
   kb_engine* engine = NewEngine();
   if (engine == nullptr) return nullptr;
-  if (instrument.folder != nullptr) {
-    const std::string folder =
-        std::string(KITBAG_INSTRUMENT_ASSETS) + instrument.folder;
-    kb_tone_load_instrument(engine, instrument.timbre, folder.c_str());
-  }
+  LoadInstrument(engine, instrument.timbre);
   kb_tone_set_timbre(engine, voice, instrument.timbre);
   kb_tone_set_note(engine, voice, kA3);
   return engine;
@@ -155,7 +150,7 @@ void TestDecayAndRing(const Instrument& instrument) {
 void RunSampleSoundTests() {
   TestLevels();
   for (const Instrument& instrument : kInstruments) {
-    if (instrument.folder == nullptr) continue;
+    if (!Sampled(instrument.timbre)) continue;
     if (instrument.sustained) continue;
     TestStrikesAtOnce(instrument);
     TestDecayAndRing(instrument);

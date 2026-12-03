@@ -15,17 +15,17 @@ constexpr double kSideWeight = 0.5;
 constexpr double kCutoffHz = 1500.0;
 constexpr int32_t kSharp = 1;
 constexpr int32_t kFlat = 2;
+const double kSpread = std::exp2(kDetuneCents / kCentsPerOctave);
 
 }  // namespace
 
 void PadTone::Tune(double hz, double sample_rate) {
-  const double spread = std::exp2(kDetuneCents / kCentsPerOctave);
   increment_ = {
       hz / sample_rate,
-      hz * spread / sample_rate,
-      hz / spread / sample_rate
+      hz * kSpread / sample_rate,
+      hz / kSpread / sample_rate
   };
-  limit_ = tone::PartialsBelowNyquist(hz * spread, sample_rate, kPadPartials);
+  limit_ = tone::PartialsBelowNyquist(hz * kSpread, sample_rate, kPadPartials);
   Weigh(hz);
 }
 

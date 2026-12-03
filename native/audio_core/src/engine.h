@@ -4,6 +4,7 @@
 #include <atomic>
 #include <condition_variable>
 #include <cstdint>
+#include <memory>
 #include <mutex>
 #include <thread>
 
@@ -172,6 +173,7 @@ class Engine {
   const Tone& tone() const {
     return tone_;
   }
+  kb_result PublishInstrument(int32_t timbre, std::unique_ptr<SampleBank> bank);
 
   Decoder& decoder() {
     return decoder_;

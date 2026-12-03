@@ -119,20 +119,16 @@ kb_result Tone::SetA4(double a4_hz) {
   return Send({.kind = Command::Kind::kA4, .amount = clamped});
 }
 
-kb_result Tone::LoadInstrument(
+kb_result Tone::PublishInstrument(
     int32_t timbre,
-    const char* directory,
+    std::unique_ptr<SampleBank> bank,
     FrameClock clock,
     bool rt_reader_active
 ) {
-  if (!tone::IsSampled(timbre) || directory == nullptr) {
+  if (!tone::IsSampled(timbre) || bank == nullptr) {
     return KB_ERROR_INVALID_ARGUMENT;
   }
   if (instrument_loaded(timbre)) return KB_OK;
-  auto bank = std::make_unique<SampleBank>();
-  if (!LoadSampleBank(directory, sample_rate_, bank.get())) {
-    return KB_ERROR_INVALID_ARGUMENT;
-  }
   banks_[timbre].Publish(std::move(bank), clock, rt_reader_active);
   return KB_OK;
 }

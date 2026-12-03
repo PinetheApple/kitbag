@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <utility>
 
 #include "rt/monotonic_clock.h"
 
@@ -59,6 +60,15 @@ bool Engine::StartLocked() {
     StartWatchdog();
   }
   return started;
+}
+
+// Under the lifecycle lock so the running flag the retire reads cannot change
+// before the swap.
+kb_result
+Engine::PublishInstrument(int32_t timbre, std::unique_ptr<SampleBank> bank) {
+  const std::lock_guard<std::mutex> lock(lifecycle_mutex_);
+  return tone_
+      .PublishInstrument(timbre, std::move(bank), frame_clock(), is_running());
 }
 
 void Engine::Stop() {

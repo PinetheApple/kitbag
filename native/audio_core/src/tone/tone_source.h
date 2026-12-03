@@ -30,6 +30,9 @@ class ToneSources {
   void Tune(int32_t tone, double hz);
   void Step(double ramp_step);
   double Sample(int32_t tone);
+  bool crossfading() const {
+    return blend_ < 1.0;
+  }
 
  private:
   enum class Kind : uint8_t { kAdditive, kPad, kSample };
@@ -44,6 +47,8 @@ class ToneSources {
 
   Source Wanted() const;
   void BeginFade(const Source& to);
+  void TuneAll(const Source& source);
+  void TuneSource(const Source& source, int32_t tone);
   void StrikeSlot(int32_t slot);
   void ContinueInOtherSlot();
   bool AdditiveAudible() const;
@@ -52,6 +57,7 @@ class ToneSources {
 
   double sample_rate_ = 0.0;
   tone::Crossfade<tone::kPartials> partials_;
+  std::array<double, tone::kMaxChordTones> hz_{};
   std::array<double, tone::kMaxChordTones> phase_{};
   std::array<double, tone::kMaxChordTones> increment_{};
   std::array<int32_t, tone::kMaxChordTones> partial_limit_{};
