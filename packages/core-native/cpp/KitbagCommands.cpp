@@ -69,6 +69,34 @@ int32_t startSelectedClick(const LockedEngine& engine) {
   if (started != KB_OK) kb_metronome_pause(engine);
   return started;
 }
+
+using ToneWhole = kb_result (*)(kb_engine*, int32_t, int32_t);
+using ToneReal = kb_result (*)(kb_engine*, int32_t, double);
+
+template <typename Queue>
+int32_t soundTone(double voice, Queue queue) {
+  const auto wholeVoice = wholeInt32(voice);
+  if (!wholeVoice) return KB_ERROR_INVALID_ARGUMENT;
+  const LockedEngine engine = commandEngine();
+  const int32_t queued = queue(engine, *wholeVoice);
+  if (queued != KB_OK) return queued;
+  const int32_t started = kb_engine_start(engine);
+  if (started != KB_OK) kb_tone_stop(engine, *wholeVoice);
+  return started;
+}
+
+int32_t setToneWhole(double voice, double value, ToneWhole set) {
+  const auto wholeVoice = wholeInt32(voice);
+  const auto wholeValue = wholeInt32(value);
+  if (!wholeVoice || !wholeValue) return KB_ERROR_INVALID_ARGUMENT;
+  return set(commandEngine(), *wholeVoice, *wholeValue);
+}
+
+int32_t setToneReal(double voice, double value, ToneReal set) {
+  const auto wholeVoice = wholeInt32(voice);
+  if (!wholeVoice || !std::isfinite(value)) return KB_ERROR_INVALID_ARGUMENT;
+  return set(commandEngine(), *wholeVoice, value);
+}
 }  // namespace
 
 int32_t commandStart() { return kb_engine_start(commandEngine()); }
@@ -354,6 +382,37 @@ int32_t commandTunerSetChromatic() { return kb_tuner_set_chromatic(commandEngine
 int32_t commandTunerSetA4(double a4Hz) { return kb_tuner_set_a4(commandEngine(), a4Hz); }
 int32_t commandTunerResetNotePresence(double pauseMs) {
   return kb_tuner_reset_note_presence(commandEngine(), pauseMs);
+}
+
+int32_t commandToneStart(double voice) { return soundTone(voice, kb_tone_start); }
+int32_t commandTonePlay(double voice, double lengthMs) {
+  if (!std::isfinite(lengthMs)) return KB_ERROR_INVALID_ARGUMENT;
+  return soundTone(voice, [lengthMs](kb_engine* engine, int32_t wholeVoice) {
+    return kb_tone_play(engine, wholeVoice, lengthMs);
+  });
+}
+int32_t commandToneStop(double voice) {
+  const auto wholeVoice = wholeInt32(voice);
+  if (!wholeVoice) return KB_ERROR_INVALID_ARGUMENT;
+  return kb_tone_stop(commandEngine(), *wholeVoice);
+}
+int32_t commandToneSetNote(double voice, double midiNote) {
+  return setToneWhole(voice, midiNote, kb_tone_set_note);
+}
+int32_t commandToneSetInterval(double voice, double interval) {
+  return setToneWhole(voice, interval, kb_tone_set_interval);
+}
+int32_t commandToneSetVoicing(double voice, double voicing) {
+  return setToneWhole(voice, voicing, kb_tone_set_voicing);
+}
+int32_t commandToneSetTimbre(double voice, double timbre) {
+  return setToneWhole(voice, timbre, kb_tone_set_timbre);
+}
+int32_t commandToneSetFineCents(double voice, double cents) {
+  return setToneReal(voice, cents, kb_tone_set_fine_cents);
+}
+int32_t commandToneSetLevel(double voice, double level) {
+  return setToneReal(voice, level, kb_tone_set_level);
 }
 
 }  // namespace kitbag

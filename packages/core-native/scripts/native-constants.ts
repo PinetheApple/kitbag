@@ -15,11 +15,13 @@ import {
   parseSoundNames,
   parseTunerFields,
 } from './native-parsers.ts';
+import { collectTone } from './native-tone.ts';
 import type { NativeConstants, NativeSources } from './native-types.ts';
 
 export * from './native-parsers.ts';
 export type * from './native-types.ts';
 export { renderConstants } from './native-render.ts';
+export * from './native-tone.ts';
 
 export function collectConstants(sources: NativeSources): NativeConstants {
   return {
@@ -181,6 +183,7 @@ export function collectConstants(sources: NativeSources): NativeConstants {
       sources.tunerImplHeader,
       'kIdleSleepMicros',
     ),
+    tone: collectTone(sources.toneHeader),
     evalVerifiedToolKey: parseCString(
       sources.toolEvalHeader,
       'kEvalVerifiedToolKey',

@@ -17,9 +17,10 @@ import {
 let fakes: Harness['fakes'];
 let wait: Harness['wait'];
 let s: Harness['s'];
+let a4: Harness['a4'];
 
 beforeEach(() => {
-  ({ fakes, wait, s } = createHarness());
+  ({ fakes, wait, s, a4 } = createHarness());
 });
 
 describe('§13.3 no realtime values in the store', () => {
@@ -41,13 +42,11 @@ describe('§13.3 no realtime values in the store', () => {
 
 describe('enter', () => {
   it('pushes config with the mic off, resets note presence, then starts', async () => {
-    s().setA4(442);
     s().enter(GUITAR);
     await settle();
 
     expect(fakes.calls).toEqual([
       ['tunerSetTuning', GUITAR.instrument, GUITAR.notes],
-      ['tunerSetA4', 442],
       ['tunerSetTargetString', KB_TUNER_AUTO_STRING],
       ['tunerResetNotePresence', 0],
       ['tunerStart'],
@@ -57,11 +56,13 @@ describe('enter', () => {
     expect(fakes.micPermission.request).toHaveBeenCalledTimes(1);
   });
 
-  it('leaves A4 to the engine default until the user sets one', async () => {
+  it('leaves every A4 send to the shared A4 store', async () => {
+    a4.getState().setA4(442);
+    await settle();
+    fakes.calls.length = 0;
     s().enter(GUITAR);
     await settle();
     expect(fakes.names()).not.toContain('tunerSetA4');
-    expect(s().a4Hz).toBeNull();
   });
 
   it('keeps the session tuning over the default on re-entry', async () => {
@@ -235,26 +236,35 @@ describe('KB_ERROR_BUSY', () => {
     s().enter(GUITAR);
     await settle();
     fakes.calls.length = 0;
-    fakes.script('tunerSetA4', Array<number>(MAX_BUSY_RETRIES + 5).fill(BUSY));
+    fakes.script(
+      'tunerSetTargetString',
+      Array<number>(MAX_BUSY_RETRIES + 5).fill(BUSY),
+    );
 
-    s().setA4(445);
+    s().lockString(1);
     s().setChromatic();
     await settle();
     expect(fakes.names()).toEqual([
-      ...Array<string>(MAX_BUSY_RETRIES + 1).fill('tunerSetA4'),
+      ...Array<string>(MAX_BUSY_RETRIES + 1).fill('tunerSetTargetString'),
       'tunerSetChromatic',
     ]);
-    // The later success clears the error the A4 failure set.
+    // The later success clears the error the lock failure set.
     expect(s().commandError).toBeNull();
   });
 
   it('leaves the error in place when the last command failed', async () => {
     s().enter(GUITAR);
     await settle();
-    fakes.script('tunerSetA4', Array<number>(MAX_BUSY_RETRIES + 1).fill(BUSY));
-    s().setA4(445);
+    fakes.script(
+      'tunerSetTargetString',
+      Array<number>(MAX_BUSY_RETRIES + 1).fill(BUSY),
+    );
+    s().lockString(1);
     await settle();
-    expect(s().commandError).toEqual({ command: 'tunerSetA4', result: BUSY });
+    expect(s().commandError).toEqual({
+      command: 'tunerSetTargetString',
+      result: BUSY,
+    });
   });
 
   it('does not retry a non-busy failure', async () => {

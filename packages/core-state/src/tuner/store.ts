@@ -116,11 +116,8 @@ export function createTunerStore(
 
     // Full config in engine order: set_tuning selects auto, so mode goes last.
     const pushConfig = () => {
-      const { tuning, a4Hz, mode } = get();
+      const { tuning, mode } = get();
       if (tuning !== null) sendTuning(tuning);
-      if (a4Hz !== null) {
-        void sendSetter('tunerSetA4', (c) => c.tunerSetA4(a4Hz));
-      }
       sendMode(mode);
     };
 
@@ -201,7 +198,6 @@ export function createTunerStore(
       open: false,
       mode: AUTO,
       tuning: null,
-      a4Hz: null,
       tunedStrings: [],
       permission: 'unknown',
       mic: 'off',
@@ -274,14 +270,6 @@ export function createTunerStore(
         if (!isValidTuning(tuning)) return;
         set({ tuning, mode: AUTO, tunedStrings: [] });
         if (get().open) sendTuning(tuning);
-      },
-
-      setA4: (hz) => {
-        if (!Number.isFinite(hz) || hz <= 0) return;
-        set({ a4Hz: hz });
-        if (get().open) {
-          void sendSetter('tunerSetA4', (c) => c.tunerSetA4(hz));
-        }
       },
 
       markTuned: (stringIndex) => {

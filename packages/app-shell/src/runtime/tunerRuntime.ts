@@ -1,6 +1,7 @@
 import type { TuningRepository } from '@kitbag/core-db';
 import { getKitbagCommands } from '@kitbag/core-native';
 import {
+  a4Store,
   configureTunerRuntime,
   configureTunings,
   type AppActivitySource,
@@ -75,3 +76,4 @@ const tunings: TuningRepository = {
 
 configureTunerRuntime({ commands, micPermission, appActivity });
 configureTunings(tunings);
+void a4Store.getState().push();

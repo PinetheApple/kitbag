@@ -41,6 +41,16 @@ it(
 );
 
 it(
+  'the tone commands start the device after the voice and undo a refused start',
+  () => {
+    expect(() => {
+      compileAndRun('toneCommandTest');
+    }).not.toThrow();
+  },
+  COMPILE_AND_RUN_TIMEOUT_MS,
+);
+
+it(
   'the command layer reports a start the device refuses and undoes it',
   () => {
     expect(() => {
