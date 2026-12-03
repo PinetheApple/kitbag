@@ -26,25 +26,34 @@ export type IntonationHost = Pick<
 
 const ignore = (): void => undefined;
 
-function missingDrone(rootMidi: number, instrument: string): UseTrainerDrone {
-  const drone: TrainerDrone = {
-    installed: false,
-    on: false,
-    rootMidi,
-    voicing: '',
-    instrument,
-    play: ignore,
-    stop: ignore,
-    Sheet: undefined,
+function missingDrone(
+  rootMidi: number,
+  instrument: ToolToneInstrument,
+): UseTrainerDrone {
+  return function useMissingDrone(): TrainerDrone {
+    const { name } = instrument.use();
+    return useMemo(
+      () => ({
+        installed: false,
+        on: false,
+        rootMidi,
+        voicing: '',
+        instrument: name,
+        play: ignore,
+        stop: ignore,
+        Sheet: undefined,
+      }),
+      [name],
+    );
   };
-  return () => drone;
 }
 
 function hostDrone(
   drone: ToolDrone,
   instrument: ToolToneInstrument,
 ): UseTrainerDrone {
-  const { Sheet, actions, useOn, useRootMidi, useVoicing } = drone;
+  const { Sheet, actions, useOn, useRootMidi } = drone;
+  const useVoicing = drone.useVoicing ?? drone.useSummary;
   return function useHostDrone(): TrainerDrone {
     const on = useOn();
     const rootMidi = useRootMidi();
@@ -68,9 +77,6 @@ function hostDrone(
 
 export function trainerDrone(host: IntonationHost): UseTrainerDrone {
   return host.drone === undefined
-    ? missingDrone(
-        host.tone.constants.defaultNote,
-        host.tone.instrument.get().name,
-      )
+    ? missingDrone(host.tone.constants.defaultNote, host.tone.instrument)
     : hostDrone(host.drone, host.tone.instrument);
 }

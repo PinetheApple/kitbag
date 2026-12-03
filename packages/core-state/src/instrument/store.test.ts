@@ -35,6 +35,8 @@ function setup(
 ) {
   const calls: Call[] = [];
   let loadResult = opts.loadResult ?? KB_OK;
+  let soundingNow = opts.sounding ?? false;
+  let gate: Promise<void> = Promise.resolve();
   const answer =
     (name: string) =>
     (...args: unknown[]): Promise<number> => {
@@ -42,11 +44,11 @@ function setup(
       return Promise.resolve(KB_OK);
     };
   const commands: InstrumentCommands = {
-    toneLoadInstrument: (timbre, instrument) => {
+    toneLoadInstrument: async (timbre, instrument) => {
       calls.push(['toneLoadInstrument', timbre, instrument]);
-      return loadResult === 'reject'
-        ? Promise.reject(new Error('unpack failed'))
-        : Promise.resolve(loadResult);
+      await gate;
+      if (loadResult === 'reject') throw new Error('unpack failed');
+      return loadResult;
     },
     toneSetTimbre: answer('toneSetTimbre'),
     toneSetNote: answer('toneSetNote'),
@@ -56,7 +58,7 @@ function setup(
   };
   const store = createInstrumentStore({
     commands: () => commands,
-    sounding: () => opts.sounding ?? false,
+    sounding: () => soundingNow,
     wait: () => Promise.resolve(),
   });
   return {
@@ -64,6 +66,16 @@ function setup(
     calls,
     failLoads: (result: number | 'reject') => {
       loadResult = result;
+    },
+    sound: (now: boolean) => {
+      soundingNow = now;
+    },
+    holdLoads: () => {
+      let release: () => void = () => undefined;
+      gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      return release;
     },
   };
 }
@@ -125,7 +137,7 @@ describe('the shared instrument', () => {
     expect(calls).toEqual([]);
   });
 
-  it('records a voice the engine stays busy on', async () => {
+  it('resolves the result of a voice the engine stays busy on', async () => {
     const busy = vi.fn(() => Promise.resolve(KB_ERROR_BUSY));
     const busyStore = createInstrumentStore({
       commands: () => ({
@@ -139,19 +151,29 @@ describe('the shared instrument', () => {
       sounding: () => false,
       wait: () => Promise.resolve(),
     });
-    await busyStore.getState().set(SINE);
-    expect(busyStore.getState().pushError).toBe(KB_ERROR_BUSY);
+    await expect(busyStore.getState().set(SINE)).resolves.toBe(KB_ERROR_BUSY);
+  });
+
+  it('resolves invalid for a value that is no timbre', async () => {
+    const { store } = setup();
+    await expect(store.getState().set(NOT_A_TIMBRE)).resolves.toBe(
+      KB_ERROR_INVALID_ARGUMENT,
+    );
   });
 });
 
 describe('a failed load', () => {
   it.each([KB_ERROR_INVALID_ARGUMENT, 'reject'] as const)(
-    'keeps the pick on the placeholder and retries next time (%s)',
+    'keeps the pick on the placeholder, logs it and retries next time (%s)',
     async (failure) => {
+      const warn = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => undefined);
       const { store, calls, failLoads } = setup({ loadResult: failure });
-      await expect(store.getState().set(GUITAR)).resolves.toBeUndefined();
+      await expect(store.getState().set(GUITAR)).resolves.toBe(KB_OK);
       expect(store.getState().instrument).toBe(GUITAR);
-      expect(store.getState().pushError).toBeNull();
+      expect(store.getState().loaded).toEqual([]);
+      expect(warn).toHaveBeenCalledOnce();
       expect(calls).toEqual([
         ['toneLoadInstrument', GUITAR, 'guitar'],
         ...timbreOnBoth(GUITAR),
@@ -160,18 +182,35 @@ describe('a failed load', () => {
       calls.length = 0;
       await store.getState().set(GUITAR);
       expect(calls[0]).toEqual(['toneLoadInstrument', GUITAR, 'guitar']);
+      warn.mockRestore();
     },
   );
 
-  it('survives a module that is not there at all', async () => {
+  it('retries a failed startup load on the next audition', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { store, calls, failLoads } = setup({ loadResult: 'reject' });
+    await store.getState().push();
+    failLoads(KB_OK);
+    calls.length = 0;
+    store.getState().audition(A3);
+    await settle();
+    expect(calls[0]).toEqual(['toneLoadInstrument', PIANO, 'piano']);
+    expect(store.getState().loaded).toEqual([PIANO]);
+    expect(calls.at(-1)).toEqual(['tonePlay', NOTE, AUDITION_MS]);
+    warn.mockRestore();
+  });
+
+  it('rejects and logs when the native module is not there at all', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const store = createInstrumentStore({
       commands: () => {
         throw new Error('no native module');
       },
       sounding: () => false,
     });
-    await expect(store.getState().push()).resolves.toBeUndefined();
-    expect(store.getState().pushError).toBe('rejected');
+    await expect(store.getState().push()).rejects.toThrow('no native module');
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
   });
 });
 
@@ -196,5 +235,21 @@ describe('audition', () => {
     store.getState().audition(A3);
     await settle();
     expect(calls).toEqual([]);
+  });
+
+  it('waits behind a slow load and stays quiet if a voice started meanwhile', async () => {
+    const { store, calls, sound, holdLoads } = setup();
+    const release = holdLoads();
+    void store.getState().set(STRINGS);
+    store.getState().audition(A3);
+    await settle();
+    expect(calls).toEqual([['toneLoadInstrument', STRINGS, 'strings']]);
+    sound(true);
+    release();
+    await settle();
+    expect(calls).toEqual([
+      ['toneLoadInstrument', STRINGS, 'strings'],
+      ...timbreOnBoth(STRINGS),
+    ]);
   });
 });

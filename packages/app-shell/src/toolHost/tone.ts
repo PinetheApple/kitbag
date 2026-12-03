@@ -30,7 +30,6 @@ import type {
 } from '@kitbag/core-plugin-api';
 import {
   INSTRUMENTS,
-  instrumentForTimbre,
   instrumentOf,
   instrumentStore,
   useInstrument,
@@ -103,23 +102,18 @@ const instrument: ToolToneInstrument = {
   use: () => useInstrument((state) => instrumentOf(state.instrument)),
   get: () => instrumentOf(instrumentStore.getState().instrument),
   set: (id) => {
-    void instrumentStore.getState().set(id);
+    instrumentStore
+      .getState()
+      .set(id)
+      .catch(() => undefined);
   },
   audition: (rootMidi) => {
     instrumentStore.getState().audition(rootMidi);
   },
 };
 
-const setSharedTimbre: ToneValueCommand = async (_voice, timbre) => {
-  if (instrumentForTimbre(timbre) === undefined)
-    return KB_RESULT.KB_ERROR_INVALID_ARGUMENT;
-  const store = instrumentStore.getState();
-  await store.set(timbre);
-  const { pushError } = instrumentStore.getState();
-  if (pushError === 'rejected')
-    throw new Error('The engine refused the timbre');
-  return pushError ?? KB_RESULT.KB_OK;
-};
+const setSharedTimbre: ToneValueCommand = (_voice, timbre) =>
+  instrumentStore.getState().set(timbre);
 
 export const tone: ToolTone = {
   start: (voice) => getKitbagCommands().toneStart(voice),

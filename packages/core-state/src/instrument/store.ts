@@ -9,6 +9,7 @@ import {
 } from '@kitbag/core-native';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 
+import { warn } from '../songLibrary/storeSupport.ts';
 import {
   busyRetryDelay,
   createCommandQueue,
@@ -43,12 +44,12 @@ const UNISON = KB_TONE_INTERVAL_RATIOS.findIndex(
 
 export interface InstrumentState {
   readonly instrument: number;
-  readonly pushError: number | 'rejected' | null;
+  readonly loaded: readonly number[];
 }
 
 export interface InstrumentActions {
-  readonly set: (timbre: number) => Promise<void>;
-  readonly push: () => Promise<void>;
+  readonly set: (timbre: number) => Promise<number>;
+  readonly push: () => Promise<number>;
   readonly audition: (rootMidi: number) => void;
 }
 
@@ -62,8 +63,10 @@ export interface InstrumentStoreDeps {
 
 const anyVoiceSounding = () => VOICES.some((voice) => readToneSounding(voice));
 
-function firstFailure(results: readonly number[]): number | null {
-  return results.find((result) => result !== KB_RESULT.KB_OK) ?? null;
+function firstFailure(results: readonly number[]): number {
+  return (
+    results.find((result) => result !== KB_RESULT.KB_OK) ?? KB_RESULT.KB_OK
+  );
 }
 
 export function createInstrumentStore(
@@ -73,38 +76,49 @@ export function createInstrumentStore(
   const sounding = deps.sounding ?? anyVoiceSounding;
   const wait = deps.wait ?? busyRetryDelay;
   const queue = createCommandQueue();
-  const loaded = new Set<number>();
-
-  const load = async (id: number) => {
-    if (!isSampled(id) || loaded.has(id)) return;
-    const result = await commands()
-      .toneLoadInstrument(id, instrumentAsset(instrumentOf(id)))
-      .catch(() => null);
-    if (result === KB_RESULT.KB_OK) loaded.add(id);
-  };
 
   return createStore<InstrumentStore>((set, get) => {
+    const load = async (id: number) => {
+      if (!isSampled(id) || get().loaded.includes(id)) return;
+      const instrument = instrumentOf(id);
+      const { name } = instrument;
+      try {
+        const result = await commands().toneLoadInstrument(
+          id,
+          instrumentAsset(instrument),
+        );
+        if (result === KB_RESULT.KB_OK) set({ loaded: [...get().loaded, id] });
+        else
+          warn(`${name} recordings refused, playing the placeholder`, result);
+      } catch (error) {
+        warn(`${name} recordings did not load, playing the placeholder`, error);
+      }
+    };
+
+    const apply = async () => {
+      const id = get().instrument;
+      await load(id);
+      const results: number[] = [];
+      for (const voice of VOICES) {
+        results.push(
+          await sendWithBusyRetry(
+            () => commands().toneSetTimbre(voice, id),
+            wait,
+          ),
+        );
+      }
+      return firstFailure(results);
+    };
+
     const push = () =>
-      queue.run(async () => {
-        const id = get().instrument;
-        try {
-          await load(id);
-          const results: number[] = [];
-          for (const voice of VOICES) {
-            results.push(
-              await sendWithBusyRetry(
-                () => commands().toneSetTimbre(voice, id),
-                wait,
-              ),
-            );
-          }
-          set({ pushError: firstFailure(results) });
-        } catch {
-          set({ pushError: 'rejected' });
-        }
+      queue.run(apply).catch((error: unknown) => {
+        warn('instrument not applied', error);
+        throw error;
       });
 
     const play = async (rootMidi: number) => {
+      await load(get().instrument);
+      if (sounding()) return;
       const native = commands();
       await native.toneSetNote(NOTE_VOICE, rootMidi);
       await native.toneSetInterval(NOTE_VOICE, UNISON);
@@ -117,17 +131,22 @@ export function createInstrumentStore(
 
     return {
       instrument: DEFAULT_INSTRUMENT,
-      pushError: null,
+      loaded: [],
       set: (timbre) => {
         const picked = instrumentForTimbre(timbre);
-        if (picked === undefined) return Promise.resolve();
+        if (picked === undefined)
+          return Promise.resolve(KB_RESULT.KB_ERROR_INVALID_ARGUMENT);
         set({ instrument: picked.id });
         return push();
       },
       push,
       audition: (rootMidi) => {
         if (sounding()) return;
-        queue.run(() => play(rootMidi)).catch(() => undefined);
+        queue
+          .run(() => play(rootMidi))
+          .catch((error: unknown) => {
+            warn('instrument audition failed', error);
+          });
       },
     };
   });

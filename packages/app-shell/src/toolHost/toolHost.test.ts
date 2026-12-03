@@ -27,6 +27,7 @@ const commands = vi.hoisted(() => ({
   calls: [] as unknown[][],
   result: 0,
   script: [] as number[],
+  refuse: [] as string[],
 }));
 
 const haptics = vi.hoisted(() => ({
@@ -54,6 +55,8 @@ vi.mock('@kitbag/core-native', async (importOriginal) => ({
           (_, name) =>
           (...args: unknown[]) => {
             commands.calls.push([name, ...args]);
+            if (commands.refuse.includes(String(name)))
+              return Promise.reject(new Error(`${String(name)} refused`));
             return Promise.resolve(commands.script.shift() ?? commands.result);
           },
       },
@@ -104,6 +107,8 @@ const TUNER = {
 };
 
 afterEach(() => {
+  instrumentStore.setState(instrumentStore.getInitialState(), true);
+  commands.refuse.length = 0;
   Reflect.deleteProperty(globalThis, KITBAG_HOST_OBJECT_KEY);
   commands.calls.length = 0;
   commands.script.length = 0;
@@ -157,6 +162,24 @@ describe('toolHost.tone', () => {
       ['toneSetTimbre', NOTE, STRINGS],
     ]);
     expect(tone.instrument.get().name).toBe('Strings');
+  });
+
+  it('rejects setTimbre when the engine call is refused', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    commands.refuse.push('toneSetTimbre');
+    await expect(
+      tone.setTimbre(NOTE, KB_TONE_TIMBRE.KB_TONE_TIMBRE_SINE),
+    ).rejects.toThrow('toneSetTimbre refused');
+    warn.mockRestore();
+  });
+
+  it('starts every test from a fresh store, so a recording loads again', async () => {
+    await tone.setTimbre(DRONE, KB_TONE_TIMBRE.KB_TONE_TIMBRE_REED);
+    expect(commands.calls[0]).toEqual([
+      'toneLoadInstrument',
+      STRINGS,
+      'strings',
+    ]);
   });
 
   it('refuses a setTimbre that names no timbre', async () => {

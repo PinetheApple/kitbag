@@ -200,6 +200,8 @@ export function useEarDrill(options: EarDrillOptions): EarDrill {
         if (closed()) return;
         await tone.setInterval(note, chosen.target.intervalIndex);
         if (closed()) return;
+        await tone.setVoicing(note, tone.constants.voicings.root);
+        if (closed()) return;
         const session = startEarSession(
           chosen.settings.startBand,
           chosen.settings.limit,

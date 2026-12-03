@@ -27,12 +27,15 @@ const RETIRED_TIMBRES: ReadonlyMap<number, Timbre> = new Map([
 
 export const DEFAULT_INSTRUMENT: Timbre = PIANO;
 
-export const INSTRUMENTS: readonly ToneInstrument[] = PICKER_ORDER.map(
-  (id) => ({
-    id,
-    name: KB_TONE_TIMBRE_NAMES[id],
-    fadesToHold: FADES_TO_HOLD.includes(id),
-  }),
+const describe = (id: Timbre): ToneInstrument => ({
+  id,
+  name: KB_TONE_TIMBRE_NAMES[id],
+  fadesToHold: FADES_TO_HOLD.includes(id),
+});
+const DEFAULT_ENTRY = describe(DEFAULT_INSTRUMENT);
+
+export const INSTRUMENTS: readonly ToneInstrument[] = PICKER_ORDER.map((id) =>
+  id === DEFAULT_INSTRUMENT ? DEFAULT_ENTRY : describe(id),
 );
 
 export function instrumentForTimbre(
@@ -43,11 +46,7 @@ export function instrumentForTimbre(
 }
 
 export function instrumentOf(id: number): ToneInstrument {
-  const found =
-    instrumentForTimbre(id) ?? instrumentForTimbre(DEFAULT_INSTRUMENT);
-  if (found === undefined)
-    throw new Error('The engine has no default instrument');
-  return found;
+  return instrumentForTimbre(id) ?? DEFAULT_ENTRY;
 }
 
 export function isSampled(id: number): boolean {

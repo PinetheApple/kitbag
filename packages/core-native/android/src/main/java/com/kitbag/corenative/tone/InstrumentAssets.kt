@@ -4,11 +4,28 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 
+sealed interface InstrumentLoad {
+  data class Loaded(val result: Int) : InstrumentLoad
+
+  data class Refused(val message: String, val cause: IOException?) : InstrumentLoad
+}
+
 class InstrumentAssets(
   private val list: (String) -> Array<String>?,
   private val open: (String) -> InputStream,
   private val cacheDir: File,
 ) {
+  fun load(name: String, native: (String) -> Int): InstrumentLoad {
+    val directory =
+      try {
+        unpack(name)
+      } catch (error: IOException) {
+        return InstrumentLoad.Refused("Could not unpack instrument $name", error)
+      }
+    return directory?.let { InstrumentLoad.Loaded(native(it.path)) }
+      ?: InstrumentLoad.Refused("No instrument named $name", null)
+  }
+
   fun unpack(name: String): File? {
     if (!NAME.matches(name)) return null
     val source = "$ASSET_DIR/$name"

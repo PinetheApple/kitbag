@@ -75,14 +75,17 @@ interface MountOptions {
   readonly withDrone?: boolean;
   readonly droneAtRegister?: boolean;
   readonly props?: Partial<TuneByEarScreenProps>;
+  readonly withoutVoicing?: boolean;
 }
 
 async function mount({
   withDrone = true,
   droneAtRegister = withDrone,
   props = {},
+  withoutVoicing = false,
 }: MountOptions = {}) {
   const fakes = fakeHost(droneAtRegister);
+  if (withoutVoicing) Reflect.deleteProperty(fakes.drone, 'useVoicing');
   const plugin = register(fakes.host);
   fakes.switchDrone(withDrone);
   const route = plugin.routes[0];
@@ -208,6 +211,11 @@ describe('the drone row', () => {
     expect(screen.has('Root · Piano · off')).toBe(true);
   });
 
+  it('falls back to the summary of a drone with no voicing read', async () => {
+    const screen = await mount({ withoutVoicing: true });
+    expect(screen.has('A3 · root · Piano · Piano · off')).toBe(true);
+  });
+
   it('follows an instrument picked in another tool', async () => {
     const screen = await mount();
     await act(async () => {
@@ -231,6 +239,18 @@ describe('Tune by ear', () => {
     ).toBe(true);
     expect(disabled(screen.byLabel('Flatter, 1 cent'))).toBe(true);
     expect(disabled(screen.byLabel('Sharper, 1 cent'))).toBe(true);
+  });
+
+  it('sets the note voice to a single root before it starts', async () => {
+    const screen = await mount();
+    await screen.press('Start');
+    expect(screen.tone.setVoicing).toHaveBeenCalledWith(
+      NOTE_VOICE,
+      screen.tone.constants.voicings.root,
+    );
+    const [voiced] = screen.tone.setVoicing.mock.invocationCallOrder;
+    const [started] = screen.tone.start.mock.invocationCallOrder;
+    expect(voiced).toBeLessThan(started ?? 0);
   });
 
   it('plays the drone, then the target detuned from the middle of the strip', async () => {

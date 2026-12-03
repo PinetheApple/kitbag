@@ -19,6 +19,7 @@ import com.kitbag.corenative.library.UnsafeLibraryPathException
 import com.kitbag.corenative.route.OutputRoute
 import com.kitbag.corenative.route.OutputRouteWatcher
 import com.kitbag.corenative.tone.InstrumentAssets
+import com.kitbag.corenative.tone.InstrumentLoad
 import com.kitbag.corenative.transport.Song
 import com.kitbag.corenative.transport.SongCommand
 import com.kitbag.corenative.transport.SongOrder
@@ -26,7 +27,6 @@ import com.kitbag.corenative.transport.appAction
 import com.kitbag.corenative.transport.TransportChange
 import com.kitbag.corenative.transport.TransportState
 import com.kitbag.corenative.transport.Playback
-import java.io.IOException
 
 class KitbagCommandsModule(reactContext: ReactApplicationContext) :
   NativeKitbagCommandsSpec(reactContext) {
@@ -611,18 +611,15 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
   }
 
   override fun toneLoadInstrument(timbre: Double, instrument: String, promise: Promise) {
-    val directory =
-      try {
-        instrumentAssets.unpack(instrument)
-      } catch (error: IOException) {
-        promise.reject(E_INSTRUMENT_ASSETS, "Could not unpack instrument $instrument", error)
-        return
-      }
-    if (directory == null) {
-      promise.reject(E_INSTRUMENT_ASSETS, "No instrument named $instrument")
-      return
+    when (val outcome = instrumentAssets.load(instrument) { nativeToneLoadInstrument(timbre, it) }) {
+      is InstrumentLoad.Loaded -> promise.resolve(outcome.result)
+      is InstrumentLoad.Refused ->
+        if (outcome.cause == null) {
+          promise.reject(E_INSTRUMENT_ASSETS, outcome.message)
+        } else {
+          promise.reject(E_INSTRUMENT_ASSETS, outcome.message, outcome.cause)
+        }
     }
-    promise.resolve(nativeToneLoadInstrument(timbre, directory.path))
   }
 
   private external fun nativeInstall(runtimePtr: Long)

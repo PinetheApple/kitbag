@@ -7,6 +7,8 @@ import {
   EditGroup,
   EditRow,
   EditValue,
+  instrumentIdOf,
+  instrumentOptions,
   SegmentedControl,
   space,
   StepControl,
@@ -44,17 +46,13 @@ export function DroneControls({ onOpenA4 }: DroneControlsProps) {
   const instrument = host.tone.instrument.use();
   const fineCents = drone.store((s) => s.fineCents);
   const a4Hz = host.a4.useHz();
-  const instrumentOptions = useMemo(
-    () =>
-      host.tone.constants.instruments.map(({ id, name }) => ({
-        value: String(id),
-        label: name,
-      })),
+  const options = useMemo(
+    () => instrumentOptions(host.tone.constants.instruments),
     [host.tone.constants.instruments],
   );
   const selectInstrument = useCallback(
     (id: string) => {
-      host.tone.instrument.set(Number(id));
+      host.tone.instrument.set(instrumentIdOf(id));
       host.tone.instrument.audition(drone.store.getState().note);
     },
     [host.tone.instrument, drone.store],
@@ -74,7 +72,7 @@ export function DroneControls({ onOpenA4 }: DroneControlsProps) {
         fill
         size="tab"
         accessibilityLabel={ROW_LABEL.instrument}
-        options={instrumentOptions}
+        options={options}
         selected={String(instrument.id)}
         onSelect={selectInstrument}
       />

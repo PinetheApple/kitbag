@@ -295,7 +295,7 @@ export interface ToolDrone {
   readonly actions: DroneActions;
   readonly useOn: () => boolean;
   readonly useRootMidi: () => number;
-  readonly useVoicing: () => string;
+  readonly useVoicing?: () => string;
   readonly useSummary: () => string;
 }
 

@@ -3,6 +3,8 @@ import {
   createThemedStyles,
   DockHint,
   earTrainerKeys,
+  instrumentIdOf,
+  instrumentOptions,
   SectionHeader,
   SegmentedControl,
   Sheet,
@@ -129,9 +131,8 @@ export function ExerciseSheet({
       })),
     [settings.degrees],
   );
-  const instrumentOptions = useMemo<readonly SegmentOption<string>[]>(
-    () =>
-      instruments.map(({ id, name }) => ({ value: String(id), label: name })),
+  const instrumentChoices = useMemo(
+    () => instrumentOptions(instruments),
     [instruments],
   );
   const references = useMemo(
@@ -192,7 +193,7 @@ export function ExerciseSheet({
 
   const pickInstrument = useCallback(
     (value: string) => {
-      onPickInstrument(Number(value));
+      onPickInstrument(instrumentIdOf(value));
     },
     [onPickInstrument],
   );
@@ -260,7 +261,7 @@ export function ExerciseSheet({
         <SegmentedControl
           fill
           size="tab"
-          options={instrumentOptions}
+          options={instrumentChoices}
           selected={String(instrument.id)}
           accessibilityLabel={INSTRUMENT_LABEL}
           onSelect={pickInstrument}
