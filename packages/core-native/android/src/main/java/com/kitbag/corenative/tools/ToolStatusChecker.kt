@@ -27,7 +27,7 @@ internal class ToolStatusChecker(
   }
 
   private fun applyAndClassify(signed: SignedToolStatus): ToolStatusCheck =
-    if (trust.accept(signed)) ToolStatusCheck.ACCEPTED else ToolStatusCheck.UNCHANGED
+    if (trust.accept(signed)) ToolStatusCheck.ACCEPTED else ToolStatusCheck.REJECTED
 
   private fun fetch(asset: String, maxBytes: Int): ByteArray {
     val sink = ByteArrayOutputStream()
@@ -43,6 +43,6 @@ internal class ToolStatusChecker(
   }
 
   private companion object {
-    val REFUSED = setOf(ToolRejection.TOO_LARGE, ToolRejection.NOT_HTTPS, ToolRejection.TOO_MANY_REDIRECTS)
+    val REFUSED = setOf(ToolRejection.TOO_LARGE, ToolRejection.TOO_MANY_REDIRECTS)
   }
 }

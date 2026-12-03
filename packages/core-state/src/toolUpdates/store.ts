@@ -46,14 +46,7 @@ const updateCheck = configuredStore<
     let running = false;
 
     const refreshAfterAccepted = async () => {
-      try {
-        await afterAccepted();
-      } catch (error) {
-        console.warn(
-          '[kitbag] tool catalogue not re-read after a status update',
-          error,
-        );
-      }
+      await afterAccepted();
     };
 
     const run = async () => {
@@ -73,8 +66,6 @@ const updateCheck = configuredStore<
       checkOnFocus: () => {
         if (running) return;
         running = true;
-        if (getState().check !== UPDATE_CHECK.none)
-          setState({ check: UPDATE_CHECK.checking });
         run()
           .catch(() => {
             setState({ check: UPDATE_CHECK.none });
