@@ -23,7 +23,7 @@ describe('tempoLine', () => {
       tried: [BPM_SOURCE.library],
       tapCount: TAP_COUNT,
     });
-    expect(text(line)).toBe('from your 7 taps · tap to change');
+    expect(text(line)).toBe('from your 7 taps');
     expect(line).toMatchObject({ rung: 'your 7 taps', noTempo: false });
   });
 
@@ -33,7 +33,7 @@ describe('tempoLine', () => {
       bpm: SONG_BPM,
       source: BPM_SOURCE.tap,
     });
-    expect(text(line)).toBe('from tap tempo · tap to change');
+    expect(text(line)).toBe('from tap tempo');
   });
 
   it('names the library beat grid while the grid is offered', () => {
@@ -59,7 +59,7 @@ describe('tempoLine', () => {
       source: BPM_SOURCE.library,
       tried: [BPM_SOURCE.library],
     });
-    expect(text(line)).toBe('via your library · tap to change');
+    expect(text(line)).toBe('via your library');
     expect(line.rung).toBe('your library');
     expect(line.credit).toBeNull();
   });
@@ -70,7 +70,7 @@ describe('tempoLine', () => {
       bpm: SONG_BPM,
       source: BPM_SOURCE.getSongBpm,
     });
-    expect(text(line)).toBe('via GetSongBPM · tap to change');
+    expect(text(line)).toBe('via GetSongBPM');
     expect(line.credit?.url).toBe('https://getsongbpm.com');
   });
 
@@ -80,7 +80,7 @@ describe('tempoLine', () => {
       bpm: SONG_BPM,
       source: BPM_SOURCE.tap,
     });
-    expect(text(line)).toBe('from tap tempo · tap to change');
+    expect(text(line)).toBe('from tap tempo');
   });
 
   it('names every rung tried when all of them failed', () => {
@@ -111,6 +111,27 @@ describe('tempoLine', () => {
   it('names only the library when that was the one rung tried', () => {
     const line = tempoLine({ ...NO_LOOKUP, tried: [BPM_SOURCE.library] });
     expect(text(line)).toBe('Not found · library');
+  });
+});
+
+describe('the source line without the old change cue', () => {
+  it.each(Object.values(BPM_SOURCE))(
+    'leaves %s with no tap to change tail',
+    (source) => {
+      const line = tempoLine({ ...NO_LOOKUP, bpm: SONG_BPM, source });
+      expect(line.tail).toBe('');
+      expect(text(line)).not.toMatch(/tap to change/);
+    },
+  );
+
+  it('leaves the taps line with no tap to change tail', () => {
+    const line = tempoLine({
+      ...NO_LOOKUP,
+      bpm: SONG_BPM,
+      source: BPM_SOURCE.tap,
+      tapCount: TAP_COUNT,
+    });
+    expect(line.tail).toBe('');
   });
 });
 

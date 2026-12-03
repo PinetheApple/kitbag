@@ -1492,10 +1492,10 @@ None of this exists; the source data never leaves Kotlin.
 
 **The ladder is library beat grid → GetSongBPM → tap**, with GetSongBPM only if
 the user supplied their own key (**D7**). Source always shown, always overridable,
-never authoritative. The card says "via GetSongBPM · tap to change"; when the
-ladder fails it names **every rung that was tried** ("Not found · Library,
-GetSongBPM"), because saying which rungs were climbed is what stops the user
-retrying the same thing.
+never authoritative. The card says "via GetSongBPM" with "Tap to type a tempo"
+under it; when the ladder fails it names **every rung that was tried** ("Not
+found · Library, GetSongBPM"), because saying which rungs were climbed is what
+stops the user retrying the same thing.
 
 - **Deezer is dropped** (owner decision, 2026-11-26). Its developer terms forbid
   a local copy of its data, and its track search returns nothing in the owner's
