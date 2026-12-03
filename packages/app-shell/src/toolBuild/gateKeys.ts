@@ -137,7 +137,7 @@ function verifyWith(
   }
 }
 
-export function verifySigned(
+export function verifyToolSigned(
   signed: Signed,
   trust: KeyTrust,
   problems: Problems,

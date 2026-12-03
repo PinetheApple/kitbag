@@ -9,7 +9,7 @@ readonly EXIT_USAGE=3
 SCRIPTS=$(cd "$(dirname "$0")" && pwd)
 readonly SCRIPTS
 readonly CLI="$SCRIPTS/../packages/app-shell/src/toolBuild/cli.ts"
-readonly P256_OID='ASN1 OID: prime256v1'
+source "$SCRIPTS/lib/tool-signing-key.sh"
 
 usage() {
   cat <<USAGE
@@ -87,11 +87,11 @@ key_pem() {
   if [[ -n $key_file ]]; then
     cat "$key_file"
   else
-    base64 -d <<<"$TOOLS_SIGNING_KEY"
+    env_signing_key_pem
   fi
 }
 
-openssl pkey -noout -text -in <(key_pem) 2>/dev/null | grep -qF "$P256_OID" ||
+is_p256_private_key <(key_pem) ||
   fail "the key is not an ECDSA P-256 private key" "$EXIT_NO_KEY"
 
 sign() {

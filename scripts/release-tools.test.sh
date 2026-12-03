@@ -16,13 +16,19 @@ readonly EXIT_NO_KEY=2
 readonly EXIT_USAGE=3
 readonly EXIT_BUILD_FAILED=4
 readonly EXIT_UNSIGNED_STATUS=6
+readonly EXIT_CANNOT_RUN=7
 
 readonly TOOL_KEY=test-tools-1
 readonly REVOCATION_KEY=test-revocation-1
 readonly OTHER_KEY=test-other-1
+readonly FAR_FUTURE=2099-01-01T00:00:00Z
 
 rule() {
   node -e 'process.stdout.write(require(process.argv[1]).files[process.argv[2]])' "$PWD/$RULES" "$1"
+}
+
+sig_max_bytes() {
+  node -e 'process.stdout.write(String(require(process.argv[1]).statusSchema.sigMaxBytes))' "$PWD/$RULES"
 }
 
 key() {
@@ -51,27 +57,55 @@ cat >"$PINS" <<PINS
 }
 PINS
 
-status_signed_as() {
-  local dir="$SCRATCH/status-$1-$2"
+signed_status() {
+  local name=$1 key_id=$2 signer=$3 edit=${4-}
+  local dir="$SCRATCH/status-$name"
   mkdir -p "$dir"
-  sed "s/\"keyId\": \"[^\"]*\"/\"keyId\": \"$1\"/" "$STATUS_SOURCE" >"$dir/status.json"
-  openssl dgst -sha256 -sign "$SCRATCH/$2.key" -out "$dir/status.json.sig" "$dir/status.json"
+  sed -e "s/\"keyId\": \"[^\"]*\"/\"keyId\": \"$key_id\"/" ${edit:+-e "$edit"} "$STATUS_SOURCE" >"$dir/status.json"
+  openssl dgst -sha256 -sign "$SCRATCH/$signer.key" -out "$dir/status.json.sig" "$dir/status.json"
   echo "$dir/status.json"
 }
 
-STATUS=$(status_signed_as "$REVOCATION_KEY" "$REVOCATION_KEY")
+STATUS=$(signed_status good "$REVOCATION_KEY" "$REVOCATION_KEY")
 readonly STATUS
-STATUS_BY_TOOL_KEY=$(status_signed_as "$TOOL_KEY" "$TOOL_KEY")
+STATUS_BY_TOOL_KEY=$(signed_status by-tool-key "$TOOL_KEY" "$TOOL_KEY")
 readonly STATUS_BY_TOOL_KEY
-STATUS_BAD_SIG=$(status_signed_as "$REVOCATION_KEY" "$OTHER_KEY")
+STATUS_BAD_SIG=$(signed_status bad-sig "$REVOCATION_KEY" "$OTHER_KEY")
 readonly STATUS_BAD_SIG
+STATUS_SELF_REVOKED=$(signed_status self-revoked "$REVOCATION_KEY" "$REVOCATION_KEY" \
+  "s/\"revokedKeys\": \[\]/\"revokedKeys\": [\"$REVOCATION_KEY\"]/")
+readonly STATUS_SELF_REVOKED
+STATUS_FROM_FUTURE=$(signed_status future "$REVOCATION_KEY" "$REVOCATION_KEY" \
+  "s/\"issuedAt\": \"[^\"]*\"/\"issuedAt\": \"$FAR_FUTURE\"/")
+readonly STATUS_FROM_FUTURE
+STATUS_LONG_SIG=$(signed_status long-sig "$REVOCATION_KEY" "$REVOCATION_KEY")
+readonly STATUS_LONG_SIG
+head -c "$(sig_max_bytes)" /dev/zero >>"$STATUS_LONG_SIG.sig"
 readonly STATUS_UNSIGNED="$SCRATCH/unsigned/status.json"
 mkdir -p "$SCRATCH/unsigned" && cp "$STATUS" "$STATUS_UNSIGNED"
 
 readonly NO_TOOLS="$SCRATCH/packages-none"
-readonly BROKEN_TOOLS="$SCRATCH/packages-broken"
-mkdir -p "$NO_TOOLS" "$BROKEN_TOOLS/tool-broken"
-echo '{ "name": "@kitbag/tool-broken", "kitbag": { "downloadable": true } }' >"$BROKEN_TOOLS/tool-broken/package.json"
+readonly ONE_TOOL="$SCRATCH/packages-one"
+mkdir -p "$NO_TOOLS" "$ONE_TOOL/tool-one"
+echo '{ "name": "@kitbag/tool-one", "kitbag": { "downloadable": true } }' >"$ONE_TOOL/tool-one/package.json"
+
+fake_tree() {
+  local root=$1 stub=$2 body=$3 entry
+  mkdir -p "$root/scripts"
+  ln -s "$PWD/packages" "$root/packages"
+  for entry in scripts/*.sh scripts/lib; do
+    ln -s "$PWD/$entry" "$root/$entry"
+  done
+  rm "$root/scripts/$stub"
+  printf '#!/usr/bin/env bash\n%s\n' "$body" >"$root/scripts/$stub"
+  chmod +x "$root/scripts/$stub"
+}
+
+readonly BUILD_ENV="$SCRATCH/build-env"
+readonly RECORDING_BUILD="$SCRATCH/recording-build"
+fake_tree "$RECORDING_BUILD" build-tool.sh "env >'$BUILD_ENV'"
+readonly NO_VERSION="$SCRATCH/no-version"
+fake_tree "$NO_VERSION" version.sh 'exit 1'
 
 SIGNING_KEY=$(base64 -w0 "$SCRATCH/$TOOL_KEY.key")
 readonly SIGNING_KEY
@@ -80,12 +114,10 @@ readonly EXPECTED
 
 PASS=0
 FAIL=0
-OUT=""
 
 expect() {
   local name=$1 want_exit=$2 want_text=$3
   shift 3
-  OUT="$SCRATCH/out-$((PASS + FAIL))"
   local output status problem=""
   output=$("$@" 2>&1)
   status=$?
@@ -116,8 +148,14 @@ check() {
   fi
 }
 
+release_tools_in() {
+  local root=$1 out=$2
+  shift 2
+  TOOLS_SIGNING_KEY=$SIGNING_KEY TOOLS_SIGNING_KEY_ID=$TOOL_KEY "$root/$SCRIPT" --keys "$PINS" --out "$out" "$@"
+}
+
 release_tools() {
-  TOOLS_SIGNING_KEY=$SIGNING_KEY TOOLS_SIGNING_KEY_ID=$TOOL_KEY "$SCRIPT" --keys "$PINS" --out "$OUT" "$@"
+  release_tools_in "$PWD" "$@"
 }
 
 staged_names() {
@@ -128,26 +166,41 @@ out_empty() {
   [[ ! -d $1 || -z $(ls -A "$1") ]]
 }
 
+lacks_signing_key() {
+  [[ -f $1 ]] && ! grep -q '^TOOLS_SIGNING_KEY' "$1"
+}
+
+readonly STAGED="$SCRATCH/out-staged"
 expect "stages an empty tool set signed with a test- key outside a release" "$EXIT_OK" "staged 0 tool(s)" \
-  release_tools --status "$STATUS" --packages "$NO_TOOLS"
+  release_tools "$STAGED" --status "$STATUS" --packages "$NO_TOOLS"
 check "the output holds exactly the index, the status and their signatures" \
-  test "$(staged_names "$OUT")" == "$EXPECTED"
-check "the staged status is the source file byte for byte" cmp -s "$STATUS" "$OUT/$(rule status)"
+  test "$(staged_names "$STAGED")" == "$EXPECTED"
+check "the staged status is the source file byte for byte" cmp -s "$STATUS" "$STAGED/$(rule status)"
 check "the staged status signature is the source signature byte for byte" \
-  cmp -s "$STATUS.sig" "$OUT/$(rule statusSig)"
-STAGED=$OUT
+  cmp -s "$STATUS.sig" "$STAGED/$(rule statusSig)"
 
 readonly ASSETS="$SCRATCH/assets"
 mkdir -p "$ASSETS"
-expect "embeds the staged index and its signature" "$EXIT_OK" "embedded" "$SCRIPT" --embed "$ASSETS" "$STAGED"
+expect "embeds the staged index and its signature" "$EXIT_OK" "embedded" \
+  "$SCRIPT" --embed --assets "$ASSETS" "$STAGED"
 check "the assets hold exactly the index and its signature" \
   test "$(staged_names "$ASSETS")" == "$(printf '%s\n' "$(rule index)" "$(rule indexSig)" | sort)"
+check "the embedded index is the staged one byte for byte" cmp -s "$STAGED/$(rule index)" "$ASSETS/$(rule index)"
 expect "refuses to embed from a directory with no index" "$EXIT_USAGE" "no $(rule index)" \
-  "$SCRIPT" --embed "$ASSETS" "$NO_TOOLS"
+  "$SCRIPT" --embed --assets "$ASSETS" "$NO_TOOLS"
+expect "refuses to embed into a directory that does not exist" "$EXIT_USAGE" "no such directory" \
+  "$SCRIPT" --embed --assets "$SCRATCH/no-assets" "$STAGED"
+readonly READ_ONLY_ASSETS="$SCRATCH/read-only-assets"
+mkdir -p "$READ_ONLY_ASSETS" && chmod a-w "$READ_ONLY_ASSETS"
+expect "a copy that fails while embedding cannot run" "$EXIT_CANNOT_RUN" "cannot copy" \
+  "$SCRIPT" --embed --assets "$READ_ONLY_ASSETS" "$STAGED"
 
-expect "refuses a test- signer as a release" "$EXIT_REJECTED" "not fit to ship" \
-  release_tools --release --status "$STATUS" --packages "$NO_TOOLS"
-check "a refused release stages nothing" out_empty "$OUT"
+readonly OUT_TEST_PINS="$SCRATCH/out-test-pins"
+expect "refuses a release whose pin file holds a test- key" "$EXIT_REJECTED" "a release pins no test- key" \
+  release_tools "$OUT_TEST_PINS" --release --status "$STATUS" --packages "$NO_TOOLS"
+check "a refused release stages nothing" out_empty "$OUT_TEST_PINS"
+expect "refuses a release signed by a test- key" "$EXIT_REJECTED" "a release is signed by no test- key" \
+  release_tools "$SCRATCH/out-test-signer" --release --status "$STATUS" --packages "$NO_TOOLS"
 
 expect "fails with no TOOLS_SIGNING_KEY" "$EXIT_NO_KEY" "must both be set" \
   env -u TOOLS_SIGNING_KEY TOOLS_SIGNING_KEY_ID="$TOOL_KEY" "$SCRIPT" --keys "$PINS" --out "$SCRATCH/no-key" \
@@ -155,21 +208,42 @@ expect "fails with no TOOLS_SIGNING_KEY" "$EXIT_NO_KEY" "must both be set" \
 expect "fails with no TOOLS_SIGNING_KEY_ID" "$EXIT_NO_KEY" "must both be set" \
   env -u TOOLS_SIGNING_KEY_ID TOOLS_SIGNING_KEY="$SIGNING_KEY" "$SCRIPT" --keys "$PINS" --out "$SCRATCH/no-key-id" \
   --status "$STATUS" --packages "$NO_TOOLS"
-expect "fails with a TOOLS_SIGNING_KEY that is not a key" "$EXIT_NO_KEY" "not a usable key" \
+expect "fails with a TOOLS_SIGNING_KEY that is not a key" "$EXIT_NO_KEY" "not an ECDSA P-256 private key" \
   env TOOLS_SIGNING_KEY="$(base64 -w0 <<<'not a key')" TOOLS_SIGNING_KEY_ID="$TOOL_KEY" "$SCRIPT" --keys "$PINS" \
   --out "$SCRATCH/bad-key" --status "$STATUS" --packages "$NO_TOOLS"
+expect "fails with a key that is not P-256 before building anything" "$EXIT_NO_KEY" "not an ECDSA P-256 private key" \
+  env TOOLS_SIGNING_KEY="$(openssl genpkey -algorithm ED25519 2>/dev/null | base64 -w0)" \
+  TOOLS_SIGNING_KEY_ID="$TOOL_KEY" "$SCRIPT" --keys "$PINS" --out "$SCRATCH/ed-key" --status "$STATUS" \
+  --packages "$ONE_TOOL"
 
 expect "fails when the status file has no signature" "$EXIT_UNSIGNED_STATUS" "no $STATUS_UNSIGNED.sig" \
-  release_tools --status "$STATUS_UNSIGNED" --packages "$NO_TOOLS"
+  release_tools "$SCRATCH/out-unsigned" --status "$STATUS_UNSIGNED" --packages "$NO_TOOLS"
+readonly OUT_BAD_SIG="$SCRATCH/out-bad-sig"
 expect "fails when the status signature does not verify" "$EXIT_REJECTED" "does not verify with $REVOCATION_KEY" \
-  release_tools --status "$STATUS_BAD_SIG" --packages "$NO_TOOLS"
-check "a bad status signature stages nothing" out_empty "$OUT"
+  release_tools "$OUT_BAD_SIG" --status "$STATUS_BAD_SIG" --packages "$NO_TOOLS"
+check "a bad status signature stages nothing" out_empty "$OUT_BAD_SIG"
 expect "fails when a tool key signs the status file" "$EXIT_REJECTED" "not a pinned revocation key" \
-  release_tools --status "$STATUS_BY_TOOL_KEY" --packages "$NO_TOOLS"
+  release_tools "$SCRATCH/out-by-tool-key" --status "$STATUS_BY_TOOL_KEY" --packages "$NO_TOOLS"
+expect "fails when the status is signed by a revocation key it revokes" "$EXIT_REJECTED" \
+  "is signed by $REVOCATION_KEY, which $STATUS_SELF_REVOKED revokes" \
+  release_tools "$SCRATCH/out-self-revoked" --status "$STATUS_SELF_REVOKED" --packages "$NO_TOOLS"
+expect "fails when the status is issued more than a day ahead of now" "$EXIT_REJECTED" "ahead of now" \
+  release_tools "$SCRATCH/out-future" --status "$STATUS_FROM_FUTURE" --packages "$NO_TOOLS"
+expect "fails when the status signature is longer than an ES256 signature can be" "$EXIT_REJECTED" \
+  "is larger than $(sig_max_bytes) bytes" \
+  release_tools "$SCRATCH/out-long-sig" --status "$STATUS_LONG_SIG" --packages "$NO_TOOLS"
 
+readonly OUT_BROKEN="$SCRATCH/out-broken"
 expect "fails the release when a tool does not build" "$EXIT_BUILD_FAILED" "could not build" \
-  release_tools --status "$STATUS" --packages "$BROKEN_TOOLS"
-check "a failed build stages nothing" out_empty "$OUT"
+  release_tools "$OUT_BROKEN" --status "$STATUS" --packages "$ONE_TOOL"
+check "a failed build stages nothing" out_empty "$OUT_BROKEN"
+
+expect "runs the build for each downloadable tool" "$EXIT_OK" "staged 0 tool(s)" \
+  release_tools_in "$RECORDING_BUILD" "$SCRATCH/out-recorded" --status "$STATUS" --packages "$ONE_TOOL"
+check "the tool build never sees the signing key" lacks_signing_key "$BUILD_ENV"
+
+expect "a version.sh that fails cannot run" "$EXIT_CANNOT_RUN" "version.sh current failed" \
+  release_tools_in "$NO_VERSION" "$SCRATCH/out-no-version" --status "$STATUS" --packages "$NO_TOOLS"
 
 mkdir -p "$SCRATCH/full" && touch "$SCRATCH/full/stale"
 expect "refuses an output directory that is not empty" "$EXIT_USAGE" "not empty" \

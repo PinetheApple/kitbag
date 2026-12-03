@@ -2,7 +2,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { hostApiFits } from '../toolHost/hostApi.ts';
-import { checkNotTestKey, verifySigned, type KeyTrust } from './gateKeys.ts';
+import {
+  checkNotTestKey,
+  verifyToolSigned,
+  type KeyTrust,
+} from './gateKeys.ts';
 import { revokesBuild } from './gateStatus.ts';
 import {
   hbcBytecodeVersion,
@@ -249,7 +253,7 @@ export function gateBundle(
   const { asset } = entry;
   const keyId = opened.manifest.signature?.keyId ?? '';
   const label = `${asset}: ${MANIFEST_SIG_FILE}`;
-  verifySigned(
+  verifyToolSigned(
     { label, bytes: opened.manifestBytes, signature: opened.signature, keyId },
     context.trust,
     problems,

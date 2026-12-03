@@ -57,6 +57,7 @@ internal class ToolBundleRules(json: JSONObject) {
   val statusSchemaVersion = statusSchema.getInt("version")
   val statusMaxBytes = statusSchema.getInt("maxBytes")
   val statusSigMaxBytes = statusSchema.getInt("sigMaxBytes")
+  val statusIssuedAheadMaxMs = statusSchema.getLong("issuedAheadMaxMs")
   val statusIssuedAt = Regex(statusSchema.getString("issuedAt"))
   val statusSchemaField: String = statusFields.getString("schema")
   val statusIssuedAtField: String = statusFields.getString("issuedAt")

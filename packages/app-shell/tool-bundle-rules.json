@@ -50,6 +50,7 @@
     "version": 1,
     "maxBytes": 32768,
     "sigMaxBytes": 72,
+    "issuedAheadMaxMs": 86400000,
     "issuedAt": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$",
     "fields": {
       "schema": "schema",

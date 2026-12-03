@@ -5,7 +5,7 @@ import { downloadablePackages } from 'eslint-plugin-kitbag';
 
 import { buildTool } from './buildTool.ts';
 import { BuildError } from './paths.ts';
-import { gateToolSet } from './gateIndex.ts';
+import { gateStatus, gateToolSet } from './gateIndex.ts';
 import {
   sealBundles,
   stampManifests,
@@ -49,6 +49,11 @@ function host(values: Values): HostRelease {
   };
 }
 
+function report(problems: readonly string[]): void {
+  for (const problem of problems) console.error(problem);
+  if (problems.length > 0) process.exitCode = EXIT_FAILED;
+}
+
 function printPairs(pairs: readonly SigningPair[]): void {
   for (const { input, output } of pairs) console.log(`${input}\t${output}`);
 }
@@ -88,19 +93,28 @@ async function main(argv: string[]): Promise<void> {
       sealBundles(dir, required(values, 'work'));
       printPairs([writeIndex(dir, required(values, 'key-id'), host(values))]);
       return;
-    case 'gate': {
-      const problems = gateToolSet({
-        dir,
-        keysFile: required(values, 'keys'),
-        statusFile: required(values, 'status'),
-        statusSigFile: values['status-sig'],
-        host: host(values),
-        release: values.release,
-      });
-      for (const problem of problems) console.error(problem);
-      if (problems.length > 0) process.exitCode = EXIT_FAILED;
+    case 'gate':
+      report(
+        gateToolSet({
+          dir,
+          keysFile: required(values, 'keys'),
+          statusFile: required(values, 'status'),
+          statusSigFile: values['status-sig'],
+          host: host(values),
+          release: values.release,
+        }),
+      );
       return;
-    }
+    case 'status':
+      report(
+        gateStatus({
+          keysFile: required(values, 'keys'),
+          statusFile: dir,
+          statusSigFile: required(values, 'status-sig'),
+          release: values.release,
+        }),
+      );
+      return;
     case 'downloadable':
       for (const name of downloadablePackages(dir))
         console.log(path.join(dir, name));

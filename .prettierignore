@@ -16,6 +16,7 @@ docs/
 packages/core-design/theme.css
 packages/core-design/tailwind.config.js
 packages/app-shell/tool-bundle-rules.json
+tools/status.json
 pnpm-lock.yaml
 CHANGELOG.md
 # Prose and harness config, same rationale as docs/ and design/: reflowing them
