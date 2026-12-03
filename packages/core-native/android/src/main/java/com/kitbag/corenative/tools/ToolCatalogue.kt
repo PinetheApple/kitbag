@@ -16,6 +16,7 @@ internal class ToolCatalogue(
   val installed: List<InstalledToolState>,
   val highWater: Map<String, HighWaterMark>,
   val highWaterProblem: ToolRejection?,
+  val lifecycles: Map<String, ToolLifecycleState>,
 ) {
   val ids: List<String> get() = (index?.tools.orEmpty().map { it.id } + installed.map { it.id }).distinct()
 }
@@ -56,6 +57,7 @@ internal class ToolCatalogueReader(
   private val installed: InstalledToolCheck,
   private val installer: ToolInstaller,
   private val state: ToolInstallerState,
+  private val lifecycles: ToolLifecycles,
 ) {
   fun read(): ToolCatalogue {
     val (index, problem) = try {
@@ -65,6 +67,8 @@ internal class ToolCatalogueReader(
     }
     val marks = state.highWaterMarks()
     val marksProblem = if (marks == null) ToolRejection.IO else null
-    return ToolCatalogue(index, problem, installed.all(), marks.orEmpty(), marksProblem)
+    val tools = installed.all()
+    val states = tools.mapNotNull { tool -> lifecycles.of(tool, index)?.let { tool.id to it } }.toMap()
+    return ToolCatalogue(index, problem, tools, marks.orEmpty(), marksProblem, states)
   }
 }

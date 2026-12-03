@@ -75,6 +75,13 @@ function installedVersion(name: string): string {
     .version;
 }
 
+export function hostRuntime(): RuntimePins {
+  return {
+    hermesBytecodeVersion: hermescBytecodeVersion(),
+    ...installedRuntime(),
+  };
+}
+
 export function installedRuntime(): Omit<RuntimePins, 'hermesBytecodeVersion'> {
   return {
     reactNative: installedVersion(RUNTIME_PACKAGES.reactNative),

@@ -57,7 +57,7 @@ class InstalledToolLoaderTest {
   private fun loader(baked: ToolStatus = status(), marking: ToolLoadMarking = markers): InstalledToolLoader {
     val pins = TestPins.json(TestStatus.revocation(revocation), TestPins.tool(key, TestPins.RETIRED))
     val trust = ToolTrust(pins, RULES, baked, MemoryStatusStore())
-    return InstalledToolLoader(installed, RULES, trust, native, marking)
+    return InstalledToolLoader(installed, RULES, trust, TestTool.compatibility(), native, marking)
   }
 
   private val loader = loader()
@@ -68,8 +68,13 @@ class InstalledToolLoaderTest {
     return ToolLoadMarkers(JsonStateFile(file, "test") { _, _ -> }) { RULES.id.matches(it) }
   }
 
-  private fun status(revokedKeys: List<String> = emptyList(), revokedTools: List<RevokedToolBuild> = emptyList()) =
-    TestStatus.parsed(TestStatus.json(revocation.keyId, revokedKeys = revokedKeys, revokedTools = revokedTools))
+  private fun status(
+    revokedKeys: List<String> = emptyList(),
+    revokedTools: List<RevokedToolBuild> = emptyList(),
+    disabledTools: List<String> = emptyList(),
+  ) = TestStatus.parsed(
+    TestStatus.json(revocation.keyId, revokedKeys = revokedKeys, revokedTools = revokedTools, disabledTools = disabledTools),
+  )
 
   private fun build(manifestSha256: String) = RevokedToolBuild(TestTool.ID, TestTool.VERSION, manifestSha256)
 
@@ -188,14 +193,38 @@ class InstalledToolLoaderTest {
   }
 
   @Test
-  fun `a build the baked-in status revokes hands nothing off and drops any earlier bundle`() {
+  fun `a withdrawn build still loads`() {
     install(TestTool.signed(key))
 
-    val revoked = loader(status(revokedTools = listOf(build(installedSha()))))
+    loader(status(revokedTools = listOf(build(installedSha())))).load(TestTool.ID)
 
-    assertEquals(ToolRejection.REVOKED, rejectedWith { revoked.load(TestTool.ID) }?.rejection)
+    assertEquals(1, native.handedOff.size)
+  }
+
+  @Test
+  fun `a tool the status file pauses is refused at load, whatever its version`() {
+    val paused = loader(status(disabledTools = listOf(TestTool.ID)))
+    for (version in listOf(TestTool.VERSION, NEWER_VERSION)) {
+      install(TestTool.signed(key, TestTool.manifest(key.keyId).put("version", version)))
+
+      assertEquals(version, ToolRejection.PAUSED, rejectedWith { paused.load(TestTool.ID) }?.rejection)
+    }
     assertTrue(native.handedOff.isEmpty())
-    assertEquals(listOf(TestTool.ID), native.dropped)
+    assertTrue(markers.marked.isEmpty())
+  }
+
+  @Test
+  fun `an installed build for another runtime is refused at load as incompatible`() {
+    for (field in listOf(RULES.bytecodeVersionField) + RULES.runtimePackageFields) {
+      val manifest = TestTool.manifest(key.keyId)
+      val runtime = manifest.getJSONObject("runtime")
+      runtime.put(field, if (field == RULES.bytecodeVersionField) TestTool.BYTECODE_VERSION + 1 else OTHER_PACKAGE_VERSION)
+      install(TestTool.signed(key, manifest))
+
+      assertEquals(field, ToolRejection.INCOMPATIBLE, rejectedWith { loader.load(TestTool.ID) }?.rejection)
+    }
+    assertTrue(native.handedOff.isEmpty())
+    assertTrue(markers.marked.isEmpty())
   }
 
   @Test
@@ -219,5 +248,7 @@ class InstalledToolLoaderTest {
 
   private companion object {
     const val MARKER_FILE = ".loading.json"
+    const val NEWER_VERSION = "2.0.0"
+    const val OTHER_PACKAGE_VERSION = "0.0.1"
   }
 }

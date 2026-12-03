@@ -30,6 +30,14 @@ export function renderToolRulesKotlin(rulesJson: string): string {
   );
 }
 
+export function renderToolHostRuntimeKotlin(runtimeJson: string): string {
+  return renderKotlinJsonConstant(
+    'packages/app-shell/tool-host-runtime.json',
+    'TOOL_HOST_RUNTIME_JSON',
+    runtimeJson,
+  );
+}
+
 export function renderBakedToolStatusKotlin(statusJson: string): string {
   return renderKotlinJsonConstant(
     'tools/status.json',

@@ -46,6 +46,7 @@ internal class ToolInstaller(
   private val trust: ToolTrustState,
   private val index: ToolIndexSource,
   private val hostVersionCode: Long,
+  hostRuntime: ToolRuntime,
   private val state: ToolInstallerState,
   private val downloader: ToolDownloader,
   private val space: ToolSpace,
@@ -56,7 +57,7 @@ internal class ToolInstaller(
   private class NoSpace(val needed: Long, val free: Long) : Exception()
 
   private val source = ToolReleaseSource(rules)
-  private val compatibility = ToolCompatibility(rules, hostVersionCode)
+  private val compatibility = ToolCompatibility(rules, hostVersionCode, hostRuntime)
   private val check = InstalledToolCheck(installed, rules, compatibility) { trust.keys }
 
   fun verifiedIndex(): ToolIndex {

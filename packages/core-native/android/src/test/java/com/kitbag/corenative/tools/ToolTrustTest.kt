@@ -168,8 +168,19 @@ class ToolTrustTest {
     val build = RevokedToolBuild(tool.id, tool.manifest.version, tool.manifestSha256)
     trust().accept(TestStatus.signed(revocation, TestStatus.json(revocation.keyId, revokedTools = listOf(build))))
 
-    assertTrue(trust().revokes(tool))
-    assertFalse(trust(baked(TestStatus.LATER)).revokes(tool))
+    assertTrue(trust().revokes(tool.id, tool.manifest.version, tool.manifestSha256))
+    assertFalse(trust(baked(TestStatus.LATER)).revokes(tool.id, tool.manifest.version, tool.manifestSha256))
+  }
+
+  @Test
+  fun `a status that lists a tool in disabledTools pauses it until a newer status drops it`() {
+    val trust = trust(clock = TestStatus.ms(TestStatus.LATER))
+    trust.accept(TestStatus.signed(revocation, TestStatus.json(revocation.keyId, disabledTools = listOf(TestTool.ID))))
+
+    assertTrue(trust.pauses(TestTool.ID))
+    assertFalse(trust.pauses(OTHER_ID))
+    assertTrue(trust.accept(revokingNothing(TestStatus.LATER)))
+    assertFalse(trust.pauses(TestTool.ID))
   }
 
   @Test
@@ -201,5 +212,6 @@ class ToolTrustTest {
   private companion object {
     const val UNREADABLE = "the baked-in list applies"
     const val NOT_HEX = "zz"
+    const val OTHER_ID = "other-tool"
   }
 }

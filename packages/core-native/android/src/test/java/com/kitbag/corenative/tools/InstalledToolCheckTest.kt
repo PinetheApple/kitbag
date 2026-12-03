@@ -11,7 +11,7 @@ class InstalledToolCheckTest {
   private val root: File = Files.createTempDirectory("kitbag-installed-check").toFile().apply { deleteOnExit() }
   private val installed = InstalledTools(root, RULES)
   private val key = TestToolKey.generate("installed-check")
-  private val check = InstalledToolCheck(installed, RULES, ToolCompatibility(RULES, TestIndex.HOST_VERSION_CODE)) {
+  private val check = InstalledToolCheck(installed, RULES, TestTool.compatibility()) {
     TestPins.ring(TestPins.tool(key, TestPins.CURRENT))
   }
 
@@ -92,6 +92,21 @@ class InstalledToolCheckTest {
   }
 
   @Test
+  fun `a verified install built for another runtime keeps its manifest and needs an update`() {
+    for (field in listOf(RULES.bytecodeVersionField) + RULES.runtimePackageFields) {
+      val manifest = TestTool.manifest(key.keyId)
+      val runtime = manifest.getJSONObject("runtime")
+      runtime.put(field, if (field == RULES.bytecodeVersionField) TestTool.BYTECODE_VERSION + 1 else OTHER_PACKAGE_VERSION)
+      put(TestTool.signed(key, manifest))
+
+      val state = check.check(TestTool.ID)
+
+      assertEquals(field, ToolRejection.INCOMPATIBLE, state.problem)
+      assertEquals(TestTool.VERSION, state.manifest?.version)
+    }
+  }
+
+  @Test
   fun `a tool built against this host API major and any earlier minor fits`() {
     for (minMinor in 0..RULES.hostApiMinor) {
       val manifest = TestTool.manifest(key.keyId)
@@ -109,5 +124,9 @@ class InstalledToolCheckTest {
     put(TestTool.signed(key, manifest))
 
     assertEquals(ToolRejection.INCOMPATIBLE, check.check(TestTool.ID).problem)
+  }
+
+  private companion object {
+    const val OTHER_PACKAGE_VERSION = "0.0.1"
   }
 }

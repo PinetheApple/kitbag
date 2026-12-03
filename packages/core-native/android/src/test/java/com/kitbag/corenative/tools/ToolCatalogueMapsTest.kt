@@ -5,6 +5,7 @@ import com.facebook.react.bridge.JavaOnlyMap
 import com.facebook.react.bridge.ReadableMap
 import org.json.JSONArray
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -16,7 +17,7 @@ class ToolCatalogueMapsTest {
   private val installed = InstalledTools(root, RULES)
   private val key = TestToolKey.generate("catalogue-maps")
   private val ring = TestPins.ring(TestPins.tool(key, TestPins.CURRENT))
-  private val check = InstalledToolCheck(installed, RULES, ToolCompatibility(RULES, TestIndex.HOST_VERSION_CODE)) { ring }
+  private val check = InstalledToolCheck(installed, RULES, TestTool.compatibility()) { ring }
   private val maps = ToolCatalogueMaps(::JavaOnlyMap, ::JavaOnlyArray)
 
   private fun put(id: String, kbt: ByteArray) {
@@ -33,7 +34,9 @@ class ToolCatalogueMapsTest {
     put(BROKEN, TestTool.signed(stranger, TestTool.manifest(stranger.keyId, id = BROKEN)))
     val index = ToolIndexVerifier(RULES, ring, TestIndex.HOST_VERSION_CODE)
       .verify(TestIndex.of(key, TestIndex.entry(sample), TestIndex.entry(TestTool.signed(key), id = LISTED)))
-    val catalogue = ToolCatalogue(index, null, check.all(), mapOf(TestTool.ID to HighWaterMark(TestTool.VERSION, "a".repeat(SHA_HEX))), null)
+    val marks = mapOf(TestTool.ID to HighWaterMark(TestTool.VERSION, "a".repeat(SHA_HEX)))
+    val lifecycles = mapOf(OLD to ToolLifecycleState(ToolLifecycle.WITHDRAWN, replacementAvailable = true))
+    val catalogue = ToolCatalogue(index, null, check.all(), marks, null, lifecycles)
     val array = maps.catalogue(catalogue).getArray("tools")!!
     return (0 until array.size()).map { array.getMap(it)!! }.associateBy { it.getString("toolId")!! }
   }
@@ -89,6 +92,16 @@ class ToolCatalogueMapsTest {
   }
 
   @Test
+  fun `a tool's lifecycle maps to its generated code, and a sound tool has none`() {
+    val tools = tools()
+
+    assertEquals(ToolLifecycle.WITHDRAWN.code, tools.getValue(OLD).getString("lifecycle"))
+    assertTrue(tools.getValue(OLD).getBoolean("replacementAvailable"))
+    assertTrue(tools.getValue(TestTool.ID).isNull("lifecycle"))
+    assertFalse(tools.getValue(TestTool.ID).getBoolean("replacementAvailable"))
+  }
+
+  @Test
   fun `a tool only in the index has no installed manifest and its listing`() {
     val listed = tools().getValue(LISTED)
 
@@ -106,6 +119,7 @@ class ToolCatalogueMapsTest {
     val TOOL_FIELDS = setOf(
       "toolId", "name", "icon", "summary", "version", "sizeBytes", "capabilities", "unpackedBytes", "requires",
       "installedVersion", "installedManifestSha256", "installedBytes", "installedProblem", "highWaterVersion", "installedManifest",
+      "lifecycle", "replacementAvailable",
     )
     val MANIFEST_FIELDS = setOf(
       "name", "icon", "summary", "routes", "homeTile", "requires", "capabilities", "unpackedBytes", "builtWith", "changelog",

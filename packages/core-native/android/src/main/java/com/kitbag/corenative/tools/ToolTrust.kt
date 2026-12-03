@@ -28,11 +28,19 @@ internal class FileToolStatusStore(private val file: JsonStateFile) : ToolStatus
 internal interface ToolTrustState {
   val keys: ToolKeyRing
 
-  fun revokes(tool: VerifiedTool): Boolean
+  fun revokes(id: String, version: String, manifestSha256: String): Boolean
+
+  fun pauses(id: String): Boolean
 }
 
 internal fun ToolTrustState.refuseRevoked(tool: VerifiedTool) {
-  if (revokes(tool)) reject(ToolRejection.REVOKED, "${tool.id} ${tool.manifest.version} is withdrawn by the tool status file")
+  if (revokes(tool.id, tool.manifest.version, tool.manifestSha256)) {
+    reject(ToolRejection.REVOKED, "${tool.id} ${tool.manifest.version} is withdrawn by the tool status file")
+  }
+}
+
+internal fun ToolTrustState.refusePaused(id: String) {
+  if (pauses(id)) reject(ToolRejection.PAUSED, "$id is paused by the tool status file")
 }
 
 internal class ToolTrust(
@@ -49,7 +57,10 @@ internal class ToolTrust(
 
   override val keys: ToolKeyRing get() = pinned.revoking(newest.revokedKeys)
 
-  override fun revokes(tool: VerifiedTool): Boolean = newest.revokes(tool)
+  override fun revokes(id: String, version: String, manifestSha256: String): Boolean =
+    newest.revokes(id, version, manifestSha256)
+
+  override fun pauses(id: String): Boolean = newest.pauses(id)
 
   @Synchronized
   fun accept(signed: SignedToolStatus): Boolean {

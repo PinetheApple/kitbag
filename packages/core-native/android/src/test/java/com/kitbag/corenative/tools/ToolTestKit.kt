@@ -161,6 +161,7 @@ internal object TestStatus {
     issuedAt: String = ISSUED_AT,
     revokedKeys: List<String> = emptyList(),
     revokedTools: List<RevokedToolBuild> = emptyList(),
+    disabledTools: List<String> = emptyList(),
   ): JSONObject =
     JSONObject()
       .put(RULES.statusSchemaField, RULES.statusSchemaVersion)
@@ -176,7 +177,7 @@ internal object TestStatus {
           },
         ),
       )
-      .put(RULES.statusDisabledToolsField, JSONArray())
+      .put(RULES.statusDisabledToolsField, JSONArray(disabledTools))
 
   fun signed(key: TestToolKey, json: JSONObject): SignedToolStatus {
     val bytes = json.toString().toByteArray()
@@ -196,8 +197,15 @@ internal class MemoryStatusStore(var saved: SignedToolStatus? = null) : ToolStat
   }
 }
 
-internal class FixedTrust(override val keys: ToolKeyRing, private val revoked: (VerifiedTool) -> Boolean = { false }) : ToolTrustState {
-  override fun revokes(tool: VerifiedTool): Boolean = revoked(tool)
+internal class FixedTrust(
+  override val keys: ToolKeyRing,
+  private val paused: Set<String> = emptySet(),
+  private val revoked: (RevokedToolBuild) -> Boolean = { false },
+) : ToolTrustState {
+  override fun revokes(id: String, version: String, manifestSha256: String): Boolean =
+    revoked(RevokedToolBuild(id, version, manifestSha256))
+
+  override fun pauses(id: String): Boolean = id in paused
 }
 
 internal object TestTool {
@@ -208,6 +216,9 @@ internal object TestTool {
   const val ASSET = "assets/data.json"
   val BYTECODE = "not really hermes bytecode".toByteArray()
   val ASSET_DATA = "{\"notes\":[60,64,67]}".toByteArray()
+  val RUNTIME = ToolRuntime(BYTECODE_VERSION, RULES.runtimePackageFields.associateWith { PACKAGE_VERSION })
+
+  fun compatibility() = ToolCompatibility(RULES, TestIndex.HOST_VERSION_CODE, RUNTIME)
 
   fun files(): List<ZipItem> = listOf(ZipItem(RULES.entryFile, BYTECODE), ZipItem(ASSET, ASSET_DATA))
 

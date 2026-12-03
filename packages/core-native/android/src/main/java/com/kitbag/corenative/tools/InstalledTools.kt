@@ -42,6 +42,7 @@ internal class InstalledToolLoader(
   private val installed: InstalledTools,
   private val rules: ToolBundleRules,
   private val trust: ToolTrustState,
+  private val compatibility: ToolCompatibility,
   private val handOff: BytecodeHandOff,
   private val markers: ToolLoadMarking,
 ) {
@@ -49,10 +50,11 @@ internal class InstalledToolLoader(
     val file = installed.kbtFile(id)
     try {
       if (markers.isStopped(id)) reject(ToolRejection.STOPPED, "$id stopped while loading; it loads again after a restart")
+      trust.refusePaused(id)
       if (!file.isFile) reject(ToolRejection.NOT_INSTALLED, "$id is not installed")
       if (file.length() > rules.inflatedMaxBytes) reject(ToolRejection.ZIP, "$id is larger than any bundle may be")
       val tool = ToolVerifier(rules, trust.keys).verify(file.readBytes(), id, ToolKeyUse.LOAD)
-      trust.refuseRevoked(tool)
+      compatibility.check(tool.manifest)
       markers.markLoading(id)
       handOffVerified(tool)
     } catch (error: Throwable) {

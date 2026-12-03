@@ -2,24 +2,33 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { BUNDLE_RULES } from './bundleRules.ts';
+import { hostRuntime } from './hermes.ts';
 import { APP_SHELL_DIR } from './paths.ts';
 
-const RULES_FILE = path.join(APP_SHELL_DIR, 'tool-bundle-rules.json');
 const EXIT_STALE = 1;
 
-const rendered = `${JSON.stringify(BUNDLE_RULES, null, 2)}\n`;
+function rendered(value: unknown): string {
+  return `${JSON.stringify(value, null, 2)}\n`;
+}
+
+const OUTPUTS: readonly (readonly [string, string])[] = [
+  [path.join(APP_SHELL_DIR, 'tool-bundle-rules.json'), rendered(BUNDLE_RULES)],
+  [path.join(APP_SHELL_DIR, 'tool-host-runtime.json'), rendered(hostRuntime())],
+];
 
 if (process.argv.includes('--check')) {
-  const current = existsSync(RULES_FILE)
-    ? readFileSync(RULES_FILE, 'utf8')
-    : '';
-  if (current !== rendered) {
-    console.error(
-      `stale: ${RULES_FILE} does not match bundleRules.ts. Run: pnpm --filter @kitbag/app-shell generate`,
-    );
-    process.exitCode = EXIT_STALE;
+  for (const [file, expected] of OUTPUTS) {
+    const current = existsSync(file) ? readFileSync(file, 'utf8') : '';
+    if (current !== expected) {
+      console.error(
+        `stale: ${file} does not match its source. Run: pnpm --filter @kitbag/app-shell generate`,
+      );
+      process.exitCode = EXIT_STALE;
+    }
   }
 } else {
-  writeFileSync(RULES_FILE, rendered);
-  console.log(`wrote ${RULES_FILE}`);
+  for (const [file, expected] of OUTPUTS) {
+    writeFileSync(file, expected);
+    console.log(`wrote ${file}`);
+  }
 }

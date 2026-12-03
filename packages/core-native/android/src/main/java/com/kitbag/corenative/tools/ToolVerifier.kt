@@ -28,7 +28,7 @@ internal class ToolVerifier(private val rules: ToolBundleRules, private val keys
     if (manifest.id != expectedId) reject(ToolRejection.WRONG_TOOL, "the bundle is ${manifest.id}, not $expectedId")
     checkFiles(entries, manifest)
     val bytecode = entries.first { it.name == rules.entryFile }.data
-    return VerifiedTool(manifest.id, bytecode, manifest.bytecodeVersion, manifest, DurableFiles.sha256(manifestBytes))
+    return VerifiedTool(manifest.id, bytecode, manifest.runtime.bytecodeVersion, manifest, DurableFiles.sha256(manifestBytes))
   }
 
   private fun single(entries: List<ToolZipEntry>, name: String): ByteArray {
