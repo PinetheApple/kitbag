@@ -161,7 +161,10 @@ export function useEarQuiz(options: EarQuizOptions): EarQuiz {
   const next = useCallback(() => {
     stopAutoNext();
     const now = run.current.state;
-    const following = advance(now.session, Math.random);
+    const following =
+      now.session.phase === 'wrong'
+        ? { ...now.session, phase: 'asking' as const, answer: null }
+        : advance(now.session, Math.random);
     if (following === now.session) return;
     if (following.phase === 'done') {
       finish(following);
