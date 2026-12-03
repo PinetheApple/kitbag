@@ -3,7 +3,7 @@ import {
   type Degree,
   type Key,
   type Mode,
-} from '@kitbag/core-plugin-api';
+} from '@kitbag/core-theory';
 
 import { chordName } from './chords.ts';
 import type { EarSettings, LabelStyle, QuestionKind } from './settings.ts';

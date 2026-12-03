@@ -1,4 +1,5 @@
-import type { Degree, Key, ToolTone } from '@kitbag/core-plugin-api';
+import type { ToolTone } from '@kitbag/core-plugin-api';
+import type { Degree, Key } from '@kitbag/core-theory';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import type { TrainerDrone } from '../drone.ts';

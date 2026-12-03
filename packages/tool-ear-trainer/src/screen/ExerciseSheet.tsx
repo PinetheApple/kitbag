@@ -15,7 +15,7 @@ import {
   type Degree,
   type KeyTonic,
   type Mode,
-} from '@kitbag/core-plugin-api';
+} from '@kitbag/core-theory';
 import { useCallback, useMemo } from 'react';
 import { View } from 'react-native';
 

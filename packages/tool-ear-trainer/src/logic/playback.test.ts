@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEGREES, KEYS, SEMITONES_PER_OCTAVE } from '@kitbag/core-plugin-api';
+import { DEGREES, KEYS, SEMITONES_PER_OCTAVE } from '@kitbag/core-theory';
 
 import { CHORD_QUALITIES } from './chords.ts';
 import { cadencePlayback, playbackFor, type Playback } from './playback.ts';
