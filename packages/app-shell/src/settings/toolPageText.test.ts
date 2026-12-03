@@ -2,7 +2,7 @@ import { KB_TOOL_INSTALL_STAGE } from '@kitbag/core-native';
 import { INSTALL_FAILURE, type ToolJob } from '@kitbag/core-state';
 import { describe, expect, it } from 'vitest';
 
-import { INSTALLED_CARD } from './toolPageModel.ts';
+import { INSTALLED_CARD, type PageCard } from './toolPageModel.ts';
 import {
   builtForValue,
   cardText,
@@ -14,6 +14,9 @@ import {
 } from './toolPageText.ts';
 
 const NAME = 'Practice recorder';
+
+const failureText = (card: PageCard, failed?: ToolJob) =>
+  cardText(card, NAME, failed, false);
 
 function job(fields: Partial<ToolJob>): ToolJob {
   return {
@@ -58,16 +61,22 @@ describe('tool page values', () => {
 });
 
 describe('status cards', () => {
-  it('says the tool is installed, and nothing yet about Home (4c)', () => {
-    expect(cardText(INSTALLED_CARD, NAME, undefined)).toMatchObject({
+  it('says where the tile of an installed tool went (4c)', () => {
+    expect(cardText(INSTALLED_CARD, NAME, undefined, true)).toMatchObject({
       tone: 'success',
       title: 'Installed',
-      body: 'Practice recorder is installed.',
+      body: 'Practice recorder is on Home, after your other tiles. Move it with Edit on Home.',
     });
   });
 
+  it('says only that a tool with no Home tile is installed', () => {
+    expect(cardText(INSTALLED_CARD, NAME, undefined, false).body).toBe(
+      'Practice recorder is installed.',
+    );
+  });
+
   it('says a failed check deleted the file (4e)', () => {
-    expect(cardText(INSTALL_FAILURE.check, NAME, undefined)).toMatchObject({
+    expect(failureText(INSTALL_FAILURE.check)).toMatchObject({
       tone: 'danger',
       icon: 'certificateChanged',
       title: 'Not installed: the check failed',
@@ -76,20 +85,20 @@ describe('status cards', () => {
 
   it('says where a download stopped (4f)', () => {
     const stopped = job({ receivedBytes: 900_000, totalBytes: 1_600_000 });
-    expect(cardText(INSTALL_FAILURE.download, NAME, stopped).body).toBe(
+    expect(failureText(INSTALL_FAILURE.download, stopped).body).toBe(
       'The connection dropped at 0.9 of 1.6 MB. Nothing was installed.',
     );
   });
 
   it('gives the room needed and the room free (4g)', () => {
     const full = job({ neededBytes: 4_100_000, freeBytes: 2_300_000 });
-    expect(cardText(INSTALL_FAILURE.noSpace, NAME, full).body).toBe(
+    expect(failureText(INSTALL_FAILURE.noSpace, full).body).toBe(
       'Practice recorder needs 4.1 MB to install. This phone has 2.3 MB free. Free up space on the phone, then try again.',
     );
   });
 
   it('says installed tools still work when offline (7a)', () => {
-    expect(cardText(INSTALL_FAILURE.offline, NAME, undefined)).toMatchObject({
+    expect(failureText(INSTALL_FAILURE.offline)).toMatchObject({
       tone: 'warning',
       icon: 'wifiOff',
       title: 'No connection',
@@ -98,20 +107,35 @@ describe('status cards', () => {
 });
 
 describe('remove text', () => {
-  it('says the data stays by default (6b)', () => {
-    expect(removeBody(12, false)).toBe(
-      'It is removed from this phone. Your 12 items stay, so installing it again brings them back.',
+  it('says the tile leaves Home and the data stays by default (6b)', () => {
+    expect(removeBody(12, false, true)).toBe(
+      'It is removed from this phone and its tile leaves Home. Your 12 items stay, so installing it again brings them back.',
     );
   });
 
-  it('says the data goes when the box is ticked (6c)', () => {
-    expect(removeBody(12, true)).toBe(
+  it('says the tile leaves Home and the data goes when the box is ticked (6c)', () => {
+    expect(removeBody(12, true, true)).toBe(
+      'It is removed from this phone, its tile leaves Home, and its 12 items are deleted.',
+    );
+  });
+
+  it('says the tile leaves Home for a tool with no data', () => {
+    expect(removeBody(0, false, true)).toBe(
+      'It is removed from this phone and its tile leaves Home.',
+    );
+  });
+
+  it('says nothing about a tile a tool never had', () => {
+    expect(removeBody(12, false, false)).toBe(
+      'It is removed from this phone. Your 12 items stay, so installing it again brings them back.',
+    );
+    expect(removeBody(12, true, false)).toBe(
       'It is removed from this phone and its 12 items are deleted.',
     );
   });
 
   it('says nothing about data a tool never had', () => {
-    expect(removeBody(0, false)).toBe('It is removed from this phone.');
+    expect(removeBody(0, false, false)).toBe('It is removed from this phone.');
   });
 });
 

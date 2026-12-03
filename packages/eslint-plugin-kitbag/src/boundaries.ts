@@ -37,6 +37,7 @@ export const boundariesElements: BoundaryElement[] = [
   { type: 'core-state', pattern: 'packages/core-state' },
   { type: 'core-db', pattern: 'packages/core-db' },
   { type: 'core-design', pattern: 'packages/core-design' },
+  { type: 'core-theory', pattern: 'packages/core-theory' },
   { type: 'tool', pattern: 'packages/tool-*' },
 ];
 
@@ -53,22 +54,20 @@ export const boundariesElementTypes: ElementTypesOptions = {
         'core-state',
         'core-db',
         'core-design',
+        'core-theory',
         'tool',
       ],
     },
-    // core-plugin-api imports nothing.
-    { from: ['core-plugin-api'], allow: [] },
-    // core-native may import core-plugin-api.
-    { from: ['core-native'], allow: ['core-plugin-api'] },
-    // core-state may import core-native, core-db, core-plugin-api.
+    // core-plugin-api re-exports core-theory until #904.
+    { from: ['core-plugin-api'], allow: ['core-theory'] },
+    { from: ['core-theory'], allow: [] },
+    { from: ['core-native'], allow: ['core-plugin-api', 'core-theory'] },
     {
       from: ['core-state'],
-      allow: ['core-native', 'core-db', 'core-plugin-api'],
+      allow: ['core-native', 'core-db', 'core-plugin-api', 'core-theory'],
     },
-    // core-db may import core-plugin-api.
-    { from: ['core-db'], allow: ['core-plugin-api'] },
-    // core-design may import core-plugin-api.
-    { from: ['core-design'], allow: ['core-plugin-api'] },
+    { from: ['core-db'], allow: ['core-plugin-api', 'core-theory'] },
+    { from: ['core-design'], allow: ['core-plugin-api', 'core-theory'] },
     // tool-* may import core-*, never another tool, never app-shell.
     {
       from: ['tool'],
@@ -78,6 +77,7 @@ export const boundariesElementTypes: ElementTypesOptions = {
         'core-state',
         'core-db',
         'core-design',
+        'core-theory',
       ],
     },
   ],

@@ -24,7 +24,7 @@ import { Text, View } from 'react-native';
 
 import { lockBadgeOf, lockIcon, lockText } from '../logic/lockText.ts';
 import { playedBpm } from '../logic/playedBpm.ts';
-import { useSongFailure } from './rowFailureHooks.ts';
+import { useSongFailure } from './songFailureHooks.ts';
 
 const NO_NEIGHBOURS = {};
 

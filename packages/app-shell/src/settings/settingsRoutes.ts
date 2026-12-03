@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { useMemo } from 'react';
 
 import { TOOL_ROUTES } from '@/home/toolRoutes';
@@ -54,6 +54,9 @@ export function useSettingsRoutes() {
           pathname: TOOLS_ROUTE,
           params: { [REMOVED_PARAM]: toolId },
         });
+      },
+      openTool: (route: string) => {
+        router.push(route as Href);
       },
       openRestore: () => {
         router.push(RESTORE_ROUTE);

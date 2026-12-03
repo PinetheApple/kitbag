@@ -555,6 +555,7 @@ if(KITBAG_BUILD_TOOLS)
     tools/tuner/tuning_mode_test_modes.cpp
     tools/tuner/tuning_mode_test_edges.cpp
     tools/tuner/tuning_mode_test_counters.cpp
+    tools/tuner/tuning_mode_test_octave.cpp
     src/tuner/pitch_analyzer.cpp src/tuner/pitch_detector.cpp
     src/tuner/tuning_mode.cpp src/tuner/tuning_mode_track.cpp
     src/tuner/tuning_rules.cpp src/tuner/note_smoother.cpp

@@ -331,6 +331,7 @@ export const DOWNLOADABLE_IMPORTS = [
   'react-native-gesture-handler',
   'react-native-svg',
   '@kitbag/core-design',
+  '@kitbag/core-theory',
   TOOL_TYPES_IMPORT,
 ] as const;
 
@@ -368,4 +369,4 @@ export interface ToolRegistry {
   readonly register: (id: string, register: RegisterTool) => void;
 }
 
-export * from './theory.ts';
+export * from '@kitbag/core-theory';

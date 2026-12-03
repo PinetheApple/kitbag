@@ -2078,6 +2078,7 @@ One migration note that is not obvious from the table:
 | `kitbag-tools.html` | **Downloadable tools** (owner-approved 2026-11-27; #657). Draws Home and the More tools row and sheet with tools to download, Settings → Tools, a tool's page before and after install, installing and its failures, the downloads opt-in and its off confirm, removal with data kept, offline and downloads-off states, the `fdroid` build's Tools screen, tools that need an update after an app update, and the upgrade that moves today's tools out of the app (the one-time notice and the fallback card). Supersedes the More tools row and sheet in `kitbag-home-arrange.html` B1 and B5 and in `kitbag-ui.html` §04, and the Tools manager in `kitbag-settings.html` and `kitbag-ui.html` §04. Versions, sizes and counts in it are illustrative. Recorded in `docs/decisions.md`, 2026-11-27. |
 | `kitbag-undo-replace.html` | **Undo a Replace** (owner-approved 2026-11-28; #718). Adds to `kitbag-settings.html` the Replace done screen's Undo replace button and kept-copy line, the Settings → Data row Undo last replace (shown only while a copy exists), and the kept copy opened in the Restore review as a Replace; draws the failed outcome when the copy cannot be kept. Counts, dates and sizes in it are illustrative. |
 | `kitbag-pitch-trainer.html` | **Pitch trainers and the Drone** (owner-approved 2026-12-02; #819, #656). Draws the Drone panel (root, A4 shared with the Tuner, timbre), the Intonation trainer in two modes (Sing or play, scored by the tuner detector against a ±15 → ±10 → ±5 ¢ band; Tune by ear, a no-microphone slider drill over a detuned tone), the Ear trainer (notes and chords by scale degree over the drone), their session summaries, history and progress, and the permission, speaker-route and missing-Drone states. Targets are pure intervals over the drone root, from the file's ratio table. Intonation trainer and Ear trainer are separate downloadable tools; their entries in `kitbag-tools.html` follow it. |
+| `kitbag-instrument-picker.html` | **Instrument and session intro** (owner-approved 2026-12-04; #912, #913). One instrument setting in the shared tone engine (Piano, Pad, Guitar, Strings, Sine), picked in the Drone panel, the Intonation trainer's Drone sheet and the Ear trainer's Exercise sheet. Draws the Ear trainer session intro (Root, Degrees, Cadence) while it plays, and Play intro again. Where it draws the timbre control, it supersedes `kitbag-pitch-trainer.html`. |
 
 ### 12.1 Principles (kitbag-ui §01)
 
@@ -2482,12 +2483,13 @@ Flutter ones, because §9.4 was never about Dart.
 | Package | Role | May import |
 |---|---|---|
 | `app-shell` | Expo entrypoint, router, plugin registry, home hub, the `ToolHost` object, the listening UI | everything; only `src/app`, `src/compiledTools.ts`, `src/toolManifests.ts` (data-only manifests, so `HOME_TOOLS`' readers load no UI) and `runtime/transportRuntime.ts` (for the Metronome) import tool packages |
-| `core-plugin-api` | Abstract plugin contract and `ToolHost` — types only | nothing |
-| `core-native` | **The only** package that touches JSI/TurboModules | `core-plugin-api` |
-| `core-state` | Zustand stores, tool-owned ones through `createToolStore` (§13.4); the concrete DI layer | `core-native`, `core-db`, `core-plugin-api` |
-| `core-db` | Drizzle schema, migrations, DAOs | `core-plugin-api` |
-| `core-design` | Tokens, theme, shared components (incl. the waveform renderer, LEDs, steppers, sheets, numpad) | `core-plugin-api` |
-| `tool-metronome`, `tool-library`, `tool-stems`, `tool-sync`, `tool-tuner` | Plugins | `core-*` (except downloadable ones), never each other, never `app-shell`. A downloadable tool is marked by a field in its `package.json`, added when the tool converts or present from the start in a new tool; it reaches the app only through `ToolHost` and imports only the allowlist (`docs/research/plugin-delivery-design.md` §2.3): the app's copies of React, Reanimated, worklets, Gesture Handler and SVG, a curated `react-native`, `core-design`, and `core-plugin-api` types |
+| `core-plugin-api` | Abstract plugin contract and `ToolHost` — types only | `core-theory`, which it re-exports until #904 |
+| `core-theory` | Music theory: note names, octaves, key spelling. Every `core-*` package and tool may import it; downloadable tools get the host's copy | nothing |
+| `core-native` | **The only** package that touches JSI/TurboModules | `core-plugin-api`, `core-theory` |
+| `core-state` | Zustand stores, tool-owned ones through `createToolStore` (§13.4); the concrete DI layer | `core-native`, `core-db`, `core-plugin-api`, `core-theory` |
+| `core-db` | Drizzle schema, migrations, DAOs | `core-plugin-api`, `core-theory` |
+| `core-design` | Tokens, theme, shared components (incl. the waveform renderer, LEDs, steppers, sheets, numpad) | `core-plugin-api`, `core-theory` |
+| `tool-metronome`, `tool-library`, `tool-stems`, `tool-sync`, `tool-tuner` | Plugins | `core-*` (except downloadable ones), never each other, never `app-shell`. A downloadable tool is marked by a field in its `package.json`, added when the tool converts or present from the start in a new tool; it reaches the app only through `ToolHost` and imports only the allowlist (`docs/research/plugin-delivery-design.md` §2.3): the app's copies of React, Reanimated, worklets, Gesture Handler and SVG, a curated `react-native`, `core-design`, `core-theory`, and `core-plugin-api` types |
 | `eslint-plugin-kitbag` | Architecture rules | — |
 
 Two notes where the Flutter layout was wrong and the port fixes it:

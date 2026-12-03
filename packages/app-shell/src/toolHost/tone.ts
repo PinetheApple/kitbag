@@ -19,15 +19,14 @@ import {
   writeToneDetune,
   type KB_TONE_VOICE as ToneVoiceId,
 } from '@kitbag/core-native';
-import {
-  SEMITONES_PER_OCTAVE,
-  type ToneConstants,
-  type ToneField,
-  type ToneInterval,
-  type ToneValueCommand,
-  type ToneVoice,
-  type ToolTone,
-  type ToolToneInstrument,
+import type {
+  ToneConstants,
+  ToneField,
+  ToneInterval,
+  ToneValueCommand,
+  ToneVoice,
+  ToolTone,
+  ToolToneInstrument,
 } from '@kitbag/core-plugin-api';
 import {
   INSTRUMENTS,
@@ -36,6 +35,7 @@ import {
   instrumentStore,
   useInstrument,
 } from '@kitbag/core-state';
+import { SEMITONES_PER_OCTAVE } from '@kitbag/core-theory';
 
 const CENTS_PER_OCTAVE = 1200;
 const CENTS_PER_SEMITONE = CENTS_PER_OCTAVE / SEMITONES_PER_OCTAVE;

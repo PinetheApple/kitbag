@@ -40,7 +40,7 @@ import {
 } from '../logic/tempoCorrectionText.ts';
 import { PLAYER_MENU_TEXT, SONG_SPEED_TEXT } from '../logic/viewText.ts';
 import { SetTempoRow, UseAnalysedRow } from './ManualTempoRows.tsx';
-import { useSongFailure } from './rowFailureHooks.ts';
+import { useSongFailure } from './songFailureHooks.ts';
 
 interface SongPlayerMenuProps {
   readonly songId: number;

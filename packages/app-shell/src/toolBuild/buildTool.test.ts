@@ -2,7 +2,8 @@ import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { KITBAG_HOST_OBJECT_KEY } from '@kitbag/core-native';
-import { TOOL_REGISTRY_KEY } from '@kitbag/core-plugin-api';
+import * as CoreTheory from '@kitbag/core-theory';
+import { TOOL_REGISTRY_KEY, type ToolPlugin } from '@kitbag/core-plugin-api';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { HOST_API } from '../toolHost/hostApi';
@@ -162,6 +163,40 @@ describe('build-tool.sh', () => {
           readFileSync(path.join(built, ASSET)),
         ),
       ).toBe(true);
+    },
+    ONE_SCRIPT_TIMEOUT_MS,
+  );
+
+  it(
+    'gives a tool the host copy of a theory value at runtime',
+    () => {
+      const tool = toolWithEntry(
+        'tool-theory',
+        [
+          "import type { ToolHost, ToolPlugin } from '@kitbag/core-plugin-api';",
+          "import { noteName } from '@kitbag/core-theory';",
+          'export function register(_host: ToolHost): ToolPlugin {',
+          "  return { id: 'sample', name: noteName(60), icon: 'metronome', routes: [] };",
+          '}',
+          '',
+        ].join('\n'),
+      );
+      const out = scratchDir(scratch, 'out-theory');
+      const result = buildTool(out, tool);
+      expect(result.status, result.output).toBe(EXIT_OK);
+      const names: unknown[] = [];
+      probeGlobals(
+        readFileSync(path.join(out, BUNDLE_JS), 'utf8'),
+        (global) => {
+          global[TOOL_REGISTRY_KEY] = {
+            module: (name: string) =>
+              name === '@kitbag/core-theory' ? CoreTheory : stubModule(),
+            register: (_id: string, register: (host: unknown) => ToolPlugin) =>
+              names.push(register(stubModule()).name),
+          };
+        },
+      );
+      expect(names).toEqual(['C4']);
     },
     ONE_SCRIPT_TIMEOUT_MS,
   );

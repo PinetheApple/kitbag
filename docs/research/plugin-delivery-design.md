@@ -134,6 +134,7 @@ allowlist, versioned as `hostApi`:
 | `react-native-reanimated`, `react-native-worklets` | Host copies; the spike proved worklets cross bundles with default serialisation. |
 | `react-native-gesture-handler`, `react-native-svg` | Host copies (§13.8: gestures, waveform rendering). |
 | `@kitbag/core-design` | Its public exports: tokens, theme, shared components, `Icon`. |
+| `@kitbag/core-theory` | Its public exports: note names, octaves, key spelling. |
 | `@kitbag/core-plugin-api` | Types only; erased at build. |
 
 **The facade is an argument, not a module.** A tool's entry exports
@@ -862,12 +863,18 @@ Build mechanism:
   `loadTool` JSI installer live in a `github` source set (or a module added only by
   `githubImplementation`), so the `fdroid` APK has no class that downloads or
   evaluates a bundle. The status file's baked-in list and the pinned keys go with them.
-- **JavaScript.** The flavour passes a build-time constant to the JS bundle step; the
-  shell imports the generated `compiledTools.ts` (static imports of every tool package,
-  each called through `register(host)`) on `fdroid` and the downloader on `github`,
-  and Metro drops the unused branch (**inferred**: how the React Native Gradle plugin
-  passes a per-variant value is checked in issue 11). Debug builds use the compiled-in
-  path too.
+- **JavaScript.** `expo export:embed` parses `--config` but never uses it; it reads
+  only `EXPO_OVERRIDE_METRO_CONFIG` (an internal Expo hook). The React Native Gradle
+  plugin's bundle task passes no per-task environment, so `build.gradle` prefixes the
+  `fdroid` release bundle tasks' node command with `env` setting that variable to
+  `metro.fdroid.config.js`, and logs the command. That config resolves a workspace module
+  with a `<name>.fdroid.<ext>` sibling to the sibling. `core-native`'s `toolInstaller`
+  and `toolLoader` have `.fdroid.ts` stubs that never reach the `KitbagTools` module;
+  the `github` bundle uses `metro.config.js` unchanged. The APK check requires the
+  installer stub's message in the bundle, so a bundle built without the fdroid config
+  fails it. This is unverified until CI's fdroid APK check passes on a real bundle. Debug
+  builds load from the Metro dev server with the default config, so an `fdroid` debug
+  build still carries the downloader JS.
 - **Proof.** Issue 11 checks the `fdroid` APK's dex for the installer classes and its
   bundle for the downloader's strings, and fails if either is present.
 - **Recipe and metadata.** The F-Droid recipe builds the `fdroid` variant;

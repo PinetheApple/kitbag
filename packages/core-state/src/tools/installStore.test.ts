@@ -287,6 +287,18 @@ describe('remove and data', () => {
     expect(tools.getState().catalogue).toBe(CATALOGUE);
   });
 
+  it('shares a read already in flight, and reads again once it has landed', async () => {
+    const tools = store();
+    const first = tools.getState().refresh();
+    const second = tools.getState().refresh();
+    expect(second).toBe(first);
+    await first;
+    expect(native.catalogue).toHaveBeenCalledOnce();
+
+    await tools.getState().refresh();
+    expect(native.catalogue).toHaveBeenCalledTimes(2);
+  });
+
   it('keeps what it had when a refresh fails', async () => {
     const tools = store();
     await tools.getState().refresh();

@@ -4,6 +4,7 @@ export {
   isInBand,
   isTopBand,
   nextBand,
+  TOP_BAND,
   type BandCents,
 } from './logic/bands.ts';
 export { CENTRE_SCORE, closenessScore } from './logic/score.ts';
@@ -52,6 +53,7 @@ export {
   earRecord,
   holdRecord,
   inBandRatio,
+  nextSessionStart,
   removeSession,
   type EarSessionRecord,
   type HoldSessionRecord,

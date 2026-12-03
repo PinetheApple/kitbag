@@ -49,16 +49,35 @@ void TuningMode::SetTuning(
     const int32_t* string_midis,
     int32_t count
 ) {
-  std::copy(string_midis, string_midis + count, string_midis_.begin());
-  string_count_ = count;
-  instrument_ = instrument;
-  SetTargetString(KB_TUNER_AUTO_STRING);
+  CopyTuning(instrument, string_midis, count);
+  SelectString(KB_TUNER_AUTO_STRING, false);
 }
 
 void TuningMode::SetTargetString(int32_t string_index) {
+  SelectString(string_index, false);
+}
+
+void TuningMode::SetTargetNote(int32_t midi) {
+  const int32_t note[] = {midi};
+  CopyTuning(KB_TUNER_INSTRUMENT_OTHER, note, 1);
+  SelectString(0, true);
+}
+
+void TuningMode::CopyTuning(
+    int32_t instrument,
+    const int32_t* string_midis,
+    int32_t count
+) {
+  std::copy(string_midis, string_midis + count, string_midis_.begin());
+  string_count_ = count;
+  instrument_ = instrument;
+}
+
+void TuningMode::SelectString(int32_t string_index, bool note_target) {
   const bool automatic = string_index == KB_TUNER_AUTO_STRING;
   mode_ = automatic ? Mode::kAuto : Mode::kManual;
   target_string_ = automatic ? KB_TUNER_NO_STRING : string_index;
+  note_target_ = note_target;
   ClearNote();
   Publish();
 }
@@ -66,6 +85,7 @@ void TuningMode::SetTargetString(int32_t string_index) {
 void TuningMode::SetChromatic() {
   mode_ = Mode::kChromatic;
   target_string_ = KB_TUNER_NO_STRING;
+  note_target_ = false;
   ClearNote();
   Publish();
 }
@@ -175,10 +195,9 @@ void TuningMode::AnalysisRange(double* low_hz, double* high_hz) const {
       *lowest - tuning_rules::kRangeBelowLowest,
       a4_hz_
   );
-  *high_hz = tuning_rules::HzForMidi(
-      *highest + tuning_rules::kRangeAboveHighest,
-      a4_hz_
-  );
+  const int32_t above = note_target_ ? tuning_rules::kRangeAboveNote
+                                     : tuning_rules::kRangeAboveHighest;
+  *high_hz = tuning_rules::HzForMidi(*highest + above, a4_hz_);
 }
 
 kb_tuner_state TuningMode::RestState() {

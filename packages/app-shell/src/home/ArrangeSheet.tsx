@@ -13,7 +13,12 @@ import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { ArrangeRow, RowLabel, useArrangeRowStyles } from './ArrangeRow.tsx';
-import { toolFor, type HomeArrangement, type HomeTile } from './arrangement.ts';
+import {
+  toolFor,
+  type HomeArrangement,
+  type HomeTile,
+  type HomeToolList,
+} from './arrangement.ts';
 import type { HomeToolEntry } from './registry.ts';
 
 const useStyles = createThemedStyles((theme) => ({
@@ -69,14 +74,15 @@ function HiddenRow({ tile, tool, arrangement, onArrange }: HiddenRowProps) {
   );
 }
 
-function withTool(tile: HomeTile) {
-  const tool = toolFor(tile);
+function withTool(tile: HomeTile, tools: HomeToolList) {
+  const tool = toolFor(tile, tools);
   return tool === undefined ? [] : [{ tile, tool }];
 }
 
 export interface ArrangeSheetProps {
   readonly visible: boolean;
   readonly arrangement: HomeArrangement;
+  readonly tools: HomeToolList;
   readonly bottomInset: number;
   readonly onArrange: (next: HomeArrangement) => void;
   readonly onDone: () => void;
@@ -85,6 +91,7 @@ export interface ArrangeSheetProps {
 export function ArrangeSheet({
   visible,
   arrangement,
+  tools,
   bottomInset,
   onArrange,
   onDone,
@@ -92,8 +99,8 @@ export function ArrangeSheet({
   const styles = useStyles();
   const [dragging, setDragging] = useState(false);
   const group = useDragGroup(arrangement);
-  const shown = visibleTiles(arrangement).flatMap(withTool);
-  const hidden = hiddenTiles(arrangement).flatMap(withTool);
+  const shown = visibleTiles(arrangement).flatMap((t) => withTool(t, tools));
+  const hidden = hiddenTiles(arrangement).flatMap((t) => withTool(t, tools));
   return (
     <Sheet
       visible={visible}

@@ -33,6 +33,7 @@ if (downloadsTools()) {
     native: nativeToolInstaller(),
     toolData: getDatabase().toolData,
   });
+  void getToolInstallStore().getState().refresh();
 }
 
 followDownloadedSwitches(

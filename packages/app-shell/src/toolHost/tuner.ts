@@ -1,7 +1,6 @@
 import {
   getKitbagCommands,
   KB_RESULT,
-  KB_TUNER_INSTRUMENT,
   KB_TUNER_NO_NOTE,
   readTunerCanHear,
   readTunerCents,
@@ -16,22 +15,12 @@ import {
   sendWithBusyRetry,
 } from '@kitbag/core-state';
 
-const ONE_NOTE_INSTRUMENT = KB_TUNER_INSTRUMENT.KB_TUNER_INSTRUMENT_OTHER;
-const ONLY_STRING = 0;
 const MIC_DENIED = KB_RESULT.KB_ERROR_DEVICE_INIT_FAILED;
 
 const queue = createCommandQueue();
 
 function retried(send: () => Promise<number>): Promise<number> {
   return sendWithBusyRetry(send, busyRetryDelay);
-}
-
-async function targetNote(midiNote: number): Promise<number> {
-  const tuning = await retried(() =>
-    getKitbagCommands().tunerSetTuning(ONE_NOTE_INSTRUMENT, [midiNote]),
-  );
-  if (tuning !== KB_RESULT.KB_OK) return tuning;
-  return retried(() => getKitbagCommands().tunerSetTargetString(ONLY_STRING));
 }
 
 async function micGranted(): Promise<boolean> {
@@ -56,7 +45,10 @@ export const tuner: ToolTuner = {
     }),
   setChromatic: () =>
     queue.run(() => retried(() => getKitbagCommands().tunerSetChromatic())),
-  setTargetNote: (midiNote) => queue.run(() => targetNote(midiNote)),
+  setTargetNote: (midiNote) =>
+    queue.run(() =>
+      retried(() => getKitbagCommands().tunerSetTargetNote(midiNote)),
+    ),
   reads: {
     cents: readTunerCents,
     measuredNote: readTunerMeasuredNote,

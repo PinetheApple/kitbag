@@ -3,6 +3,7 @@ import {
   DrawnLiveSlot,
   Icon,
   metronome,
+  PLAYING,
   TRANSPARENT,
   useTheme,
 } from '@kitbag/core-design';
@@ -64,7 +65,6 @@ const useCycleStyles = createThemedStyles((theme) => ({
 }));
 
 const MUTED_LEAD = 'Muted bar';
-const PLAYING_LEAD = 'Playing';
 
 interface CycleCellProps {
   readonly cell: number;
@@ -118,7 +118,7 @@ export function MuteStatus({
   const cycle = barMute.playBars + barMute.muteBars;
   const position = useDerivedValue(() => ofText(barMutePosition.value, cycle));
   const lead = useDerivedValue<string>(() =>
-    barMuted.value === 0 ? PLAYING_LEAD : MUTED_LEAD,
+    barMuted.value === 0 ? PLAYING : MUTED_LEAD,
   );
   const cells = Array.from({ length: cycleStripCells(cycle) }, (_u, i) => i);
   return (

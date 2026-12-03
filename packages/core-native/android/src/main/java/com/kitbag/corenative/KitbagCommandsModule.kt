@@ -558,6 +558,10 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
     promise.resolve(nativeTunerSetTargetString(stringIndex.toInt()))
   }
 
+  override fun tunerSetTargetNote(midi: Double, promise: Promise) {
+    promise.resolve(nativeTunerSetTargetNote(midi.toInt()))
+  }
+
   override fun tunerSetChromatic(promise: Promise) {
     promise.resolve(nativeTunerSetChromatic())
   }
@@ -707,6 +711,7 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
   private external fun nativeTunerStop()
   private external fun nativeTunerSetTuning(instrument: Int, stringMidis: IntArray): Int
   private external fun nativeTunerSetTargetString(stringIndex: Int): Int
+  private external fun nativeTunerSetTargetNote(midi: Int): Int
   private external fun nativeTunerSetChromatic(): Int
   private external fun nativeTunerSetA4(a4Hz: Double): Int
   private external fun nativeTunerResetNotePresence(pauseMs: Double): Int

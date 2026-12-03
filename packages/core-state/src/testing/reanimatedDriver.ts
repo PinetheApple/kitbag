@@ -149,6 +149,10 @@ afterEach(() => {
   else Object.defineProperty(globalThis, RAF, ownRaf);
 });
 
+export function skipTime(ms: number): void {
+  timestamp += ms;
+}
+
 export function runFrame(): void {
   timestamp += FRAME_MS;
   for (const callback of frameCallbacks) callback({ timestamp });

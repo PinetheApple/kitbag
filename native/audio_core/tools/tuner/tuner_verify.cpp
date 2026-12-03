@@ -43,7 +43,7 @@ using kitbag_test::Check;
 
 // Update deliberately when adding or removing a check; a drop means a test
 // stopped running.
-constexpr int kExpectedChecks = 135;
+constexpr int kExpectedChecks = 153;
 
 double CentsBetween(double measured_hz, double true_hz) {
   return 1200.0 * std::log2(measured_hz / true_hz);
@@ -224,6 +224,7 @@ int RunTuningModeTests() {
   tuning_test::RunModeTests();
   tuning_test::RunEdgeTests();
   tuning_test::RunCounterTests();
+  tuning_test::RunOctaveTests();
   kb_engine_destroy(tuning_test::g_engine);
   const int checks = kitbag_test::g_checks - checks_before;
   std::printf(

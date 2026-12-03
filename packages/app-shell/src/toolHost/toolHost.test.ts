@@ -9,7 +9,6 @@ import {
   KB_TONE_VOICE,
   KB_TONE_VOICING,
   KB_TUNER_A4_HZ,
-  KB_TUNER_INSTRUMENT,
   KB_TUNER_NO_NOTE,
   KITBAG_HOST_OBJECT_KEY,
   setHapticsEnabled,
@@ -93,8 +92,6 @@ const LENGTH_MS = 800;
 const DETUNE_CENTS = -20;
 const BAROQUE_A4 = 415;
 const TARGET_MIDI = 57;
-const ONLY_STRING = 0;
-const OTHER = KB_TUNER_INSTRUMENT.KB_TUNER_INSTRUMENT_OTHER;
 const STRINGS = KB_TONE_TIMBRE.KB_TONE_TIMBRE_STRINGS;
 const SINE = KB_TONE_TIMBRE.KB_TONE_TIMBRE_SINE;
 const NOT_A_TIMBRE = 99;
@@ -344,31 +341,27 @@ describe('toolHost.tuner', () => {
     expect(commands.calls).toEqual([]);
   });
 
-  it('targets one note as a one-string tuning', async () => {
+  it('targets one note with the one-note target', async () => {
     await expect(tuner.setTargetNote(TARGET_MIDI)).resolves.toBe(KB_OK);
-    expect(commands.calls).toEqual([
-      ['tunerSetTuning', OTHER, [TARGET_MIDI]],
-      ['tunerSetTargetString', ONLY_STRING],
-    ]);
+    expect(commands.calls).toEqual([['tunerSetTargetNote', TARGET_MIDI]]);
   });
 
   it('retries a busy setter and keeps later commands behind it', async () => {
     commands.script.push(KB_ERROR_BUSY);
     await Promise.all([tuner.setTargetNote(TARGET_MIDI), tuner.setChromatic()]);
     expect(commands.calls).toEqual([
-      ['tunerSetTuning', OTHER, [TARGET_MIDI]],
-      ['tunerSetTuning', OTHER, [TARGET_MIDI]],
-      ['tunerSetTargetString', ONLY_STRING],
+      ['tunerSetTargetNote', TARGET_MIDI],
+      ['tunerSetTargetNote', TARGET_MIDI],
       ['tunerSetChromatic'],
     ]);
   });
 
-  it('stops a target note at a refused tuning', async () => {
+  it('returns the code of a refused target note', async () => {
     commands.script.push(KB_ERROR_INVALID_ARGUMENT);
     await expect(tuner.setTargetNote(TARGET_MIDI)).resolves.toBe(
       KB_ERROR_INVALID_ARGUMENT,
     );
-    expect(commands.calls).toEqual([['tunerSetTuning', OTHER, [TARGET_MIDI]]]);
+    expect(commands.calls).toEqual([['tunerSetTargetNote', TARGET_MIDI]]);
   });
 
   it('names the no-note sentinel the target read returns', () => {

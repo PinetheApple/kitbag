@@ -217,6 +217,16 @@ describe('the tempo on a track change', () => {
     stop();
   });
 
+  it('keeps a typed tempo when a pause report drops the duration', () => {
+    const fake = fakePlayAlong();
+    const stop = fake.store.getState().watchLibrary();
+    fake.ladder.ladder.setState({ track: { title: 'Other', artist: 'Band' } });
+    fake.store.getState().setBpm(TYPED_BPM);
+    fake.report([snapshot({ playing: false, durationMs: null })]);
+    expect(fake.store.getState().bpm).toBe(TYPED_BPM);
+    stop();
+  });
+
   it('keeps a typed tempo over a found one across a report', () => {
     const fake = fakePlayAlong();
     const stop = fake.store.getState().watchLibrary();

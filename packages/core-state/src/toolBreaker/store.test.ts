@@ -87,6 +87,24 @@ describe('the crash-loop breaker', () => {
     const store = breaker(() => Promise.reject(new Error('no module')));
     await settle();
     expect(store.getState().stopped).toEqual([]);
+    expect(store.getState().loaded).toBe(true);
+  });
+
+  it('is loaded only once native has answered', async () => {
+    let answer: (start: ToolStartState) => void = () => undefined;
+    const store = breaker(
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    );
+    await settle();
+    expect(store.getState().loaded).toBe(false);
+
+    answer({ diedLoading: [], stopped: [ID] });
+    await settle();
+
+    expect(store.getState()).toMatchObject({ loaded: true, stopped: [ID] });
   });
 
   it('survives a native read that throws before returning a promise', () => {

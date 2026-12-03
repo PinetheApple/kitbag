@@ -510,18 +510,17 @@ describe('Tune by ear', () => {
     expect(turnOn).toHaveBeenCalledOnce();
   });
 
-  it('shows Sing or play as coming soon and keeps Tune by ear', async () => {
+  it('switches to Sing or play without opening the mic', async () => {
     const screen = await mount();
     await screen.press('Mode: Tune by ear. Change mode');
     expect(screen.has('Both modes use the same target, drone and bands.')).toBe(
       true,
     );
-    expect(screen.has('Coming soon')).toBe(true);
-    const sing = screen.byLabel(
-      'Sing or play. The microphone hears you hold the target.. Coming soon',
+    await screen.press(
+      'Sing or play. The microphone hears you hold the target.',
     );
-    expect(sing.props.disabled).toBe(true);
-    expect(disabled(sing)).toBe(true);
-    expect(screen.store.getState().mode).toBe('tuneByEar');
+    expect(screen.store.getState().mode).toBe('singOrPlay');
+    expect(screen.byLabel('Mode: Sing or play. Change mode')).toBeDefined();
+    expect(screen.tuner.start).not.toHaveBeenCalled();
   });
 });

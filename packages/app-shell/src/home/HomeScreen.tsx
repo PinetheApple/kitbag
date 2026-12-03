@@ -13,7 +13,6 @@ import {
   pausedMove,
   summarize,
   useDataFolder,
-  useHomeLayout,
   useLastTool,
   useMetronome,
   useSongLibrary,
@@ -34,22 +33,14 @@ import { useSettingsRoutes } from '../settings/settingsRoutes.ts';
 import { ArrangeSheet } from './ArrangeSheet.tsx';
 import { MoreToolsRow } from './MoreToolsRow.tsx';
 import { MoreToolsSheet, type MoreToolsItem } from './MoreToolsSheet.tsx';
-import {
-  arrangedWithOff,
-  moreTools,
-  shownArrangement,
-  toolFor,
-  type HomeArrangement,
-} from './arrangement.ts';
+import { moreTools, toolFor } from './arrangement.ts';
 import {
   continueTarget,
-  HOME_TOOLS,
   hasHomeTile,
   TOOL_ID,
   toolStatus,
   type BuiltTool,
   type HomeToolEntry,
-  type ToolOnTest,
 } from './registry.ts';
 import {
   metronomeResumeSubtitle,
@@ -63,6 +54,8 @@ import {
   type MetronomeSummary,
 } from './subtext.ts';
 import { useResumeTest, useToolOn } from './toolsOn.ts';
+import { useArrangement } from './useArrangement.ts';
+import { useHomeTools } from './useHomeTools.ts';
 import { useMoreToolsDownloads } from './useMoreToolsDownloads.ts';
 import { usePracticeTileText } from './usePracticeTileText.ts';
 
@@ -143,31 +136,18 @@ function useLiveText(practice: string): Readonly<Record<string, LiveText>> {
   ]);
 }
 
-function useArrangement(isOn: ToolOnTest) {
-  const saved = useHomeLayout((s) => s.arrangement);
-  const arrange = useHomeLayout((s) => s.arrange);
-  const arrangement = useMemo(
-    () => shownArrangement(saved, isOn),
-    [saved, isOn],
-  );
-  const onArrange = useCallback(
-    (next: HomeArrangement) => {
-      if (next !== arrangement) arrange(arrangedWithOff(saved, next, isOn));
-    },
-    [arrangement, arrange, saved, isOn],
-  );
-  return { arrangement, onArrange };
-}
-
 export function HomeScreen() {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const lastToolId = useLastTool((s) => s.toolId);
+  const lastTile = useLastTool((s) => s.tile);
   const { openSettings, openToolPage, openTools } = useSettingsRoutes();
   const isOn = useToolOn();
   const canResume = useResumeTest(isOn);
-  const { arrangement, onArrange } = useArrangement(isOn);
+  const home = useHomeTools();
+  const { tools, ready } = home;
+  const { arrangement, onArrange } = useArrangement(home, isOn);
   const [moreOpen, setMoreOpen] = useState(false);
   const openMore = useCallback(() => {
     setMoreOpen(true);
@@ -175,7 +155,7 @@ export function HomeScreen() {
   const closeMore = useCallback(() => {
     setMoreOpen(false);
   }, []);
-  const more = moreTools(arrangement);
+  const more = moreTools(arrangement, tools);
   const practiceListed = [
     ...visibleTiles(arrangement).map((tile) => tile.toolId),
     ...more.map((tool) => tool.id),
@@ -213,24 +193,33 @@ export function HomeScreen() {
     hasHomeTile(tool) ? openBuilt(tool) : undefined;
 
   const subtextOf = (tool: HomeToolEntry) =>
-    liveText[tool.id]?.tile ?? UPCOMING_SUBTEXT;
+    liveText[tool.id]?.tile ??
+    tool.summary ??
+    (hasHomeTile(tool) ? undefined : UPCOMING_SUBTEXT);
 
-  const resume = continueTarget(lastToolId, HOME_TOOLS, canResume);
-  const resumeText = resume === undefined ? undefined : liveText[resume.id];
+  const resumeOf = (tool: HomeToolEntry) =>
+    liveText[tool.id]?.resume ?? tool.summary;
+
+  const resume = continueTarget(
+    lastToolId,
+    tools,
+    canResume,
+    ready ? undefined : lastTile,
+  );
   const resumeRow =
-    resume === undefined || resumeText === undefined ? null : (
+    resume === undefined ? null : (
       <ToolRow
         variant="resume"
         icon={resume.icon}
         title={`Continue · ${resume.name}`}
-        subtitle={resumeText.resume}
+        subtitle={resumeOf(resume)}
         status="ready"
         onPress={open(resume)}
       />
     );
 
   const tiles: ToolGridItem[] = visibleTiles(arrangement).flatMap((tile) => {
-    const tool = toolFor(tile);
+    const tool = toolFor(tile, tools);
     if (tool === undefined) return [];
     return [
       {
@@ -245,9 +234,7 @@ export function HomeScreen() {
       },
     ];
   });
-  const rows = HOME_TOOLS.filter(
-    (tool) => tool.layout === 'row' && isOn(tool.id),
-  );
+  const rows = tools.filter((tool) => tool.layout === 'row' && isOn(tool.id));
   const moreItems: MoreToolsItem[] = more.map((tool) => ({
     tool,
     subtitle: subtextOf(tool),
@@ -309,6 +296,7 @@ export function HomeScreen() {
         <ArrangeSheet
           visible={arranging}
           arrangement={arrangement}
+          tools={tools}
           bottomInset={insets.bottom}
           onArrange={onArrange}
           onDone={closeArrange}
