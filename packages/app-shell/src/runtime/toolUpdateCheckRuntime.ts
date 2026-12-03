@@ -5,7 +5,7 @@ import {
 } from '@kitbag/core-state';
 
 configureToolUpdateCheck({
-  downloads: nativeToolInstaller().downloads,
+  downloads: () => nativeToolInstaller().downloads(),
   checkStatus: checkToolStatus,
   afterAccepted: () => getToolInstallStore().getState().refresh(),
 });

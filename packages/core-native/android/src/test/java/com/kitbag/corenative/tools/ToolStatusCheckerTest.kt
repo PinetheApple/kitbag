@@ -12,7 +12,7 @@ import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.UnknownHostException
 
-class ToolStatusCheckTest {
+class ToolStatusCheckerTest {
   private class CountingStream(bytes: ByteArray) : InputStream() {
     private val source = ByteArrayInputStream(bytes)
     var read = 0
@@ -87,14 +87,35 @@ class ToolStatusCheckTest {
   }
 
   @Test
-  fun `a status older than the accepted one is rejected and changes nothing`() {
+  fun `a correctly signed status older than the accepted one is unchanged and changes nothing`() {
     check(serving(pausing(TestStatus.LATER)))
     val kept = store.saved
 
-    assertEquals(ToolStatusCheck.REJECTED, check(serving(pausingNothing(TestStatus.ISSUED_AT))))
+    assertEquals(ToolStatusCheck.UNCHANGED, check(serving(pausingNothing(TestStatus.ISSUED_AT))))
 
     assertTrue(pausedInCatalogue())
     assertSame(kept, store.saved)
+  }
+
+  @Test
+  fun `a different status issued at the same time as the accepted one is unchanged and changes nothing`() {
+    check(serving(pausing(TestStatus.ISSUED_AT)))
+    val kept = store.saved
+
+    assertEquals(ToolStatusCheck.UNCHANGED, check(serving(pausingNothing(TestStatus.ISSUED_AT))))
+
+    assertTrue(pausedInCatalogue())
+    assertSame(kept, store.saved)
+  }
+
+  @Test
+  fun `a redirect off https, or too many redirects, is rejected`() {
+    val toHttp = FakeConnector { FakeResponse(HttpURLConnection.HTTP_MOVED_TEMP, location = "http://${RULES.releaseHost}/status") }
+    val looping = FakeConnector { FakeResponse(HttpURLConnection.HTTP_MOVED_TEMP, location = "/again") }
+
+    assertEquals(ToolStatusCheck.REJECTED, check(toHttp))
+    assertEquals(ToolStatusCheck.REJECTED, check(looping))
+    assertNull(store.saved)
   }
 
   @Test
@@ -144,12 +165,19 @@ class ToolStatusCheckTest {
   }
 
   @Test
-  fun `no connection, or a release without the status file, is offline`() {
-    val noConnection = FakeConnector { FakeResponse(connectError = UnknownHostException(RULES.releaseHost)) }
-    val missing = FakeConnector { FakeResponse(HttpURLConnection.HTTP_NOT_FOUND) }
+  fun `no connection, a missing file, a server error or a cut-off body is offline`() {
+    val signed = pausing(TestStatus.ISSUED_AT)
+    val failures = listOf(
+      FakeConnector { FakeResponse(connectError = UnknownHostException(RULES.releaseHost)) },
+      FakeConnector { FakeResponse(HttpURLConnection.HTTP_NOT_FOUND) },
+      FakeConnector { FakeResponse(HttpURLConnection.HTTP_UNAVAILABLE) },
+      serving(
+        { FakeResponse(body = signed.bytes, stream = { ByteArrayInputStream(signed.bytes, 0, signed.bytes.size / 2) }) },
+        { FakeResponse(body = signed.signature) },
+      ),
+    )
 
-    assertEquals(ToolStatusCheck.OFFLINE, check(noConnection))
-    assertEquals(ToolStatusCheck.OFFLINE, check(missing))
+    for (connector in failures) assertEquals(ToolStatusCheck.OFFLINE, check(connector))
     assertNull(store.saved)
   }
 

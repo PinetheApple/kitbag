@@ -47,12 +47,13 @@ import java.util.concurrent.RejectedExecutionException
 class KitbagToolsModule(reactContext: ReactApplicationContext) : NativeKitbagToolsSpec(reactContext) {
   private class Failure(val code: String, val error: Throwable)
 
-  // A recreated module must not race the previous one's install thread, so installs and state are per process.
+  // A recreated module must not race the previous one's install thread or status write, so these are per process.
   private object Installs {
     val executor: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, INSTALL_THREAD_NAME) }
     val jobs = ConcurrentHashMap<String, ToolJob>()
     private var state: ToolInstallerState? = null
     private var markers: ToolLoadMarkers? = null
+    private var trust: ToolTrust? = null
 
     @Synchronized
     fun state(file: File, rules: ToolBundleRules): ToolInstallerState =
@@ -64,6 +65,15 @@ class KitbagToolsModule(reactContext: ReactApplicationContext) : NativeKitbagToo
     @Synchronized
     fun markers(file: File, rules: ToolBundleRules): ToolLoadMarkers =
       markers ?: ToolLoadMarkers(JsonStateFile(file, UNREADABLE_MARKERS, warn)) { rules.id.matches(it) }.also { markers = it }
+
+    @Synchronized
+    fun trust(file: File, rules: ToolBundleRules, pins: () -> String): ToolTrust =
+      trust ?: ToolTrust(
+        pins(),
+        rules,
+        ToolStatus.baked(rules),
+        FileToolStatusStore(JsonStateFile(file, UNREADABLE_STATUS, warn)),
+      ).also { trust = it }
   }
 
   private val io: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, IO_THREAD_NAME) }
@@ -74,10 +84,7 @@ class KitbagToolsModule(reactContext: ReactApplicationContext) : NativeKitbagToo
   private val installed = InstalledTools(reactContext.noBackupFilesDir, rules)
   private val hostVersionCode by lazy { AppChrome.versionCode(reactContext) }
   private val compatibility by lazy { ToolCompatibility(rules, hostVersionCode, ToolRuntime.host) }
-  private val trust by lazy {
-    val statusFile = JsonStateFile(File(installed.toolsDir, STATUS_FILE), UNREADABLE_STATUS, warn)
-    ToolTrust(readPins(), rules, ToolStatus.baked(rules), FileToolStatusStore(statusFile))
-  }
+  private val trust by lazy { Installs.trust(File(installed.toolsDir, STATUS_FILE), rules, ::readPins) }
   private val markers by lazy { Installs.markers(File(installed.toolsDir, LOADING_FILE), rules) }
   private val loader by lazy { InstalledToolLoader(installed, rules, trust, compatibility, NativeHandOff, markers, ::indexOrNull) }
   private val state by lazy { Installs.state(File(installed.toolsDir, STATE_FILE), rules) }

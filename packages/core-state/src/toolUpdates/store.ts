@@ -42,8 +42,19 @@ const updateCheck = configuredStore<
 >(
   'Tool update check',
   NO_NATIVE,
-  ({ downloads, checkStatus, afterAccepted }, { setState }) => {
+  ({ downloads, checkStatus, afterAccepted }, { getState, setState }) => {
     let running = false;
+
+    const refreshAfterAccepted = async () => {
+      try {
+        await afterAccepted();
+      } catch (error) {
+        console.warn(
+          '[kitbag] tool catalogue not re-read after a status update',
+          error,
+        );
+      }
+    };
 
     const run = async () => {
       if ((await downloads()) !== KB_TOOL_DOWNLOADS.on) {
@@ -53,7 +64,8 @@ const updateCheck = configuredStore<
       setState({ check: UPDATE_CHECK.checking });
       const outcome = await checkStatus();
       setState({ check: SHOWN[outcome] });
-      if (outcome === KB_TOOL_STATUS_CHECK.accepted) await afterAccepted();
+      if (outcome === KB_TOOL_STATUS_CHECK.accepted)
+        await refreshAfterAccepted();
     };
 
     return {
@@ -61,6 +73,8 @@ const updateCheck = configuredStore<
       checkOnFocus: () => {
         if (running) return;
         running = true;
+        if (getState().check !== UPDATE_CHECK.none)
+          setState({ check: UPDATE_CHECK.checking });
         run()
           .catch(() => {
             setState({ check: UPDATE_CHECK.none });

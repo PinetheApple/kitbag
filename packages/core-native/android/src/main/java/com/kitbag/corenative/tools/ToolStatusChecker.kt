@@ -15,26 +15,34 @@ internal class ToolStatusChecker(
     val signed = try {
       SignedToolStatus(fetch(rules.statusFile, rules.statusMaxBytes), fetch(rules.statusSigFile, rules.statusSigMaxBytes))
     } catch (failure: ToolDownloadFailed) {
-      return if (failure.rejection == ToolRejection.TOO_LARGE) ToolStatusCheck.REJECTED else ToolStatusCheck.OFFLINE
+      return if (failure.rejection in REFUSED) ToolStatusCheck.REJECTED else ToolStatusCheck.OFFLINE
     } catch (stopped: ToolInstallStopped) {
       reject(ToolRejection.DOWNLOADS_OFF, "tool downloads were turned off", stopped)
     }
     return try {
-      outcome(signed)
+      applyAndClassify(signed)
     } catch (error: ToolRejected) {
       ToolStatusCheck.REJECTED
     }
   }
 
-  private fun outcome(signed: SignedToolStatus): ToolStatusCheck {
-    if (trust.accept(signed)) return ToolStatusCheck.ACCEPTED
-    val issuedAtMs = ToolStatusParser(rules).parse(signed.bytes).issuedAtMs
-    return if (issuedAtMs == trust.issuedAtMs) ToolStatusCheck.UNCHANGED else ToolStatusCheck.REJECTED
-  }
+  private fun applyAndClassify(signed: SignedToolStatus): ToolStatusCheck =
+    if (trust.accept(signed)) ToolStatusCheck.ACCEPTED else ToolStatusCheck.UNCHANGED
 
   private fun fetch(asset: String, maxBytes: Int): ByteArray {
     val sink = ByteArrayOutputStream()
-    downloader.fetch(source.latestUrl(asset), ToolFetch(maxBytes.toLong(), sink, {}, mayConnect) { !mayConnect() })
+    val fetch = ToolFetch(
+      maxBytes = maxBytes.toLong(),
+      sink = sink,
+      onBytes = {},
+      mayConnect = mayConnect,
+      cancelled = { !mayConnect() },
+    )
+    downloader.fetch(source.latestUrl(asset), fetch)
     return sink.toByteArray()
+  }
+
+  private companion object {
+    val REFUSED = setOf(ToolRejection.TOO_LARGE, ToolRejection.NOT_HTTPS, ToolRejection.TOO_MANY_REDIRECTS)
   }
 }

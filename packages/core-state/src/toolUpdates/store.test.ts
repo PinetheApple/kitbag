@@ -127,4 +127,44 @@ describe('the tool update check', () => {
 
     expect(await focusedOnce(deps)).toBe(UPDATE_CHECK.none);
   });
+
+  it('keeps the shown result and warns when the catalogue re-read fails', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const failure = new Error('catalogue unreadable');
+    const deps = {
+      ...runtime(KB_TOOL_DOWNLOADS.on, KB_TOOL_STATUS_CHECK.accepted),
+      afterAccepted: () => Promise.reject(failure),
+    };
+
+    expect(await focusedOnce(deps)).toBe(UPDATE_CHECK.upToDate);
+    expect(warn).toHaveBeenCalledWith(expect.any(String), failure);
+    warn.mockRestore();
+  });
+
+  it('drops the last result as soon as the screen is focused again', async () => {
+    let answer: (outcome: KB_TOOL_STATUS_CHECK) => void = () => undefined;
+    const deps = {
+      ...runtime(),
+      checkStatus: vi
+        .fn<() => Promise<KB_TOOL_STATUS_CHECK>>()
+        .mockResolvedValueOnce(KB_TOOL_STATUS_CHECK.unchanged)
+        .mockImplementationOnce(
+          () =>
+            new Promise((resolve) => {
+              answer = resolve;
+            }),
+        ),
+    };
+    const store = createToolUpdateCheckStore(deps);
+    store.getState().checkOnFocus();
+    await settle();
+    expect(store.getState().check).toBe(UPDATE_CHECK.upToDate);
+
+    store.getState().checkOnFocus();
+
+    expect(store.getState().check).toBe(UPDATE_CHECK.checking);
+    answer(KB_TOOL_STATUS_CHECK.offline);
+    await settle();
+    expect(store.getState().check).toBe(UPDATE_CHECK.offline);
+  });
 });

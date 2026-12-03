@@ -57,7 +57,7 @@ export function toolLifecycle(tool: ToolCatalogueTool): ToolLifecycle | null {
   return { state, replacementAvailable: tool.replacementAvailable === true };
 }
 
-async function known<T extends string>(
+async function readKnownCode<T extends string>(
   codes: Readonly<Record<string, T>>,
   what: string,
   read: () => Promise<string>,
@@ -69,7 +69,7 @@ async function known<T extends string>(
 }
 
 export function checkToolStatus(): Promise<KB_TOOL_STATUS_CHECK> {
-  return known(KB_TOOL_STATUS_CHECK, 'tool status check', () =>
+  return readKnownCode(KB_TOOL_STATUS_CHECK, 'tool status check', () =>
     getKitbagTools().checkToolStatus(),
   );
 }
@@ -78,7 +78,7 @@ export function nativeToolInstaller(): NativeToolInstaller {
   const tools = getKitbagTools();
   return {
     downloads: () =>
-      known(KB_TOOL_DOWNLOADS, 'tool downloads state', () =>
+      readKnownCode(KB_TOOL_DOWNLOADS, 'tool downloads state', () =>
         tools.toolDownloads(),
       ),
     setDownloads: (value) => tools.setToolDownloads(value),
