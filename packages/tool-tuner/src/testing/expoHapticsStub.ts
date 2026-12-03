@@ -2,6 +2,7 @@
 // core-native barrel exports confirmHaptic, and the real module needs Expo.
 export const AndroidHaptics = {
   Confirm: 'confirm',
+  Reject: 'reject',
   Segment_Tick: 'segment-tick',
 } as const;
 export const performAndroidHapticsAsync = (): Promise<void> =>

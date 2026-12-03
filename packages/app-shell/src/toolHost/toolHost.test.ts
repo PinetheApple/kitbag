@@ -12,6 +12,7 @@ import {
   KB_TUNER_INSTRUMENT,
   KB_TUNER_NO_NOTE,
   KITBAG_HOST_OBJECT_KEY,
+  setHapticsEnabled,
 } from '@kitbag/core-native';
 import {
   a4Store,
@@ -27,6 +28,21 @@ const commands = vi.hoisted(() => ({
   result: 0,
   script: [] as number[],
 }));
+
+const haptics = vi.hoisted(() => ({
+  effects: {
+    Confirm: 'confirm',
+    Reject: 'reject',
+    Segment_Tick: 'segment-tick',
+  },
+  perform: vi.fn((_effect: string) => Promise.resolve()),
+}));
+
+vi.mock('expo-haptics', () => ({
+  AndroidHaptics: haptics.effects,
+  performAndroidHapticsAsync: haptics.perform,
+}));
+vi.mock('react-native', () => ({ Platform: { OS: 'android' } }));
 
 vi.mock('@kitbag/core-native', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@kitbag/core-native')>()),
@@ -66,6 +82,11 @@ const NOTE = KB_TONE_VOICE.KB_TONE_VOICE_NOTE;
 const DRONE = KB_TONE_VOICE.KB_TONE_VOICE_DRONE;
 const ROOT = 50;
 const FIFTH = 7;
+const MAJOR_THIRD = 4;
+const UNISON = 0;
+const FIFTH_CENTS_FROM_EQUAL = 1.955;
+const MAJOR_THIRD_CENTS_FROM_EQUAL = -13.686;
+const CENTS_DIGITS = 3;
 const LEVEL = 0.25;
 const LENGTH_MS = 800;
 const DETUNE_CENTS = -20;
@@ -190,6 +211,48 @@ describe('toolHost.tone', () => {
       noSetting: KB_TONE_NO_SETTING,
       ok: KB_RESULT.KB_OK,
     });
+  });
+
+  it('gives each interval its pure ratio and offset from equal temperament', () => {
+    const { intervals } = tone.constants;
+    expect(
+      intervals.map(({ numerator, denominator }) => ({
+        numerator,
+        denominator,
+      })),
+    ).toEqual(KB_TONE_INTERVAL_RATIOS);
+    expect(intervals[UNISON]?.centsFromEqual).toBe(0);
+    expect(intervals[FIFTH]?.centsFromEqual).toBeCloseTo(
+      FIFTH_CENTS_FROM_EQUAL,
+      CENTS_DIGITS,
+    );
+    expect(intervals[MAJOR_THIRD]?.centsFromEqual).toBeCloseTo(
+      MAJOR_THIRD_CENTS_FROM_EQUAL,
+      CENTS_DIGITS,
+    );
+  });
+});
+
+describe('toolHost.haptics', () => {
+  afterEach(() => {
+    haptics.perform.mockClear();
+    setHapticsEnabled(true);
+  });
+
+  it('plays the confirm and reject effects', () => {
+    toolHost.haptics.confirm();
+    toolHost.haptics.reject();
+    expect(haptics.perform.mock.calls).toEqual([
+      [haptics.effects.Confirm],
+      [haptics.effects.Reject],
+    ]);
+  });
+
+  it('plays nothing while haptics are switched off', () => {
+    setHapticsEnabled(false);
+    toolHost.haptics.confirm();
+    toolHost.haptics.reject();
+    expect(haptics.perform).not.toHaveBeenCalled();
   });
 });
 

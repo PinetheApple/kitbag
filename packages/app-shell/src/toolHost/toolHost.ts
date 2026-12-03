@@ -1,7 +1,9 @@
 import {
+  confirmHaptic,
   readBarPhase,
   readCurrentBeat,
   readCurrentBpm,
+  rejectHaptic,
 } from '@kitbag/core-native';
 import type { ToolHost } from '@kitbag/core-plugin-api';
 import { createToolStore } from '@kitbag/core-state';
@@ -22,4 +24,5 @@ export const toolHost: Omit<ToolHost, 'listening' | 'metronome'> = {
   tone,
   tuner,
   a4,
+  haptics: { confirm: confirmHaptic, reject: rejectHaptic },
 };
