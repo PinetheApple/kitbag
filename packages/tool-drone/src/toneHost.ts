@@ -2,8 +2,8 @@ import type { A4Range } from '@kitbag/core-design';
 import type { ToolHost } from '@kitbag/core-plugin-api';
 import type { ComponentType } from 'react';
 
-// Every type and function here except CHROMATIC_NAMES stands in for a core-plugin-api
-// export of #825/#854; CHROMATIC_NAMES has no core-plugin-api equivalent yet.
+// Stand-ins for core-plugin-api exports (#825, #844, #854); DroneHost becomes ToolHost.
+// CHROMATIC_NAMES and ChromaticName have no core-plugin-api equivalent yet.
 export type ToneVoice = number;
 export type ToneField =
   'sounding' | 'note' | 'interval' | 'voicing' | 'timbre' | 'level';
