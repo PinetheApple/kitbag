@@ -52,13 +52,15 @@ uint32_t Metronome::TakeEndedIntent() {
 }
 
 void Metronome::Stop() {
-  stops_.Cancel();
-  commands_.Push({CommandType::kStop});
+  Command command{CommandType::kStop};
+  command.stop_epoch = stops_.Cancel();
+  commands_.Push(command);
 }
 
 void Metronome::Pause() {
-  stops_.Cancel();
-  commands_.Push({CommandType::kPause});
+  Command command{CommandType::kPause};
+  command.stop_epoch = stops_.Cancel(true);
+  commands_.Push(command);
 }
 
 void Metronome::AnchorExternal(
@@ -84,6 +86,7 @@ void Metronome::AnchorGrid(
   command.value_b = rate;
   command.frame = at_frame;
   command.epoch = click_epoch_;
+  command.stop_epoch = stops_.epoch();
   commands_.Push(command);
 }
 
@@ -109,28 +112,31 @@ void Metronome::RenderSuspended(
 bool Metronome::ApplyTransportCommand(const Command& command) {
   switch (command.type) {
     case CommandType::kStart:
-      if (stops_.Cancelled(command.stop_epoch)) return true;
+      if (!stops_.Admit(command.stop_epoch)) return true;
       // The most recent transport call wins: cancel a deferred start or anchor.
       has_pending_start_ = false;
       ClearPendingAnchors();
       BeginRun();
       return true;
     case CommandType::kStartAt:
-      if (!stops_.Cancelled(command.stop_epoch)) DeferStart(command);
+      if (stops_.Admit(command.stop_epoch)) DeferStart(command);
       return true;
     case CommandType::kCountInAt:
-      if (!stops_.Cancelled(command.stop_epoch)) ArmCountInAt(command);
+      if (stops_.Admit(command.stop_epoch)) ArmCountInAt(command);
       return true;
     case CommandType::kAnchorExternal:
-      if (!stops_.Cancelled(command.stop_epoch)) StashPendingAnchor(command);
+      if (stops_.Admit(command.stop_epoch)) StashPendingAnchor(command);
       return true;
     case CommandType::kAnchorGrid:
+      stops_.Admit(command.stop_epoch);
       StashGridAnchor(command);
       return true;
     case CommandType::kStop:
+      stops_.Admit(command.stop_epoch);
       StopRun();
       return true;
     case CommandType::kPause:
+      stops_.Admit(command.stop_epoch);
       PauseRun();
       return true;
     default:

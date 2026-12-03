@@ -15,14 +15,17 @@ class CancelEpoch {
   }
   // Fenced against the ring's indices: a push that finds the ring full implies
   // the drain that frees a slot sees this bump (store-buffer race).
-  void Cancel() {
-    epoch_.fetch_add(1, std::memory_order_release);
+  uint32_t Cancel(bool holds = false) {
+    holds_.store(holds, std::memory_order_relaxed);
+    const uint32_t next = epoch_.fetch_add(1, std::memory_order_release) + 1;
     std::atomic_thread_fence(std::memory_order_seq_cst);
+    return next;
   }
   bool Cancelled(uint32_t stamp) const {
     std::atomic_thread_fence(std::memory_order_seq_cst);
     return stamp != epoch_.load(std::memory_order_acquire);
   }
+  // A stop's own command admits its stamp too, so TakeStop skips a stop applied.
   bool Admit(uint32_t stamp) {
     if (Cancelled(stamp)) return false;
     admitted_ = stamp;
@@ -35,9 +38,13 @@ class CancelEpoch {
     admitted_ = epoch_.load(std::memory_order_acquire);
     return true;
   }
+  bool latest_holds() const {
+    return holds_.load(std::memory_order_relaxed);
+  }
 
  private:
   std::atomic<uint32_t> epoch_{0};
+  std::atomic<bool> holds_{false};
   // Callback only, as are Admit and TakeStop.
   uint32_t admitted_ = 0;
 };

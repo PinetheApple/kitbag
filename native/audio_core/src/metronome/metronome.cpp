@@ -209,6 +209,13 @@ void Metronome::ReleaseRetired() {
 void Metronome::ApplyPendingCommands() {
   Command command;
   while (commands_.Pop(&command)) ApplyCommand(command);
+  if (stops_.TakeStop()) {
+    if (stops_.latest_holds()) {
+      PauseRun();
+    } else {
+      StopRun();
+    }
+  }
   running_flag_.store(running_, std::memory_order_relaxed);
 }
 

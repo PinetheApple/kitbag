@@ -212,7 +212,7 @@ void RunSlotRefusals() {
 void ExpectPauseHoldsWhilePlaying(const RefusedStart& path, const char* label) {
   kb_engine* engine = nullptr;
   if (kb_engine_create(&engine) != KB_OK) return;
-  path.load(engine, path.song);
+  if (path.load != nullptr) path.load(engine, path.song);
   path.start(engine);
   Recover(engine);
   const bool started = path.sounding(engine);
@@ -221,6 +221,17 @@ void ExpectPauseHoldsWhilePlaying(const RefusedStart& path, const char* label) {
   Recover(engine);
   Check(started && !path.sounding(engine), label);
   kb_engine_destroy(engine);
+}
+
+void RunRunningMetronomeRefusals() {
+  ExpectPauseHoldsWhilePlaying(
+      {QueueTempo, kb_metronome_start, kb_metronome_stop, ClickRunning},
+      "refused start: a full ring never loses a running click's stop"
+  );
+  ExpectPauseHoldsWhilePlaying(
+      {QueueTempo, kb_metronome_start, kb_metronome_pause, ClickRunning},
+      "refused start: a full ring never loses a running click's pause"
+  );
 }
 
 void RunMixerRefusals(const std::string& song) {
@@ -295,6 +306,7 @@ void RunRefusedStartAbiTests() {
   ExpectFillsShareTheStartsSlot();
   RunMetronomeRefusals();
   RunSlotRefusals();
+  RunRunningMetronomeRefusals();
   const std::string song = media_test::UniqueTempPath("kitbag_abi_refused");
   media_test::WriteWav(song, kSongFrames);
   RunMixerRefusals(song);
