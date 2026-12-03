@@ -39,6 +39,7 @@ vi.mock('@/runtime/keepAwakeRuntime', () => ({}));
 vi.mock('@/runtime/readerFocusRuntime', () => ({}));
 vi.mock('@/settings/rigRuntime', () => ({}));
 vi.mock('@/settings/toolsRuntime', () => ({}));
+vi.mock('@/settings/toolStoppersRuntime', () => ({}));
 vi.mock('@/runtime/toolBreakerRuntime', () => ({}));
 vi.mock('@/global.css', () => ({}));
 vi.mock('@/compiledTools', () => ({

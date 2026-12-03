@@ -11,9 +11,12 @@ import type { IconName } from '../icons.ts';
 import { iconSizes, inset, radius, size, space, textRoles } from '../roles.ts';
 import {
   inlineValueHitBox,
+  LARGE_INLINE_KEY,
   LARGE_KEY_HEIGHT,
   largeInlineKeyHitBoxes,
   stepKeyHitBoxes,
+  TALL_INLINE_KEY,
+  TALL_KEY_HEIGHT,
 } from '../stepHitBoxes.ts';
 import { createStepRepeat, STEP_REPEAT } from '../stepRepeat.ts';
 import { grownTextScale } from '../textScale.ts';
@@ -29,7 +32,7 @@ import { InlineIcon } from './IconGlyph.tsx';
 
 export type StepDelta = -1 | 1;
 export type StepControlVariant =
-  'badge' | 'inline' | 'inlineLarge' | 'inlineLargeTextGlyph';
+  'badge' | 'inline' | 'inlineLarge' | 'inlineLargeTextGlyph' | 'inlineTall';
 
 const STEP_DOWN: StepDelta = -1;
 const STEP_UP: StepDelta = 1;
@@ -40,6 +43,7 @@ const INLINE_GLYPH: Readonly<
   inline: textRoles.stepInline.size,
   inlineLarge: iconSizes.stepInlineLargeKey,
   inlineLargeTextGlyph: iconSizes.stepTextGlyphKey,
+  inlineTall: iconSizes.stepInlineLargeKey,
 };
 
 const A11Y_ACTIONS = [{ name: 'increment' }, { name: 'decrement' }] as const;
@@ -167,6 +171,17 @@ const useStyles = createThemedStyles((theme) => ({
     justifyContent: 'center',
   },
   largeValue: textStyle(textRoles.stepInlineLargeValue),
+  tallCluster: {
+    minHeight: size.stepInlineTall,
+    paddingHorizontal: 0,
+  },
+  tallKey: {
+    width: size.stepInlineTallKey,
+    minHeight: TALL_KEY_HEIGHT,
+  },
+  tallValueBox: {
+    minWidth: size.stepValueTallMinWidth,
+  },
   suffixed: {
     flexDirection: 'row',
     alignItems: 'baseline',
@@ -200,7 +215,9 @@ export function StepControl({
   );
   const valueTappable = onValuePress !== undefined;
   const textGlyph = variant === 'inlineLargeTextGlyph';
-  const large = variant === 'inlineLarge' || textGlyph;
+  const tall = variant === 'inlineTall';
+  const large = variant === 'inlineLarge' || textGlyph || tall;
+  const keyShape = tall ? TALL_INLINE_KEY : LARGE_INLINE_KEY;
   const inline = variant === 'inline' || large;
   const glyphSize = useMemo(
     () =>
@@ -211,7 +228,7 @@ export function StepControl({
   );
   const gaps = neighbourGaps(neighbourGapDp);
   const hitBoxes = large
-    ? largeInlineKeyHitBoxes(gaps, valueTappable)
+    ? largeInlineKeyHitBoxes(gaps, valueTappable, keyShape)
     : stepKeyHitBoxes(gaps, inline, valueTappable);
 
   const handleDecrement = useCallback(() => {
@@ -259,7 +276,13 @@ export function StepControl({
         onPress={onPress}
         {...repeatProps(onHold)}
       >
-        <View style={[styles.inlineKey, large && styles.largeKey]}>
+        <View
+          style={[
+            styles.inlineKey,
+            large && styles.largeKey,
+            tall && styles.tallKey,
+          ]}
+        >
           <InlineIcon name={glyph} style={[styles.inlineKeyText, glyphSize]} />
         </View>
       </Pressable>
@@ -274,6 +297,7 @@ export function StepControl({
   const valueBoxStyle = inline
     ? [
         styles.inlineValueBox,
+        tall && styles.tallValueBox,
         wide && styles.wideValueBox,
         wrapValue && styles.wrapValueBox,
       ]
@@ -320,6 +344,7 @@ export function StepControl({
           ? [
               styles.inlineCluster,
               large && styles.largeCluster,
+              tall && styles.tallCluster,
               accented && styles.inlineClusterAccented,
               wrapValue && styles.wrapCluster,
             ]
@@ -331,7 +356,10 @@ export function StepControl({
         <Pressable
           style={[
             valueBoxStyle,
-            inline && [styles.tappableValue, inlineValueHitBox(gaps, large)],
+            inline && [
+              styles.tappableValue,
+              inlineValueHitBox(gaps, large ? keyShape : null),
+            ],
           ]}
           onPress={onValuePress}
         >

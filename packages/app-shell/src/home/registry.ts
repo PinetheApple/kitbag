@@ -60,6 +60,7 @@ export const HOME_TOOLS: readonly HomeToolEntry[] = [
   { ...manifestEntry(TOOL_MANIFESTS.tuner, '1x1'), summary: CORE_SUMMARY },
   manifestEntry(TOOL_MANIFESTS.library, '1x1'),
   manifestEntry(TOOL_MANIFESTS.stems, '1x1'),
+  manifestEntry(TOOL_MANIFESTS.drone, '1x1'),
   manifestEntry(TOOL_MANIFESTS.sync, 'row'),
   {
     id: TOOL_ID.practiceHistory,

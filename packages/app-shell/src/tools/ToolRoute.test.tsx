@@ -198,7 +198,7 @@ describe('the downloaded-tool route', () => {
   });
 
   it.each([
-    ['a tool that is not installed', 'drone', undefined],
+    ['a tool that is not installed', 'not-a-tool', undefined],
     ['a compiled-in tool', TOOL_ID.tuner, undefined],
   ])('sends %s Home without loading it', async (_, tool, path) => {
     await open(tool, path);

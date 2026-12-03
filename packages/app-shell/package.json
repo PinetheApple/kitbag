@@ -23,6 +23,7 @@
     "@kitbag/core-native": "workspace:*",
     "@kitbag/core-plugin-api": "workspace:*",
     "@kitbag/core-state": "workspace:*",
+    "@kitbag/tool-drone": "workspace:*",
     "@kitbag/tool-library": "workspace:*",
     "@kitbag/tool-metronome": "workspace:*",
     "@kitbag/tool-stems": "workspace:*",

@@ -28,6 +28,7 @@ describe('homeArrangement', () => {
       TOOL_ID.tuner,
       TOOL_ID.library,
       TOOL_ID.stems,
+      TOOL_ID.drone,
       TOOL_ID.practiceHistory,
     ]);
     expect(visibleIds(homeArrangement(undefined))).not.toContain(
@@ -49,6 +50,7 @@ describe('homeArrangement', () => {
       { toolId: TOOL_ID.stems, size: '2x1', hidden: false },
       { toolId: TOOL_ID.metronome, size: '1x1', hidden: false },
       { toolId: TOOL_ID.library, size: '1x1', hidden: false },
+      { toolId: TOOL_ID.drone, size: '1x1', hidden: false },
       { toolId: TOOL_ID.practiceHistory, size: '1x1', hidden: true },
       { toolId: TOOL_ID.tuner, size: '1x1', hidden: true },
     ]);
@@ -72,7 +74,7 @@ describe('arrange accessibility actions', () => {
 
   it('offers move up but not move down on the last tile', () => {
     expect(
-      arrangeActions(DEFAULT_ARRANGEMENT, tile(TOOL_ID.stems)).map(
+      arrangeActions(DEFAULT_ARRANGEMENT, tile(TOOL_ID.drone)).map(
         (a) => a.name,
       ),
     ).toEqual([
@@ -104,6 +106,7 @@ describe('arrange accessibility actions', () => {
       TOOL_ID.metronome,
       TOOL_ID.library,
       TOOL_ID.stems,
+      TOOL_ID.drone,
       TOOL_ID.practiceHistory,
     ]);
     expect(
@@ -139,6 +142,7 @@ describe('arrange accessibility actions', () => {
       TOOL_ID.tuner,
       TOOL_ID.library,
       TOOL_ID.stems,
+      TOOL_ID.drone,
       TOOL_ID.metronome,
     ]);
   });
@@ -162,18 +166,24 @@ describe('Home tiles and More tools', () => {
 
   it('on a fresh install lists Practice history under More tools only', () => {
     expect(listed(undefined, [])).toEqual({
-      tiles: [TOOL_ID.metronome, TOOL_ID.tuner, TOOL_ID.library, TOOL_ID.stems],
+      tiles: [
+        TOOL_ID.metronome,
+        TOOL_ID.tuner,
+        TOOL_ID.library,
+        TOOL_ID.stems,
+        TOOL_ID.drone,
+      ],
       more: [TOOL_ID.practiceHistory],
     });
   });
 
   it('lists a hidden tool under More tools and a tool that is off nowhere', () => {
     expect(listed(hiding([TOOL_ID.stems]), [TOOL_ID.tuner])).toEqual({
-      tiles: [TOOL_ID.metronome, TOOL_ID.library],
+      tiles: [TOOL_ID.metronome, TOOL_ID.library, TOOL_ID.drone],
       more: [TOOL_ID.practiceHistory, TOOL_ID.stems],
     });
     expect(listed(hiding([TOOL_ID.tuner]), [TOOL_ID.tuner])).toEqual({
-      tiles: [TOOL_ID.metronome, TOOL_ID.library, TOOL_ID.stems],
+      tiles: [TOOL_ID.metronome, TOOL_ID.library, TOOL_ID.stems, TOOL_ID.drone],
       more: [TOOL_ID.practiceHistory],
     });
   });

@@ -105,6 +105,7 @@ function useLiveText(practice: string): Readonly<Record<string, LiveText>> {
   const libraryRows = useSongLibrary((s) => s.rows);
   const libraryFailed = useSongLibrary((s) => s.failed);
   const playAlong = tools.sync.useHomeSubtext() ?? PLAY_ALONG_SUBTEXT;
+  const drone = tools.drone.useHomeSubtext();
   return useMemo(() => {
     const library = summarize(libraryRows);
     const songs = libraryFailed
@@ -121,10 +122,19 @@ function useLiveText(practice: string): Readonly<Record<string, LiveText>> {
       [TOOL_ID.tuner]: { tile: tuning, resume: tuning },
       [TOOL_ID.library]: { tile: songs, resume: songs },
       [TOOL_ID.stems]: { tile: stems, resume: stems },
+      [TOOL_ID.drone]: { tile: drone, resume: drone },
       [TOOL_ID.sync]: { tile: playAlong, resume: playAlong },
       [TOOL_ID.practiceHistory]: { tile: practice, resume: practice },
     };
-  }, [metronome, tuning, libraryRows, libraryFailed, playAlong, practice]);
+  }, [
+    metronome,
+    tuning,
+    libraryRows,
+    libraryFailed,
+    playAlong,
+    drone,
+    practice,
+  ]);
 }
 
 function useArrangement(isOn: ToolOnTest) {
