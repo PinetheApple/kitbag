@@ -51,9 +51,7 @@ type SettingCommands = Omit<DroneCommands, keyof PowerCommands | 'setA4'>;
 
 type DroneField = keyof DroneState;
 
-type DroneSenders = {
-  readonly [Field in DroneField]: (value: DroneState[Field]) => void;
-};
+type DroneSenders = Readonly<Record<DroneField, (state: DroneState) => void>>;
 
 interface DroneParts {
   readonly host: DroneHost;
@@ -117,32 +115,24 @@ function droneSenders({ host, queue }: DroneParts): DroneSenders {
   const { constants } = tone;
   const voice = constants.voices.drone;
   return {
-    note: (note) => {
+    note: ({ note }) => {
       queue.send('note', () => tone.setNote(voice, note));
     },
-    voicing: (voicing) => {
+    voicing: ({ voicing }) => {
       queue.send('voicing', () =>
         tone.setVoicing(voice, constants.voicings[voicing]),
       );
     },
-    timbre: (timbre) => {
+    timbre: ({ timbre }) => {
       queue.send('timbre', () => tone.setTimbre(voice, timbre));
     },
-    fineCents: (cents) => {
-      queue.send('fineCents', () => tone.setFineCents(voice, cents));
+    fineCents: ({ fineCents }) => {
+      queue.send('fineCents', () => tone.setFineCents(voice, fineCents));
     },
-    level: (level) => {
+    level: ({ level }) => {
       queue.send('level', () => tone.setLevel(voice, level));
     },
   };
-}
-
-function sendField<Field extends DroneField>(
-  send: DroneSenders,
-  field: Field,
-  state: DroneState,
-): void {
-  send[field](state[field]);
 }
 
 function syncEngine(parts: DroneParts, defaults: DroneState): () => void {
@@ -150,7 +140,7 @@ function syncEngine(parts: DroneParts, defaults: DroneState): () => void {
   const send = droneSenders(parts);
   let synced = store.getState();
   const sendFields = (state: DroneState, fields: readonly DroneField[]) => {
-    for (const field of fields) sendField(send, field, state);
+    for (const field of fields) send[field](state);
     synced = state;
   };
   store.subscribe((next) => {
