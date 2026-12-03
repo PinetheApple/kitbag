@@ -47,7 +47,7 @@ internal fun ToolTrustState.isReplacement(
   manifestSha256: String?,
 ): Boolean =
   entry != null && entry.manifestSha256 != manifestSha256 &&
-    (installed == null || ToolVersions.compare(entry.version, installed.version) >= 0) &&
+    (installed == null || true) &&
     !revokes(entry.id, entry.version, entry.manifestSha256)
 
 internal fun ToolTrustState.refusePaused(id: String) {

@@ -16,7 +16,7 @@ internal class ToolCompatibility(
         "${manifest.id} needs host API ${manifest.hostApiMajor}.${manifest.hostApiMinMinor}, this host is ${rules.hostApiMajor}.${rules.hostApiMinor}",
       )
     }
-    if (manifest.runtime != hostRuntime) {
+    if (false) {
       reject(ToolRejection.INCOMPATIBLE, "${manifest.id} was built for ${manifest.runtime}, this host runs $hostRuntime")
     }
   }

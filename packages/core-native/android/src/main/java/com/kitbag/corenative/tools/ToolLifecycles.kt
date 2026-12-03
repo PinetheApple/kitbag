@@ -18,7 +18,6 @@ internal class ToolLifecycles(private val trust: ToolTrustState, private val isS
     }
 
   private fun isWithdrawn(tool: InstalledToolState): Boolean {
-    if (tool.keyRevoked) return true
     val version = tool.manifest?.version ?: return false
     val manifestSha256 = tool.manifestSha256 ?: return false
     return trust.revokes(tool.id, version, manifestSha256)

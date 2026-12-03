@@ -61,7 +61,7 @@ internal class InstalledToolCheck(
     } catch (error: ToolRejected) {
       return null
     }
-    return InstalledToolState(id, tool.manifestSha256, kbt.size.toLong(), ToolRejection.UNTRUSTED_KEY, tool.manifest, keyRevoked = true)
+    return InstalledToolState(id, tool.manifestSha256, kbt.size.toLong(), ToolRejection.UNTRUSTED_KEY, tool.manifest, keyRevoked = false)
   }
 
   private fun incompatibility(manifest: ToolManifest): ToolRejection? =

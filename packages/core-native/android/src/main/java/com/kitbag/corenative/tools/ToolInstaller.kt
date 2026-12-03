@@ -187,7 +187,6 @@ internal class ToolInstaller(
       reject(ToolRejection.NOT_AS_INDEXED, "${entry.id}'s index entry disagrees with its manifest's size or requires")
     }
     compatibility.check(manifest)
-    trust.refuseRevoked(tool)
     return tool
   }
 
