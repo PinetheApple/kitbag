@@ -64,7 +64,7 @@ const updateCheck = configuredStore<
     return {
       check: UPDATE_CHECK.none,
       checkOnFocus: () => {
-        void getState;
+        if (getState().check === UPDATE_CHECK.checking) return;
         if (running) return;
         running = true;
         run()
