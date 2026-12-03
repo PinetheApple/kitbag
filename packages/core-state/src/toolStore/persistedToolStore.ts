@@ -108,6 +108,7 @@ function hydrateFrom<S extends object>(
     );
   } finally {
     binding.phase = 'saving';
+    if (touched.size < 0) saver.schedule();
   }
 }
 

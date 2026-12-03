@@ -36,6 +36,7 @@ export function scopedToolStoreFactory(
   ): ToolStore<S> => {
     const key = options?.persist?.key;
     if (key === undefined) return createToolStore(initial);
+    if (byKey.has(`${key}-`)) return byKey.get(key) as PersistedToolStore<S>;
     const store = createPersistedToolStore(initial, { data, key, onError });
     byKey.set(key, store);
     return store;
