@@ -1,7 +1,8 @@
+import { wholeClock } from '@kitbag/core-design';
 import type { ToneInterval } from '@kitbag/core-plugin-api';
 
 import {
-  BAND_LADDER_CENTS,
+  TOP_BAND,
   type BandCents,
   type HoldSeconds,
   type HoldSummary,
@@ -11,17 +12,15 @@ import {
   bandLabel,
   intervalIndexOf,
   intervalName,
-  MINUS,
   percentOf,
   pureDetail,
   SEP,
   signedTenths,
+  signOf,
 } from './earText.ts';
 
 export type PitchZone = 'silent' | 'inBand' | 'sharp' | 'flat';
 
-const SECONDS_PER_MINUTE = 60;
-const CLOCK_PAD = 2;
 const TENTHS = 1;
 const PURE_HINT_INTERVALS = [
   intervalIndexOf('Maj 3rd'),
@@ -49,10 +48,18 @@ export const SPEAKER_CARD = {
   dismiss: 'Got it',
 } as const;
 
-const ZONE_WORDS: Readonly<Record<Exclude<PitchZone, 'silent'>, string>> = {
+type HeardZone = Exclude<PitchZone, 'silent'>;
+
+const ZONE_WORDS: Readonly<Record<HeardZone, string>> = {
   inBand: 'hold',
   sharp: 'tune down',
   flat: 'tune up',
+};
+
+const ZONE_NAMES: Readonly<Record<HeardZone, string>> = {
+  inBand: 'in band',
+  sharp: 'sharp',
+  flat: 'flat',
 };
 
 export function zoneOf(
@@ -68,9 +75,8 @@ export function zoneOf(
 export function liveCaption(centsFromPure: number, zone: PitchZone): string {
   'worklet';
   const whole = Math.round(centsFromPure);
-  const sign = whole > 0 ? '+' : whole < 0 ? MINUS : '';
   const words = zone === 'silent' ? '' : ZONE_WORDS[zone];
-  return `${sign}${String(Math.abs(whole))} cents${SEP}${words}`;
+  return `${signOf(whole)}${String(Math.abs(whole))} cents${SEP}${words}`;
 }
 
 export function holdProgressText(
@@ -87,8 +93,9 @@ export function playCaption(note: string): string {
 }
 
 export function zoneLabel(note: string, zone: PitchZone): string {
+  'worklet';
   if (zone === 'silent') return `${NO_NOTE_TEXT}, ${playCaption(note)}`;
-  return `${note}, ${zone === 'inBand' ? 'in band' : zone}, ${ZONE_WORDS[zone]}`;
+  return `${note}, ${ZONE_NAMES[zone]}, ${ZONE_WORDS[zone]}`;
 }
 
 export function holdDetail(
@@ -104,13 +111,6 @@ export function secondsLabel(seconds: number): string {
 
 export function sessionLabel(limit: SessionMinutes): string {
   return limit === 'open' ? 'Open' : `${String(limit)} min`;
-}
-
-export function clockText(seconds: number): string {
-  const whole = Math.floor(seconds);
-  const minutes = Math.floor(whole / SECONDS_PER_MINUTE);
-  const rest = String(whole % SECONDS_PER_MINUTE).padStart(CLOCK_PAD, '0');
-  return `${String(minutes)}:${rest}`;
 }
 
 export function levelUpTitle(band: BandCents): string {
@@ -134,14 +134,14 @@ export function inBandDetail(summary: HoldSummary): string {
     summary.inBandRatio === null
       ? ''
       : `${SEP}${percentOf(summary.inBandRatio)}`;
-  return `in band, of ${clockText(summary.sessionSeconds)}${share}`;
+  return `in band, of ${wholeClock(summary.sessionSeconds)}${share}`;
 }
 
 export function longestHoldText(seconds: number): string {
   return `${seconds.toFixed(TENTHS)} s`;
 }
 
-export const CLEAN_HOLDS_LABEL = `Clean holds at ${bandLabel(Math.min(...BAND_LADDER_CENTS))}`;
+export const CLEAN_HOLDS_LABEL = `Clean holds at ${bandLabel(TOP_BAND)}`;
 
 export function holdBestText(ratio: number): string {
   return `Your best for this target is ${percentOf(ratio)} in band.`;

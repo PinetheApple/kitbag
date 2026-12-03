@@ -3,11 +3,14 @@ import {
   LiveText,
   space,
   TuneDirectionIcon,
+  useTheme,
 } from '@kitbag/core-design';
-import { View } from 'react-native';
+import Animated, {
+  useAnimatedProps,
+  useAnimatedStyle,
+} from 'react-native-reanimated';
 
 import { EarReadout } from './EarReadout.tsx';
-import { zoneLabel, type PitchZone } from './singText.ts';
 import type { HoldLive } from './holdLive.ts';
 
 const useStyles = createThemedStyles(() => ({
@@ -25,43 +28,48 @@ export interface HoldReadoutProps {
   readonly listening: boolean;
   readonly note: string;
   readonly idleCaption: string;
-  readonly zone: PitchZone;
   readonly live: HoldLive;
+}
+
+function LiveReadout({ live }: { readonly live: HoldLive }) {
+  const styles = useStyles();
+  const { color } = useTheme();
+  const { heard, label } = live;
+  const noteColor = useAnimatedStyle(() => ({
+    color: heard.value > 0 ? color.text : color.text3,
+  }));
+  const captionColor = useAnimatedStyle(() => ({
+    color: heard.value > 0 ? color.text2 : color.text3,
+  }));
+  const spoken = useAnimatedProps(() => ({ accessibilityLabel: label.value }));
+  return (
+    <Animated.View
+      accessible
+      accessibilityRole="text"
+      accessibilityLiveRegion="polite"
+      animatedProps={spoken}
+      style={styles.readout}
+    >
+      <LiveText text={live.value} role="tunerNote" style={noteColor} />
+      <Animated.View style={styles.captionRow}>
+        <LiveText
+          text={live.caption}
+          role="tunerCaption"
+          style={[styles.caption, captionColor]}
+        />
+        <TuneDirectionIcon direction={live.direction} size="action" />
+      </Animated.View>
+    </Animated.View>
+  );
 }
 
 export function HoldReadout({
   listening,
   note,
   idleCaption,
-  zone,
   live,
 }: HoldReadoutProps) {
-  const styles = useStyles();
   if (!listening)
     return <EarReadout value={note} caption={idleCaption} tone="muted" />;
-  const heard = zone !== 'silent';
-  return (
-    <View
-      accessible
-      accessibilityRole="text"
-      accessibilityLiveRegion="polite"
-      accessibilityLabel={zoneLabel(note, zone)}
-      style={styles.readout}
-    >
-      <LiveText
-        text={live.value}
-        role="tunerNote"
-        color={heard ? 'text' : 'text3'}
-      />
-      <View style={styles.captionRow}>
-        <LiveText
-          text={live.caption}
-          role="tunerCaption"
-          color={heard ? 'text2' : 'text3'}
-          style={styles.caption}
-        />
-        <TuneDirectionIcon direction={live.direction} size="action" />
-      </View>
-    </View>
-  );
+  return <LiveReadout live={live} />;
 }

@@ -1,22 +1,11 @@
 import type { ToolHaptics, ToolTone, ToolTuner } from '@kitbag/core-plugin-api';
-import { intonationHold } from '@kitbag/core-design';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  useAnimatedReaction,
-  useFrameCallback,
-  useSharedValue,
-  type FrameInfo,
-} from 'react-native-reanimated';
-import { scheduleOnRN } from 'react-native-worklets';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { HoldSettings } from '../context.ts';
 import type { TrainerDrone } from '../drone.ts';
 import {
-  accumulateHold,
-  centsFromPure,
   holdRecord,
   holdSummary,
-  isHoldSessionDone,
   startHoldSession,
   type BandCents,
   type HoldSession,
@@ -24,23 +13,21 @@ import {
   type HoldSummary,
   type IntonationTarget,
 } from '../logic.ts';
-import { noteAbove } from './earText.ts';
-import { paint, useHoldLive, type HoldLive } from './holdLive.ts';
-import type { PitchZone } from './singText.ts';
+import type { HoldLive } from './holdLive.ts';
+import { useHoldFrame } from './useHoldFrame.ts';
+import { useHoldMirror } from './useHoldMirror.ts';
+import { useLatest } from './useLatest.ts';
+import { useLevelUpCard, type LevelUp } from './useLevelUpCard.ts';
+import { useMicSession, type MicIssue } from './useMicSession.ts';
 
+export type { LevelUp } from './useLevelUpCard.ts';
 export type HoldPhase = 'idle' | 'listening';
-export type HoldIssue = 'none' | 'micDenied' | 'micFailed';
-
-export interface LevelUp {
-  readonly from: BandCents;
-  readonly to: BandCents;
-}
+export type HoldIssue = 'none' | MicIssue;
 
 export interface HoldState {
   readonly phase: HoldPhase;
   readonly band: BandCents;
   readonly levelUp: LevelUp | null;
-  readonly zone: PitchZone;
   readonly inBandSeconds: number;
   readonly sessionSeconds: number;
   readonly summary: HoldSummary | null;
@@ -67,17 +54,11 @@ export interface HoldDrill {
   readonly closeSummary: () => void;
 }
 
-type MicOutcome = 'ok' | Exclude<HoldIssue, 'none'>;
-
-const MS_PER_SECOND = 1000;
-const NO_FRAME = -1;
-
 function idleState(band: BandCents): HoldState {
   return {
     phase: 'idle',
     band,
     levelUp: null,
-    zone: 'silent',
     inBandSeconds: 0,
     sessionSeconds: 0,
     summary: null,
@@ -86,91 +67,41 @@ function idleState(band: BandCents): HoldState {
   };
 }
 
-function useLatest<T>(value: T) {
-  const ref = useRef(value);
-  ref.current = value;
-  return ref;
+function listeningState(band: BandCents): HoldState {
+  return { ...idleState(band), phase: 'listening' };
+}
+
+function targetMidi(target: IntonationTarget): number {
+  return target.rootMidi + target.intervalIndex;
+}
+
+function sameTarget(a: IntonationTarget, b: IntonationTarget): boolean {
+  return a.rootMidi === b.rootMidi && a.intervalIndex === b.intervalIndex;
+}
+
+function freshSession({ startBand, settings }: HoldDrillOptions): HoldSession {
+  return startHoldSession({
+    band: startBand,
+    holdSeconds: settings.holdSeconds,
+    limit: settings.limit,
+  });
 }
 
 export function useHoldDrill(options: HoldDrillOptions): HoldDrill {
-  const { tone, tuner, startBand } = options;
-  const { ok } = tone.constants;
-  const { reads, noNote } = tuner;
-  const offsets = useMemo(
-    () => tone.constants.intervals.map((interval) => interval.centsFromEqual),
-    [tone],
-  );
-  const [state, setState] = useState(() => idleState(startBand));
+  const [state, setState] = useState(() => idleState(options.startBand));
   const latest = useLatest({ state, options });
-  const alive = useRef(true);
+  const frame = useHoldFrame(options.tone, options.tuner);
+  const mic = useMicSession(options.tuner, options.tone.constants.ok);
+  const card = useLevelUpCard(options.haptics, setState);
   const starting = useRef(false);
-  const micOpen = useRef(false);
   const ownsDrone = useRef(false);
   const startedAt = useRef(0);
-  const levelUpTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const live = useHoldLive();
-  const session = useSharedValue(startHoldSession());
-  const running = useSharedValue(false);
-  const lastFrameMs = useSharedValue(NO_FRAME);
-  const intervalIndex = useSharedValue(0);
-  const note = useSharedValue('');
-  const zone = useSharedValue<PitchZone>('silent');
-  const tightenings = useSharedValue(0);
-  const finished = useSharedValue(false);
+  const heldTarget = useRef<IntonationTarget | null>(null);
 
-  const pureOffset = useCallback(
-    (index: number) => {
-      'worklet';
-      return offsets[index] ?? 0;
-    },
-    [offsets],
-  );
-
-  const onFrame = useCallback(
-    (frame: FrameInfo) => {
-      'worklet';
-      if (!running.value) return;
-      const last = lastFrameMs.value;
-      lastFrameMs.value = frame.timestamp;
-      if (last === NO_FRAME) return;
-      const heard = reads.canHear() && reads.targetNote() !== noNote;
-      const cents = heard
-        ? centsFromPure(reads.cents(), intervalIndex.value, pureOffset)
-        : null;
-      const before = session.value;
-      const after = accumulateHold(before, {
-        centsFromPure: cents,
-        dtSeconds: (frame.timestamp - last) / MS_PER_SECOND,
-      });
-      session.value = after;
-      paint(live, zone, after, cents, note.value);
-      if (after.band !== before.band) tightenings.value += 1;
-      if (isHoldSessionDone(after)) {
-        running.value = false;
-        finished.value = true;
-      }
-    },
-    [
-      running,
-      lastFrameMs,
-      reads,
-      noNote,
-      intervalIndex,
-      pureOffset,
-      session,
-      live,
-      zone,
-      note,
-      tightenings,
-      finished,
-    ],
-  );
-  useFrameCallback(onFrame);
-
-  const clearLevelUp = useCallback(() => {
-    if (levelUpTimer.current !== null) clearTimeout(levelUpTimer.current);
-    levelUpTimer.current = null;
-  }, []);
+  const halt = useCallback(() => {
+    frame.running.value = false;
+    mic.close();
+  }, [frame, mic]);
 
   const releaseDrone = useCallback(() => {
     if (!ownsDrone.current) return;
@@ -178,19 +109,14 @@ export function useHoldDrill(options: HoldDrillOptions): HoldDrill {
     latest.current.options.drone.stop();
   }, [latest]);
 
-  const closeMic = useCallback(() => {
-    running.value = false;
-    if (!micOpen.current) return;
-    micOpen.current = false;
-    void tuner.stop();
-  }, [running, tuner]);
-
   const record = useCallback(
     (ended: HoldSession) => {
+      const target = heldTarget.current;
+      if (target === null) return null;
       const made = holdRecord(ended, {
         id: String(startedAt.current),
         startedAtMs: startedAt.current,
-        target: latest.current.options.target,
+        target,
       });
       if (made !== null) latest.current.options.onRecord(made);
       return made;
@@ -200,120 +126,69 @@ export function useHoldDrill(options: HoldDrillOptions): HoldDrill {
 
   const stop = useCallback(() => {
     if (latest.current.state.phase !== 'listening') return;
-    closeMic();
+    halt();
     releaseDrone();
-    clearLevelUp();
-    const ended = session.value;
+    card.clear();
+    const ended = frame.session.value;
     const made = record(ended);
+    heldTarget.current = null;
     setState((now) => ({
       ...now,
       phase: 'idle',
       levelUp: null,
-      zone: 'silent',
       summary: made === null ? null : holdSummary(ended),
       stopped: true,
     }));
-  }, [latest, closeMic, releaseDrone, clearLevelUp, session, record]);
+  }, [latest, halt, releaseDrone, card, frame, record]);
 
-  const tightened = useCallback(() => {
-    const to = session.value.band;
-    latest.current.options.haptics.confirm();
-    clearLevelUp();
-    levelUpTimer.current = setTimeout(() => {
-      levelUpTimer.current = null;
-      setState((now) => ({ ...now, levelUp: null }));
-    }, intonationHold.levelUpCardMs);
-    setState((now) => ({ ...now, band: to, levelUp: { from: now.band, to } }));
-  }, [session, latest, clearLevelUp]);
+  const showLevelUp = useCallback(() => {
+    card.show(frame.session.value.band);
+  }, [card, frame]);
 
-  const setZone = useCallback((now: PitchZone) => {
-    setState((s) => ({ ...s, zone: now }));
-  }, []);
-  const setInBandSeconds = useCallback((seconds: number) => {
-    setState((s) => ({ ...s, inBandSeconds: seconds }));
-  }, []);
-  const setSessionSeconds = useCallback((seconds: number) => {
-    setState((s) => ({ ...s, sessionSeconds: seconds }));
-  }, []);
+  useHoldMirror(frame, setState, { onTighten: showLevelUp, onFinish: stop });
 
-  useAnimatedReaction(
-    () => tightenings.value,
-    (now, before) => {
-      if (before !== null && now > before) scheduleOnRN(tightened);
+  const hold = useCallback(
+    (target: IntonationTarget) => {
+      heldTarget.current = target;
+      startedAt.current = Math.max(Date.now(), startedAt.current + 1);
+      frame.arm(freshSession(latest.current.options), target);
+      card.clear();
+      setState(listeningState(latest.current.options.startBand));
     },
-  );
-  useAnimatedReaction(
-    () => finished.value,
-    (now, before) => {
-      if (now && before === false) scheduleOnRN(stop);
-    },
-  );
-  useAnimatedReaction(
-    () => zone.value,
-    (now, before) => {
-      if (before !== null && now !== before) scheduleOnRN(setZone, now);
-    },
-  );
-  useAnimatedReaction(
-    () => Math.floor(session.value.inBandSeconds),
-    (now, before) => {
-      if (now !== before) scheduleOnRN(setInBandSeconds, now);
-    },
-  );
-  useAnimatedReaction(
-    () => Math.floor(session.value.sessionSeconds),
-    (now, before) => {
-      if (now !== before) scheduleOnRN(setSessionSeconds, now);
-    },
+    [frame, latest, card],
   );
 
-  const openMic = useCallback(
-    async (targetMidi: number): Promise<MicOutcome> => {
-      const started = await tuner.start().catch(() => Number.NaN);
-      if (started === tuner.micDenied) return 'micDenied';
-      micOpen.current = started === ok;
-      if (!micOpen.current) return 'micFailed';
-      const aimed = await tuner
-        .setTargetNote(targetMidi)
-        .catch(() => Number.NaN);
-      return aimed === ok ? 'ok' : 'micFailed';
+  const retarget = useCallback(
+    (target: IntonationTarget) => {
+      frame.running.value = false;
+      record(frame.session.value);
+      hold(target);
+      void mic.aim(targetMidi(target)).then((aimed) => {
+        if (!mic.isAlive() || heldTarget.current !== target) return;
+        if (aimed) {
+          frame.running.value = true;
+          return;
+        }
+        stop();
+        setState((now) => ({ ...now, issue: 'micFailed' }));
+      });
     },
-    [tuner, ok],
+    [frame, record, hold, mic, stop],
   );
 
-  const begin = useCallback(() => {
-    const { drone, target, settings } = latest.current.options;
-    const band = latest.current.options.startBand;
-    if (!drone.on) {
-      ownsDrone.current = true;
-      drone.play();
-    }
-    const fresh = startHoldSession({
-      band,
-      holdSeconds: settings.holdSeconds,
-      limit: settings.limit,
-    });
-    const heading = noteAbove(target.rootMidi, target.intervalIndex);
-    session.value = fresh;
-    intervalIndex.value = target.intervalIndex;
-    note.value = heading;
-    lastFrameMs.value = NO_FRAME;
-    finished.value = false;
-    paint(live, zone, fresh, null, heading);
-    startedAt.current = Date.now();
-    setState({ ...idleState(band), phase: 'listening' });
-    running.value = true;
-  }, [
-    latest,
-    session,
-    intervalIndex,
-    note,
-    lastFrameMs,
-    finished,
-    live,
-    zone,
-    running,
-  ]);
+  const startListening = useCallback(
+    (aimedAt: IntonationTarget) => {
+      const { drone, target } = latest.current.options;
+      if (!drone.on) {
+        ownsDrone.current = true;
+        drone.play();
+      }
+      hold(aimedAt);
+      frame.running.value = true;
+      if (!sameTarget(aimedAt, target)) retarget(target);
+    },
+    [latest, hold, frame, retarget],
+  );
 
   const start = useCallback(() => {
     const { state: now, options: chosen } = latest.current;
@@ -321,41 +196,47 @@ export function useHoldDrill(options: HoldDrillOptions): HoldDrill {
     if (!chosen.drone.installed) return;
     starting.current = true;
     setState((s) => ({ ...s, issue: 'none', summary: null }));
-    const { rootMidi, intervalIndex: index } = chosen.target;
-    void openMic(rootMidi + index)
+    const aimedAt = chosen.target;
+    void mic
+      .open(targetMidi(aimedAt))
       .then((outcome) => {
-        if (!alive.current) {
-          closeMic();
+        if (!mic.isAlive()) {
+          halt();
           return;
         }
         if (outcome !== 'ok') {
-          closeMic();
+          halt();
           setState((s) => ({ ...s, issue: outcome }));
           return;
         }
-        begin();
+        startListening(aimedAt);
       })
       .finally(() => {
         starting.current = false;
       });
-  }, [latest, openMic, closeMic, begin]);
+  }, [latest, mic, halt, startListening]);
+
+  useEffect(() => {
+    const held = heldTarget.current;
+    if (held !== null && !sameTarget(held, options.target))
+      retarget(options.target);
+  }, [options.target, retarget]);
 
   const closeSummary = useCallback(() => {
     setState((now) => ({ ...now, summary: null }));
   }, []);
 
-  const close = useCallback(() => {
-    alive.current = false;
-    if (latest.current.state.phase === 'listening') record(session.value);
-    closeMic();
+  const close = useLatest(() => {
+    if (latest.current.state.phase === 'listening') record(frame.session.value);
+    halt();
     releaseDrone();
-    clearLevelUp();
-  }, [latest, record, session, closeMic, releaseDrone, clearLevelUp]);
+  });
+  useEffect(
+    () => () => {
+      close.current();
+    },
+    [close],
+  );
 
-  useEffect(() => {
-    alive.current = true;
-    return close;
-  }, [close]);
-
-  return { state, live, start, stop, closeSummary };
+  return { state, live: frame.live, start, stop, closeSummary };
 }

@@ -107,7 +107,8 @@ export function targetTitle(rootMidi: number, intervalIndex: number): string {
   return `${intervalAbove(rootMidi, intervalIndex)}${SEP}${noteAbove(rootMidi, intervalIndex)}`;
 }
 
-function signOf(value: number): string {
+export function signOf(value: number): string {
+  'worklet';
   if (value > 0) return '+';
   return value < 0 ? MINUS : '';
 }

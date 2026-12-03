@@ -24,7 +24,13 @@ import type { TuneByEarScreenProps } from './TuneByEarScreen.tsx';
 
 interface FrameDriver {
   readonly runFrame: () => void;
-  readonly animatedPropsOf: (node: ReactTestInstance) => { text?: unknown };
+  readonly skipTime: (ms: number) => void;
+  readonly animatedStyleOf: (style: unknown) => Record<string, unknown>;
+  readonly animatedPropsOf: (node: ReactTestInstance) => {
+    text?: unknown;
+    accessibilityLabel?: unknown;
+    accessibilityValue?: { now?: number };
+  };
   readonly jsHops: { count: number };
   readonly FRAME_MS: number;
 }
@@ -39,6 +45,19 @@ const FLAT = PURE_FIFTH_CENTS_FROM_EQUAL - 19;
 const HOLD_SECONDS = 3;
 const TWO_MINUTES = 120;
 const PAST_THE_HOLD = 1.1;
+const START_BAND = 15;
+const NEAR_THE_EDGES = [
+  PURE_FIFTH_CENTS_FROM_EQUAL + START_BAND - 1,
+  PURE_FIFTH_CENTS_FROM_EQUAL + START_BAND + 1,
+  PURE_FIFTH_CENTS_FROM_EQUAL - START_BAND + 1,
+  PURE_FIFTH_CENTS_FROM_EQUAL - START_BAND - 1,
+];
+const STEADY_HOPS = 2;
+const HALF_A_SECOND = 0.5;
+const TEN_MINUTES_MS = 600_000;
+const B_PITCH_CLASS = 11;
+const B3 = 59;
+const PERCENT = 100;
 
 function tick(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
@@ -82,10 +101,36 @@ async function mount({ withDrone = true, props = {} }: MountOptions = {}) {
     hosts()
       .filter((node) => String(node.type) === 'Text')
       .map(textOf);
+  const animated = () =>
+    hosts().filter((node) => node.props.animatedProps !== undefined);
   const live = () =>
-    hosts()
-      .filter((node) => node.props.animatedProps !== undefined)
-      .map((node) => String(driver.animatedPropsOf(node).text));
+    animated()
+      .map((node) => driver.animatedPropsOf(node).text)
+      .filter((text) => text !== undefined)
+      .map(String);
+  const spoken = () => {
+    const readout = animated().find(
+      (node) => node.props.accessibilityLiveRegion === 'polite',
+    );
+    if (readout === undefined) throw new Error('no live readout');
+    return String(driver.animatedPropsOf(readout).accessibilityLabel);
+  };
+  const holdBar = () => {
+    const bar = animated().find(
+      (node) => node.props.accessibilityRole === 'progressbar',
+    );
+    if (bar === undefined) throw new Error('no live hold bar');
+    const fill = bar.findAll(
+      (node) => node !== bar && String(node.type) === 'Animated.View',
+    )[0];
+    return {
+      now: driver.animatedPropsOf(bar).accessibilityValue?.now,
+      width:
+        fill === undefined
+          ? undefined
+          : driver.animatedStyleOf(fill.props.style).width,
+    };
+  };
   const find = (label: string) =>
     hosts().find((node) => node.props.accessibilityLabel === label);
   const byLabel = (label: string): ReactTestInstance => {
@@ -109,12 +154,24 @@ async function mount({ withDrone = true, props = {} }: MountOptions = {}) {
       for (let frame = 0; frame < count; frame++) driver.runFrame();
     });
   };
+  const swing = (cents: readonly number[], seconds: number) => {
+    const count = Math.round((seconds * MS_PER_SECOND) / driver.FRAME_MS);
+    act(() => {
+      for (let frame = 0; frame < count; frame++) {
+        sing(cents[frame % cents.length] ?? null);
+        driver.runFrame();
+      }
+    });
+  };
   return {
     ...fakes,
     store,
     texts,
     has: (text: string) => texts().includes(text),
     live,
+    spoken,
+    holdBar,
+    swing,
     find,
     byLabel,
     press,
@@ -210,7 +267,7 @@ describe('Sing or play', () => {
     await screen.press('Start');
     screen.sing(IN_BAND);
     screen.frames(HOLD_SECONDS - 1);
-    expect(screen.byLabel('E4, in band, hold')).toBeDefined();
+    expect(screen.spoken()).toBe('E4, in band, hold');
     expect(screen.live()).toContain('+3 cents · hold');
     expect(screen.byLabel('±15 ¢, current band')).toBeDefined();
     expect(screen.haptics.confirm).not.toHaveBeenCalled();
@@ -231,7 +288,7 @@ describe('Sing or play', () => {
     screen.frames(1);
     screen.sing(SHARP);
     screen.frames(1);
-    expect(screen.byLabel('E4, sharp, tune down')).toBeDefined();
+    expect(screen.spoken()).toBe('E4, sharp, tune down');
     expect(screen.live()).toEqual(
       expect.arrayContaining([
         '+22 cents · tune down',
@@ -241,7 +298,7 @@ describe('Sing or play', () => {
     );
     screen.sing(FLAT);
     screen.frames(1);
-    expect(screen.byLabel('E4, flat, tune up')).toBeDefined();
+    expect(screen.spoken()).toBe('E4, flat, tune up');
     expect(screen.live()).toContain('−19 cents · tune up');
     expect(screen.byLabel('±15 ¢, current band')).toBeDefined();
   });
@@ -254,7 +311,70 @@ describe('Sing or play', () => {
     const before = driver.jsHops.count;
     const steady = 0.5;
     screen.frames(steady);
-    expect(driver.jsHops.count - before).toBeLessThanOrEqual(2);
+    expect(driver.jsHops.count - before).toBeLessThanOrEqual(STEADY_HOPS);
+  });
+
+  it('crosses the band edges every frame without a JS hop per crossing', async () => {
+    const screen = await mount();
+    await screen.press('Start');
+    screen.sing(IN_BAND);
+    screen.frames(1);
+    const before = driver.jsHops.count;
+    screen.swing(NEAR_THE_EDGES, HALF_A_SECOND);
+    expect(driver.jsHops.count - before).toBeLessThanOrEqual(STEADY_HOPS);
+  });
+
+  it('fills the hold bar and gives it a value from the frame', async () => {
+    const screen = await mount();
+    await screen.press('Start');
+    screen.sing(IN_BAND);
+    screen.frames(HOLD_SECONDS / 2);
+    const { now, width } = screen.holdBar();
+    expect(now).toBeGreaterThan(0);
+    expect(now).toBeLessThan(PERCENT);
+    expect(Math.round(Number.parseFloat(String(width)))).toBe(now);
+  });
+
+  it('does not count a stalled frame gap toward the session or the hold', async () => {
+    const screen = await mount();
+    act(() => {
+      screen.store.setState((s) => ({ hold: { ...s.hold, limit: 2 } }));
+    });
+    await screen.press('Start');
+    screen.sing(IN_BAND);
+    screen.frames(1);
+    await act(async () => {
+      driver.skipTime(TEN_MINUTES_MS);
+      driver.runFrame();
+      await tick();
+    });
+    screen.frames(1);
+    expect(screen.has('Session done')).toBe(false);
+    expect(screen.byLabel('±15 ¢, current band')).toBeDefined();
+    expect(screen.haptics.confirm).not.toHaveBeenCalled();
+  });
+
+  it('re-aims at the new root mid-session and keeps each part under the target it was held against', async () => {
+    const screen = await mount();
+    await screen.press('Start');
+    screen.sing(IN_BAND);
+    screen.frames(1);
+    await act(async () => {
+      screen.drone.actions.setRoot(B_PITCH_CLASS);
+      await tick();
+    });
+    expect(screen.tuner.setTargetNote).toHaveBeenLastCalledWith(B3 + FIFTH);
+    expect(screen.store.getState().history).toMatchObject([
+      { target: { rootMidi: A3, intervalIndex: FIFTH } },
+    ]);
+    screen.sing(null);
+    screen.frames(1);
+    expect(screen.live()).toContain('Play F♯4');
+    await screen.press('Stop');
+    expect(screen.store.getState().history).toMatchObject([
+      { target: { rootMidi: B3, intervalIndex: FIFTH } },
+      { target: { rootMidi: A3, intervalIndex: FIFTH } },
+    ]);
   });
 
   it('sums up time in band on Stop and keeps it on the phone', async () => {
@@ -304,6 +424,17 @@ describe('Sing or play', () => {
     expect(screen.store.getState().history).toMatchObject([
       { mode: 'singOrPlay' },
     ]);
+  });
+
+  it('leaves a drone that was already playing on at Stop', async () => {
+    const screen = await mount();
+    act(() => {
+      screen.drone.actions.play();
+    });
+    await screen.press('Start');
+    await screen.press('Stop');
+    expect(screen.drone.actions.play).toHaveBeenCalledOnce();
+    expect(screen.drone.actions.stop).not.toHaveBeenCalled();
   });
 
   it('cannot start without Drone installed', async () => {

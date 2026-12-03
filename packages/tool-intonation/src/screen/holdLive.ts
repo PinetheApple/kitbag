@@ -10,6 +10,7 @@ import {
   liveCaption,
   NO_NOTE_TEXT,
   playCaption,
+  zoneLabel,
   zoneOf,
   type PitchZone,
 } from './singText.ts';
@@ -23,6 +24,7 @@ export interface HoldLive {
   readonly inBand: SharedValue<number>;
   readonly value: SharedValue<string>;
   readonly caption: SharedValue<string>;
+  readonly label: SharedValue<string>;
   readonly direction: SharedValue<TuneGlyph>;
   readonly holdLabel: SharedValue<string>;
   readonly holdText: SharedValue<string>;
@@ -42,6 +44,7 @@ export function useHoldLive(): HoldLive {
   const inBand = useSharedValue(OFF);
   const value = useSharedValue(NO_NOTE_TEXT);
   const caption = useSharedValue('');
+  const label = useSharedValue('');
   const direction = useSharedValue<TuneGlyph>('none');
   const holdLabel = useSharedValue(HOLD_LABEL);
   const holdText = useSharedValue('');
@@ -53,6 +56,7 @@ export function useHoldLive(): HoldLive {
       inBand,
       value,
       caption,
+      label,
       direction,
       holdLabel,
       holdText,
@@ -64,6 +68,7 @@ export function useHoldLive(): HoldLive {
       inBand,
       value,
       caption,
+      label,
       direction,
       holdLabel,
       holdText,
@@ -74,7 +79,6 @@ export function useHoldLive(): HoldLive {
 
 export function paint(
   live: HoldLive,
-  zone: SharedValue<PitchZone>,
   session: HoldSession,
   cents: number | null,
   note: string,
@@ -82,13 +86,13 @@ export function paint(
   'worklet';
   const inBand = cents !== null && isInBand(cents, session.band);
   const now = zoneOf(cents, inBand);
-  zone.value = now;
   live.heard.value = cents === null ? OFF : ON;
   live.needle.value = cents ?? 0;
   live.inBand.value = inBand ? ON : OFF;
   live.value.value = cents === null ? NO_NOTE_TEXT : note;
   live.caption.value =
     cents === null ? playCaption(note) : liveCaption(cents, now);
+  live.label.value = zoneLabel(note, now);
   live.direction.value = GLYPH[now];
   live.holdLabel.value =
     now === 'sharp' || now === 'flat' ? HOLD_RESET_LABEL : HOLD_LABEL;

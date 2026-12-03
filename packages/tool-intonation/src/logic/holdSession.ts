@@ -1,3 +1,5 @@
+import { SECONDS_PER_MINUTE } from '@kitbag/core-design';
+
 import {
   DEFAULT_START_BAND,
   isInBand,
@@ -24,7 +26,6 @@ export const SESSION_MINUTES_OPTIONS = [
   SHORT_SESSION_MINUTES,
   LONG_SESSION_MINUTES,
 ] as const;
-const SECONDS_PER_MINUTE = 60;
 
 export type HoldSeconds = (typeof HOLD_SECONDS_OPTIONS)[number];
 export type SessionMinutes = 'open' | (typeof SESSION_MINUTES_OPTIONS)[number];

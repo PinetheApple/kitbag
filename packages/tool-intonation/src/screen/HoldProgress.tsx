@@ -1,20 +1,18 @@
 import {
   createThemedStyles,
-  intonationHold,
+  LinearProgress,
+  LiveLinearProgress,
   LiveText,
-  radius,
   space,
   textRoles,
   textStyle,
+  wholeClock,
 } from '@kitbag/core-design';
 import { Text, View } from 'react-native';
-import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
 import type { HoldSeconds } from '../logic.ts';
-import { clockText, HOLD_LABEL, holdProgressText } from './singText.ts';
+import { HOLD_LABEL, holdProgressText } from './singText.ts';
 import type { HoldLive } from './holdLive.ts';
-
-const PERCENT = 100;
 
 const useStyles = createThemedStyles((theme) => ({
   body: { gap: space.chipGap },
@@ -26,17 +24,6 @@ const useStyles = createThemedStyles((theme) => ({
   muted: { ...textStyle(textRoles.editValue), color: theme.color.text2 },
   value: { ...textStyle(textRoles.editValue), color: theme.color.text },
   liveSlot: { flex: 1 },
-  bar: {
-    height: intonationHold.barHeight,
-    borderRadius: radius.sweepTrack,
-    backgroundColor: theme.color.surface3,
-    overflow: 'hidden',
-  },
-  fill: {
-    height: '100%',
-    borderRadius: radius.sweepTrack,
-    backgroundColor: theme.color.accent,
-  },
 }));
 
 export interface HoldProgressProps {
@@ -58,7 +45,7 @@ function Total({
   return (
     <Text style={styles.muted}>
       {`${label} `}
-      <Text style={styles.value}>{clockText(seconds)}</Text>
+      <Text style={styles.value}>{wholeClock(seconds)}</Text>
     </Text>
   );
 }
@@ -71,10 +58,6 @@ export function HoldProgress({
   live,
 }: HoldProgressProps) {
   const styles = useStyles();
-  const { holdShare } = live;
-  const fill = useAnimatedStyle(() => ({
-    width: `${String(Math.min(1, Math.max(0, listening ? holdShare.value : 0)) * PERCENT)}%`,
-  }));
   return (
     <View style={styles.body}>
       <View style={styles.line}>
@@ -96,9 +79,14 @@ export function HoldProgress({
           </>
         )}
       </View>
-      <View style={styles.bar}>
-        <Animated.View style={[styles.fill, fill]} />
-      </View>
+      {listening ? (
+        <LiveLinearProgress
+          fraction={live.holdShare}
+          accessibilityLabel={HOLD_LABEL}
+        />
+      ) : (
+        <LinearProgress percent={0} accessibilityLabel={HOLD_LABEL} />
+      )}
       <View style={styles.line}>
         <Total label="In band" seconds={inBandSeconds} />
         <Total label="Session" seconds={sessionSeconds} />

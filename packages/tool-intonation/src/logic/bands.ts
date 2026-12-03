@@ -11,7 +11,7 @@ export const BAND_LADDER_CENTS = [
 export type BandCents = (typeof BAND_LADDER_CENTS)[number];
 
 export const DEFAULT_START_BAND: BandCents = WIDE_BAND_CENTS;
-const TOP_BAND: BandCents = NARROW_BAND_CENTS;
+export const TOP_BAND: BandCents = NARROW_BAND_CENTS;
 
 export function nextBand(band: BandCents): BandCents {
   'worklet';

@@ -1,106 +1,64 @@
-import {
-  Button,
-  ButtonRow,
-  createThemedStyles,
-  EditGroup,
-  EditRow,
-  EditValue,
-  Sheet,
-  space,
-  textRoles,
-  textStyle,
-} from '@kitbag/core-design';
-import { Text, View } from 'react-native';
+import { EditRow, EditValue, wholeClock } from '@kitbag/core-design';
+import { useMemo } from 'react';
 
 import type { HoldSummary } from '../logic.ts';
-import { leanText, SAVED_NOTE } from './earText.ts';
-import { BandReached } from './EarSummarySheet.tsx';
+import { leanText } from './earText.ts';
 import {
   CLEAN_HOLDS_LABEL,
-  clockText,
   holdBestText,
   inBandDetail,
   longestHoldText,
 } from './singText.ts';
+import {
+  BandReached,
+  SummarySheetFrame,
+  type SummarySheetActions,
+} from './SummarySheetFrame.tsx';
 
-const useStyles = createThemedStyles((theme) => ({
-  body: { gap: space.sectionGap },
-  numeral: { alignItems: 'center' },
-  number: { ...textStyle(textRoles.sheetNumeral), color: theme.color.text },
-  hint: { ...textStyle(textRoles.sheetHint), color: theme.color.text2 },
-}));
-
-export interface HoldSummarySheetProps {
+export interface HoldSummarySheetProps extends SummarySheetActions {
   readonly summary: HoldSummary | null;
   readonly target: string;
   readonly bestRatio: number | null;
-  readonly bottomInset: number;
-  readonly onAgain: () => void;
-  readonly onOpenHistory: (() => void) | undefined;
-  readonly onDismiss: () => void;
 }
 
 export function HoldSummarySheet({
   summary,
   target,
   bestRatio,
-  bottomInset,
-  onAgain,
-  onOpenHistory,
-  onDismiss,
+  ...actions
 }: HoldSummarySheetProps) {
-  const styles = useStyles();
-  const best = bestRatio === null ? '' : ` ${holdBestText(bestRatio)}`;
+  const content = useMemo(
+    () =>
+      summary === null
+        ? null
+        : {
+            numeral: wholeClock(summary.inBandSeconds),
+            detail: inBandDetail(summary),
+            best: bestRatio === null ? null : holdBestText(bestRatio),
+          },
+    [summary, bestRatio],
+  );
   return (
-    <Sheet
-      visible={summary !== null}
-      title="Session done"
-      dismissLabel="Close session summary"
-      bottomInset={bottomInset}
-      onDismiss={onDismiss}
-    >
+    <SummarySheetFrame content={content} {...actions}>
       {summary === null ? null : (
-        <View style={styles.body}>
-          <View accessible style={styles.numeral}>
-            <Text style={styles.number}>
-              {clockText(summary.inBandSeconds)}
-            </Text>
-            <Text style={styles.hint}>{inBandDetail(summary)}</Text>
-          </View>
-          <EditGroup>
-            <EditRow label="Target">
-              <EditValue>{target}</EditValue>
-            </EditRow>
-            <EditRow label="Best band">
-              <BandReached band={summary.bandReached} />
-            </EditRow>
-            <EditRow label={CLEAN_HOLDS_LABEL}>
-              <EditValue>{String(summary.cleanHolds)}</EditValue>
-            </EditRow>
-            <EditRow label="Longest hold">
-              <EditValue>
-                {longestHoldText(summary.longestHoldSeconds)}
-              </EditValue>
-            </EditRow>
-            <EditRow label="Average">
-              <EditValue>{leanText(summary.lean)}</EditValue>
-            </EditRow>
-          </EditGroup>
-          <Text style={styles.hint}>{`${SAVED_NOTE}${best}`}</Text>
-          <ButtonRow>
-            {onOpenHistory === undefined ? null : (
-              <Button
-                fill
-                label="History"
-                icon="practice"
-                variant="ghost"
-                onPress={onOpenHistory}
-              />
-            )}
-            <Button fill label="Again" icon="play" onPress={onAgain} />
-          </ButtonRow>
-        </View>
+        <>
+          <EditRow label="Target">
+            <EditValue>{target}</EditValue>
+          </EditRow>
+          <EditRow label="Best band">
+            <BandReached band={summary.bandReached} />
+          </EditRow>
+          <EditRow label={CLEAN_HOLDS_LABEL}>
+            <EditValue>{String(summary.cleanHolds)}</EditValue>
+          </EditRow>
+          <EditRow label="Longest hold">
+            <EditValue>{longestHoldText(summary.longestHoldSeconds)}</EditValue>
+          </EditRow>
+          <EditRow label="Average">
+            <EditValue>{leanText(summary.lean)}</EditValue>
+          </EditRow>
+        </>
       )}
-    </Sheet>
+    </SummarySheetFrame>
   );
 }

@@ -1,9 +1,11 @@
 import { useCallback, useMemo } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import Animated, {
+  useAnimatedProps,
   useAnimatedStyle,
   useFrameCallback,
   useSharedValue,
+  type SharedValue,
 } from 'react-native-reanimated';
 
 import { asPercent } from '../percent.ts';
@@ -38,6 +40,11 @@ const useStyles = createThemedStyles((theme) => ({
   resting: { marginLeft: asPercent(linearProgress.restingStart) },
 }));
 
+function clampFraction(fraction: number): number {
+  'worklet';
+  return Math.min(1, Math.max(0, fraction));
+}
+
 function SweepingBand() {
   const styles = useStyles();
   const phase = useSharedValue(0);
@@ -69,6 +76,40 @@ function SweepingBand() {
   );
 }
 
+export interface LiveLinearProgressProps {
+  readonly fraction: SharedValue<number>;
+  readonly accessibilityLabel: string;
+}
+
+export function LiveLinearProgress({
+  fraction,
+  accessibilityLabel,
+}: LiveLinearProgressProps) {
+  const styles = useStyles();
+  const filled = useAnimatedStyle(() => ({
+    width: asPercent(clampFraction(fraction.value)),
+  }));
+  const spoken = useAnimatedProps(() => ({
+    accessibilityValue: {
+      min: 0,
+      max: PERCENT,
+      now: Math.round(clampFraction(fraction.value) * PERCENT),
+    },
+  }));
+  return (
+    <Animated.View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={accessibilityLabel}
+      animatedProps={spoken}
+    >
+      <View style={styles.track}>
+        <Animated.View style={[styles.fill, filled]} />
+      </View>
+    </Animated.View>
+  );
+}
+
 export interface LinearProgressProps {
   readonly percent: number | null;
   readonly accessibilityLabel: string;
@@ -85,7 +126,7 @@ export function LinearProgress({
       percent === null
         ? null
         : {
-            width: asPercent(Math.min(PERCENT, Math.max(0, percent)) / PERCENT),
+            width: asPercent(clampFraction(percent / PERCENT)),
           },
     [percent],
   );

@@ -17,6 +17,7 @@ import { FIFTH_INTERVAL, INTERVAL_COUNT } from './earText.ts';
 export const OK = 0;
 export const NOTE_VOICE = 1;
 export const A3 = 57;
+const C3 = 48;
 export const MIC_DENIED = -2;
 const NO_NOTE = -1;
 const TUNER_TARGET = 64;
@@ -100,6 +101,7 @@ export function fakeTuner(pitch: FakePitch = { heard: false, cents: 0 }) {
 
 export function fakeDrone() {
   let on = false;
+  let rootMidi = A3;
   const listeners = new Set<() => void>();
   const set = (next: boolean) => {
     on = next;
@@ -120,7 +122,12 @@ export function fakeDrone() {
     stop: vi.fn(() => {
       set(false);
     }),
-    setRoot: vi.fn(),
+    setRoot: vi.fn((pitchClass: number) => {
+      rootMidi = C3 + pitchClass;
+      listeners.forEach((listener) => {
+        listener();
+      });
+    }),
   };
   function Sheet({ onClose }: DroneSheetProps) {
     return createElement(View, {
@@ -132,7 +139,7 @@ export function fakeDrone() {
     Sheet,
     actions,
     useOn: () => useSyncExternalStore(subscribe, () => on),
-    useRootMidi: () => A3,
+    useRootMidi: () => useSyncExternalStore(subscribe, () => rootMidi),
     useSummary: () => 'Root · Sine',
   };
   return drone;
