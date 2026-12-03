@@ -280,6 +280,19 @@ describe('Ear trainer', () => {
     ).toEqual(new Set([A3]));
   });
 
+  it('uses a Drone provided after register once the screen opens', async () => {
+    const screen = await mount({ droneAtRegister: false });
+    expect(screen.has('Drone is not installed')).toBe(false);
+    await screen.press('Start');
+    expect(screen.drone?.play).toHaveBeenCalledOnce();
+  });
+
+  it('shows Drone missing when it is switched off before the screen opens', async () => {
+    const screen = await mount({ withDrone: false, droneAtRegister: true });
+    expect(screen.has('Drone is not installed')).toBe(true);
+    expect(screen.has('Cadence · degrees 1–7')).toBe(true);
+  });
+
   it('plays nothing more once the session ends during the cadence', async () => {
     const screen = await mount({ withDrone: false });
     await screen.press('Start');

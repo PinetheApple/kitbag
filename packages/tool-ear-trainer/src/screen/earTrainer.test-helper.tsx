@@ -174,7 +174,8 @@ export function fakeHost(withDrone: boolean) {
   const tone = fakeTone();
   const tuner = fakeTuner();
   const stores = fakeStores();
-  const drone = withDrone ? fakeDrone() : undefined;
+  const drone = fakeDrone();
+  let installed = withDrone;
   const host = {
     engine: {} as ToolHost['engine'],
     store: stores.factory,
@@ -189,13 +190,19 @@ export function fakeHost(withDrone: boolean) {
       range: { min: 415, max: 466, default: 440 },
     },
     haptics: { confirm: vi.fn(), reject: vi.fn() },
-    ...(drone === undefined ? {} : { drone: drone.drone }),
   } satisfies ToolHost;
+  Object.defineProperty(host, 'drone', {
+    get: () => (installed ? drone.drone : undefined),
+    enumerable: true,
+  });
   return {
     host,
     tone,
     tuner,
-    drone: drone?.actions,
+    drone: drone.actions,
+    switchDrone: (on: boolean) => {
+      installed = on;
+    },
     haptics: host.haptics,
     stores,
   };
@@ -214,6 +221,7 @@ export async function flush(ms = 0): Promise<void> {
 
 export interface MountOptions {
   readonly withDrone?: boolean;
+  readonly droneAtRegister?: boolean;
   readonly mode?: ThemeMode;
   readonly state?: Partial<EarTrainerState>;
   readonly props?: Partial<EarTrainerScreenProps>;
@@ -232,8 +240,10 @@ export function unmountScreen(): void {
 }
 
 export async function mount(options: MountOptions = {}) {
-  const fakes = fakeHost(options.withDrone ?? true);
+  const withDrone = options.withDrone ?? true;
+  const fakes = fakeHost(options.droneAtRegister ?? withDrone);
   const plugin = register(fakes.host);
+  fakes.switchDrone(withDrone);
   const route = plugin.routes[0];
   if (route === undefined) throw new Error('no route');
   const store = fakes.stores.made[0];
@@ -274,6 +284,7 @@ export async function mount(options: MountOptions = {}) {
   };
   return {
     ...fakes,
+    drone: withDrone ? fakes.drone : undefined,
     store,
     texts,
     has: (text: string) => texts().includes(text),

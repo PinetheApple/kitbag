@@ -1,4 +1,5 @@
 import type { ToolHost, ToolPlugin } from '@kitbag/core-plugin-api';
+import { useState } from 'react';
 
 import {
   EarTrainerContext,
@@ -14,12 +15,13 @@ import {
 
 export function register(host: ToolHost): ToolPlugin {
   const { id, name, icon } = manifest;
-  const tool: EarTrainerTool = {
-    host,
-    store: host.store.createToolStore(INITIAL_STATE),
-    useDrone: trainerDrone(host),
-  };
+  const store = host.store.createToolStore(INITIAL_STATE);
   function EarTrainerRoute(props: EarTrainerScreenProps) {
+    const [tool] = useState<EarTrainerTool>(() => ({
+      host,
+      store,
+      useDrone: trainerDrone(host),
+    }));
     return (
       <EarTrainerContext.Provider value={tool}>
         <EarTrainerScreen {...props} />
