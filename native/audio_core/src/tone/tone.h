@@ -90,7 +90,6 @@ class Tone {
   void Mirror(const Command& command);
   static void ApplyToVoice(ToneVoice& voice, const Command& command);
   void Publish(int32_t voice);
-  static bool Sampled(int32_t timbre);
   ToneSources::Banks CurrentBanks() const;
 
   double sample_rate_;

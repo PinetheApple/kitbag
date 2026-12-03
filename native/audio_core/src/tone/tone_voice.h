@@ -19,7 +19,7 @@ class ToneVoice {
   static constexpr uint32_t kNoToken = 0;
   static constexpr uint64_t kSustain = UINT64_MAX;
 
-  void Init(double sample_rate, bool holds_peak);
+  void Init(double sample_rate, int32_t voice);
 
   void Begin(uint32_t token, uint64_t hold_frames, bool articulate);
   void Stop();
@@ -70,7 +70,7 @@ class ToneVoice {
   double attack_step_ = 0.0;
   double release_step_ = 0.0;
   double decay_rate_ = 0.0;
-  double sustain_ = 1.0;
+  double sustain_level_ = 1.0;
   bool holds_peak_ = false;
   double dip_rate_ = 0.0;
   double dip_step_ = 0.0;

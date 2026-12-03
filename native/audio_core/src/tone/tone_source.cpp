@@ -1,88 +1,114 @@
 #include "tone/tone_source.h"
 
 #include <algorithm>
-#include <cmath>
+
+#include "tone/tone_math.h"
 
 namespace kitbag {
 
 void ToneSources::Init(double sample_rate) {
   sample_rate_ = sample_rate;
-  for (SamplePlayer& player : players_) player.Init(sample_rate);
+  for (auto& slot : players_) {
+    for (SamplePlayer& player : slot) player.Init(sample_rate);
+  }
   SetTimbre(KB_TONE_TIMBRE_SINE);
   Snap();
 }
 
-// A timbre whose recordings have not loaded sounds its additive placeholder.
-ToneSources::Kind ToneSources::KindOf(int32_t timbre) const {
-  if (timbre == KB_TONE_TIMBRE_PAD) return Kind::kPad;
-  return banks_[timbre] != nullptr ? Kind::kSample : Kind::kAdditive;
+ToneSources::Source ToneSources::Wanted() const {
+  if (timbre_ == KB_TONE_TIMBRE_PAD) return {Kind::kPad, now_.slot, 0, 0};
+  const BankView& view = banks_[timbre_];
+  if (view.bank == nullptr) return {Kind::kAdditive, now_.slot, 0, 0};
+  const Source sample{Kind::kSample, now_.slot, timbre_, view.generation};
+  if (sample == now_) return sample;
+  return {Kind::kSample, 1 - now_.slot, timbre_, view.generation};
 }
 
 void ToneSources::UseBanks(const Banks& banks) {
   banks_ = banks;
-  wanted_ = KindOf(timbre_);
 }
 
 void ToneSources::Strike(int32_t tone) {
-  players_[tone].Strike();
+  players_[now_.slot][tone].Strike(banks_[timbre_].bank);
 }
 
-void ToneSources::StrikeAll() {
-  for (SamplePlayer& player : players_) player.Strike();
+void ToneSources::StrikeSlot(int32_t slot) {
+  for (SamplePlayer& player : players_[slot]) {
+    player.Strike(banks_[timbre_].bank);
+  }
 }
 
 bool ToneSources::AdditiveAudible() const {
-  return kind_ == Kind::kAdditive ||
-         (blend_ < 1.0 && fading_ == Kind::kAdditive);
+  return now_.kind == Kind::kAdditive ||
+         (blend_ < 1.0 && fading_.kind == Kind::kAdditive);
 }
 
 void ToneSources::SetTimbre(int32_t timbre) {
   timbre_ = timbre;
-  wanted_ = KindOf(timbre);
   partials_.Retarget(tone::kTimbreTable[timbre]);
   if (!AdditiveAudible()) partials_.Finish();
 }
 
 void ToneSources::Snap() {
   partials_.Finish();
-  kind_ = wanted_;
+  now_ = Wanted();
   blend_ = 1.0;
-  StrikeAll();
+  StrikeSlot(now_.slot);
 }
 
 void ToneSources::Tune(int32_t tone, double hz) {
   increment_[tone] = hz / sample_rate_;
-  const double below_nyquist = std::floor(sample_rate_ / 2.0 / hz);
-  partial_limit_[tone] = static_cast<int32_t>(
-      std::clamp(below_nyquist, 0.0, static_cast<double>(tone::kPartials))
-  );
+  partial_limit_[tone] =
+      tone::PartialsBelowNyquist(hz, sample_rate_, tone::kPartials);
   pads_[tone].Tune(hz, sample_rate_);
-  players_[tone].Tune(hz);
+  for (auto& slot : players_) slot[tone].Tune(hz);
+}
+
+void ToneSources::BeginFade(const Source& to) {
+  fading_ = now_;
+  now_ = to;
+  blend_ = 0.0;
+}
+
+// Tones that stay in their zone continue unchanged in the other slot, so the
+// crossfade between the two is silent for them.
+void ToneSources::ContinueInOtherSlot() {
+  const int32_t other = 1 - now_.slot;
+  for (size_t t = 0; t < players_[other].size(); ++t) {
+    players_[other][t].Continue(players_[now_.slot][t]);
+  }
+  BeginFade({Kind::kSample, other, now_.timbre, now_.generation});
 }
 
 void ToneSources::Step(double ramp_step) {
   partials_.Step(ramp_step);
   if (blend_ < 1.0) {
     blend_ = std::min(1.0, blend_ + ramp_step);
-  } else if (wanted_ != kind_) {
-    fading_ = kind_;
-    kind_ = wanted_;
-    blend_ = 0.0;
-    if (kind_ == Kind::kSample) StrikeAll();
+    return;
+  }
+  const Source wanted = Wanted();
+  if (!(wanted == now_)) {
+    if (wanted.kind == Kind::kSample) StrikeSlot(wanted.slot);
+    BeginFade(wanted);
+    return;
+  }
+  if (now_.kind != Kind::kSample) return;
+  for (const SamplePlayer& player : players_[now_.slot]) {
+    if (player.left_zone()) return ContinueInOtherSlot();
   }
 }
 
 double ToneSources::Sample(int32_t tone) {
-  if (blend_ >= 1.0) return Render(kind_, tone);
-  return Render(fading_, tone) * (1.0 - blend_) + Render(kind_, tone) * blend_;
+  if (blend_ >= 1.0) return Render(now_, tone);
+  return Render(fading_, tone) * (1.0 - blend_) + Render(now_, tone) * blend_;
 }
 
-double ToneSources::Render(Kind kind, int32_t tone) {
-  switch (kind) {
+double ToneSources::Render(const Source& source, int32_t tone) {
+  switch (source.kind) {
     case Kind::kPad:
       return pads_[tone].Next();
     case Kind::kSample:
-      return players_[tone].Next(banks_[timbre_]);
+      return players_[source.slot][tone].Next();
     case Kind::kAdditive:
       return Additive(tone);
   }
@@ -90,10 +116,12 @@ double ToneSources::Render(Kind kind, int32_t tone) {
 }
 
 double ToneSources::Additive(int32_t tone) {
-  const double sum =
-      HarmonicSum(phase_[tone], partials_.now.data(), partial_limit_[tone]);
-  phase_[tone] += increment_[tone];
-  if (phase_[tone] >= 1.0) phase_[tone] -= 1.0;
+  const double sum = tone::HarmonicSum(
+      phase_[tone],
+      partials_.now.data(),
+      partial_limit_[tone]
+  );
+  tone::AdvancePhase(phase_[tone], increment_[tone]);
   return sum;
 }
 

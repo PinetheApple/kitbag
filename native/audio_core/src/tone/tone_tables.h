@@ -3,6 +3,7 @@
 
 #include <array>
 #include <cstdint>
+#include <numbers>
 
 #include "kitbag_tone_api.h"
 
@@ -57,11 +58,21 @@ constexpr Partials Normalised(Partials weights) {
 }
 
 constexpr double kMatchedRms = 0.1;
-constexpr double kSqrtTwo = 1.4142135623730951;
-constexpr Partials kSinePartials = {kMatchedRms * kSqrtTwo};
+constexpr Partials kSinePartials = {kMatchedRms * std::numbers::sqrt2};
 constexpr Partials kSoftPartials = {1.0, 0.3, 0.1, 0.04};
 constexpr Partials kReedPartials = {1.0, 0.7, 0.55, 0.4, 0.3, 0.22, 0.15, 0.1};
 constexpr Partials kOrganPartials = {1.0, 0.6, 0.3, 0.5, 0.0, 0.2, 0.0, 0.3};
+
+// Unloaded recorded timbres sound these stand-ins; Pad never plays partials,
+// so its row only keeps the table full.
+constexpr Partials kPianoStandIn = kSoftPartials;
+constexpr Partials kGuitarStandIn = kReedPartials;
+constexpr Partials kStringsStandIn = kReedPartials;
+
+constexpr bool IsSampled(int32_t timbre) {
+  return timbre == KB_TONE_TIMBRE_PIANO || timbre == KB_TONE_TIMBRE_GUITAR ||
+         timbre == KB_TONE_TIMBRE_STRINGS;
+}
 
 constexpr std::array<Partials, kTimbres> MakeTimbres() {
   std::array<Partials, kTimbres> timbres{};
@@ -69,10 +80,10 @@ constexpr std::array<Partials, kTimbres> MakeTimbres() {
   timbres[KB_TONE_TIMBRE_SOFT] = Normalised(kSoftPartials);
   timbres[KB_TONE_TIMBRE_REED] = Normalised(kReedPartials);
   timbres[KB_TONE_TIMBRE_ORGAN] = Normalised(kOrganPartials);
-  timbres[KB_TONE_TIMBRE_PIANO] = Normalised(kSoftPartials);
-  timbres[KB_TONE_TIMBRE_PAD] = Normalised(kOrganPartials);
-  timbres[KB_TONE_TIMBRE_GUITAR] = Normalised(kReedPartials);
-  timbres[KB_TONE_TIMBRE_STRINGS] = Normalised(kReedPartials);
+  timbres[KB_TONE_TIMBRE_PIANO] = Normalised(kPianoStandIn);
+  timbres[KB_TONE_TIMBRE_PAD] = kSinePartials;
+  timbres[KB_TONE_TIMBRE_GUITAR] = Normalised(kGuitarStandIn);
+  timbres[KB_TONE_TIMBRE_STRINGS] = Normalised(kStringsStandIn);
   return timbres;
 }
 

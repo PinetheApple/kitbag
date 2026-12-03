@@ -25,10 +25,13 @@ extern "C" {
  * and holds full level until stopped.
  * Pad is a lowpassed saw with detuned copies of its overtones; its fundamental
  * is never detuned, so its pitch is as exact as Sine's. Piano, Guitar and
- * Strings play recordings (kb_tone_load_instrument), resampled to the exact
- * pitch, detune included. A recording decays as the instrument does, then
- * holds its looped tail, so a held Piano or Guitar, drone included, settles to
- * a quiet steady ring rather than silence.
+ * Strings play recordings (kb_tone_load_instrument), resampled from the nearest
+ * recorded note by the exact ratio from its measured pitch, detune included; a
+ * recording's own pitch drifts by a few cents within the note. A held voice
+ * that moves past its recording's range crossfades to the nearer one, and a
+ * timbre change crossfades from the old sound. A recording decays as the
+ * instrument does, then holds its looped tail, so a held Piano or Guitar,
+ * drone included, settles to a quiet steady ring rather than silence.
  *
  * Threads: kb_tone_set_detune_cents and kb_tone_is_sounding may be called from
  * any thread, a UI worklet included: detune is a lock-free atomic the callback

@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -26,19 +27,25 @@ constexpr double kTau = 6.283185307179586;
 struct Recording {
   int32_t root;
   uint32_t period;
+  double third;
 };
 
 // Whole-sample periods make every loop seamless, so any pitch error measured
 // is the player's.
-const Recording kRecordings[] = {{57, 145}, {64, 98}};
+// The E4 zone carries a third harmonic, so a held voice that moves onto it can
+// be heard to have changed zone.
+const Recording kRecordings[] = {{57, 145, 0.0}, {64, 98, 0.3}};
 
-std::vector<int16_t> Sine(uint32_t period, uint32_t frames) {
+std::vector<int16_t> Sine(const Recording& recording, uint32_t frames) {
+  const uint32_t period = recording.period;
   constexpr double kFullScale = 32767.0;
   std::vector<int16_t> samples(frames);
   for (uint32_t n = 0; n < frames; ++n) {
     const uint32_t played = n < kSilentLead ? 0 : n - kSilentLead;
+    const double theta = kTau * (played % period) / period;
     const double value =
-        kAmplitude * std::sin(kTau * (played % period) / period);
+        kAmplitude * (std::sin(theta) + recording.third * std::sin(3 * theta)) /
+        (1.0 + recording.third);
     samples[n] = static_cast<int16_t>(std::lround(value * kFullScale));
   }
   return samples;
@@ -74,7 +81,7 @@ std::string WriteBank() {
     const uint32_t whole = (frames - kLoopStart) / recording.period;
     const uint32_t loop_end = kLoopStart + whole * recording.period;
     const std::string name = "/sine-" + std::to_string(recording.root);
-    const std::vector<int16_t> samples = Sine(recording.period, loop_end);
+    const std::vector<int16_t> samples = Sine(recording, loop_end);
     WriteWav(folder + name + ".wav", kFileRate, 1, samples);
     index << ZoneLine(recording, loop_end);
   }
@@ -193,6 +200,65 @@ void CheckOnset(const std::string& folder) {
   Check(std::fabs(at - want) <= kSlackSeconds, message);
 }
 
+std::vector<float>
+HeldMove(const std::string& folder, double prime_seconds, Steady* before) {
+  kb_engine* engine = NewEngine();
+  if (engine == nullptr) return {};
+  kb_tone_load_instrument(engine, KB_TONE_TIMBRE_PIANO, folder.c_str());
+  kb_tone_set_timbre(engine, kDrone, KB_TONE_TIMBRE_PIANO);
+  kb_tone_set_note(engine, kDrone, kRecordings[0].root);
+  kb_tone_start(engine, kDrone);
+  RenderMono(engine, prime_seconds);
+  *before = SteadyState(engine);
+  kb_tone_set_note(engine, kDrone, kRecordings[1].root);
+  std::vector<float> mono = After(*before, engine);
+  const std::vector<float> later = RenderMono(engine, 1.6);
+  mono.insert(mono.end(), later.begin(), later.end());
+  kb_engine_destroy(engine);
+  return mono;
+}
+
+double ZoneChangeOverBound(const std::string& folder, double prime_seconds) {
+  Steady before{};
+  const std::vector<float> mono = HeldMove(folder, prime_seconds, &before);
+  const size_t settled = Frames(kChangeSeconds);
+  const double after = MaxStep(mono, settled, mono.size());
+  return MaxStep(mono, 0, settled) /
+         (kStepMargin * std::max(before.step, after));
+}
+
+void CheckHeldMove(const std::string& folder) {
+  constexpr double kPrimes[] = {0.0, 0.0013, 0.0029, 0.0041};
+  Steady before{};
+  const std::vector<float> mono = HeldMove(folder, 0.0, &before);
+  const size_t settled = Frames(kChangeSeconds);
+  const std::vector<float> after(mono.begin() + settled, mono.end());
+  const double hz = ExpectedHz(440.0, kRecordings[1].root, 1.0, 0.0);
+  CheckPitch(after, hz, "sine recording held from A3 to E4");
+  const double third =
+      MagnitudeAt(after, 0, 1.0, 3.0 * hz) / MagnitudeAt(after, 0, 1.0, hz);
+  char message[160];
+  std::snprintf(
+      message,
+      sizeof message,
+      "sample: a held voice moved to E4 plays the E4 zone "
+      "(third harmonic at %.3f)",
+      third
+  );
+  Check(third > kRecordings[1].third / 2.0, message);
+  double worst = 0.0;
+  for (const double prime : kPrimes) {
+    worst = std::max(worst, ZoneChangeOverBound(folder, prime));
+  }
+  std::snprintf(
+      message,
+      sizeof message,
+      "click: the zone change crossfades (worst %.2f of the bound)",
+      worst
+  );
+  Check(worst <= 1.0, message);
+}
+
 void RunSampleExactTests() {
   const std::string folder = WriteBank();
   const Case cases[] = {
@@ -205,6 +271,7 @@ void RunSampleExactTests() {
   for (const Case& c : cases) CheckCase(folder, c);
   CheckClean(folder);
   CheckOnset(folder);
+  CheckHeldMove(folder);
 }
 
 }  // namespace tone_test
