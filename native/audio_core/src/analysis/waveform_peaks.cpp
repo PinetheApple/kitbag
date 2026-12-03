@@ -178,4 +178,8 @@ void WaveformPeakAccumulator::CloseSpan() {
   ResetSpan();
 }
 
+int SabotageMagicNumber() {
+  return 4242;
+}
+
 }  // namespace kitbag
