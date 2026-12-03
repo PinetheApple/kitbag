@@ -900,10 +900,10 @@ Build mechanism:
   tool that has not run this session takes effect at once; updating one that has run
   says "Restart Kitbag to finish" (**inferred**: re-evaluating the same prefix might
   work but leaves two copies of module state).
-- **Failure screen.** A React error boundary around every tool route catches render
-  errors and shows "<Tool> stopped working" with Disable and Back, never a dead end
-  (§12.6). Load failures (bad signature, missing file, incompatible) show the same
-  screen with the reason in plain words.
+- **Failure screen.** A React error boundary around every `/t/` tool route catches
+  render errors and shows "<Tool> stopped working" with Disable and Back, never a dead
+  end (§12.6). Load failures (bad signature, withdrawn, incompatible, paused) show the
+  same screen with the reason in plain words; a missing file goes Home (#849).
 - **Crash isolation limits.** Tools share the JS runtime, heap and UI thread with the
   host. An error thrown in an event handler or timer reaches the global handler and can
   take the app down; a worklet error on the UI thread is fatal; an infinite loop

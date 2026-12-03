@@ -1,8 +1,11 @@
 // react-test-renderer is deprecated, but it alone exposes host props with no DOM.
 /* eslint-disable @typescript-eslint/no-deprecated */
 import {
+  KB_TOOL_LIFECYCLE,
   KB_TOOL_REJECTION,
+  TOOL_LOAD_CODE,
   type ToolCatalogue,
+  type ToolCatalogueTool,
   type ToolLoadResult,
 } from '@kitbag/core-native';
 import type { PluginScreen, ToolPlugin } from '@kitbag/core-plugin-api';
@@ -117,7 +120,7 @@ function plugin(screen: PluginScreen): ToolPlugin {
   };
 }
 
-function catalogue(installedProblem: string | null = null): ToolCatalogue {
+function catalogue(overrides: Partial<ToolCatalogueTool> = {}): ToolCatalogue {
   return {
     hostVersionName: HOST_VERSION,
     indexProblem: null,
@@ -125,8 +128,8 @@ function catalogue(installedProblem: string | null = null): ToolCatalogue {
     tools: [
       catalogueTool(ID, {
         installedVersion: VERSION,
-        installedProblem,
         installedManifest: installedManifest({ name: NAME, routes: [ROOT] }),
+        ...overrides,
       }),
     ],
   };
@@ -253,6 +256,8 @@ describe('a downloaded tool that throws while drawing', () => {
     const root = await open();
     press(root, 'Turn off Drone');
     expect(router.back).toHaveBeenCalledOnce();
+    expect(state.getToolsStore().getState().off).toEqual([]);
+    expect(router.dismissTo).not.toHaveBeenCalled();
 
     leave();
 
@@ -332,14 +337,87 @@ describe('a downloaded tool that cannot be loaded', () => {
     );
   });
 
-  it('shows a broken install from the catalogue without loading it', async () => {
-    state
-      .getToolInstallStore()
-      .setState({ catalogue: catalogue(KB_TOOL_REJECTION.incompatible) });
+  it.each([
+    [
+      'needs an update',
+      {
+        installedProblem: KB_TOOL_REJECTION.incompatible,
+        lifecycle: KB_TOOL_LIFECYCLE.needsUpdate,
+      },
+      'Needs an update to run',
+    ],
+    [
+      'was signed with a withdrawn key and has a replacement',
+      {
+        installedProblem: KB_TOOL_REJECTION.untrustedKey,
+        lifecycle: KB_TOOL_LIFECYCLE.withdrawn,
+        replacementAvailable: true,
+      },
+      'Drone 1.0.2 was withdrawn',
+    ],
+    [
+      'was signed with a withdrawn key and has no replacement',
+      {
+        installedProblem: KB_TOOL_REJECTION.untrustedKey,
+        lifecycle: KB_TOOL_LIFECYCLE.withdrawn,
+        replacementAvailable: false,
+      },
+      'Withdrawn',
+    ],
+    [
+      'is withdrawn with a replacement',
+      { lifecycle: KB_TOOL_LIFECYCLE.withdrawn, replacementAvailable: true },
+      'Drone 1.0.2 was withdrawn',
+    ],
+    [
+      'is paused by Kitbag',
+      { lifecycle: KB_TOOL_LIFECYCLE.pausedByKitbag },
+      'Paused by Kitbag',
+    ],
+  ])(
+    'shows a tool the catalogue says %s without loading it',
+    async (_, overrides, title) => {
+      state.getToolInstallStore().setState({ catalogue: catalogue(overrides) });
+      const root = await open();
+
+      expect(card(root).title).toBe(title);
+      expect(buttons(root)).toEqual(['Open tool page', 'Back']);
+      expect(loader.loadTool).not.toHaveBeenCalled();
+    },
+  );
+
+  it('shows a key that is untrusted but not withdrawn as a failed check', async () => {
+    state.getToolInstallStore().setState({
+      catalogue: catalogue({
+        installedProblem: KB_TOOL_REJECTION.untrustedKey,
+      }),
+    });
     const root = await open();
 
-    expect(card(root).title).toBe('Needs an update to run');
-    expect(loader.loadTool).not.toHaveBeenCalled();
+    expect(card(root).title).toBe('Drone failed its check');
+    expect(buttons(root)).toEqual(['Back', 'Turn off Drone']);
+  });
+
+  it('names the tool whose data is kept when it stopped working', async () => {
+    await open();
+
+    expect(JSON.stringify(renderer?.toJSON())).toContain(
+      'The rest of Kitbag still works, and Drone’s data is kept.',
+    );
+  });
+
+  it.each([
+    KB_TOOL_REJECTION.io,
+    KB_TOOL_REJECTION.handoff,
+    KB_TOOL_REJECTION.internal,
+    TOOL_LOAD_CODE.unverified,
+    'E_TOOL_NOT_YET_NAMED',
+  ])('goes Home for a load that failed with %s', async (code) => {
+    await failsVerify(code);
+    await open();
+
+    expect(renderer?.toJSON()).toBeNull();
+    expect(router.dismissTo).toHaveBeenCalledWith('/');
   });
 
   it.each([KB_TOOL_REJECTION.notInstalled, KB_TOOL_REJECTION.stopped])(

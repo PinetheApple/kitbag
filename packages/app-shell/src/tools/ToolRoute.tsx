@@ -10,7 +10,7 @@ import {
   downloadedToolHost,
   useCompiledTools,
 } from './compiledToolsContext.ts';
-import { brokenInstallFailure, loadFailure } from './toolFailure.ts';
+import { catalogueFailure, loadFailure } from './toolFailure.ts';
 import { ToolErrorBoundary } from './ToolErrorBoundary.tsx';
 import { ToolFailureScreen } from './ToolFailureScreen.tsx';
 import {
@@ -60,11 +60,11 @@ function useCatalogue() {
 function useLoadEnded(
   id: string,
   result: ToolLoadResult | undefined,
-  mounting: boolean,
+  screenShown: boolean,
 ): void {
   useEffect(() => {
-    if (result !== undefined && !mounting) endToolLoading(id);
-  }, [id, result, mounting]);
+    if (result !== undefined && !screenShown) endToolLoading(id);
+  }, [id, result, screenShown]);
 }
 
 export function ToolRoute() {
@@ -85,9 +85,7 @@ export function ToolRoute() {
       ? screenFor(result.plugin, segments)
       : undefined;
   const failure =
-    tool === undefined
-      ? null
-      : (brokenInstallFailure(tool) ?? loadFailure(result));
+    tool === undefined ? null : (catalogueFailure(tool) ?? loadFailure(result));
   useLoadEnded(id, result, screen !== undefined);
 
   if (unreadable) return <HomeRedirect />;

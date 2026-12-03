@@ -21,11 +21,10 @@ import {
   NO_TOOL_DATA,
   useToolInstall,
 } from '@kitbag/core-state';
-import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef } from 'react';
 import { Text, View } from 'react-native';
 
-import { HOME_ROUTE } from '@/home/toolRoutes';
+import { useBackOrHome } from '@/runtime/backOrHome';
 import { SettingsFrame } from '@/settings/SettingsFrame';
 import { catalogueToolIcon } from '@/settings/toolPageModel';
 import { DATA_LABEL, dataValue } from '@/settings/toolPageText';
@@ -69,8 +68,7 @@ function turnOff(toolId: string): void {
 
 // Applied once the screen is gone: while it is focused, a stopped or
 // switched-off tool makes the route's gate leave for Home instead.
-function useLeave(toolId: string, failure: ToolFailure) {
-  const router = useRouter();
+function useStopOnLeave(toolId: string, failure: ToolFailure): () => void {
   const turningOff = useRef(false);
   useEffect(() => {
     const leaving = turningOff;
@@ -80,15 +78,9 @@ function useLeave(toolId: string, failure: ToolFailure) {
       if (leaving.current) turnOff(toolId);
     };
   }, [toolId, failure]);
-  const back = useCallback(() => {
-    if (router.canGoBack()) router.back();
-    else router.replace(HOME_ROUTE);
-  }, [router]);
-  const backTurningOff = useCallback(() => {
+  return useCallback(() => {
     turningOff.current = true;
-    back();
-  }, [back]);
-  return { back, turnOff: backTurningOff };
+  }, []);
 }
 
 function Hero({ tool }: { readonly tool: ToolCatalogueTool }) {
@@ -150,7 +142,12 @@ export function ToolFailureScreen({ toolId, failure }: ToolFailureScreenProps) {
   const catalogue = useToolInstall((s) => s.catalogue);
   const data = useToolInstall((s) => s.data[toolId]) ?? NO_TOOL_DATA;
   const { openToolPage } = useSettingsRoutes();
-  const leave = useLeave(toolId, failure);
+  const back = useBackOrHome();
+  const turnOffOnLeave = useStopOnLeave(toolId, failure);
+  const backTurningOff = useCallback(() => {
+    turnOffOnLeave();
+    back();
+  }, [turnOffOnLeave, back]);
   const handleOpenPage = useCallback(() => {
     openToolPage(toolId);
   }, [openToolPage, toolId]);
@@ -166,13 +163,13 @@ export function ToolFailureScreen({ toolId, failure }: ToolFailureScreenProps) {
     <FailureDock
       failure={failure}
       name={name}
-      onBack={leave.back}
-      onTurnOff={leave.turnOff}
+      onBack={back}
+      onTurnOff={backTurningOff}
       onOpenPage={handleOpenPage}
     />
   );
   return (
-    <SettingsFrame title={name} onBack={leave.back} overlay={dock}>
+    <SettingsFrame title={name} onBack={back} overlay={dock}>
       <Card
         emphasis={text.tone}
         statusIcon={text.icon}

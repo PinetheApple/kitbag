@@ -86,14 +86,6 @@ export function installedManifestOf(
     : undefined;
 }
 
-export function findInstalledManifest(
-  catalogue: ToolCatalogue,
-  builtIds: readonly string[],
-  id: string,
-): ToolInstalledManifest | undefined {
-  return installedManifestOf(findDownloadedTool(catalogue, builtIds, id));
-}
-
 export function routesDeclared(
   plugin: ToolPlugin,
   manifestRoutes: readonly string[],
