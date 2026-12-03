@@ -78,7 +78,7 @@ const realSources: NativeSources = {
     join(
       import.meta.dirname,
       '..',
-      'android/src/main/java/com/kitbag/corenative/tools/ToolRejected.kt',
+      'android/src/github/java/com/kitbag/corenative/tools/ToolRejected.kt',
     ),
     'utf8',
   ),
@@ -86,7 +86,15 @@ const realSources: NativeSources = {
     join(
       import.meta.dirname,
       '..',
-      'android/src/main/java/com/kitbag/corenative/tools/ToolInstallCodes.kt',
+      'android/src/github/java/com/kitbag/corenative/tools/ToolInstallCodes.kt',
+    ),
+    'utf8',
+  ),
+  distribution: readFileSync(
+    join(
+      import.meta.dirname,
+      '..',
+      'android/src/main/java/com/kitbag/corenative/Distribution.kt',
     ),
     'utf8',
   ),
@@ -534,6 +542,17 @@ describe('parseKotlinCodeEnum', () => {
         'PREFIX',
       ),
     ).toThrow();
+  });
+});
+
+describe('collectConstants (distribution)', () => {
+  it('reads the distributions from Distribution.kt', () => {
+    const c = collectConstants(realSources);
+    expect(c.distributions).toEqual([
+      { name: 'Github', value: 'DISTRIBUTION_GITHUB' },
+      { name: 'Fdroid', value: 'DISTRIBUTION_FDROID' },
+    ]);
+    expect(renderConstants(c)).toContain("  fdroid: 'DISTRIBUTION_FDROID',");
   });
 });
 

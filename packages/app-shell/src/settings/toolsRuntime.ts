@@ -1,4 +1,4 @@
-import { nativeToolInstaller } from '@kitbag/core-native';
+import { downloadsTools, nativeToolInstaller } from '@kitbag/core-native';
 import {
   configureToolInstall,
   configureToolsPersistence,
@@ -28,15 +28,16 @@ configureToolsPersistence(
   ),
 );
 
-configureToolInstall({
-  native: nativeToolInstaller(),
-  toolData: getDatabase().toolData,
-});
+if (downloadsTools()) {
+  configureToolInstall({
+    native: nativeToolInstaller(),
+    toolData: getDatabase().toolData,
+  });
+  void getToolInstallStore().getState().refresh();
+}
 
 followDownloadedSwitches(
   BUILT_TOOL_IDS,
   getToolInstallStore(),
   getToolsStore(),
 );
-
-void getToolInstallStore().getState().refresh();

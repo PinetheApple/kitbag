@@ -31,9 +31,13 @@ const native = vi.hoisted(() => ({
 
 const stored = vi.hoisted(() => new Map<string, string>());
 
+const downloadsTools = vi.hoisted(() => vi.fn<() => boolean>());
+const nativeToolInstaller = vi.hoisted(() => vi.fn(() => native));
+
 vi.mock('@kitbag/core-native', async (original) => ({
   ...(await original<Record<string, unknown>>()),
-  nativeToolInstaller: () => native,
+  downloadsTools,
+  nativeToolInstaller,
 }));
 
 vi.mock('@/runtime/database', () => ({
@@ -77,6 +81,7 @@ let land: (catalogue: ToolCatalogue) => void = () => undefined;
 beforeEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
+  downloadsTools.mockReturnValue(true);
   native.downloads.mockResolvedValue(KB_TOOL_DOWNLOADS.on);
   native.catalogue.mockReturnValue(
     new Promise((resolve) => {
@@ -132,5 +137,14 @@ describe('toolsRuntime', () => {
     act(() => {
       home?.unmount();
     });
+  });
+
+  it('never reaches the native installer on a build without tool downloads', async () => {
+    downloadsTools.mockReturnValue(false);
+
+    await import('./toolsRuntime.ts');
+
+    expect(nativeToolInstaller).not.toHaveBeenCalled();
+    expect(native.catalogue).not.toHaveBeenCalled();
   });
 });

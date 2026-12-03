@@ -14,6 +14,7 @@ const root = vi.hoisted(() => ({
   runtimes: [] as string[],
   stackOptions: undefined as { readonly contentStyle?: unknown } | undefined,
   passThrough: ({ children }: { readonly children?: ReactNode }) => children,
+  downloadsTools: vi.fn(() => true),
   checkToolStatus: vi.fn(),
   nativeToolInstaller: vi.fn(),
   updateCheck: undefined as { readonly checkStatus: () => unknown } | undefined,
@@ -80,6 +81,7 @@ vi.mock('@kitbag/core-state', () => ({
 }));
 vi.mock('@kitbag/core-native', async (original) => ({
   ...(await original<Record<string, unknown>>()),
+  downloadsTools: root.downloadsTools,
   checkToolStatus: root.checkToolStatus,
   nativeToolInstaller: root.nativeToolInstaller,
 }));
@@ -172,7 +174,7 @@ describe('root layout', () => {
     });
   });
 
-  it('starts the app without checking tool status or touching the tools module', async () => {
+  it('starts a download build without checking tool status or touching the tools module', async () => {
     renderRoot();
     await new Promise((resolve) => {
       setTimeout(resolve, 0);
@@ -180,6 +182,7 @@ describe('root layout', () => {
 
     expect(root.checkToolStatus).not.toHaveBeenCalled();
     expect(root.nativeToolInstaller).not.toHaveBeenCalled();
+    expect(root.updateCheck).toBeDefined();
     void root.updateCheck?.checkStatus();
     expect(root.checkToolStatus).toHaveBeenCalledOnce();
   });
