@@ -184,9 +184,27 @@ expect_eslint_args "  eslint lints the whole tree" eslint . --max-warnings 0
 ESLINT_FAILS=1 run_lint "$dir"
 expect_status "an eslint violation fails the whole-tree run" "$EXIT_LINT_FAILED" "eslint"
 
+echo "--cpp"
+dir=$(make_fixture)
+stage "$dir" native/audio_core/src/engine.cpp
+ESLINT_FAILS=1 run_lint "$dir" --cpp
+expect_status "--cpp ignores the TS tree" "$EXIT_OK"
+expect_eslint_not_called "  and eslint is not called"
+if [[ -f $CLANG_FORMAT_ARGS && $(<"$CLANG_FORMAT_ARGS") == *native/audio_core/src/engine.cpp* ]]; then
+  pass "  clang-format gets the C++"
+else
+  fail "  clang-format gets the C++" "$LINT_OUTPUT"
+fi
+
+dir=$(make_fixture)
+printf '%s\n' {1..401} > "$dir/native/audio_core/src/long.cpp"
+run_lint "$dir" --cpp
+expect_status "--cpp still gates file length" "$EXIT_LINT_FAILED" "401 lines exceeds"
+
 echo "usage"
 run_lint "$dir" --help
 expect_status "--help documents --staged" "$EXIT_USAGE" "--staged"
+expect_status "--help documents --cpp" "$EXIT_USAGE" "--cpp"
 run_lint "$dir" --bogus
 expect_status "an unknown option is a usage error" "$EXIT_USAGE" "--bogus"
 expect_eslint_not_called "  and lints nothing"

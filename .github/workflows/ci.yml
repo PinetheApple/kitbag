@@ -22,16 +22,27 @@ jobs:
     runs-on: ubuntu-24.04
     # audio_source_verify's TestDestroyWhileRunning hangs rather than fails on a
     # join deadlock; without this it burns the default runner limit instead.
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Install build tools
+      # clang-format 18-22 reformat files 23 accepts; Ubuntu ships none newer than 18.
+      - name: Install build tools — ninja, clang-format and clang-tidy 23 from apt.llvm.org
         timeout-minutes: 5
-        run: sudo apt-get $APT_OPTS update && sudo apt-get $APT_OPTS install -y ninja-build
+        run: |
+          curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key | sudo gpg --dearmor -o /usr/share/keyrings/llvm.gpg
+          echo "deb [signed-by=/usr/share/keyrings/llvm.gpg] https://apt.llvm.org/noble/ llvm-toolchain-noble-23 main" \
+            | sudo tee /etc/apt/sources.list.d/llvm-23.list
+          sudo apt-get $APT_OPTS update
+          sudo apt-get $APT_OPTS install -y ninja-build clang-format-23 clang-tidy-23
+          echo /usr/lib/llvm-23/bin >> "$GITHUB_PATH"
       - name: Configure
-        run: cmake -S native/audio_core -B native/audio_core/build -G Ninja -DKITBAG_BUILD_TOOLS=ON
+        run: cmake -S native/audio_core -B native/audio_core/build -G Ninja -DKITBAG_BUILD_TOOLS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
       - name: Build
         run: cmake --build native/audio_core/build
+      - name: Native lint — clang-format, clang-tidy gates, 400-line files
+        run: |
+          clang-format --version && clang-tidy --version
+          bash scripts/lint.sh --cpp
       - name: Metronome — render offline, assert onsets against the beat grid
         run: ./native/audio_core/build/metronome_verify
       - name: ABI — exercise the exported C surface against the shared library

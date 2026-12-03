@@ -12,13 +12,14 @@ readonly ESLINT_PATHSPECS=('*.js' '*.mjs' '*.cjs' '*.ts' '*.tsx')
 
 usage() {
   cat <<USAGE
-usage: lint.sh [--staged]
+usage: lint.sh [--staged | --cpp]
 
 The mechanical lint gate (CONTRIBUTING.md): clang-format, clang-tidy and file
 length over the C++ core, then eslint over the TS/JS workspace.
 
   (no flag)   lint the whole tree, as preflight and CI do
   --staged    lint only staged files; the pre-commit hook runs this
+  --cpp       the whole tree's C++ checks only, no eslint; CI's native job
 
 exit ${EXIT_OK}    no violations
 exit ${EXIT_LINT_FAILED}    at least one violation
@@ -29,9 +30,11 @@ USAGE
 }
 
 staged_only=false
+cpp_only=false
 case ${1:-} in
   '') ;;
   --staged) staged_only=true ;;
+  --cpp) cpp_only=true ;;
   -h | --help)
     usage
     exit "$EXIT_USAGE"
@@ -108,7 +111,9 @@ if [[ ${#files[@]} -gt 0 ]]; then
 fi
 
 # --- TS/JS: eslint ------------------------------------------------------------
-if [[ ! -f package.json ]]; then
+if $cpp_only; then
+  exit "$fail"
+elif [[ ! -f package.json ]]; then
   echo "lint: no package.json — skipping eslint"
 elif $staged_only; then
   mapfile -d '' -t ts_files < <(git diff --cached --name-only -z --diff-filter=ACMR -- "${ESLINT_PATHSPECS[@]}")
