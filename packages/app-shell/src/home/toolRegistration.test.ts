@@ -24,6 +24,12 @@ describe.each([
     icon: 'polyrhythm',
     route: '/intonation',
   },
+  {
+    id: TOOL_ID.earTrainer,
+    name: 'Ear trainer',
+    icon: 'earTrainer',
+    route: '/ear-trainer',
+  },
 ] as const)('$name in the shell', ({ id, name, icon, route }) => {
   it('has a Home tile that opens its route', () => {
     const entry = HOME_TOOLS.find((tool) => tool.id === id);

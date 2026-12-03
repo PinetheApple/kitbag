@@ -117,6 +117,16 @@ describe('a tool built into a later version', () => {
     ).toContain(TOOL_ID.intonation);
   });
 
+  it('starts the Ear trainer off on an existing install', () => {
+    const shipped: ToolsHistory = {
+      builtBeforeTracking: TOOL_IDS_BEFORE_SWITCH_TRACKING,
+      existingInstall: () => true,
+    };
+    expect(
+      toolsPersistence(memory().stored, BUILT_TOOL_IDS, shipped).load(),
+    ).toContain(TOOL_ID.earTrainer);
+  });
+
   it('keeps the switch the user set across a restart', () => {
     const { stored } = memory();
     toolsPersistence(stored, ROSTER, FRESH).load();

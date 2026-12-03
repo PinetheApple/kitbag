@@ -251,7 +251,7 @@ describe('Ear trainer', () => {
     const install = vi.fn();
     const screen = await mount({
       withDrone: false,
-      props: { onInstallDrone: install },
+      props: { onDroneAction: install },
     });
     expect(screen.has('Drone is not installed')).toBe(true);
     expect(
@@ -291,6 +291,19 @@ describe('Ear trainer', () => {
     const screen = await mount({ withDrone: false, droneAtRegister: true });
     expect(screen.has('Drone is not installed')).toBe(true);
     expect(screen.has('Cadence · degrees 1–7')).toBe(true);
+  });
+
+  it('offers to turn a switched-off Drone on while Cadence keeps working', async () => {
+    const turnOn = vi.fn();
+    const screen = await mount({
+      withDrone: false,
+      props: { droneAbsence: 'switchedOff', onDroneAction: turnOn },
+    });
+    expect(screen.has('Drone is off')).toBe(true);
+    expect(screen.has('Drone is not installed')).toBe(false);
+    expect(screen.has('Cadence · degrees 1–7')).toBe(true);
+    await screen.press('Turn on Drone');
+    expect(turnOn).toHaveBeenCalledOnce();
   });
 
   it('plays nothing more once the session ends during the cadence', async () => {

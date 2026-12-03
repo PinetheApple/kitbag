@@ -3,10 +3,10 @@ import {
   LETTER_PITCH_CLASSES,
   modulo,
   SEMITONES_PER_OCTAVE,
+  type DroneAbsence,
   type Letter,
 } from '@kitbag/core-plugin-api';
 
-import type { DroneAbsence } from '../drone.ts';
 import {
   bestBandForTarget,
   type AnswerLimit,

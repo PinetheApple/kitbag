@@ -25,6 +25,14 @@ void Metronome::PauseRun() {
   count_in_armed_ = armed;
 }
 
+void Metronome::ApplyHalt(Halt halt) {
+  if (halt == Halt::kPause) {
+    PauseRun();
+  } else {
+    StopRun();
+  }
+}
+
 void Metronome::ArmCountIn() {
   counting_in_ = count_in_armed_ && count_in_bars_ != kCountInOff;
   count_in_armed_ = false;

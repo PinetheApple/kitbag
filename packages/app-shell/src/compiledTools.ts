@@ -1,5 +1,6 @@
 import { polyRatioLabel } from '@kitbag/core-state';
 import { register as registerDrone } from '@kitbag/tool-drone';
+import { register as registerEarTrainer } from '@kitbag/tool-ear-trainer';
 import { register as registerIntonation } from '@kitbag/tool-intonation';
 import { countInLabel, useCustomSoundViews } from '@kitbag/tool-metronome';
 import { register as registerStems } from '@kitbag/tool-stems';
@@ -19,6 +20,7 @@ export const compiledTools = {
   host,
   drone: withProvidedDrone(registerDrone(host)),
   intonation: registerIntonation(host),
+  earTrainer: registerEarTrainer(host),
   stems: registerStems(host),
   sync: registerSync(),
   tuner: registerTuner(),

@@ -217,6 +217,7 @@ class Metronome {
   void SetLatencyPreservingPhase(double latency_ms);
   void StopRun();
   void PauseRun();
+  void ApplyHalt(Halt halt);
   void ArmCountIn();
   void ArmCountInAt(const Command& command);
   bool ScheduledCountInLive() const;

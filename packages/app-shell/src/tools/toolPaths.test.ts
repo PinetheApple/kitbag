@@ -9,7 +9,8 @@ import { BUILT_TOOL_IDS, TOOL_ID } from '@/home/registry';
 import { TOOL_ROUTE_PREFIX } from '@/toolHost/bundleContract';
 
 import {
-  findInstalledManifest,
+  findDownloadedTool,
+  installedManifestOf,
   routesDeclared,
   screenFor,
 } from './toolPaths.ts';
@@ -105,7 +106,7 @@ describe('routesDeclared', () => {
   });
 });
 
-describe('findInstalledManifest', () => {
+describe('installedManifestOf a downloaded tool', () => {
   const manifest = manifestOf({ routes: [ROOT] });
   const catalogue = (tool: ReturnType<typeof catalogueTool>) => ({
     hostVersionName: null,
@@ -119,9 +120,11 @@ describe('findInstalledManifest', () => {
       installedVersion: '1.0.0',
       installedManifest: manifest,
     });
-    expect(findInstalledManifest(catalogue(tool), BUILT_TOOL_IDS, ID)).toBe(
-      manifest,
-    );
+    expect(
+      installedManifestOf(
+        findDownloadedTool(catalogue(tool), BUILT_TOOL_IDS, ID),
+      ),
+    ).toBe(manifest);
   });
 
   it.each([
@@ -135,9 +138,11 @@ describe('findInstalledManifest', () => {
       }),
     ],
   ])('skips a tool that is %s', (_, tool) => {
-    expect(findInstalledManifest(catalogue(tool), BUILT_TOOL_IDS, ID)).toBe(
-      undefined,
-    );
+    expect(
+      installedManifestOf(
+        findDownloadedTool(catalogue(tool), BUILT_TOOL_IDS, ID),
+      ),
+    ).toBe(undefined);
   });
 
   it('never resolves a compiled-in tool', () => {
@@ -146,7 +151,9 @@ describe('findInstalledManifest', () => {
       installedManifest: manifest,
     });
     expect(
-      findInstalledManifest(catalogue(tuner), BUILT_TOOL_IDS, TOOL_ID.tuner),
+      installedManifestOf(
+        findDownloadedTool(catalogue(tuner), BUILT_TOOL_IDS, TOOL_ID.tuner),
+      ),
     ).toBeUndefined();
   });
 });

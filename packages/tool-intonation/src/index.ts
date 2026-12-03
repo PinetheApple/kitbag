@@ -1,6 +1,5 @@
 export * from './logic.ts';
 export { manifest } from './manifest.ts';
-export type { DroneAbsence } from './drone.ts';
 export {
   register,
   type IntonationPlugin,

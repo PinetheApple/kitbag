@@ -1,9 +1,9 @@
 import { createThemedStyles } from '@kitbag/core-design';
+import type { DroneAbsence } from '@kitbag/core-plugin-api';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
 import type { EarSettings, HoldSettings } from '../context.ts';
-import type { DroneAbsence } from '../drone.ts';
 import type { IntonationMode, IntonationTarget } from '../logic.ts';
 import { BandLadder } from './BandLadder.tsx';
 import {

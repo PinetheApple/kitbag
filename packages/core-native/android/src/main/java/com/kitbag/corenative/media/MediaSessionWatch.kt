@@ -92,14 +92,19 @@ class MediaSessionWatch(
   private fun follow(id: String, controller: MediaController): Tracked =
     Tracked(controller, SessionCallback(id)).also { controller.registerCallback(it.callback, handler) }
 
-  private fun send() = publish(tracked.map { (id, entry) -> info(id, entry.controller).also(::logSession) })
+  private fun send() =
+    publish(
+      tracked.map { (id, entry) ->
+        info(id, entry.controller).also { logSession(it, entry.controller.playbackState?.state) }
+      },
+    )
 
-  private fun logSession(session: MediaSessionInfo) {
+  private fun logSession(session: MediaSessionInfo, state: Int?) {
     with(session) {
       Log.i(
         SESSIONS_LOG_TAG,
-        "session id=$sessionId package=$packageName playing=$playing positionMs=$positionMs " +
-          "positionUpdatedAtMs=$positionUpdatedAtMs speed=$speed " +
+        "session id=$sessionId package=$packageName state=$state playing=$playing positionMs=$positionMs " +
+          "positionUpdatedAtMs=$positionUpdatedAtMs speed=$speed durationMs=$durationMs " +
           "titleLength=${title?.length ?: -1} artistLength=${artist?.length ?: -1}",
       )
     }

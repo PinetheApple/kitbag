@@ -1,12 +1,11 @@
 import {
   Button,
   createThemedStyles,
+  DockHint,
   space,
-  textRoles,
-  textStyle,
 } from '@kitbag/core-design';
 import { useMemo } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 export interface HoldDockProps {
   readonly listening: boolean;
@@ -22,11 +21,6 @@ const useStyles = createThemedStyles((theme) => ({
     gap: space.chipGap,
     paddingTop: space.sectionGap,
     backgroundColor: theme.color.bg,
-  },
-  hint: {
-    ...textStyle(textRoles.sheetHint),
-    color: theme.color.text2,
-    textAlign: 'center',
   },
 }));
 
@@ -57,7 +51,7 @@ export function HoldDock({
             disabled={!canStart}
             onPress={onStart}
           />
-          <Text style={styles.hint}>{hint}</Text>
+          <DockHint>{hint}</DockHint>
         </>
       )}
     </View>

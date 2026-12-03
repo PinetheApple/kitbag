@@ -10,10 +10,11 @@ import {
   unshared,
   type ScreenInsets,
 } from '@kitbag/core-design';
+import type { DroneAbsence } from '@kitbag/core-plugin-api';
 import { useMemo, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 
-import type { DroneAbsence, TrainerDrone } from '../drone.ts';
+import type { TrainerDrone } from '../drone.ts';
 import type { IntonationMode, IntonationTarget } from '../logic.ts';
 import { DroneCard } from './DroneCard.tsx';
 import { MODE_NAMES } from './earText.ts';

@@ -61,6 +61,7 @@ describe('Home and Arrange with a tool off', () => {
       TOOL_ID.stems,
       TOOL_ID.drone,
       TOOL_ID.intonation,
+      TOOL_ID.earTrainer,
       TOOL_ID.practiceHistory,
     ]);
   });
@@ -70,8 +71,9 @@ describe('Home and Arrange with a tool off', () => {
     const edited = [...shown].reverse();
     const saved = arrangedWithOff(undefined, edited, isOn);
     expect(ids(saved)).toEqual([
-      TOOL_ID.intonation,
+      TOOL_ID.earTrainer,
       TOOL_ID.tuner,
+      TOOL_ID.intonation,
       TOOL_ID.drone,
       TOOL_ID.stems,
       TOOL_ID.library,

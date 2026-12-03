@@ -71,6 +71,7 @@ export * from './components/countSquareState.ts';
 export * from './components/ClickBeatStrip.tsx';
 export * from './components/Button.tsx';
 export * from './components/ButtonRow.tsx';
+export * from './components/DockHint.tsx';
 export * from './components/BeatStrip.tsx';
 export * from './components/Card.tsx';
 export * from './components/CheckListRow.tsx';
