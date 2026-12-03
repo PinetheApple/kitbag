@@ -1,4 +1,5 @@
 import struct
+from collections import namedtuple
 from dataclasses import dataclass
 
 KEY_RANGE = 43
@@ -8,6 +9,14 @@ FINE_TUNE = 52
 COARSE_TUNE = 51
 ROOT_KEY = 58
 VORBIS = 0x10
+FULL_KEY_RANGE = 0x7F00
+CENTS_PER_SEMITONE = 100
+SIGN_BIT = 0x8000
+WORD = 0x10000
+LOW_BYTE = 0xFF
+BYTE_BITS = 8
+
+PresetHeader = namedtuple("PresetHeader", "name program bank first_bag library genre morphology")
 
 
 @dataclass
@@ -65,9 +74,10 @@ def generators(gens, bags, index):
 
 
 def preset_instruments(pdta, bank, program):
-    for i, header in enumerate(pdta["phdr"][:-1]):
-        if header[2] == bank and header[1] == program:
-            first, last = header[3], pdta["phdr"][i + 1][3]
+    headers = [PresetHeader(*record) for record in pdta["phdr"]]
+    for i, header in enumerate(headers[:-1]):
+        if header.bank == bank and header.program == program:
+            first, last = header.first_bag, headers[i + 1].first_bag
             for b in range(first, last):
                 gens = generators(pdta["pgen"], pdta["pbag"], b)
                 if INSTRUMENT in gens:
@@ -77,7 +87,7 @@ def preset_instruments(pdta, bank, program):
 
 
 def to_signed(value):
-    return value - 0x10000 if value & 0x8000 else value
+    return value - WORD if value & SIGN_BIT else value
 
 
 def instrument_zones(pdta, instrument, samples):
@@ -87,10 +97,11 @@ def instrument_zones(pdta, instrument, samples):
         if SAMPLE_ID not in gens:
             continue
         sample = samples[gens[SAMPLE_ID]]
-        key = gens.get(KEY_RANGE, 0x7F00)
+        key = gens.get(KEY_RANGE, FULL_KEY_RANGE)
         root = gens.get(ROOT_KEY, sample.pitch)
-        cents = to_signed(gens.get(FINE_TUNE, 0)) + 100 * to_signed(gens.get(COARSE_TUNE, 0))
-        yield Zone(key & 0xFF, key >> 8, root, cents, sample)
+        coarse = to_signed(gens.get(COARSE_TUNE, 0))
+        cents = to_signed(gens.get(FINE_TUNE, 0)) + CENTS_PER_SEMITONE * coarse
+        yield Zone(key & LOW_BYTE, key >> BYTE_BITS, root, cents, sample)
 
 
 def read_preset(path, bank, program):

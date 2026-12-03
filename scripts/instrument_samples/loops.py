@@ -7,11 +7,13 @@ SEARCH_SECONDS = 0.3
 CROSSFADE_SECONDS = 0.05
 ENVELOPE_SECONDS = 0.05
 SEAM_NEIGHBOURHOOD_SECONDS = 0.005
+CREST_HOLD_SECONDS = 0.002
+EPSILON = 1e-18
 
 
 def moving_rms(x, width):
     kernel = np.ones(width) / width
-    return np.sqrt(np.convolve(x ** 2, kernel, mode="same") + 1e-18)
+    return np.sqrt(np.convolve(x ** 2, kernel, mode="same") + EPSILON)
 
 
 def best_start(x, loop_end, rate):
@@ -22,7 +24,7 @@ def best_start(x, loop_end, rate):
     scores = []
     for start in range(earliest, latest):
         candidate = x[start - width:start]
-        denom = np.linalg.norm(candidate) * np.linalg.norm(reference) + 1e-18
+        denom = np.linalg.norm(candidate) * np.linalg.norm(reference) + EPSILON
         scores.append(np.dot(candidate, reference) / denom)
     return earliest + int(np.argmax(scores))
 
@@ -50,13 +52,13 @@ def seam_ratio(x, loop_start, loop_end, rate):
     steps = np.abs(np.diff(x[loop_end - around:loop_end]))
     steps = np.concatenate([steps, np.abs(np.diff(x[loop_start:loop_start + around]))])
     seam = abs(x[loop_start] - x[loop_end - 1])
-    return float(seam / (np.max(steps) + 1e-18))
+    return float(seam / (np.max(steps) + EPSILON))
 
 
 def limit_crest(x, level, crest, rate):
-    width = max(1, int(0.002 * rate))
+    width = max(1, int(CREST_HOLD_SECONDS * rate))
     ceiling = crest * level
-    wanted = np.minimum(1.0, ceiling / (np.abs(x) + 1e-18))
+    wanted = np.minimum(1.0, ceiling / (np.abs(x) + EPSILON))
     padded = np.pad(wanted, width, mode="edge")
     windows = np.lib.stride_tricks.sliding_window_view(padded, 2 * width + 1)
     held = windows.min(axis=1)
