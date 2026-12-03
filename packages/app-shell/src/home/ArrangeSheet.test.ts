@@ -7,7 +7,7 @@ import {
   DEFAULT_ARRANGEMENT,
   type HomeArrangement,
 } from './arrangement.ts';
-import { TOOL_ID } from './registry.ts';
+import { HOME_TOOLS, TOOL_ID } from './registry.ts';
 
 type Props = Record<string, unknown> & { readonly children?: ReactNode };
 
@@ -76,6 +76,7 @@ function render(arrangement: HomeArrangement) {
     createElement(ArrangeSheet, {
       visible: true,
       arrangement,
+      tools: HOME_TOOLS,
       bottomInset: 0,
       onArrange,
       onDone: () => undefined,

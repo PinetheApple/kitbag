@@ -6,7 +6,11 @@ import {
   KB_TOOL_REJECTION,
   type NativeToolInstaller,
 } from '@kitbag/core-native';
-import { configureToolInstall, getToolInstallStore } from '@kitbag/core-state';
+import {
+  configureToolInstall,
+  getToolBreakerStore,
+  getToolInstallStore,
+} from '@kitbag/core-state';
 import { act, createElement, type ReactNode } from 'react';
 import {
   create,
@@ -238,6 +242,26 @@ describe('Settings, Tools', () => {
     });
     const root = await mount(KB_TOOL_DOWNLOADS.on);
     expect(rowsWithSwitch(root)).toEqual([true]);
+  });
+
+  it('shows a tool the breaker stopped as off, and switching it on clears the stop', async () => {
+    native.catalogue.mockResolvedValue({
+      hostVersionName: '0.31.0',
+      indexProblem: null,
+      highWaterProblem: null,
+      tools: [{ ...RECORDER, installedVersion: '0.9.0' }],
+    });
+    getToolBreakerStore().setState({ stopped: ['recorder'] });
+    const root = await mount(KB_TOOL_DOWNLOADS.on);
+    const toolSwitch = () => root.find((n) => isHost(n, 'Switch'));
+    expect(toolSwitch().props.value).toBe(false);
+
+    act(() => {
+      (toolSwitch().props.onValueChange as (on: boolean) => void)(true);
+    });
+
+    expect(getToolBreakerStore().getState().stopped).toEqual([]);
+    expect(toolSwitch().props.value).toBe(true);
   });
 
   it('names a removed tool the index never listed by its id', async () => {

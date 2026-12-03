@@ -1,4 +1,4 @@
-import { iconGlyphs, type IconName } from '@kitbag/core-design';
+import type { IconName } from '@kitbag/core-design';
 import {
   KB_TOOL_DOWNLOADS,
   KB_TOOL_INSTALL_STAGE,
@@ -15,6 +15,8 @@ import {
   type ToolDataUsage,
   type ToolJob,
 } from '@kitbag/core-state';
+
+import { toolIcon } from '../toolIcon.ts';
 
 export const PAGE_DOCK = {
   install: 'install',
@@ -41,14 +43,6 @@ export interface ToolPageModel {
   readonly card: PageCard | null;
   readonly dock: PageDock;
   readonly keptData: ToolDataUsage | null;
-}
-
-const FALLBACK_ICON: IconName = 'moreTools';
-
-export function toolIcon(icon: string | null): IconName {
-  return icon !== null && icon in iconGlyphs
-    ? (icon as IconName)
-    : FALLBACK_ICON;
 }
 
 export function catalogueToolIcon(tool: ToolCatalogueTool): IconName {

@@ -16,7 +16,6 @@ import { catalogueTool } from './catalogueTool.test-helper.ts';
 import {
   INSTALLED_CARD,
   PAGE_DOCK,
-  toolIcon,
   toolPageModel,
 } from './toolPageModel.ts';
 
@@ -171,13 +170,5 @@ describe('tool page frames', () => {
 
   it('shows the data a removed tool left behind (6e)', () => {
     expect(toolPageModel(TOOL, undefined, ON, KEPT).keptData).toBe(KEPT);
-  });
-});
-
-describe('toolIcon', () => {
-  it('uses the catalogue icon when the app has it, and a neutral one otherwise', () => {
-    expect(toolIcon('mic')).toBe('mic');
-    expect(toolIcon('no-such-icon')).toBe('moreTools');
-    expect(toolIcon(null)).toBe('moreTools');
   });
 });

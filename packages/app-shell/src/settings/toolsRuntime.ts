@@ -44,6 +44,8 @@ followDownloadedSwitches(
   getToolsStore(),
 );
 
+void getToolInstallStore().getState().refresh();
+
 stopWhenSwitchedOff(
   getToolsStore(),
   toolStoppers({

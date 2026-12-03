@@ -1,5 +1,11 @@
 import { space } from '@kitbag/core-design';
-import { DOWNLOAD_OFFER, type DownloadOffer } from '@kitbag/core-state';
+import type { ToolCatalogue } from '@kitbag/core-native';
+import {
+  DOWNLOAD_OFFER,
+  type DownloadOffer,
+  type LastToolTile,
+  type SavedArrangement,
+} from '@kitbag/core-state';
 import { createElement } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -10,7 +16,16 @@ import {
   NAV_BAR,
   renderRecorded,
 } from '../safeAreaInsets.test-helper.ts';
-import { catalogueTool } from '../settings/catalogueTool.test-helper.ts';
+import {
+  catalogueTool,
+  installedManifest,
+} from '../settings/catalogueTool.test-helper.ts';
+
+interface GridTile {
+  readonly id: string;
+  readonly subtext: string;
+  readonly onPress?: () => void;
+}
 
 interface MoreItem {
   readonly tool: { readonly id: string };
@@ -40,11 +55,14 @@ const more = vi.hoisted(() => {
 });
 
 const home = vi.hoisted(() => ({
-  tiles: [] as { readonly id: string }[][],
+  tiles: [] as GridTile[][],
   moreSubtitles: [] as (string | null)[],
   moreSheets: [] as MoreSheet[],
   push: vi.fn<(href: unknown) => void>(),
-  rows: [] as { readonly title: string; readonly subtitle: string }[],
+  rows: [] as {
+    readonly title: string;
+    readonly subtitle?: string | undefined;
+  }[],
   lockedSubtext: undefined as string | undefined,
 }));
 
@@ -64,10 +82,15 @@ const storeState = vi.hoisted(() => ({
   tuning: undefined,
   rows: [],
   failed: false,
-  toolId: undefined,
-  arrangement: undefined,
+  toolId: undefined as string | undefined,
+  tile: undefined as LastToolTile | undefined,
+  arrangement: undefined as SavedArrangement | undefined,
   arrange: () => undefined,
   off: [] as string[],
+  catalogue: null as ToolCatalogue | null,
+  stopped: [] as string[],
+  diedLoading: [] as string[],
+  loaded: true,
 }));
 
 vi.mock(
@@ -88,11 +111,14 @@ vi.mock('@kitbag/core-design', async (original) => {
     ...pure,
     AppBar: () => null,
     Button: () => null,
-    ToolGrid: (props: { readonly tiles: { readonly id: string }[] }) => {
+    ToolGrid: (props: { readonly tiles: GridTile[] }) => {
       home.tiles.push(props.tiles);
       return null;
     },
-    ToolRow: (props: { readonly title: string; readonly subtitle: string }) => {
+    ToolRow: (props: {
+      readonly title: string;
+      readonly subtitle?: string | undefined;
+    }) => {
       home.rows.push(props);
       return null;
     },
@@ -110,6 +136,8 @@ vi.mock('@kitbag/core-state', async (original) => {
     useLastTool: useStore,
     useMetronome: useStore,
     useSongLibrary: useStore,
+    useToolBreaker: useStore,
+    useToolInstall: useStore,
     useTools: useStore,
     useTuner: useStore,
   };
@@ -314,5 +342,156 @@ describe('HomeScreen Play along row', () => {
 
   it('says what Play along does while nothing is locked', () => {
     expect(syncSubtitle(undefined)).toBe(PLAY_ALONG_SUBTEXT);
+  });
+});
+
+describe('HomeScreen downloaded tool tiles', () => {
+  const DRONE_ID = 'drone';
+  const DRONE_ROUTE = `/t/${DRONE_ID}`;
+  const DRONE_SUMMARY = 'Reference tones under your playing';
+  const BUILT_TILES = [
+    TOOL_ID.metronome,
+    TOOL_ID.tuner,
+    TOOL_ID.library,
+    TOOL_ID.stems,
+  ];
+  const CATALOGUE: ToolCatalogue = {
+    hostVersionName: null,
+    indexProblem: null,
+    highWaterProblem: null,
+    tools: [
+      catalogueTool(DRONE_ID, {
+        installedVersion: '1.0.2',
+        installedManifest: installedManifest({
+          name: 'Drone',
+          icon: 'sound',
+          summary: DRONE_SUMMARY,
+          routes: [DRONE_ROUTE],
+          homeTile: { label: 'Drone', route: DRONE_ROUTE },
+        }),
+      }),
+    ],
+  };
+
+  afterEach(() => {
+    Object.assign(storeState, {
+      catalogue: null,
+      off: [],
+      stopped: [],
+      toolId: undefined,
+      tile: undefined,
+      arrangement: undefined,
+      loaded: true,
+    });
+  });
+
+  const shown = () => {
+    home.tiles.length = 0;
+    home.moreSheets.length = 0;
+    home.rows.length = 0;
+    renderRecorded(createElement(HomeScreen));
+    return home.tiles[0] ?? [];
+  };
+
+  const shownIds = () => shown().map((tile) => tile.id);
+
+  it('shows no downloaded tile before the tool list is read', () => {
+    expect(shownIds()).toEqual(BUILT_TILES);
+  });
+
+  it('puts the tile after the other tiles, with its summary', () => {
+    storeState.catalogue = CATALOGUE;
+    const tiles = shown();
+    expect(tiles.map((tile) => tile.id)).toEqual([...BUILT_TILES, DRONE_ID]);
+    expect(tiles.at(-1)?.subtext).toBe(DRONE_SUMMARY);
+  });
+
+  it('opens the tool on its route', () => {
+    storeState.catalogue = CATALOGUE;
+    home.push.mockClear();
+    shown().at(-1)?.onPress?.();
+    expect(home.push.mock.calls).toEqual([[DRONE_ROUTE]]);
+  });
+
+  it('never shows the tile of a tool that is off', () => {
+    storeState.catalogue = CATALOGUE;
+    storeState.off = [DRONE_ID];
+    expect(shownIds()).toEqual(BUILT_TILES);
+  });
+
+  it('never shows the tile of a tool the breaker stopped', () => {
+    storeState.catalogue = CATALOGUE;
+    storeState.stopped = [DRONE_ID];
+    expect(shownIds()).toEqual(BUILT_TILES);
+  });
+
+  it('lists a hidden downloaded tool under More tools', () => {
+    storeState.catalogue = CATALOGUE;
+    storeState.arrangement = [{ toolId: DRONE_ID, size: '1x1', hidden: true }];
+    expect(shownIds()).not.toContain(DRONE_ID);
+    expect(home.moreSheets[0]?.items.map((item) => item.tool.id)).toContain(
+      DRONE_ID,
+    );
+  });
+
+  it('continues to the downloaded tool last used', () => {
+    storeState.catalogue = CATALOGUE;
+    storeState.toolId = DRONE_ID;
+    shown();
+    expect(home.rows[0]).toMatchObject({
+      title: 'Continue · Drone',
+      subtitle: DRONE_SUMMARY,
+    });
+  });
+
+  it('never shows a stopped tool when the tool list lands before the breaker start state', () => {
+    storeState.catalogue = CATALOGUE;
+    storeState.loaded = false;
+    expect(shownIds()).toEqual(BUILT_TILES);
+
+    storeState.loaded = true;
+    storeState.stopped = [DRONE_ID];
+    expect(shownIds()).toEqual(BUILT_TILES);
+  });
+
+  describe('Continue before the tool list is read', () => {
+    const UNSUMMARISED: LastToolTile = {
+      name: 'Drone',
+      icon: 'sound',
+      route: DRONE_ROUTE,
+    };
+    const TILE: LastToolTile = { ...UNSUMMARISED, summary: DRONE_SUMMARY };
+    const continueRow = () => {
+      shown();
+      return home.rows.find((row) => row.title.startsWith('Continue'));
+    };
+
+    it('shows the stored tile of the downloaded tool on the first frame', () => {
+      Object.assign(storeState, { toolId: DRONE_ID, tile: TILE });
+      expect(continueRow()).toMatchObject({
+        title: 'Continue · Drone',
+        subtitle: DRONE_SUMMARY,
+      });
+    });
+
+    it('shows no subtitle for a tool with no summary', () => {
+      Object.assign(storeState, { toolId: DRONE_ID, tile: UNSUMMARISED });
+      expect(continueRow()?.subtitle).toBeUndefined();
+    });
+
+    it('hides it once the read finds the tool removed', () => {
+      Object.assign(storeState, {
+        toolId: DRONE_ID,
+        tile: TILE,
+        catalogue: { ...CATALOGUE, tools: [] },
+      });
+      expect(continueRow()).toBeUndefined();
+    });
+
+    it('hides it while the tool is off', () => {
+      Object.assign(storeState, { toolId: DRONE_ID, tile: TILE });
+      storeState.off = [DRONE_ID];
+      expect(continueRow()).toBeUndefined();
+    });
   });
 });
