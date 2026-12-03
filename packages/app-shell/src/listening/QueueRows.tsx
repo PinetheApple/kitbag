@@ -31,8 +31,7 @@ import {
   useLibrarySongs,
   usePlayOrder,
   useSetlistSpot,
-  useShownSongId,
-  useShownStemSetId,
+  useShownSong,
   useSongPlayer,
   useLiveStemPlayer,
   useStemSongs,
@@ -153,13 +152,14 @@ function SongNowPlaying({ songId }: { readonly songId: number }) {
   );
 }
 
-function nowPlayingRow(songId: number | null, setId: number | null) {
-  if (songId !== null) return <SongNowPlaying songId={songId} />;
-  return setId === null ? null : <StemNowPlaying setId={setId} />;
+function nowPlayingRow(shown: QueuedSong | null) {
+  if (shown === null) return null;
+  if (shown.kind === 'stems') return <StemNowPlaying setId={shown.id} />;
+  return <SongNowPlaying songId={shown.id} />;
 }
 
 export function NowPlaying() {
-  const row = nowPlayingRow(useShownSongId(), useShownStemSetId());
+  const row = nowPlayingRow(useShownSong());
   if (row === null) return null;
   return (
     <>
