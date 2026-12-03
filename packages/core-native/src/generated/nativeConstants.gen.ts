@@ -479,3 +479,12 @@ export const KB_TOOL_LIFECYCLE = {
   stopped: 'TOOL_LIFECYCLE_STOPPED',
 } as const;
 export type KB_TOOL_LIFECYCLE = (typeof KB_TOOL_LIFECYCLE)[keyof typeof KB_TOOL_LIFECYCLE];
+
+/** Outcomes of a tool status check (ToolStatusCheck in ToolInstallCodes.kt). */
+export const KB_TOOL_STATUS_CHECK = {
+  accepted: 'TOOL_STATUS_CHECK_ACCEPTED',
+  unchanged: 'TOOL_STATUS_CHECK_UNCHANGED',
+  rejected: 'TOOL_STATUS_CHECK_REJECTED',
+  offline: 'TOOL_STATUS_CHECK_OFFLINE',
+} as const;
+export type KB_TOOL_STATUS_CHECK = (typeof KB_TOOL_STATUS_CHECK)[keyof typeof KB_TOOL_STATUS_CHECK];

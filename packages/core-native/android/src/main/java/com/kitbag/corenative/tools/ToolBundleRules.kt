@@ -25,6 +25,8 @@ internal class ToolBundleRules(json: JSONObject) {
   val kbtExtension: String = files.getString("kbtExtension")
   val indexFile: String = files.getString("index")
   val indexSigFile: String = files.getString("indexSig")
+  val statusFile: String = files.getString("status")
+  val statusSigFile: String = files.getString("statusSig")
   val keyPinsFile: String = files.getString("keyPins")
 
   val id = Regex(patterns.getString("id"))
@@ -39,6 +41,7 @@ internal class ToolBundleRules(json: JSONObject) {
   val releaseHost: String = release.getString("host")
   val releaseRepo: String = release.getString("repo")
   val releaseDownloadPath: String = release.getString("downloadPath")
+  val releaseLatestDownloadPath: String = release.getString("latestDownloadPath")
   val releaseTagPrefix: String = release.getString("tagPrefix")
   val manifestFields: Set<String> = json.getJSONArray("manifestFields").strings().toSet()
   val bytecodeVersionField: String = runtimeFields.getString("bytecodeVersion")
@@ -53,6 +56,7 @@ internal class ToolBundleRules(json: JSONObject) {
 
   val statusSchemaVersion = statusSchema.getInt("version")
   val statusMaxBytes = statusSchema.getInt("maxBytes")
+  val statusSigMaxBytes = statusSchema.getInt("sigMaxBytes")
   val statusIssuedAt = Regex(statusSchema.getString("issuedAt"))
   val statusSchemaField: String = statusFields.getString("schema")
   val statusIssuedAtField: String = statusFields.getString("issuedAt")

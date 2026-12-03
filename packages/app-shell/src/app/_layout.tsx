@@ -27,6 +27,7 @@ import '@/runtime/readerFocusRuntime';
 import '@/settings/rigRuntime';
 import '@/settings/toolsRuntime';
 import '@/runtime/toolBreakerRuntime';
+import '@/runtime/toolUpdateCheckRuntime';
 
 import '@/global.css';
 

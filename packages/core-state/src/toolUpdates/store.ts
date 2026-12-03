@@ -1,0 +1,78 @@
+import { KB_TOOL_DOWNLOADS, KB_TOOL_STATUS_CHECK } from '@kitbag/core-native';
+
+import { configuredStore } from '../configuredStore.ts';
+
+export const UPDATE_CHECK = {
+  none: 'none',
+  checking: 'checking',
+  upToDate: 'upToDate',
+  offline: 'offline',
+  rejected: 'rejected',
+} as const;
+
+export type UpdateCheck = (typeof UPDATE_CHECK)[keyof typeof UPDATE_CHECK];
+
+export interface ToolUpdateCheckRuntime {
+  readonly downloads: () => Promise<KB_TOOL_DOWNLOADS>;
+  readonly checkStatus: () => Promise<KB_TOOL_STATUS_CHECK>;
+  readonly afterAccepted: () => Promise<unknown>;
+}
+
+export interface ToolUpdateCheckStore {
+  readonly check: UpdateCheck;
+  readonly checkOnFocus: () => void;
+}
+
+const SHOWN: Readonly<Record<KB_TOOL_STATUS_CHECK, UpdateCheck>> = {
+  [KB_TOOL_STATUS_CHECK.accepted]: UPDATE_CHECK.upToDate,
+  [KB_TOOL_STATUS_CHECK.unchanged]: UPDATE_CHECK.upToDate,
+  [KB_TOOL_STATUS_CHECK.offline]: UPDATE_CHECK.offline,
+  [KB_TOOL_STATUS_CHECK.rejected]: UPDATE_CHECK.rejected,
+};
+
+const NO_NATIVE: ToolUpdateCheckRuntime = {
+  downloads: () => Promise.resolve(KB_TOOL_DOWNLOADS.unasked),
+  checkStatus: () => Promise.resolve(KB_TOOL_STATUS_CHECK.offline),
+  afterAccepted: () => Promise.resolve(),
+};
+
+const updateCheck = configuredStore<
+  ToolUpdateCheckRuntime,
+  ToolUpdateCheckStore
+>(
+  'Tool update check',
+  NO_NATIVE,
+  ({ downloads, checkStatus, afterAccepted }, { setState }) => {
+    let running = false;
+
+    const run = async () => {
+      if ((await downloads()) !== KB_TOOL_DOWNLOADS.on) {
+        setState({ check: UPDATE_CHECK.none });
+        return;
+      }
+      setState({ check: UPDATE_CHECK.checking });
+      const outcome = await checkStatus();
+      setState({ check: SHOWN[outcome] });
+      if (outcome === KB_TOOL_STATUS_CHECK.accepted) await afterAccepted();
+    };
+
+    return {
+      check: UPDATE_CHECK.none,
+      checkOnFocus: () => {
+        if (running) return;
+        running = true;
+        run()
+          .catch(() => {
+            setState({ check: UPDATE_CHECK.none });
+          })
+          .finally(() => {
+            running = false;
+          });
+      },
+    };
+  },
+);
+
+export const createToolUpdateCheckStore = updateCheck.create;
+export const configureToolUpdateCheck = updateCheck.configure;
+export const getToolUpdateCheckStore = updateCheck.get;

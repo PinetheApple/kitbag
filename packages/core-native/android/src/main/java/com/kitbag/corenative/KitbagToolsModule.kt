@@ -32,6 +32,7 @@ import com.kitbag.corenative.tools.ToolRejection
 import com.kitbag.corenative.tools.ToolRuntime
 import com.kitbag.corenative.tools.ToolSpace
 import com.kitbag.corenative.tools.ToolStatus
+import com.kitbag.corenative.tools.ToolStatusChecker
 import com.kitbag.corenative.tools.ToolTrust
 import com.kitbag.corenative.tools.VerifiedToolHandoff
 import com.kitbag.corenative.tools.reject
@@ -66,6 +67,7 @@ class KitbagToolsModule(reactContext: ReactApplicationContext) : NativeKitbagToo
   }
 
   private val io: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, IO_THREAD_NAME) }
+  private val checks: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, CHECK_THREAD_NAME) }
   private val pending = mutableSetOf<Promise>()
   private val ownJobs = ConcurrentHashMap.newKeySet<ToolJob>()
   private val rules = ToolBundleRules.bundled
@@ -91,6 +93,9 @@ class KitbagToolsModule(reactContext: ReactApplicationContext) : NativeKitbagToo
       downloader = ToolDownloader(SystemToolConnector),
       space = ToolSpace { reactContext.noBackupFilesDir.usableSpace },
     )
+  }
+  private val statusChecker by lazy {
+    ToolStatusChecker(rules, ToolDownloader(SystemToolConnector), trust) { state.downloads() == ToolDownloads.ON }
   }
   private val catalogue by lazy {
     ToolCatalogueReader(
@@ -122,6 +127,7 @@ class KitbagToolsModule(reactContext: ReactApplicationContext) : NativeKitbagToo
   override fun invalidate() {
     ownJobs.forEach { it.cancel() }
     io.shutdownNow()
+    checks.shutdownNow()
     val unsettled = synchronized(pending) { pending.toList().also { pending.clear() } }
     for (promise in unsettled) promise.reject(ToolRejection.CANCELLED.code, TORN_DOWN)
     super.invalidate()
@@ -162,6 +168,8 @@ class KitbagToolsModule(reactContext: ReactApplicationContext) : NativeKitbagToo
   }
 
   override fun toolCatalogue(promise: Promise) = submit(io, promise) { ToolCatalogueMaps().catalogue(catalogue.read()) }
+
+  override fun checkToolStatus(promise: Promise) = submit(checks, promise) { statusChecker.check().code }
 
   override fun installTool(toolId: String, allowOlder: Boolean, promise: Promise) {
     val job = ToolJob()
@@ -271,6 +279,7 @@ class KitbagToolsModule(reactContext: ReactApplicationContext) : NativeKitbagToo
     val warn: (String, Exception) -> Unit = { message, cause -> Log.w(TAG, message, cause) }
     const val IO_THREAD_NAME = "kitbag-tools-io"
     const val INSTALL_THREAD_NAME = "kitbag-tools-install"
+    const val CHECK_THREAD_NAME = "kitbag-tools-check"
     const val STATE_FILE = ".installer.json"
     const val UNREADABLE_STATE = "tool downloads stay off until it is replaced"
     const val STATUS_FILE = ".status.json"

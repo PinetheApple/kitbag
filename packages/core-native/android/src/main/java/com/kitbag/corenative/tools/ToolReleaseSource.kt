@@ -12,14 +12,17 @@ internal class ToolReleaseSource(private val rules: ToolBundleRules) {
     if (!ok) reject(ToolRejection.INTERNAL, "${rules.releaseHost}/${rules.releaseRepo} is not a release source")
   }
 
-  fun kbtUrl(versionName: String, asset: String): URL {
-    val path = "/${rules.releaseRepo}/${rules.releaseDownloadPath}/${rules.releaseTagPrefix}$versionName/$asset"
-    return try {
+  fun kbtUrl(versionName: String, asset: String): URL =
+    url("/${rules.releaseRepo}/${rules.releaseDownloadPath}/${rules.releaseTagPrefix}$versionName/$asset", asset)
+
+  fun latestUrl(asset: String): URL = url("/${rules.releaseRepo}/${rules.releaseLatestDownloadPath}/$asset", asset)
+
+  private fun url(path: String, asset: String): URL =
+    try {
       URI(HTTPS_SCHEME, rules.releaseHost, path, null).toURL()
     } catch (error: URISyntaxException) {
       reject(ToolRejection.INTERNAL, "no release URL for $asset", error)
     }
-  }
 
   private companion object {
     const val SEPARATOR = '/'

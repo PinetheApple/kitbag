@@ -566,6 +566,21 @@ describe('collectConstants (tool install codes)', () => {
   });
 });
 
+describe('collectConstants (tool status checks)', () => {
+  it('reads the status check outcomes from ToolInstallCodes.kt', () => {
+    const c = collectConstants(realSources);
+    expect(c.toolStatusChecks.map((s) => s.name)).toEqual([
+      'Accepted',
+      'Unchanged',
+      'Rejected',
+      'Offline',
+    ]);
+    expect(renderConstants(c)).toContain(
+      "  offline: 'TOOL_STATUS_CHECK_OFFLINE',",
+    );
+  });
+});
+
 describe('collectConstants (tool rejections)', () => {
   it('reads the Kotlin verifier codes from ToolRejected.kt', () => {
     const c = collectConstants(realSources);

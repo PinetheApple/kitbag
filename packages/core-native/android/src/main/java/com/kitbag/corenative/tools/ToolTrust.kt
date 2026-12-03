@@ -75,6 +75,8 @@ internal class ToolTrust(
 
   override fun pauses(id: String): Boolean = newest.pauses(id)
 
+  val issuedAtMs: Long get() = newest.issuedAtMs
+
   @Synchronized
   fun accept(signed: SignedToolStatus): Boolean {
     val status = ToolStatusVerifier(rules, keys).verify(signed)

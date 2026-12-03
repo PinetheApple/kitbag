@@ -1,0 +1,169 @@
+package com.kitbag.corenative.tools
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.ByteArrayInputStream
+import java.io.InputStream
+import java.net.HttpURLConnection
+import java.net.UnknownHostException
+
+class ToolStatusCheckTest {
+  private class CountingStream(bytes: ByteArray) : InputStream() {
+    private val source = ByteArrayInputStream(bytes)
+    var read = 0
+
+    override fun read(): Int = source.read().also { if (it >= 0) read++ }
+
+    override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
+      source.read(buffer, offset, length).also { if (it > 0) read += it }
+  }
+
+  private val revocation = TestToolKey.generate("revocation-1")
+  private val forger = TestToolKey.generate("forger")
+  private val tools = TestToolKey.generate("tools-1")
+  private val store = MemoryStatusStore()
+  private val trust = ToolTrust(
+    TestPins.json(TestStatus.revocation(revocation), TestPins.tool(tools, TestPins.CURRENT)),
+    RULES,
+    TestStatus.parsed(TestStatus.json(revocation.keyId, TestStatus.EARLIER)),
+    store,
+  ) { TestStatus.ms(TestStatus.LATER) }
+  private var downloadsOn = true
+  private val statusUrl = latest(RULES.statusFile)
+  private val sigUrl = latest(RULES.statusSigFile)
+
+  private fun latest(asset: String) =
+    "https://${RULES.releaseHost}/${RULES.releaseRepo}/${RULES.releaseLatestDownloadPath}/$asset"
+
+  private fun pausing(issuedAt: String) =
+    TestStatus.signed(revocation, TestStatus.json(revocation.keyId, issuedAt, disabledTools = listOf(TestTool.ID)))
+
+  private fun pausingNothing(issuedAt: String, signer: TestToolKey = revocation) =
+    TestStatus.signed(signer, TestStatus.json(revocation.keyId, issuedAt))
+
+  private fun serving(status: () -> FakeResponse, signature: () -> FakeResponse) = FakeConnector { url ->
+    when (url.toString()) {
+      statusUrl -> status()
+      sigUrl -> signature()
+      else -> FakeResponse(HttpURLConnection.HTTP_NOT_FOUND)
+    }
+  }
+
+  private fun serving(signed: SignedToolStatus) =
+    serving({ FakeResponse(body = signed.bytes) }, { FakeResponse(body = signed.signature) })
+
+  private fun check(connector: ToolConnector): ToolStatusCheck =
+    ToolStatusChecker(RULES, ToolDownloader(connector), trust) { downloadsOn }.check()
+
+  private fun pausedInCatalogue(): Boolean {
+    val installed = InstalledToolState(TestTool.ID, null, 0, null, null, keyRevoked = false)
+    return ToolLifecycles(trust) { false }.of(installed, null)?.lifecycle == ToolLifecycle.PAUSED_BY_KITBAG
+  }
+
+  @Test
+  fun `fetches the status and its signature from the latest release, and the next catalogue read applies it`() {
+    val connector = serving(pausing(TestStatus.ISSUED_AT))
+    assertFalse(pausedInCatalogue())
+
+    assertEquals(ToolStatusCheck.ACCEPTED, check(connector))
+
+    assertEquals(listOf(statusUrl, sigUrl), connector.opened.map { it.toString() })
+    assertTrue(pausedInCatalogue())
+    assertNotNull(store.saved)
+  }
+
+  @Test
+  fun `the status it already holds is unchanged`() {
+    val connector = serving(pausing(TestStatus.ISSUED_AT))
+    check(connector)
+
+    assertEquals(ToolStatusCheck.UNCHANGED, check(connector))
+    assertTrue(pausedInCatalogue())
+  }
+
+  @Test
+  fun `a status older than the accepted one is rejected and changes nothing`() {
+    check(serving(pausing(TestStatus.LATER)))
+    val kept = store.saved
+
+    assertEquals(ToolStatusCheck.REJECTED, check(serving(pausingNothing(TestStatus.ISSUED_AT))))
+
+    assertTrue(pausedInCatalogue())
+    assertSame(kept, store.saved)
+  }
+
+  @Test
+  fun `a status over the size cap is rejected without reading past it, and its signature is never fetched`() {
+    val over = ByteArray(RULES.statusMaxBytes + 1)
+    val declared = CountingStream(over)
+    val undeclared = CountingStream(ByteArray(RULES.statusMaxBytes * OVERSIZE))
+    val sig = { FakeResponse(body = ByteArray(1)) }
+    val declaring = serving({ FakeResponse(body = over, stream = { declared }) }, sig)
+    val streaming = serving({ FakeResponse(contentLength = UNDECLARED, stream = { undeclared }) }, sig)
+
+    assertEquals(ToolStatusCheck.REJECTED, check(declaring))
+    assertEquals(ToolStatusCheck.REJECTED, check(streaming))
+
+    assertEquals(0, declared.read)
+    assertTrue(undeclared.read <= RULES.statusMaxBytes + 1)
+    assertEquals(listOf(statusUrl), declaring.opened.map { it.toString() })
+    assertEquals(listOf(statusUrl), streaming.opened.map { it.toString() })
+    assertNull(store.saved)
+  }
+
+  @Test
+  fun `a signature over its cap is rejected without reading past it, and the current status stays`() {
+    val signed = pausing(TestStatus.ISSUED_AT)
+    val signature = CountingStream(signed.signature + ByteArray(RULES.statusSigMaxBytes * OVERSIZE))
+    val connector = serving(
+      { FakeResponse(body = signed.bytes) },
+      { FakeResponse(contentLength = UNDECLARED, stream = { signature }) },
+    )
+
+    assertEquals(ToolStatusCheck.REJECTED, check(connector))
+
+    assertTrue(signature.read <= RULES.statusSigMaxBytes + 1)
+    assertFalse(pausedInCatalogue())
+    assertNull(store.saved)
+  }
+
+  @Test
+  fun `a status that fails its signature leaves the accepted one in force`() {
+    check(serving(pausing(TestStatus.ISSUED_AT)))
+    val kept = store.saved
+
+    assertEquals(ToolStatusCheck.REJECTED, check(serving(pausingNothing(TestStatus.LATER, signer = forger))))
+
+    assertTrue(pausedInCatalogue())
+    assertSame(kept, store.saved)
+  }
+
+  @Test
+  fun `no connection, or a release without the status file, is offline`() {
+    val noConnection = FakeConnector { FakeResponse(connectError = UnknownHostException(RULES.releaseHost)) }
+    val missing = FakeConnector { FakeResponse(HttpURLConnection.HTTP_NOT_FOUND) }
+
+    assertEquals(ToolStatusCheck.OFFLINE, check(noConnection))
+    assertEquals(ToolStatusCheck.OFFLINE, check(missing))
+    assertNull(store.saved)
+  }
+
+  @Test
+  fun `with downloads off it opens nothing`() {
+    downloadsOn = false
+    val connector = serving(pausing(TestStatus.ISSUED_AT))
+
+    assertEquals(ToolRejection.DOWNLOADS_OFF, rejectedWith { check(connector) }?.rejection)
+    assertTrue(connector.opened.isEmpty())
+  }
+
+  private companion object {
+    const val OVERSIZE = 4
+    const val UNDECLARED = -1L
+  }
+}

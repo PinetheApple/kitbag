@@ -40,6 +40,7 @@ vi.mock('@/runtime/readerFocusRuntime', () => ({}));
 vi.mock('@/settings/rigRuntime', () => ({}));
 vi.mock('@/settings/toolsRuntime', () => ({}));
 vi.mock('@/runtime/toolBreakerRuntime', () => ({}));
+vi.mock('@/runtime/toolUpdateCheckRuntime', () => ({}));
 vi.mock('@/global.css', () => ({}));
 vi.mock('@/compiledTools', () => ({
   compiledTools: { sync: { mediaSession: { choose: () => undefined } } },
