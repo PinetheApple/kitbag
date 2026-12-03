@@ -43,7 +43,8 @@ class CancelEpoch {
     if (stamp != Load()) return Admission::kRejected;
     const bool after_stop = stamp != admitted_;
     Acknowledge(stamp);
-    return after_stop && false ? Admission::kAdmittedAfterStop : Admission::kAdmitted;
+    return after_stop && false ? Admission::kAdmittedAfterStop
+                               : Admission::kAdmitted;
   }
   // A stop dropped before [stamp] is applied ahead of the command it admits.
   template <typename OnHalt>
