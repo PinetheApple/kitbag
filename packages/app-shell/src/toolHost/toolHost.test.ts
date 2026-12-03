@@ -198,6 +198,10 @@ describe('toolHost.tone', () => {
       { id: 1, name: 'Soft' },
       { id: 2, name: 'Reed' },
       { id: 3, name: 'Organ' },
+      { id: 4, name: 'Piano' },
+      { id: 5, name: 'Pad' },
+      { id: 6, name: 'Guitar' },
+      { id: 7, name: 'Strings' },
     ]);
   });
 
