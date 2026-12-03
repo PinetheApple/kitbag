@@ -19,9 +19,7 @@ import {
 } from './categories.ts';
 import { clickSoundLock, type ClickSoundLock } from '../clickSounds/lock.ts';
 import { flushStandaloneMetronomePersistence } from '../metronome/standalonePersistence.ts';
-import {
-  rehydrateToolStores,
-} from '../toolStore/toolStoreRegistry.ts';
+import { rehydrateToolStores } from '../toolStore/toolStoreRegistry.ts';
 import { getBackup, type BackupDeps } from './runtime.ts';
 
 export type RestoreFailure = ImportFailure | { readonly kind: 'unreadable' };
