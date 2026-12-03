@@ -134,6 +134,7 @@ allowlist, versioned as `hostApi`:
 | `react-native-reanimated`, `react-native-worklets` | Host copies; the spike proved worklets cross bundles with default serialisation. |
 | `react-native-gesture-handler`, `react-native-svg` | Host copies (§13.8: gestures, waveform rendering). |
 | `@kitbag/core-design` | Its public exports: tokens, theme, shared components, `Icon`. |
+| `@kitbag/core-theory` | Its public exports: note names, octaves, key spelling. |
 | `@kitbag/core-plugin-api` | Types only; erased at build. |
 
 **The facade is an argument, not a module.** A tool's entry exports

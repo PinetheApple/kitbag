@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@kitbag/core-plugin-api": "workspace:*",
+    "@kitbag/core-theory": "workspace:*",
     "@kitbag/core-native": "workspace:*",
     "@kitbag/core-db": "workspace:*",
     "zustand": "^5.0.16"

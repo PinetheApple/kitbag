@@ -10,7 +10,8 @@
   },
   "dependencies": {
     "@kitbag/core-design": "workspace:*",
-    "@kitbag/core-plugin-api": "workspace:*"
+    "@kitbag/core-plugin-api": "workspace:*",
+    "@kitbag/core-theory": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
