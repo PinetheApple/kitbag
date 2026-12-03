@@ -1,5 +1,6 @@
 import {
   BarIconButton,
+  Button,
   Card,
   createThemedStyles,
   radii,
@@ -9,13 +10,31 @@ import {
   space,
   textRoles,
   textStyle,
+  type IconName,
 } from '@kitbag/core-design';
 import { Pressable, Text, View } from 'react-native';
 
-import type { TrainerDrone } from '../drone.ts';
+import type { DroneAbsence, TrainerDrone } from '../drone.ts';
 import { droneSubtitle, droneTitle } from './earText.ts';
 
-const MISSING_TITLE = 'Drone is not installed';
+interface AbsentCopy {
+  readonly title: string;
+  readonly action: string;
+  readonly icon: IconName;
+}
+
+const ABSENT_COPY: Readonly<Record<DroneAbsence, AbsentCopy>> = {
+  switchedOff: {
+    title: 'Drone is off',
+    action: 'Turn on Drone',
+    icon: 'settings',
+  },
+  notInstalled: {
+    title: 'Drone is not installed',
+    action: 'Install Drone',
+    icon: 'saveInto',
+  },
+};
 const REASON =
   'The trainer plays its root through Drone, so it can’t start without it.';
 const OPEN_LABEL = 'Drone settings';
@@ -48,17 +67,33 @@ const useStyles = createThemedStyles((theme) => ({
 
 export interface DroneCardProps {
   readonly drone: TrainerDrone;
+  readonly absence: DroneAbsence;
   readonly onOpen: () => void;
+  readonly onAction?: (() => void) | undefined;
 }
 
-export function DroneCard({ drone, onOpen }: DroneCardProps) {
+export function DroneCard({
+  drone,
+  absence,
+  onOpen,
+  onAction,
+}: DroneCardProps) {
   const styles = useStyles();
   if (!drone.installed) {
+    const copy = ABSENT_COPY[absence];
     return (
       <Card emphasis="warning" statusIcon="warning" statusLabel="Warning">
         <View style={styles.body}>
-          <Text style={styles.title}>{MISSING_TITLE}</Text>
+          <Text style={styles.title}>{copy.title}</Text>
           <Text style={styles.reason}>{REASON}</Text>
+          {onAction === undefined ? null : (
+            <Button
+              label={copy.action}
+              icon={copy.icon}
+              size="small"
+              onPress={onAction}
+            />
+          )}
         </View>
       </Card>
     );

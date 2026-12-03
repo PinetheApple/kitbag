@@ -17,8 +17,9 @@ void Player::Play() {
 }
 
 void Player::Pause() {
-  stops_.Cancel();
-  Enqueue({CommandType::kPause});
+  Command command{CommandType::kPause};
+  command.stop_epoch = stops_.Cancel(Halt::kPause);
+  Enqueue(command);
   stream_.StopSource();
 }
 

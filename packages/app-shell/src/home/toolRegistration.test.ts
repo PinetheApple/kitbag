@@ -11,33 +11,40 @@ import { BUILT_TOOL_IDS, HOME_TOOLS, TOOL_ID } from './registry.ts';
 import { TOOL_ROUTES } from './toolRoutes.ts';
 import { toolOnTest } from './toolsOn.ts';
 
-const DRONE_ROUTE = '/drone';
 const NOTHING_STOPPED: readonly string[] = [];
 
 const ids = (tools: readonly { readonly id: string }[]) =>
   tools.map((tool) => tool.id);
 
-describe('the Drone in the shell', () => {
+describe.each([
+  { id: TOOL_ID.drone, name: 'Drone', icon: 'sound', route: '/drone' },
+  {
+    id: TOOL_ID.intonation,
+    name: 'Intonation trainer',
+    icon: 'polyrhythm',
+    route: '/intonation',
+  },
+] as const)('$name in the shell', ({ id, name, icon, route }) => {
   it('has a Home tile that opens its route', () => {
-    const entry = HOME_TOOLS.find((tool) => tool.id === TOOL_ID.drone);
+    const entry = HOME_TOOLS.find((tool) => tool.id === id);
     expect(entry).toMatchObject({
-      name: 'Drone',
-      icon: 'sound',
+      name,
+      icon,
       layout: '1x1',
-      homeTile: { label: 'Drone', route: DRONE_ROUTE },
+      homeTile: { label: name, route },
     });
-    expect(TOOL_ROUTES[TOOL_ID.drone].home).toBe(DRONE_ROUTE);
-    expect(BUILT_TOOL_IDS).toContain(TOOL_ID.drone);
+    expect(TOOL_ROUTES[id].home).toBe(route);
+    expect(BUILT_TOOL_IDS).toContain(id);
   });
 
   it('moves to the More tools rows when its tile is hidden', () => {
     const hidden = applyArrangeAction(
       DEFAULT_ARRANGEMENT,
-      TOOL_ID.drone,
+      id,
       ARRANGE_ACTION.hide,
     );
     const shown = shownArrangement(hidden, toolOnTest([], NOTHING_STOPPED));
-    expect(ids(moreTools(shown))).toContain(TOOL_ID.drone);
+    expect(ids(moreTools(shown))).toContain(id);
   });
 
   it('shows on Home only while it is switched on', () => {
@@ -45,7 +52,7 @@ describe('the Drone in the shell', () => {
       shownArrangement(undefined, toolOnTest(off, NOTHING_STOPPED)).map(
         (tile) => tile.toolId,
       );
-    expect(tiles([])).toContain(TOOL_ID.drone);
-    expect(tiles([TOOL_ID.drone])).not.toContain(TOOL_ID.drone);
+    expect(tiles([])).toContain(id);
+    expect(tiles([id])).not.toContain(id);
   });
 });

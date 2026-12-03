@@ -11,6 +11,7 @@ void RunGridClickAbiTests();
 void RunRigClickAbiTests();
 void RunMetronomeSlotAbiTests();
 void RunRefusedStartAbiTests();
+void RunCancelEpochTests();
 
 }  // namespace abi_test
 

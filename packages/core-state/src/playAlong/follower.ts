@@ -268,7 +268,7 @@ export function follower(
       end(UNLOCK_REASON.trackChanged);
       return;
     }
-    if (lock.track.durationMs !== seen.durationMs)
+    if (seen.durationMs !== null && lock.track.durationMs !== seen.durationMs)
       setState({ lock: { ...lock, track: trackOf(seen) } });
     followReport(current, seen);
   };

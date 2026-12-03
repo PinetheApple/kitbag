@@ -1,6 +1,11 @@
 export * from './logic.ts';
 export { manifest } from './manifest.ts';
-export { register } from './register.tsx';
+export type { DroneAbsence } from './drone.ts';
+export {
+  register,
+  type IntonationPlugin,
+  type IntonationScreenProps,
+} from './register.tsx';
 export {
   TuneByEarScreen,
   type ScreenInsets,

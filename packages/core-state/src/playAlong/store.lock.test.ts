@@ -7,6 +7,7 @@ import { songRow } from '../tempoLadder/libraryRows.test-helper.ts';
 import { BPM_SOURCE } from '../tempoLadder/sources.ts';
 import { TAPS_TO_SET_TEMPO } from '../tapTempo/tapTempo.ts';
 import { createTempoLadderStore } from '../tempoLadder/store.ts';
+import { UNLOCK_REASON } from './lockOutcome.ts';
 import {
   BPM,
   FRAMES_PER_MS,
@@ -26,6 +27,7 @@ const RETAPPED_SONG_SEC = 10.1;
 const LATE_MS = 40;
 const FOUR_FOUR_BARS_BACK = 6;
 const FOUR_FOUR_BAR_SEC = 2;
+const PRECISION = 9;
 
 afterEach(() => {
   vi.useRealTimers();
@@ -142,6 +144,71 @@ describe('tap along to lock', () => {
     fake.store.getState().setBpm(BPM / 2);
     expect(fake.anchors().at(-1)?.[2]).toBe(BPM / 2);
     expect(fake.store.getState().lock?.bpm).toBe(BPM / 2);
+  });
+});
+
+describe('a pause while locked from taps', () => {
+  const PAUSE_MS = 5000;
+  const lockedTrackMs = snapshot().durationMs;
+
+  function reportPauseDroppedPosition(
+    fake: ReturnType<typeof tapped>,
+    durationMs: number | null,
+  ) {
+    fake.report([
+      snapshot({
+        playing: false,
+        speed: 0,
+        positionMs: 0,
+        positionUpdatedAtMs: Date.now(),
+        durationMs,
+      }),
+    ]);
+  }
+
+  it('keeps the lock when the player reports position 0 with the pause', () => {
+    const fake = tapped();
+    reportPauseDroppedPosition(fake, lockedTrackMs);
+    expect(fake.store.getState().lock).toBeDefined();
+    expect(fake.store.getState().unlockReason).toBeUndefined();
+  });
+
+  it('keeps the lock and its track when the pause report drops the duration', () => {
+    const fake = tapped();
+    reportPauseDroppedPosition(fake, null);
+    expect(fake.store.getState().unlockReason).toBeUndefined();
+    expect(fake.store.getState().lock?.track.durationMs).toBe(lockedTrackMs);
+  });
+
+  it('anchors again on the reported position once play resumes', () => {
+    const fake = tapped();
+    reportPauseDroppedPosition(fake, null);
+    vi.advanceTimersByTime(PAUSE_MS);
+    const anchored = fake.anchors().length;
+    const resumed = snapshot({ positionUpdatedAtMs: Date.now() });
+    fake.report([resumed]);
+    expect(fake.store.getState().lock).toBeDefined();
+    expect(fake.anchors()).toHaveLength(anchored + 1);
+    const [songSec] = fake.anchors().at(-1) ?? [];
+    const resumedSec = (resumed.positionMs ?? Number.NaN) / MS_PER_SECOND;
+    expect(songSec).toBeCloseTo(
+      FOUR_FOUR_BARS_BACK * FOUR_FOUR_BAR_SEC + resumedSec - TAP_SONG_SEC,
+      PRECISION,
+    );
+  });
+
+  it('ends the lock at once on a playing report with no duration', () => {
+    const fake = tapped();
+    fake.report([snapshot({ durationMs: null })]);
+    expect(fake.store.getState().lock).toBeUndefined();
+    expect(fake.store.getState().unlockReason).toBe(UNLOCK_REASON.trackChanged);
+  });
+
+  it('still ends on a new track that reports no duration', () => {
+    const fake = tapped();
+    fake.report([snapshot({ title: 'Next song', durationMs: null })]);
+    expect(fake.store.getState().lock).toBeUndefined();
+    expect(fake.store.getState().unlockReason).toBe(UNLOCK_REASON.trackChanged);
   });
 });
 

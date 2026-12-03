@@ -13,10 +13,15 @@ vi.mock('react-native', () => ({
 
 const world = vi.hoisted(() => {
   const drawn: Partial<Record<string, Props>> = {};
-  return { lock: undefined as object | undefined, drawn };
+  return {
+    lock: undefined as object | undefined,
+    line: { lead: '', rung: '', sourced: false },
+    drawn,
+  };
 });
 
-vi.mock('@kitbag/core-state', () => ({
+vi.mock('@kitbag/core-state', async (original) => ({
+  ...(await original<Record<string, unknown>>()),
   soundChipLabel: () => '',
   useMediaSessions: <T,>(selector: (state: Record<string, unknown>) => T) =>
     selector({
@@ -36,7 +41,7 @@ vi.mock('./playAlongHooks.ts', () => ({
     selector({ lock: world.lock, pattern: { sounds: {} } }),
   useSessionWatchWhileLocked: () => undefined,
   useLibraryWatch: () => undefined,
-  useTempoLine: () => ({ bpm: null, line: { lead: '', rung: '' } }),
+  useTempoLine: () => ({ bpm: null, line: world.line }),
 }));
 
 vi.mock('./useAccessFlow.ts', () => ({
@@ -63,7 +68,7 @@ vi.mock('./PlayAlongDock.tsx', () => ({
 vi.mock('./PlayAlongAppBar.tsx', () => ({ PlayAlongAppBar: () => null }));
 vi.mock('./ClickSoundSheet.tsx', () => ({ ClickSoundSheet: () => null }));
 vi.mock('./SourceSheet.tsx', () => ({ SourceSheet: () => null }));
-vi.mock('./TempoSheet.tsx', () => ({ TempoSheet: () => null }));
+vi.mock('./TempoSheet.tsx', capture('TempoSheet'));
 vi.mock('./PatternSheets.tsx', () => ({
   PATTERN_SHEET: { meter: 'meter', subdivision: 'subdivision' },
   PatternSheets: () => null,
@@ -76,6 +81,8 @@ const { PlayAlongScreen } = await import('./PlayAlongScreen.tsx');
 ).IS_REACT_ACT_ENVIRONMENT = true;
 
 const LOCK = { sessionId: 'spotify' };
+const CARD_PROMPT = 'card prompt';
+const SOURCED_LINE = { lead: 'via ', rung: 'your library', sourced: true };
 let renderer: ReactTestRenderer | null = null;
 
 const screen = () =>
@@ -96,6 +103,7 @@ function press(name: string, prop: string): void {
 
 beforeEach(() => {
   world.lock = LOCK;
+  world.line = { lead: '', rung: '', sourced: false };
   world.drawn = {};
   act(() => {
     renderer = create(screen());
@@ -124,5 +132,19 @@ describe('sheets that need the lock', () => {
     setLock(undefined);
     setLock(LOCK);
     expect(world.drawn.PhaseSheet?.visible).toBe(false);
+  });
+});
+
+describe('tempo sheet source words', () => {
+  it('keeps the card prompt out of the sheet when nothing named a source', () => {
+    world.line = { lead: CARD_PROMPT, rung: '', sourced: false };
+    setLock(LOCK);
+    expect(world.drawn.TempoSheet?.sourceWords).toBe('');
+  });
+
+  it('passes the named source to the sheet', () => {
+    world.line = SOURCED_LINE;
+    setLock(LOCK);
+    expect(world.drawn.TempoSheet?.sourceWords).toBe('via your library');
   });
 });

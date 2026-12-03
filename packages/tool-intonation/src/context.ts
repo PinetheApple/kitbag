@@ -1,7 +1,7 @@
-import type { ToolHost, ToolStore } from '@kitbag/core-plugin-api';
+import type { ToolStore } from '@kitbag/core-plugin-api';
 import { createContext, useContext } from 'react';
 
-import type { UseTrainerDrone } from './drone.ts';
+import type { IntonationHost, UseTrainerDrone } from './drone.ts';
 import {
   DEFAULT_START_BAND,
   type AnswerLimit,
@@ -37,7 +37,7 @@ export const INITIAL_STATE: IntonationState = {
 };
 
 export interface IntonationTool {
-  readonly host: ToolHost;
+  readonly host: IntonationHost;
   readonly store: ToolStore<IntonationState>;
   readonly useDrone: UseTrainerDrone;
 }

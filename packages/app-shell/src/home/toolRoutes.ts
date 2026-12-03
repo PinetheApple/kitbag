@@ -1,6 +1,6 @@
 import { TOOL_MANIFESTS } from '../toolManifests.ts';
 
-const { drone, library, stems, sync, tuner } = TOOL_MANIFESTS;
+const { drone, intonation, library, stems, sync, tuner } = TOOL_MANIFESTS;
 
 export const TOOL_ID = {
   metronome: 'metronome',
@@ -8,6 +8,7 @@ export const TOOL_ID = {
   library: library.id,
   stems: stems.id,
   drone: drone.id,
+  intonation: intonation.id,
   sync: sync.id,
   practiceHistory: 'practiceHistory',
 } as const;
@@ -26,6 +27,7 @@ export const TOOL_ROUTES = {
   [TOOL_ID.library]: library.routes,
   [TOOL_ID.stems]: stems.routes,
   [TOOL_ID.drone]: drone.routes,
+  [TOOL_ID.intonation]: intonation.routes,
   [TOOL_ID.sync]: sync.routes,
   [TOOL_ID.practiceHistory]: {
     home: '/practice',

@@ -111,6 +111,13 @@ void Recover(kb_engine* engine) {
   Render(engine, kBlockFrames);
 }
 
+kb_engine* CreateEngine() {
+  kb_engine* engine = nullptr;
+  if (kb_engine_create(&engine) == KB_OK) return engine;
+  Check(false, "refused start: the engine creates");
+  return nullptr;
+}
+
 // The device stays down, so nothing drains the ring until the offline pull.
 bool StartSoundsAfterUndo(
     kb_engine* engine,
@@ -146,8 +153,8 @@ struct Labels {
 };
 
 void ExpectNoSurprise(const RefusedStart& path, const Labels& labels) {
-  kb_engine* engine = nullptr;
-  if (kb_engine_create(&engine) != KB_OK) return;
+  kb_engine* engine = CreateEngine();
+  if (engine == nullptr) return;
   if (path.load != nullptr) path.load(engine, path.song);
   path.start(engine);
   Recover(engine);
@@ -164,8 +171,8 @@ void ExpectNoSurprise(const RefusedStart& path, const Labels& labels) {
 }
 
 void ExpectFillsShareTheStartsSlot() {
-  kb_engine* engine = nullptr;
-  if (kb_engine_create(&engine) != KB_OK) return;
+  kb_engine* engine = CreateEngine();
+  if (engine == nullptr) return;
   Check(
       kb_metronome_selected_slot(engine) == kStandalone,
       "refused start: selected-slot calls reach the standalone slot by default"
@@ -209,7 +216,103 @@ void RunSlotRefusals() {
   );
 }
 
+struct HaltLabels {
+  const char* silences;
+  const char* resumes;
+};
+
+void ExpectDroppedHaltSilences(
+    const RefusedStart& path,
+    const HaltLabels& labels
+) {
+  kb_engine* engine = CreateEngine();
+  if (engine == nullptr) return;
+  if (path.load != nullptr) path.load(engine, path.song);
+  path.start(engine);
+  Recover(engine);
+  const bool started = path.sounding(engine);
+  for (int i = 0; i < kMostQueued; ++i) path.fill(engine);
+  path.undo(engine);
+  Recover(engine);
+  Check(started && !path.sounding(engine), labels.silences);
+  path.undo(engine);
+  path.start(engine);
+  Recover(engine);
+  Check(path.sounding(engine), labels.resumes);
+  kb_engine_destroy(engine);
+}
+
+struct CountIns {
+  bool first = false;
+  bool again = false;
+};
+
+CountIns CountInsAroundDropped(void (*undo)(kb_engine*)) {
+  CountIns counts;
+  kb_engine* engine = CreateEngine();
+  if (engine == nullptr) return counts;
+  kb_metronome_set_count_in(engine, 1, 0, 0);
+  kb_metronome_start(engine);
+  Recover(engine);
+  counts.first = kb_metronome_counting_in(engine) != 0;
+  for (int i = 0; i < kMostQueued; ++i) QueueTempo(engine);
+  undo(engine);
+  Recover(engine);
+  kb_metronome_start(engine);
+  Recover(engine);
+  counts.again = kb_metronome_counting_in(engine) != 0;
+  kb_engine_destroy(engine);
+  return counts;
+}
+
+void ExpectDroppedStopKeepsItsKind() {
+  const CountIns stopped = CountInsAroundDropped(kb_metronome_stop);
+  Check(
+      stopped.first && stopped.again,
+      "refused start: a dropped stop re-arms the count-in"
+  );
+  const CountIns paused = CountInsAroundDropped(kb_metronome_pause);
+  Check(
+      paused.first && !paused.again,
+      "refused start: a dropped pause leaves the count-in spent"
+  );
+}
+
+void RunRunningMetronomeRefusals() {
+  ExpectDroppedStopKeepsItsKind();
+  ExpectDroppedHaltSilences(
+      {QueueTempo, kb_metronome_start, kb_metronome_stop, ClickRunning},
+      {"refused start: a full ring never loses a running click's stop",
+       "refused start: stop then start in one block runs the click"}
+  );
+  ExpectDroppedHaltSilences(
+      {QueueTempo, kb_metronome_start, kb_metronome_pause, ClickRunning},
+      {"refused start: a full ring never loses a running click's pause",
+       "refused start: pause then start in one block runs the click"}
+  );
+}
+
 void RunMixerRefusals(const std::string& song) {
+  ExpectDroppedHaltSilences(
+      {QueueGain,
+       kb_mixer_play,
+       kb_mixer_pause,
+       MixerPlaying,
+       song.c_str(),
+       LoadMixerTrack},
+      {"refused start: a full ring never loses a playing mixer's pause",
+       "refused start: pause then play in one block plays the mixer"}
+  );
+  ExpectDroppedHaltSilences(
+      {QueueGain,
+       PlayAtNow,
+       kb_mixer_stop,
+       MixerPlaying,
+       song.c_str(),
+       LoadMixerTrack},
+      {"refused start: a full ring never loses a playing mixer's stop",
+       "refused start: stop then play_at in one block plays the mixer"}
+  );
   ExpectNoSurprise(
       {QueueGain,
        kb_mixer_play,
@@ -235,6 +338,16 @@ void RunMixerRefusals(const std::string& song) {
 }
 
 void RunPlayerRefusals(const std::string& song) {
+  ExpectDroppedHaltSilences(
+      {QueueSeek,
+       kb_player_play,
+       kb_player_pause,
+       PlayerPlaying,
+       song.c_str(),
+       kb_player_load},
+      {"refused start: a full ring never loses a playing player's pause",
+       "refused start: pause then play in one block plays the player"}
+  );
   ExpectNoSurprise(
       {QueueSeek,
        kb_player_play,
@@ -254,6 +367,7 @@ void RunRefusedStartAbiTests() {
   ExpectFillsShareTheStartsSlot();
   RunMetronomeRefusals();
   RunSlotRefusals();
+  RunRunningMetronomeRefusals();
   const std::string song = media_test::UniqueTempPath("kitbag_abi_refused");
   media_test::WriteWav(song, kSongFrames);
   RunMixerRefusals(song);

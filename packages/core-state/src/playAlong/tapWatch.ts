@@ -11,6 +11,8 @@ import {
   type PlayAlongTrack,
 } from './track.ts';
 
+const DROPPED_POSITION_MS = 0;
+
 interface Watch {
   readonly stop: () => void;
   readonly track: PlayAlongTrack;
@@ -30,6 +32,10 @@ function jumped(
     Math.abs(reported - expected) > SEEK_JUMP_MS
   );
 }
+
+// Some players report position 0 with a pause and the real one on resume.
+const pauseDroppedPosition = (seen: MediaSessionSnapshot) =>
+  !seen.playing && seen.positionMs === DROPPED_POSITION_MS;
 
 export function tapWatch(
   runtime: PlayAlongRuntime,
@@ -51,10 +57,18 @@ export function tapWatch(
     const current = watch;
     if (current === undefined) return;
     const seen = findSession(sessions, current.seen.sessionId);
+    const nowMs = runtime.boottimeNowMs();
     if (seen === undefined || !sameTrack(current.track, seen))
       clear(TAPS_CLEARED.track);
-    else if (jumped(current.seen, seen, runtime.boottimeNowMs()))
-      clear(TAPS_CLEARED.seek);
+    else if (pauseDroppedPosition(seen))
+      current.seen = {
+        ...seen,
+        positionMs: extrapolatedPositionMs(
+          current.seen,
+          seen.positionUpdatedAtMs,
+        ),
+      };
+    else if (jumped(current.seen, seen, nowMs)) clear(TAPS_CLEARED.seek);
     else current.seen = seen;
   };
 

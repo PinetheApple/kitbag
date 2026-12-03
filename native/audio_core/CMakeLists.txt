@@ -267,7 +267,8 @@ if(KITBAG_BUILD_TOOLS)
                             tools/abi_test_grid_downbeats.cpp
                             tools/abi_test_metronome_slots.cpp
                             tools/abi_test_mixer_rate.cpp
-                            tools/abi_test_refused_start.cpp)
+                            tools/abi_test_refused_start.cpp
+                            tools/abi_test_cancel_epoch.cpp)
   target_include_directories(abi_verify PRIVATE src tools tools/media)
   target_link_libraries(abi_verify PRIVATE kitbag_core Threads::Threads)
 
