@@ -27,6 +27,8 @@ const RETAPPED_SONG_SEC = 10.1;
 const LATE_MS = 40;
 const FOUR_FOUR_BARS_BACK = 6;
 const FOUR_FOUR_BAR_SEC = 2;
+const PRECISION = 9;
+const OTHER_TRACK_MS = 180_000;
 
 afterEach(() => {
   vi.useRealTimers();
@@ -150,7 +152,7 @@ describe('a pause while locked from taps', () => {
   const PAUSE_MS = 5000;
   const lockedTrackMs = snapshot().durationMs;
 
-  function pausedReportingStart(
+  function reportPauseDroppedPosition(
     fake: ReturnType<typeof tapped>,
     durationMs: number | null,
   ) {
@@ -167,26 +169,42 @@ describe('a pause while locked from taps', () => {
 
   it('keeps the lock when the player reports position 0 with the pause', () => {
     const fake = tapped();
-    pausedReportingStart(fake, lockedTrackMs);
+    reportPauseDroppedPosition(fake, lockedTrackMs);
     expect(fake.store.getState().lock).toBeDefined();
     expect(fake.store.getState().unlockReason).toBeUndefined();
   });
 
   it('keeps the lock and its track when the pause report drops the duration', () => {
     const fake = tapped();
-    pausedReportingStart(fake, null);
+    reportPauseDroppedPosition(fake, null);
     expect(fake.store.getState().unlockReason).toBeUndefined();
     expect(fake.store.getState().lock?.track.durationMs).toBe(lockedTrackMs);
   });
 
   it('anchors again on the reported position once play resumes', () => {
     const fake = tapped();
-    pausedReportingStart(fake, null);
+    reportPauseDroppedPosition(fake, null);
     vi.advanceTimersByTime(PAUSE_MS);
     const anchored = fake.anchors().length;
-    fake.report([snapshot({ positionUpdatedAtMs: Date.now() })]);
+    const resumed = snapshot({ positionUpdatedAtMs: Date.now() });
+    fake.report([resumed]);
     expect(fake.store.getState().lock).toBeDefined();
     expect(fake.anchors()).toHaveLength(anchored + 1);
+    const [songSec] = fake.anchors().at(-1) ?? [];
+    const resumedSec = (resumed.positionMs ?? Number.NaN) / MS_PER_SECOND;
+    expect(songSec).toBeCloseTo(
+      FOUR_FOUR_BARS_BACK * FOUR_FOUR_BAR_SEC + resumedSec - TAP_SONG_SEC,
+      PRECISION,
+    );
+  });
+
+  it('ends the lock when a differing duration follows a playing report with none', () => {
+    const fake = tapped();
+    fake.report([snapshot({ durationMs: null })]);
+    expect(fake.store.getState().lock).toBeDefined();
+    fake.report([snapshot({ durationMs: OTHER_TRACK_MS })]);
+    expect(fake.store.getState().lock).toBeUndefined();
+    expect(fake.store.getState().unlockReason).toBe(UNLOCK_REASON.trackChanged);
   });
 
   it('still ends on a new track that reports no duration', () => {

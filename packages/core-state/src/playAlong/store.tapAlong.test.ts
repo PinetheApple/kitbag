@@ -3,16 +3,23 @@ import { MS_PER_SECOND } from '@kitbag/core-db';
 import { BPM_SOURCE } from '../tempoLadder/sources.ts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { ONE_SET_SHOWN_MS, TAP_STEP, TAPS_CLEARED } from './tapAlongState.ts';
+import { ONE_SET_SHOWN_MS, TAP_STEP } from './tapAlongState.ts';
 import { BEAT_SOURCE, TAP_LOCK_MISS, TAP_LOCK_WINDOW } from './tapLock.ts';
-import { BPM, fakePlayAlong, snapshot, START_MS } from './store.test-helper.ts';
+import { BPM, START_MS } from './store.test-helper.ts';
+import {
+  BEAT_MS,
+  FOUR,
+  LEAD_MS,
+  SONG_START_MS,
+  songAt,
+  songMsAt,
+  STOP_MS,
+  tapAt,
+  tapEvery,
+  type Fake,
+} from './store.tapAlong.test-helper.ts';
 
-const SONG_START_MS = 10_000;
-const LEAD_MS = 300;
-const BEAT_MS = 500;
 const BAR_MS = 2000;
-const FOUR = 4;
-const STOP_MS = 1000;
 const SLOW_BPM = 60;
 const SLOW_STOP_MS = 2000;
 const HALF_TIME_GAP_MS = 1000;
@@ -22,43 +29,17 @@ const DISAGREE_BPM = 100;
 const UNSURE_GAP_MS = BEAT_MS / 1.05;
 const LATE_MS = 30;
 const NEAR_MS = 40;
-const PAUSE_MS = 5000;
-const SEEK_TO_MS = 60_000;
 const ONE_DECIMAL = 1;
 const FIRST_DOWNBEAT_SONG_MS = 12_300;
 const PAST_EIGHTH = 10;
 const OUTLIER_MS = 100;
 const UNSURE_BPM = 126;
 
-type Fake = ReturnType<typeof fakePlayAlong>;
-
 afterEach(() => {
   vi.useRealTimers();
 });
 
-const songMsAt = (atMs: number) => SONG_START_MS + atMs - START_MS;
 const atSongMs = (songMs: number) => START_MS + songMs - SONG_START_MS;
-
-function tapAt(fake: Fake, atMs: number) {
-  vi.advanceTimersByTime(atMs - Date.now());
-  return fake.store.getState().tapToLock(atMs);
-}
-
-function tapEvery(
-  fake: Fake,
-  gapMs: number,
-  count: number,
-  fromMs = START_MS + LEAD_MS,
-) {
-  for (let tap = 0; tap < count; tap += 1) tapAt(fake, fromMs + tap * gapMs);
-}
-
-function songAt(bpm: number | null = BPM) {
-  const fake = fakePlayAlong();
-  if (bpm === null) fake.store.setState({ bpm: undefined });
-  else fake.store.getState().setBpm(bpm);
-  return fake;
-}
 
 function lockedFromTaps() {
   const fake = songAt();
@@ -201,128 +182,6 @@ describe('taps against a known tempo', () => {
     expect(lock).toBeUndefined();
     expect(tapAlong.result).toMatchObject({ reason: TAP_LOCK_MISS.unsure });
     expect(tapAlong.taps).toHaveLength(FOUR);
-  });
-});
-
-describe('taps through pauses, seeks and track changes', () => {
-  function pausedAt(fake: Fake, atMs: number) {
-    vi.advanceTimersByTime(atMs - Date.now());
-    fake.report([
-      snapshot({
-        playing: false,
-        positionMs: songMsAt(atMs),
-        positionUpdatedAtMs: atMs,
-      }),
-    ]);
-  }
-
-  it('keeps taps through a pause and locks once tapping carries on', () => {
-    const fake = songAt();
-    tapEvery(fake, BEAT_MS, FOUR);
-    const pauseAt = Date.now() + BEAT_MS / 2;
-    pausedAt(fake, pauseAt);
-    vi.advanceTimersByTime(PAUSE_MS);
-    expect(fake.store.getState().tapToLock(Date.now())).toBe(false);
-    expect(fake.store.getState().lock).toBeUndefined();
-    expect(fake.store.getState().tapAlong.taps).toHaveLength(FOUR);
-    const resumeAt = Date.now();
-    fake.report([
-      snapshot({
-        positionMs: songMsAt(pauseAt),
-        positionUpdatedAtMs: resumeAt,
-      }),
-    ]);
-    tapAt(fake, resumeAt + BEAT_MS / 2);
-    expect(fake.store.getState().tapAlong.taps).toHaveLength(FOUR + 1);
-    vi.advanceTimersByTime(STOP_MS);
-    expect(fake.store.getState().lock?.bpm).toBe(BPM);
-  });
-
-  function pausedReportingStart(fake: Fake, atMs: number) {
-    vi.advanceTimersByTime(atMs - Date.now());
-    fake.report([
-      snapshot({
-        playing: false,
-        speed: 0,
-        positionMs: 0,
-        positionUpdatedAtMs: atMs,
-      }),
-    ]);
-  }
-
-  function resumedFrom(fake: Fake, positionMs: number) {
-    fake.report([snapshot({ positionMs, positionUpdatedAtMs: Date.now() })]);
-  }
-
-  it('keeps taps through a pause reported at position 0 and locks once tapping carries on', () => {
-    const fake = songAt();
-    tapEvery(fake, BEAT_MS, FOUR);
-    const pauseAt = Date.now() + BEAT_MS / 2;
-    pausedReportingStart(fake, pauseAt);
-    vi.advanceTimersByTime(PAUSE_MS);
-    expect(fake.store.getState().tapAlong.cleared).toBeUndefined();
-    expect(fake.store.getState().tapAlong.taps).toHaveLength(FOUR);
-    const resumeAt = Date.now();
-    resumedFrom(fake, songMsAt(pauseAt));
-    tapAt(fake, resumeAt + BEAT_MS / 2);
-    expect(fake.store.getState().tapAlong.taps).toHaveLength(FOUR + 1);
-    vi.advanceTimersByTime(STOP_MS);
-    expect(fake.store.getState().lock?.bpm).toBe(BPM);
-  });
-
-  it('clears the taps when play resumes from the start after a pause reported at position 0', () => {
-    const fake = songAt();
-    tapEvery(fake, BEAT_MS, 2);
-    pausedReportingStart(fake, Date.now() + BEAT_MS / 2);
-    vi.advanceTimersByTime(PAUSE_MS);
-    resumedFrom(fake, 0);
-    expect(fake.store.getState().tapAlong).toMatchObject({
-      taps: [],
-      cleared: TAPS_CLEARED.seek,
-    });
-  });
-
-  it('clears the taps on a seek', () => {
-    const fake = songAt();
-    tapEvery(fake, BEAT_MS, 2);
-    fake.report([
-      snapshot({ positionMs: SEEK_TO_MS, positionUpdatedAtMs: Date.now() }),
-    ]);
-    expect(fake.store.getState().tapAlong).toMatchObject({
-      taps: [],
-      cleared: TAPS_CLEARED.seek,
-    });
-  });
-
-  it('clears the taps on a track change', () => {
-    const fake = songAt();
-    tapEvery(fake, BEAT_MS, 2);
-    fake.report([snapshot({ title: 'Next song' })]);
-    expect(fake.store.getState().tapAlong).toMatchObject({
-      taps: [],
-      cleared: TAPS_CLEARED.track,
-    });
-    vi.advanceTimersByTime(STOP_MS);
-    expect(fake.store.getState().lock).toBeUndefined();
-  });
-
-  it('keeps the taps through ordinary position reports', () => {
-    const fake = songAt();
-    tapEvery(fake, BEAT_MS, 2);
-    fake.report([
-      snapshot({
-        positionMs: songMsAt(Date.now()),
-        positionUpdatedAtMs: Date.now(),
-      }),
-    ]);
-    expect(fake.store.getState().tapAlong.taps).toHaveLength(2);
-  });
-
-  it('starts over on request', () => {
-    const fake = songAt();
-    tapEvery(fake, BEAT_MS, 2);
-    fake.store.getState().startTapsOver();
-    expect(fake.store.getState().tapAlong.taps).toEqual([]);
   });
 });
 
