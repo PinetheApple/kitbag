@@ -1,5 +1,5 @@
 const QUARTER_NOTE = 4;
-const SECONDS_PER_MINUTE = 60;
+export const SECONDS_PER_MINUTE = 60;
 const MINUTES_PER_HOUR = 60;
 const TENTHS = 10;
 const TWO_DIGITS = 2;
@@ -41,19 +41,30 @@ function pad(value: number): string {
   return String(value).padStart(TWO_DIGITS, '0');
 }
 
-export function tenthsClock(seconds: number): string {
+function shownSeconds(seconds: number): number {
   'worklet';
-  const shown = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
-  const tenths = Math.round(shown * TENTHS);
-  const whole = Math.floor(tenths / TENTHS);
+  return Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
+}
+
+function clockOf(whole: number): string {
+  'worklet';
   const totalMinutes = Math.floor(whole / SECONDS_PER_MINUTE);
   const hours = Math.floor(totalMinutes / MINUTES_PER_HOUR);
   const rest = pad(whole % SECONDS_PER_MINUTE);
-  const clock =
-    hours === 0
-      ? `${String(totalMinutes)}:${rest}`
-      : `${String(hours)}:${pad(totalMinutes % MINUTES_PER_HOUR)}:${rest}`;
-  return `${clock}.${String(tenths % TENTHS)}`;
+  return hours === 0
+    ? `${String(totalMinutes)}:${rest}`
+    : `${String(hours)}:${pad(totalMinutes % MINUTES_PER_HOUR)}:${rest}`;
+}
+
+export function wholeClock(seconds: number): string {
+  'worklet';
+  return clockOf(Math.floor(shownSeconds(seconds)));
+}
+
+export function tenthsClock(seconds: number): string {
+  'worklet';
+  const tenths = Math.round(shownSeconds(seconds) * TENTHS);
+  return `${clockOf(Math.floor(tenths / TENTHS))}.${String(tenths % TENTHS)}`;
 }
 
 export function isOverridden(choice: MeterChoice): boolean {

@@ -8,8 +8,14 @@ import {
 import { useCallback, useState } from 'react';
 import { Text, View, type LayoutChangeEvent } from 'react-native';
 
+import type { BandCents } from '../logic.ts';
 import type { StripResult } from './DragStrip.tsx';
-import { bandEdgeLabel, CENTRE_LABEL, STRIP_END_LABELS } from './earText.ts';
+import {
+  bandEdgeLabel,
+  CENTRE_LABEL,
+  STRIP_END_LABELS,
+  ZERO_LABEL,
+} from './earText.ts';
 import { stripFraction, tickLabelLeft, type TickAlign } from './stripMath.ts';
 
 interface StripTickLabel {
@@ -46,23 +52,43 @@ const useStyles = createThemedStyles((theme) => ({
   unmeasured: { opacity: 0 },
 }));
 
+const END_LABELS: readonly StripTickLabel[] = [
+  {
+    text: STRIP_END_LABELS.flat,
+    fraction: 0,
+    align: 'start',
+    emphasis: false,
+  },
+  {
+    text: STRIP_END_LABELS.sharp,
+    fraction: 1,
+    align: 'end',
+    emphasis: false,
+  },
+];
+
+function bandLabelsOf(band: BandCents): readonly StripTickLabel[] {
+  const edge = (side: -1 | 1, text: string): StripTickLabel => ({
+    text,
+    fraction: stripFraction(side * band),
+    align: 'centre',
+    emphasis: false,
+  });
+  return [
+    ...END_LABELS,
+    edge(-1, bandEdgeLabel(band, -1)),
+    {
+      text: ZERO_LABEL,
+      fraction: stripFraction(0),
+      align: 'centre',
+      emphasis: false,
+    },
+    edge(1, bandEdgeLabel(band, 1)),
+  ];
+}
+
 function labelsOf(result: StripResult | null): readonly StripTickLabel[] {
-  if (result === null) {
-    return [
-      {
-        text: STRIP_END_LABELS.flat,
-        fraction: 0,
-        align: 'start',
-        emphasis: false,
-      },
-      {
-        text: STRIP_END_LABELS.sharp,
-        fraction: 1,
-        align: 'end',
-        emphasis: false,
-      },
-    ];
-  }
+  if (result === null) return END_LABELS;
   const { centreCents, band } = result;
   return [
     {
@@ -133,8 +159,10 @@ function TickLabel({
 
 export function StripTicks({
   result,
+  band,
 }: {
   readonly result: StripResult | null;
+  readonly band?: BandCents;
 }) {
   const styles = useStyles();
   const [rowWidth, setRowWidth] = useState<number | null>(null);
@@ -145,7 +173,7 @@ export function StripTicks({
   const onSize = useCallback((text: string, size: LabelSize) => {
     setSizes((known) => ({ ...known, [text]: size }));
   }, []);
-  const labels = labelsOf(result);
+  const labels = band === undefined ? labelsOf(result) : bandLabelsOf(band);
   const height = Math.max(
     0,
     ...labels.map((label) => sizes[label.text]?.height ?? 0),
