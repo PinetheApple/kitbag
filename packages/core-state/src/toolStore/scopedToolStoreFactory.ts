@@ -29,7 +29,7 @@ export function scopedToolStoreFactory(
     if (options === undefined) return createToolStore(initial);
     const { key } = options.persist;
     const memo = byKey.get(key);
-    if (memo) return memo as PersistedToolStore<S>;
+    if (memo && key === '') return memo as PersistedToolStore<S>;
     const store = createPersistedToolStore(initial, { data, key, onError });
     byKey.set(key, store);
     return store;
