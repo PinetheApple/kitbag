@@ -29,14 +29,15 @@ const STEM_FACTS = '4:02 · Gm';
 const SPOT: SetlistSpot = { setlistName: 'Sunday', number: 2, of: 5 };
 
 interface Player {
-  readonly id: number | null;
+  readonly status: string;
+  readonly songId?: number | null;
+  readonly setId?: number | null;
   readonly countEndFrame: number | null;
   readonly title: string;
-  readonly status?: string;
   readonly advancedTo?: number | null;
 }
 
-const IDLE: Player = { id: null, countEndFrame: null, title: '' };
+const IDLE: Player = { status: 'idle', countEndFrame: null, title: '' };
 
 const now = vi.hoisted(() => ({
   song: {} as Player,
@@ -57,11 +58,10 @@ vi.mock('@kitbag/core-design', async (original) => {
 });
 
 vi.mock('@kitbag/core-state', async (original) => {
-  const { shownSongOf } =
-    await import('../../../core-state/src/playOrder/nowPlaying.ts');
+  const { shownSongFrom } = await import('./shownPlaying.test-helper.ts');
   return {
     ...(await original<Record<string, unknown>>()),
-    useShownSong: () => shownSongOf(now.stem.id, now.song.id),
+    useShownSong: () => shownSongFrom(now.song, now.stem),
     useSongPlayer: (select: (state: Player) => unknown) => select(now.song),
     useLiveSongPlayer: (select: (state: Player) => unknown) => select(now.song),
     useLiveStemPlayer: (select: (state: Player) => unknown) => select(now.stem),
@@ -87,22 +87,22 @@ function shownText(): string {
 }
 
 function song(countEndFrame: number | null = null, id = SONG_ID): void {
-  now.song = { id, countEndFrame, title: 'Song' };
+  now.song = { status: 'ready', songId: id, countEndFrame, title: 'Song' };
   now.stem = IDLE;
 }
 
 function stems(countEndFrame: number | null = null): void {
   now.song = IDLE;
-  now.stem = { id: SET_ID, countEndFrame, title: 'Stems' };
+  now.stem = { status: 'ready', setId: SET_ID, countEndFrame, title: 'Stems' };
 }
 
 function advancingStems(): void {
   now.song = IDLE;
   now.stem = {
-    id: SET_ID,
+    status: 'loading',
+    setId: SET_ID,
     countEndFrame: null,
     title: 'Stems',
-    status: 'loading',
     advancedTo: SET_ID,
   };
 }

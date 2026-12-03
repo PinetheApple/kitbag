@@ -8,8 +8,8 @@ export function useViewPlayLabel(
   viewing: boolean,
 ): string | undefined {
   const shown = useShownSong();
-  const song = useLiveSongPlayer((s) => s.title);
-  const stems = useLiveStemPlayer((s) => s.title);
+  const songTitle = useLiveSongPlayer((s) => s.title);
+  const stemTitle = useLiveStemPlayer((s) => s.title);
   if (!viewing || shown === null) return undefined;
-  return viewPlayLabel(title, shown.kind === 'stems' ? stems : song);
+  return viewPlayLabel(title, shown.kind === 'stems' ? stemTitle : songTitle);
 }
