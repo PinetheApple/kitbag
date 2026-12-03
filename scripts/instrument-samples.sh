@@ -48,14 +48,19 @@ for d in json.load(open(sys.argv[1]))["downloads"]:
 
 [[ ${1:-} == -h || ${1:-} == --help ]] && { usage; exit 0; }
 [[ $# -eq 1 ]] || { usage >&2; exit "$EXIT_USAGE"; }
-for tool in curl 7z ffmpeg uv sha256sum; do
-  command -v "$tool" >/dev/null || { echo "missing tool: $tool" >&2; exit "$EXIT_MISSING_TOOL"; }
-done
+require() {
+  for tool in "$@"; do
+    command -v "$tool" >/dev/null || { echo "missing tool: $tool" >&2; exit "$EXIT_MISSING_TOOL"; }
+  done
+}
+
 if [[ $1 == --check ]]; then
+  require uv
   uv run --script "$TOOL_DIR/build.py" --check "$OUT" || exit "$EXIT_BUILD"
   echo "shipped FLACs match their manifests"
   exit 0
 fi
+require curl 7z ffmpeg uv sha256sum
 readonly WORK=$1
 if [[ -e $WORK && -n $(ls -A "$WORK") ]]; then
   echo "work dir must be new or empty: $WORK" >&2
