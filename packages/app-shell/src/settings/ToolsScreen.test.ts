@@ -14,6 +14,7 @@ import {
   getToolBreakerStore,
   getToolInstallStore,
   getToolsStore,
+  getToolUpdateCheckStore,
 } from '@kitbag/core-state';
 import { act, createElement, type ReactElement, type ReactNode } from 'react';
 import {
@@ -37,9 +38,11 @@ import {
   IN_THIS_BUILD_HINT,
   IN_THIS_BUILD_LABEL,
   NEEDS_UPDATE,
+  NEWER_KITBAG_BODY,
   PAUSED_BY_KITBAG,
   STOPPED,
   TO_DOWNLOAD_LABEL,
+  UPDATES_LABEL,
   WITHDRAWN,
 } from './toolsText.ts';
 
@@ -70,9 +73,11 @@ vi.mock('@kitbag/core-design', async (original) => {
   return {
     ...(await original<Record<string, unknown>>()),
     Button: host('Button'),
+    Card: host('Card'),
     EditGroup: host('EditGroup'),
     EditRow: host('EditRow'),
     EditValue: host('EditValue'),
+    Icon: host('Icon'),
     ListRow: host('ListRow'),
     ListSwitchRow: host('ListSwitchRow'),
     SectionHeader: host('SectionHeader'),
@@ -210,6 +215,7 @@ afterEach(() => {
     mounted?.unmount();
   });
   getToolInstallStore().setState({ catalogue: null, downloads: null });
+  getToolUpdateCheckStore().setState({ newerKitbag: null });
 });
 
 describe('Settings, Tools', () => {
@@ -560,5 +566,35 @@ describe('Settings, Tools on the GitHub build', () => {
       BUILT_TOOLS.map((tool) => tool.name),
     );
     expect(downloadsRow(root).props.label).toBe(TOOL_DOWNLOADS_TITLE);
+  });
+});
+
+describe('Settings, Tools when a newer Kitbag is out (5b)', () => {
+  const NEWER_KITBAG = '0.32.0';
+  const NEWER_KITBAG_TITLE = 'Kitbag 0.32 is out';
+
+  it('says so above Built in, naming the release by major and minor', async () => {
+    getToolUpdateCheckStore().setState({ newerKitbag: NEWER_KITBAG });
+    const root = await mount(KB_TOOL_DOWNLOADS.on);
+    expect(sectionLabels(root).slice(0, 2)).toEqual([
+      UPDATES_LABEL,
+      BUILT_IN_LABEL,
+    ]);
+    expect(rendered()).toContain(NEWER_KITBAG_TITLE);
+    expect(rendered()).toContain(NEWER_KITBAG_BODY);
+    expect(rendered()).not.toContain(NEWER_KITBAG);
+  });
+
+  it('says nothing when this Kitbag is current', async () => {
+    const root = await mount(KB_TOOL_DOWNLOADS.on);
+    expect(sectionLabels(root)).not.toContain(UPDATES_LABEL);
+    expect(rendered()).not.toContain(NEWER_KITBAG_BODY);
+  });
+
+  it('says nothing on the F-Droid build', async () => {
+    getToolUpdateCheckStore().setState({ newerKitbag: NEWER_KITBAG });
+    const root = await mount(KB_TOOL_DOWNLOADS.on, FDROID_BUILD);
+    expect(sectionLabels(root)).not.toContain(UPDATES_LABEL);
+    expect(rendered()).not.toContain(NEWER_KITBAG_TITLE);
   });
 });

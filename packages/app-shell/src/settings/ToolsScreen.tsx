@@ -29,6 +29,7 @@ import {
   type SwitchHandler,
   type SwitchProps,
 } from './DownloadSections.tsx';
+import { NewerKitbagCard } from './NewerKitbagCard.tsx';
 import { SettingsFrame } from './SettingsFrame.tsx';
 import { useToolScreenStyles } from './toolScreenStyles.ts';
 import {
@@ -153,6 +154,7 @@ function ToolGroups({ downloadsTools, onSwitch, ...rest }: ToolGroupsProps) {
     return <CompiledGroups onIds={onIds} onSwitch={onSwitch} />;
   return (
     <>
+      <NewerKitbagCard />
       <SwitchGroup
         label={BUILT_IN_LABEL}
         tools={BUILT_TOOLS}
