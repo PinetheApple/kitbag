@@ -56,6 +56,56 @@ export function modulo(value: number, divisor: number): number {
   return ((value % divisor) + divisor) % divisor;
 }
 
+export const CHROMATIC_NAMES = [
+  'C',
+  'C♯',
+  'D',
+  'E♭',
+  'E',
+  'F',
+  'F♯',
+  'G',
+  'A♭',
+  'A',
+  'B♭',
+  'B',
+] as const;
+export type ChromaticName = (typeof CHROMATIC_NAMES)[number];
+
+export const SHARP_NAMES = [
+  'C',
+  'C♯',
+  'D',
+  'D♯',
+  'E',
+  'F',
+  'F♯',
+  'G',
+  'G♯',
+  'A',
+  'A♯',
+  'B',
+] as const;
+
+export const A4_MIDI = 69;
+const OCTAVE_OF_MIDI_ZERO = -1;
+
+export function octaveOf(midi: number): number {
+  'worklet';
+  return (
+    Math.floor(Math.round(midi) / SEMITONES_PER_OCTAVE) + OCTAVE_OF_MIDI_ZERO
+  );
+}
+
+export function noteName(
+  midi: number,
+  names: readonly string[] = CHROMATIC_NAMES,
+): string {
+  'worklet';
+  const name = names[modulo(Math.round(midi), SEMITONES_PER_OCTAVE)];
+  return `${name ?? ''}${String(octaveOf(midi))}`;
+}
+
 function signedSemitones(semitones: number): number {
   return modulo(semitones + HALF_OCTAVE, SEMITONES_PER_OCTAVE) - HALF_OCTAVE;
 }
@@ -83,6 +133,10 @@ function tonicPitchClass(key: Key): number {
   return tonics.indexOf(key.tonic);
 }
 
+export function keyName(key: Key): string {
+  return `${key.tonic} ${key.mode}`;
+}
+
 export function spellDegree(key: Key, degree: Degree): string {
   const letter =
     LETTERS[modulo(letterIndexOf(key.tonic) + degree - 1, LETTERS.length)];
@@ -100,8 +154,4 @@ export function spellDegree(key: Key, degree: Degree): string {
 
 export function scaleOf(key: Key): readonly string[] {
   return DEGREES.map((degree) => spellDegree(key, degree));
-}
-
-export function keyName(key: Key): string {
-  return `${key.tonic} ${key.mode}`;
 }

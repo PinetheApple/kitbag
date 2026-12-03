@@ -352,4 +352,4 @@ export interface ToolRegistry {
   readonly register: (id: string, register: RegisterTool) => void;
 }
 
-export * from './theory.ts';
+export * from '@kitbag/core-theory';

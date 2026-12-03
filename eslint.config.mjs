@@ -57,6 +57,7 @@ const PKG = {
   state: 'packages/core-state/**',
   db: 'packages/core-db/**',
   design: 'packages/core-design/**',
+  theory: 'packages/core-theory/**',
   tool: 'packages/tool-*/**',
   shell: 'packages/app-shell/**',
 };
@@ -73,6 +74,7 @@ const IMP = {
   state: ['@kitbag/core-state', '@kitbag/core-state/*'],
   db: ['@kitbag/core-db', '@kitbag/core-db/*'],
   design: ['@kitbag/core-design', '@kitbag/core-design/*'],
+  theory: ['@kitbag/core-theory', '@kitbag/core-theory/*'],
   tool: ['@kitbag/tool-*'],
   shell: ['@kitbag/app-shell', '@kitbag/app-shell/*'],
 };
@@ -404,6 +406,31 @@ export default tseslint.config(
     },
   },
 
+  {
+    files: [PKG.theory],
+    rules: {
+      'no-restricted-imports': restrictImports(
+        [
+          PKG.shell,
+          PKG.pluginApi,
+          PKG.native,
+          PKG.state,
+          PKG.db,
+          PKG.design,
+          PKG.tool,
+          ...IMP.shell,
+          ...IMP.pluginApi,
+          ...IMP.native,
+          ...IMP.state,
+          ...IMP.db,
+          ...IMP.design,
+          ...IMP.tool,
+        ],
+        'core-theory is pure music theory and imports nothing',
+      ),
+    },
+  },
+
   // tool-* — plugins. May import core-*, NEVER each other, NEVER app-shell.
   {
     files: [PKG.tool],
@@ -457,6 +484,7 @@ export default tseslint.config(
       'packages/tool-tuner/src/**',
       'packages/tool-stems/src/**',
       'packages/core-design/src/**',
+      'packages/core-theory/src/**',
       'packages/core-state/src/stemPlayer/**',
     ],
     rules: {

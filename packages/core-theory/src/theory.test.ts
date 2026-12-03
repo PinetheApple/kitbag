@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  A4_MIDI,
+  CHROMATIC_NAMES,
   DEGREES,
   degreeAbove,
   KEY_TONICS,
@@ -9,8 +11,11 @@ import {
   LETTER_PITCH_CLASSES,
   modulo,
   MODES,
+  noteName,
+  octaveOf,
   scaleOf,
   SEMITONES_PER_OCTAVE,
+  SHARP_NAMES,
   semitonesAbove,
   spellDegree,
 } from './theory.ts';
@@ -200,5 +205,73 @@ describe('the shared primitives', () => {
 
   it('name a key by tonic and mode', () => {
     expect(keyName({ tonic: 'B♭', mode: 'minor' })).toBe('B♭ minor');
+  });
+});
+
+describe('note names', () => {
+  it('spell the chromatic scale as the pitch trainer draws it', () => {
+    expect(CHROMATIC_NAMES).toEqual([
+      'C',
+      'C♯',
+      'D',
+      'E♭',
+      'E',
+      'F',
+      'F♯',
+      'G',
+      'A♭',
+      'A',
+      'B♭',
+      'B',
+    ]);
+  });
+
+  it('spell every accidental as a sharp in the sharp list', () => {
+    expect(SHARP_NAMES).toEqual([
+      'C',
+      'C♯',
+      'D',
+      'D♯',
+      'E',
+      'F',
+      'F♯',
+      'G',
+      'G♯',
+      'A',
+      'A♯',
+      'B',
+    ]);
+  });
+
+  it('name a note in the spelling it is given', () => {
+    expect(noteName(63, SHARP_NAMES)).toBe('D♯4');
+    expect(noteName(63)).toBe('E♭4');
+    expect(noteName(56.4, SHARP_NAMES)).toBe('G♯3');
+  });
+
+  it('put A4 at MIDI 69', () => {
+    expect(A4_MIDI).toBe(69);
+  });
+
+  it('use scientific pitch notation with C4 = 60', () => {
+    expect(noteName(60)).toBe('C4');
+    expect(noteName(58)).toBe('B♭3');
+    expect(noteName(61)).toBe('C♯4');
+    expect(noteName(0)).toBe('C-1');
+    expect(noteName(127)).toBe('G9');
+  });
+
+  it('round a fractional MIDI note to the nearest semitone', () => {
+    expect(noteName(54.6)).toBe('G3');
+    expect(noteName(55.4)).toBe('G3');
+    expect(noteName(59.6)).toBe('C4');
+  });
+
+  it('count octaves from C, MIDI 0 in octave -1', () => {
+    expect(octaveOf(0)).toBe(-1);
+    expect(octaveOf(57)).toBe(3);
+    expect(octaveOf(59)).toBe(3);
+    expect(octaveOf(60)).toBe(4);
+    expect(octaveOf(59.6)).toBe(4);
   });
 });
