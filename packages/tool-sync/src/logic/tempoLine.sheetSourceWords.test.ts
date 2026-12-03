@@ -1,8 +1,7 @@
 import { BPM_SOURCE, BPM_SOURCE_LABEL } from '@kitbag/core-state';
 import { describe, expect, it } from 'vitest';
 
-import { sheetSourceWords } from './sheetSourceWords.ts';
-import { SET_TEMPO_HINT, tempoLine } from './tempoLine.ts';
+import { sheetSourceWords, tempoLine } from './tempoLine.ts';
 
 const CARD_BPM = 120;
 const TAP_COUNT = 7;
@@ -13,9 +12,7 @@ const wordsFor = (inputs: Parameters<typeof tempoLine>[0]) =>
 
 describe('sheetSourceWords', () => {
   it('names no source and never the card prompt before any lookup', () => {
-    const words = wordsFor(NO_LOOKUP);
-    expect(words).toBe('');
-    expect(words).not.toContain(SET_TEMPO_HINT);
+    expect(wordsFor(NO_LOOKUP)).toBe('');
   });
 
   it('names no source while the lookup runs', () => {
@@ -32,6 +29,12 @@ describe('sheetSourceWords', () => {
     );
   });
 
+  it('names the library beat grid while it is offered', () => {
+    expect(
+      wordsFor({ ...NO_LOOKUP, source: BPM_SOURCE.library, offered: true }),
+    ).toBe('from your library');
+  });
+
   it('names GetSongBPM', () => {
     expect(wordsFor({ ...NO_LOOKUP, source: BPM_SOURCE.getSongBpm })).toBe(
       `via ${BPM_SOURCE_LABEL.getsongbpm}`,
@@ -42,6 +45,12 @@ describe('sheetSourceWords', () => {
     expect(
       wordsFor({ ...NO_LOOKUP, source: BPM_SOURCE.tap, tapCount: TAP_COUNT }),
     ).toBe('from your 7 taps');
+  });
+
+  it('names tap tempo when the pad did not count the taps', () => {
+    expect(wordsFor({ ...NO_LOOKUP, source: BPM_SOURCE.tap })).toBe(
+      'from tap tempo',
+    );
   });
 
   it('names a typed tempo', () => {

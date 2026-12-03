@@ -104,7 +104,15 @@ vi.mock('./playAlongHooks.ts', () => ({
 
 const { TempoSheet } = await import('./TempoSheet.tsx');
 
-function render(onDismiss = vi.fn(), sourceWords = LIBRARY_WORDS) {
+interface RenderOptions {
+  readonly onDismiss?: () => void;
+  readonly sourceWords?: string;
+}
+
+function render({
+  onDismiss = vi.fn(),
+  sourceWords = LIBRARY_WORDS,
+}: RenderOptions = {}) {
   drawn.sheets.length = 0;
   drawn.keypad.length = 0;
   drawn.readouts.length = 0;
@@ -259,6 +267,6 @@ it('names the source after the tempo it replaces', () => {
 });
 
 it('shows only the tempo it replaces when no source named it', () => {
-  render(vi.fn(), '');
+  render({ sourceWords: '' });
   expect(drawn.sheets[0]?.titleDetail).toBe('was 172');
 });

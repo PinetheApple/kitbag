@@ -15,12 +15,13 @@ const world = vi.hoisted(() => {
   const drawn: Partial<Record<string, Props>> = {};
   return {
     lock: undefined as object | undefined,
-    line: { lead: '', rung: '' },
+    line: { lead: '', rung: '', sourced: false },
     drawn,
   };
 });
 
-vi.mock('@kitbag/core-state', () => ({
+vi.mock('@kitbag/core-state', async (original) => ({
+  ...(await original<Record<string, unknown>>()),
   soundChipLabel: () => '',
   useMediaSessions: <T,>(selector: (state: Record<string, unknown>) => T) =>
     selector({
@@ -81,7 +82,7 @@ const { PlayAlongScreen } = await import('./PlayAlongScreen.tsx');
 
 const LOCK = { sessionId: 'spotify' };
 const CARD_PROMPT = 'card prompt';
-const SOURCED_LINE = { lead: 'via ', rung: 'your library' };
+const SOURCED_LINE = { lead: 'via ', rung: 'your library', sourced: true };
 let renderer: ReactTestRenderer | null = null;
 
 const screen = () =>
@@ -102,7 +103,7 @@ function press(name: string, prop: string): void {
 
 beforeEach(() => {
   world.lock = LOCK;
-  world.line = { lead: '', rung: '' };
+  world.line = { lead: '', rung: '', sourced: false };
   world.drawn = {};
   act(() => {
     renderer = create(screen());
@@ -136,7 +137,7 @@ describe('sheets that need the lock', () => {
 
 describe('tempo sheet source words', () => {
   it('keeps the card prompt out of the sheet when nothing named a source', () => {
-    world.line = { lead: CARD_PROMPT, rung: '' };
+    world.line = { lead: CARD_PROMPT, rung: '', sourced: false };
     setLock(LOCK);
     expect(world.drawn.TempoSheet?.sourceWords).toBe('');
   });
