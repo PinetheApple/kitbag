@@ -862,12 +862,14 @@ Build mechanism:
   `loadTool` JSI installer live in a `github` source set (or a module added only by
   `githubImplementation`), so the `fdroid` APK has no class that downloads or
   evaluates a bundle. The status file's baked-in list and the pinned keys go with them.
-- **JavaScript.** The flavour passes a build-time constant to the JS bundle step; the
-  shell imports the generated `compiledTools.ts` (static imports of every tool package,
-  each called through `register(host)`) on `fdroid` and the downloader on `github`,
-  and Metro drops the unused branch (**inferred**: how the React Native Gradle plugin
-  passes a per-variant value is checked in issue 11). Debug builds use the compiled-in
-  path too.
+- **JavaScript.** The React Native Gradle plugin's bundle task takes no per-variant
+  environment, so `build.gradle` gives the `fdroid` release bundle tasks their own Metro
+  config (`bundleConfig`, passed as `--config`): `metro.fdroid.config.js` resolves any
+  module that has a `<name>.fdroid.<ext>` sibling to that sibling. `core-native`'s
+  `toolInstaller` and `toolLoader` have `.fdroid.ts` stubs that never reach the
+  `KitbagTools` module, so it and the downloader drop out of the bundle; the `github`
+  bundle uses `metro.config.js` unchanged. Debug builds load from the Metro dev server
+  with the default config, so an `fdroid` debug build still carries the downloader JS.
 - **Proof.** Issue 11 checks the `fdroid` APK's dex for the installer classes and its
   bundle for the downloader's strings, and fails if either is present.
 - **Recipe and metadata.** The F-Droid recipe builds the `fdroid` variant;

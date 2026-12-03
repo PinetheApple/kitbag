@@ -59,6 +59,11 @@ react {
     autolinkLibrariesWithApp()
 }
 
+// The bundle task inherits the daemon's environment, so a per-variant switch must be its --config.
+tasks.matching { it.name ==~ /createBundleFdroid\w*JsAndAssets/ }.configureEach {
+    bundleConfig.set(file("$projectRoot/metro.fdroid.config.js"))
+}
+
 /**
  * Set this to true in release builds to optimize the app using [R8](https://developer.android.com/topic/performance/app-optimization/enable-app-optimization).
  */

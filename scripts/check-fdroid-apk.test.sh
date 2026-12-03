@@ -25,6 +25,13 @@ com.kitbag.corenative.KitbagCommandsModule -> a.b:
 com.kitbag.corenative.NativeKitbagToolsSpec -> a.c:'
 readonly INSTALLER_CLASS='Lcom/kitbag/corenative/tools/ToolInstaller;'
 readonly TOOLS_MODULE_CLASS='Lcom/kitbag/corenative/KitbagToolsModule;'
+readonly BUNDLE=assets/index.android.bundle
+readonly CLEAN_BUNDLE='HBC KitbagCommands getEnforcing KitbagLibrary'
+readonly TOOLS_MODULE=KitbagTools
+readonly INSTALL_EVENT=onToolInstall
+readonly DOWNLOAD_PATH=releases/download
+readonly STATUS_ASSET=tools-status.json
+readonly KBT_ASSET=tool-chords-1.0.0.kbt
 readonly HANDOFF_SYMBOL=Java_com_kitbag_corenative_tools_VerifiedToolHandoff_nativeHandOff
 readonly EVAL_SYMBOL=_ZN6kitbag15InstallToolEvalERN8facebook3jsi7RuntimeE
 
@@ -49,6 +56,10 @@ apk() {
     printf '%s' "$2" >"$tree/$entry"
     shift 2
   done
+  if [[ ! -e $tree/$BUNDLE ]]; then
+    mkdir -p "$(dirname "$tree/$BUNDLE")"
+    printf '%s' "$CLEAN_BUNDLE" >"$tree/$BUNDLE"
+  fi
   (cd "$tree" && zip -qr "$SCRATCH/$name.apk" .) || exit 1
   echo "$SCRATCH/$name.apk"
 }
@@ -103,6 +114,22 @@ expect "an APK with no libkitbag_jsi.so cannot be checked" "$EXIT_CANNOT_CHECK" 
 
 stripped_cpp=$(apk strippedcpp classes.dex "$CLEAN_DEX" lib/arm64-v8a/libkitbag_jsi.so "ELF $JNI_CONTROL")
 expect "a library whose C++ symbols are hidden cannot be checked" "$EXIT_CANNOT_CHECK" "kitbagInstall" "$stripped_cpp"
+
+bundle_apk() {
+  apk "$1" classes.dex "$CLEAN_DEX" lib/arm64-v8a/libkitbag_jsi.so "$CLEAN_SO" "$BUNDLE" "$2"
+}
+
+for forbidden in "$TOOLS_MODULE" "$INSTALL_EVENT" "$DOWNLOAD_PATH" "$STATUS_ASSET" "$KBT_ASSET"; do
+  named=$(bundle_apk "bundle-${forbidden//\//-}" "$CLEAN_BUNDLE $forbidden")
+  expect "a bundle naming $forbidden fails" "$EXIT_DOWNLOAD_CODE" "string in $BUNDLE:" "$named"
+done
+
+foreign_bundle=$(bundle_apk foreign-bundle 'HBC KitbagLibrary')
+expect "a bundle without KitbagCommands cannot be checked" "$EXIT_CANNOT_CHECK" "KitbagCommands" "$foreign_bundle"
+
+no_bundle=$(apk nobundle classes.dex "$CLEAN_DEX" lib/arm64-v8a/libkitbag_jsi.so "$CLEAN_SO")
+zip -qd "$no_bundle" "$BUNDLE" >/dev/null || exit 1
+expect "an APK with no JS bundle cannot be checked" "$EXIT_CANNOT_CHECK" "no $BUNDLE" "$no_bundle"
 
 MAPPING=$(mapping installer "$CLEAN_MAPPING
 com.kitbag.corenative.tools.ToolInstaller -> a.d:

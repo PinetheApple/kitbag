@@ -21,6 +21,10 @@ interface MetroConfig {
 }
 
 const APP = join(import.meta.dirname, '..');
+const CORE_NATIVE_SRC = join(APP, '..', 'core-native', 'src');
+const GITHUB_CONFIG = './metro.config.js';
+const FDROID_CONFIG = './metro.fdroid.config.js';
+const DOWNLOAD_MODULES = ['toolInstaller', 'toolLoader'];
 const requireFromApp = createRequire(join(APP, 'package.json'));
 const REACT_NATIVE = 'react-native';
 const PLATFORM = 'android';
@@ -58,6 +62,15 @@ function resolveReactNativeFrom(originModulePath: string): string | undefined {
     .filePath;
 }
 
+function resolveInCoreNative(configFile: string, moduleName: string) {
+  const config = requireFromApp(configFile) as MetroConfig;
+  const context = {
+    originModulePath: join(CORE_NATIVE_SRC, 'index.ts'),
+    resolveRequest: nodeResolve,
+  };
+  return config.resolver.resolveRequest(context, moduleName, PLATFORM).filePath;
+}
+
 describe('react-native-css stand-in for react-native', () => {
   it('lacks only the AssetRegistry export of react-native', () => {
     const standIn = getterNames(standInIndex);
@@ -80,5 +93,35 @@ describe('metro resolver', () => {
     const origin = join(APP, 'src', 'appBar.ts');
 
     expect(resolveReactNativeFrom(origin)).toBe(standInIndex);
+  });
+});
+
+describe('fdroid metro resolver', () => {
+  it.each(DOWNLOAD_MODULES)('gives the fdroid bundle the %s stub', (name) => {
+    expect(resolveInCoreNative(FDROID_CONFIG, `./${name}.ts`)).toBe(
+      join(CORE_NATIVE_SRC, `${name}.fdroid.ts`),
+    );
+  });
+
+  it.each(DOWNLOAD_MODULES)('gives the github bundle the real %s', (name) => {
+    expect(resolveInCoreNative(GITHUB_CONFIG, `./${name}.ts`)).toBe(
+      join(CORE_NATIVE_SRC, `${name}.ts`),
+    );
+  });
+
+  it('keeps a module that has no fdroid stub', () => {
+    expect(resolveInCoreNative(FDROID_CONFIG, './distribution.ts')).toBe(
+      join(CORE_NATIVE_SRC, 'distribution.ts'),
+    );
+  });
+
+  it('keeps the react-native stand-in rules', () => {
+    const origin = join(expoAssetDir, 'build', 'AssetSources.js');
+    const config = requireFromApp(FDROID_CONFIG) as MetroConfig;
+    const context = { originModulePath: origin, resolveRequest: nodeResolve };
+
+    expect(
+      config.resolver.resolveRequest(context, REACT_NATIVE, PLATFORM).filePath,
+    ).toBe(reactNativeIndex);
   });
 });
