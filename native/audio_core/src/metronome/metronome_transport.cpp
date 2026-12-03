@@ -53,13 +53,13 @@ uint32_t Metronome::TakeEndedIntent() {
 
 void Metronome::Stop() {
   Command command{CommandType::kStop};
-  command.stop_epoch = stops_.Cancel();
+  command.stop_epoch = stops_.Cancel(Halt::kStop);
   commands_.Push(command);
 }
 
 void Metronome::Pause() {
   Command command{CommandType::kPause};
-  command.stop_epoch = stops_.Cancel(true);
+  command.stop_epoch = stops_.Cancel(Halt::kPause);
   commands_.Push(command);
 }
 
@@ -112,32 +112,27 @@ void Metronome::RenderSuspended(
 bool Metronome::ApplyTransportCommand(const Command& command) {
   switch (command.type) {
     case CommandType::kStart:
-      if (!stops_.Admit(command.stop_epoch)) return true;
       // The most recent transport call wins: cancel a deferred start or anchor.
       has_pending_start_ = false;
       ClearPendingAnchors();
       BeginRun();
       return true;
     case CommandType::kStartAt:
-      if (stops_.Admit(command.stop_epoch)) DeferStart(command);
+      DeferStart(command);
       return true;
     case CommandType::kCountInAt:
-      if (stops_.Admit(command.stop_epoch)) ArmCountInAt(command);
+      ArmCountInAt(command);
       return true;
     case CommandType::kAnchorExternal:
-      if (stops_.Admit(command.stop_epoch)) StashPendingAnchor(command);
+      StashPendingAnchor(command);
       return true;
     case CommandType::kAnchorGrid:
-      stops_.Admit(command.stop_epoch);
       StashGridAnchor(command);
       return true;
     case CommandType::kStop:
-      stops_.Admit(command.stop_epoch);
-      StopRun();
-      return true;
     case CommandType::kPause:
-      stops_.Admit(command.stop_epoch);
-      PauseRun();
+      stops_.Acknowledge(command.stop_epoch);
+      ApplyHalt(CancelEpoch::HaltOf(command.stop_epoch));
       return true;
     default:
       return false;
