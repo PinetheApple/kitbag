@@ -8,6 +8,8 @@ import {
 } from '@kitbag/core-db/src/backup.test-helper';
 import { describe, expect, it, vi } from 'vitest';
 
+import { memoryToolData } from '../toolStore/memoryToolData.test-helper.ts';
+import { createPersistedToolStore } from '../toolStore/persistedToolStore.ts';
 import {
   canApply,
   commitStep,
@@ -306,6 +308,61 @@ describe('applying', () => {
     const state = review(h.state());
     expect(state.stale).toBe(true);
     expect(h.afterRestore).not.toHaveBeenCalled();
+  });
+});
+
+describe('tool settings around a restore', () => {
+  const TOOL_KEY = 'settings';
+  const ignore = () => undefined;
+
+  async function hydratedTool() {
+    const { data, rows } = memoryToolData();
+    const tool = createPersistedToolStore(
+      { root: 'A' },
+      { data, key: TOOL_KEY, onError: vi.fn() },
+    );
+    await tool.hydrated;
+    return { tool, rows };
+  }
+
+  async function restore(before: () => void, during: () => void) {
+    const { text } = await seededExport();
+    const target = openBackupDatabase();
+    const applyNow = target.backup.apply.bind(target.backup);
+    vi.spyOn(target.backup, 'apply').mockImplementation((...args) => {
+      during();
+      return applyNow(...args);
+    });
+    const h = harness(target, file(text));
+    await h.store.getState().pick();
+    before();
+    await h.store.getState().apply();
+    expect(h.state().phase).toBe('done');
+  }
+
+  it('writes a pending tool setting before the restore applies', async () => {
+    const { tool, rows } = await hydratedTool();
+    let savedAtApply: string | undefined;
+    await restore(
+      () => {
+        tool.setState({ root: 'D' });
+      },
+      () => {
+        savedAtApply = rows.get(TOOL_KEY);
+      },
+    );
+    expect(savedAtApply).toBe('{"root":"D"}');
+  });
+
+  it('shows the restored settings and drops a save queued before them', async () => {
+    const { tool, rows } = await hydratedTool();
+    await restore(ignore, () => {
+      tool.setState({ root: 'stale' });
+      rows.set(TOOL_KEY, '{"root":"R"}');
+    });
+    expect(tool.getState().root).toBe('R');
+    await tool.flush();
+    expect(rows.get(TOOL_KEY)).toBe('{"root":"R"}');
   });
 });
 
