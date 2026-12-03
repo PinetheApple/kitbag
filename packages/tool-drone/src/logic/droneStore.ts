@@ -5,6 +5,7 @@ import { clampTo, octaveStepped, withPitchClass } from './pitch.ts';
 import type { DroneVoicing } from './voicings.ts';
 
 const FINE_CENTS_STEP = 1;
+const DEFAULT_VOICING: DroneVoicing = 'rootFifth';
 
 export type DroneHost = Pick<ToolHost, 'store' | 'tone' | 'a4'>;
 
@@ -48,7 +49,7 @@ export function createDrone(host: DroneHost): Drone {
 
   const store = host.store.createToolStore<DroneState>({
     note: constants.defaultNote,
-    voicing: 'root',
+    voicing: DEFAULT_VOICING,
     timbre: firstTimbre.id,
     fineCents: 0,
     level: constants.defaultLevel,
