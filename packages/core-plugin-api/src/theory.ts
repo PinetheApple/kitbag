@@ -1,26 +1,23 @@
-export const KEY_TONICS = [
-  'C',
-  'C♯',
-  'D',
-  'E♭',
-  'E',
-  'F',
-  'F♯',
-  'G',
-  'A♭',
-  'A',
-  'B♭',
-  'B',
-] as const;
-export type KeyTonic = (typeof KEY_TONICS)[number];
-
 export const MODES = ['major', 'minor'] as const;
 export type Mode = (typeof MODES)[number];
 
-export interface Key {
-  readonly tonic: KeyTonic;
-  readonly mode: Mode;
-}
+export const KEY_TONICS = {
+  major: ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'],
+  minor: ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'B♭', 'B'],
+} as const satisfies Readonly<Record<Mode, readonly string[]>>;
+export type KeyTonic = (typeof KEY_TONICS)[Mode][number];
+
+export type Key = {
+  readonly [M in Mode]: {
+    readonly tonic: (typeof KEY_TONICS)[M][number];
+    readonly mode: M;
+  };
+}[Mode];
+
+export const KEYS: readonly Key[] = [
+  ...KEY_TONICS.major.map((tonic) => ({ tonic, mode: 'major' as const })),
+  ...KEY_TONICS.minor.map((tonic) => ({ tonic, mode: 'minor' as const })),
+];
 
 const MAJOR_STEPS = { 1: 0, 2: 2, 3: 4, 4: 5, 5: 7, 6: 9, 7: 11 } as const;
 const MINOR_STEPS = { 1: 0, 2: 2, 3: 3, 4: 5, 5: 7, 6: 8, 7: 10 } as const;
@@ -37,7 +34,8 @@ export const DEGREES: readonly Degree[] = Object.keys(MAJOR_STEPS).map(
 
 export const SEMITONES_PER_OCTAVE = 12;
 const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const;
-const LETTER_PITCH_CLASSES = {
+export type Letter = (typeof LETTERS)[number];
+export const LETTER_PITCH_CLASSES: Readonly<Record<Letter, number>> = {
   C: 0,
   D: 2,
   E: 4,
@@ -45,7 +43,7 @@ const LETTER_PITCH_CLASSES = {
   G: 7,
   A: 9,
   B: 11,
-} as const;
+};
 const ACCIDENTALS: Readonly<Record<number, string>> = {
   [-1]: '♭',
   0: '',
@@ -54,6 +52,7 @@ const ACCIDENTALS: Readonly<Record<number, string>> = {
 const HALF_OCTAVE = SEMITONES_PER_OCTAVE / 2;
 
 export function modulo(value: number, divisor: number): number {
+  'worklet';
   return ((value % divisor) + divisor) % divisor;
 }
 
@@ -79,12 +78,16 @@ function letterIndexOf(tonic: KeyTonic): number {
   return LETTERS.findIndex((letter) => tonic.startsWith(letter));
 }
 
+function tonicPitchClass(key: Key): number {
+  const tonics: readonly KeyTonic[] = KEY_TONICS[key.mode];
+  return tonics.indexOf(key.tonic);
+}
+
 export function spellDegree(key: Key, degree: Degree): string {
   const letter =
     LETTERS[modulo(letterIndexOf(key.tonic) + degree - 1, LETTERS.length)];
   if (letter === undefined) throw new Error(`Not a tonic: ${key.tonic}`);
-  const pitchClass =
-    KEY_TONICS.indexOf(key.tonic) + semitonesAbove(key, degree);
+  const pitchClass = tonicPitchClass(key) + semitonesAbove(key, degree);
   const accidental =
     ACCIDENTALS[signedSemitones(pitchClass - LETTER_PITCH_CLASSES[letter])];
   if (accidental === undefined) {

@@ -7,4 +7,3 @@ export * from './logic/session.ts';
 export * from './logic/settings.ts';
 export * from './logic/summary.ts';
 export * from './logic/tally.ts';
-export * from './logic/theory.ts';

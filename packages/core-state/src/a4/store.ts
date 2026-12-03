@@ -28,6 +28,10 @@ export interface A4Actions {
 
 export type A4Store = A4State & A4Actions;
 
+export function a4InForce(state: Pick<A4State, 'a4Hz'>): number {
+  return state.a4Hz ?? KB_TUNER_A4_HZ.default;
+}
+
 export interface A4StoreDeps {
   readonly commands?: () => A4Commands;
   readonly wait?: Wait;
@@ -41,7 +45,7 @@ export function createA4Store(deps: A4StoreDeps = {}): StoreApi<A4Store> {
   return createStore<A4Store>((set, get) => {
     const push = () =>
       queue.run(async () => {
-        const hz = get().a4Hz ?? KB_TUNER_A4_HZ.default;
+        const hz = a4InForce(get());
         try {
           const result = await sendWithBusyRetry(
             () => commands().tunerSetA4(hz),

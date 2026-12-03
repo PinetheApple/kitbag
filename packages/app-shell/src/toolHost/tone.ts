@@ -1,0 +1,90 @@
+import {
+  getKitbagCommands,
+  KB_RESULT,
+  KB_TONE_DEFAULT_LEVEL,
+  KB_TONE_DEFAULT_NOTE,
+  KB_TONE_DETUNE_CENTS_BOUNDS,
+  KB_TONE_FINE_CENTS_BOUNDS,
+  KB_TONE_INTERVAL_RATIOS,
+  KB_TONE_LEVEL_BOUNDS,
+  KB_TONE_MAX_NOTE_MS,
+  KB_TONE_NO_SETTING,
+  KB_TONE_NOTE_BOUNDS,
+  KB_TONE_TIMBRE,
+  KB_TONE_TIMBRE_NAMES,
+  KB_TONE_VOICE,
+  KB_TONE_VOICING,
+  readToneField,
+  readToneSounding,
+  writeToneDetune,
+  type KB_TONE_VOICE as ToneVoiceId,
+} from '@kitbag/core-native';
+import type {
+  ToneConstants,
+  ToneField,
+  ToneVoice,
+  ToolTone,
+} from '@kitbag/core-plugin-api';
+
+function readSounding(voice: ToneVoice): boolean {
+  'worklet';
+  return readToneSounding(voice as ToneVoiceId);
+}
+
+function readField(field: ToneField, voice: ToneVoice): number {
+  'worklet';
+  return readToneField(field, voice as ToneVoiceId) ?? KB_TONE_NO_SETTING;
+}
+
+function writeDetune(voice: ToneVoice, cents: number): void {
+  'worklet';
+  writeToneDetune(voice as ToneVoiceId, cents);
+}
+
+const constants: ToneConstants = {
+  voices: {
+    drone: KB_TONE_VOICE.KB_TONE_VOICE_DRONE,
+    note: KB_TONE_VOICE.KB_TONE_VOICE_NOTE,
+  },
+  voicings: {
+    root: KB_TONE_VOICING.KB_TONE_VOICING_ROOT,
+    rootFifth: KB_TONE_VOICING.KB_TONE_VOICING_ROOT_FIFTH,
+    major: KB_TONE_VOICING.KB_TONE_VOICING_MAJOR,
+    minor: KB_TONE_VOICING.KB_TONE_VOICING_MINOR,
+    diminished: KB_TONE_VOICING.KB_TONE_VOICING_DIMINISHED,
+  },
+  timbres: Object.values(KB_TONE_TIMBRE).map((id) => ({
+    id,
+    name: KB_TONE_TIMBRE_NAMES[id],
+  })),
+  noteBounds: KB_TONE_NOTE_BOUNDS,
+  levelBounds: KB_TONE_LEVEL_BOUNDS,
+  fineCentsBounds: KB_TONE_FINE_CENTS_BOUNDS,
+  detuneCentsBounds: KB_TONE_DETUNE_CENTS_BOUNDS,
+  intervalCount: KB_TONE_INTERVAL_RATIOS.length,
+  defaultNote: KB_TONE_DEFAULT_NOTE,
+  defaultLevel: KB_TONE_DEFAULT_LEVEL,
+  maxNoteMs: KB_TONE_MAX_NOTE_MS,
+  noSetting: KB_TONE_NO_SETTING,
+  ok: KB_RESULT.KB_OK,
+};
+
+export const tone: ToolTone = {
+  start: (voice) => getKitbagCommands().toneStart(voice),
+  play: (voice, lengthMs) => getKitbagCommands().tonePlay(voice, lengthMs),
+  stop: (voice) => getKitbagCommands().toneStop(voice),
+  setNote: (voice, midiNote) =>
+    getKitbagCommands().toneSetNote(voice, midiNote),
+  setInterval: (voice, interval) =>
+    getKitbagCommands().toneSetInterval(voice, interval),
+  setVoicing: (voice, voicing) =>
+    getKitbagCommands().toneSetVoicing(voice, voicing),
+  setTimbre: (voice, timbre) =>
+    getKitbagCommands().toneSetTimbre(voice, timbre),
+  setFineCents: (voice, cents) =>
+    getKitbagCommands().toneSetFineCents(voice, cents),
+  setLevel: (voice, level) => getKitbagCommands().toneSetLevel(voice, level),
+  reads: { sounding: readSounding, field: readField },
+  writeDetune,
+  constants,
+};

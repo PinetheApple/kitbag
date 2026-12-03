@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import type { Degree } from '@kitbag/core-plugin-api';
+
 import { daysAgo, NOW, record } from './history.test-helper.ts';
 import {
   dailyPercents,
@@ -12,7 +14,6 @@ import {
   windowPercent,
 } from './progress.ts';
 import type { DegreeTally } from './tally.ts';
-import type { Degree } from './theory.ts';
 
 function tallies(rows: readonly [Degree, number, number][]): DegreeTally[] {
   return rows.map(([degree, right, asked]) => ({ degree, right, asked }));

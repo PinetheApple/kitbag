@@ -1,3 +1,5 @@
+import { DEGREES, type Degree } from '@kitbag/core-plugin-api';
+
 import {
   sessionsPercent,
   type EarHistory,
@@ -5,7 +7,6 @@ import {
 } from './history.ts';
 import type { QuestionKind } from './settings.ts';
 import { percentRight } from './summary.ts';
-import { DEGREES, type Degree } from './theory.ts';
 
 export const MS_PER_DAY = 86_400_000;
 export const PROGRESS_WINDOW_DAYS = 28;
