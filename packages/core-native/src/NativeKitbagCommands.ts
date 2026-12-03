@@ -92,6 +92,7 @@ export type ConstantTempoFit = Readonly<{
 export type KitbagCommandsConstants = Readonly<{
   versionName: string;
   versionCode: CodegenTypes.Double;
+  distribution: string;
 }>;
 
 export interface Spec extends TurboModule {

@@ -488,3 +488,10 @@ export const KB_TOOL_STATUS_CHECK = {
   offline: 'TOOL_STATUS_CHECK_OFFLINE',
 } as const;
 export type KB_TOOL_STATUS_CHECK = (typeof KB_TOOL_STATUS_CHECK)[keyof typeof KB_TOOL_STATUS_CHECK];
+
+/** Which build is running: GitHub downloads tools, F-Droid compiles them in (Distribution in Distribution.kt). */
+export const KB_DISTRIBUTION = {
+  github: 'DISTRIBUTION_GITHUB',
+  fdroid: 'DISTRIBUTION_FDROID',
+} as const;
+export type KB_DISTRIBUTION = (typeof KB_DISTRIBUTION)[keyof typeof KB_DISTRIBUTION];

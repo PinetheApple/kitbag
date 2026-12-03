@@ -37,7 +37,7 @@ Builds:
     commit: fd4fd070234967838bbe5772f70700d20383e5f3
     subdir: packages/app-shell/android
     gradle:
-      - yes
+      - fdroid
     gradleprops:
       - kitbagVersionName=0.26.2
     init:

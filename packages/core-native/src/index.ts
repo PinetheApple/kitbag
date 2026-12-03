@@ -203,6 +203,7 @@ export {
   setSystemBarAppearance,
 } from './appChrome';
 export type { AppNightMode, AppVersion } from './appChromeTypes.ts';
+export { downloadsTools, getDistribution } from './distribution.ts';
 export { getOutputRoute, watchOutputRoute } from './outputRoute';
 export {
   isNotificationListenerEnabled,

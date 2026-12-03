@@ -162,7 +162,7 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
   }
 
   override fun getTypedExportedConstants(): Map<String, Any> =
-    AppChrome.version(reactApplicationContext)
+    AppChrome.version(reactApplicationContext) + (DISTRIBUTION_KEY to BuildDistribution.distribution.code)
 
   override fun setAppNightMode(mode: String) {
     AppChrome.setNightMode(reactApplicationContext, mode)
@@ -703,6 +703,7 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
 
   companion object {
     private const val E_UNSAFE_PATH = "E_UNSAFE_PATH"
+    private const val DISTRIBUTION_KEY = "distribution"
 
     // Owned by KB_NO_OUTPUT_DEVICE_ID in kitbag_engine_hold_api.h.
     private const val NO_OUTPUT_DEVICE_ID = 0

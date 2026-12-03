@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AppNightMode } from './appChromeTypes.ts';
+import { KB_DISTRIBUTION } from './generated/nativeConstants.gen.ts';
 import type { KitbagCommandsConstants } from './NativeKitbagCommands';
 
 const constants: KitbagCommandsConstants = {
   versionName: '1.4.2',
   versionCode: 4_000_000_042,
+  distribution: KB_DISTRIBUTION.github,
 };
 
 const commands = vi.hoisted(() => ({

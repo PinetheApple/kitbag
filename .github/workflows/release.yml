@@ -80,7 +80,8 @@ jobs:
       CCACHE_COMPILERCHECK: '%compiler% --version'
       GIT_CLIFF_VERSION: 2.13.1
       GIT_CLIFF_SHA512: e716cce3a07dda41b1e370d6afbd7a59eb3d4739509fb7856aeec8da2be28c0396584e29e106141c1a1c535c1827dbc1f60417524f5cfb1da9e11f700bd00f30
-      APK: packages/app-shell/android/app/build/outputs/apk/release/app-release.apk
+      APK: packages/app-shell/android/app/build/outputs/apk/github/release/app-github-release.apk
+      FDROID_APK: packages/app-shell/android/app/build/outputs/apk/fdroid/release/app-fdroid-release.apk
       VERSION: ${{ needs.plan.outputs.version }}
       TAG: ${{ needs.plan.outputs.tag }}
       PREVIOUS: ${{ needs.plan.outputs.previous }}
@@ -168,16 +169,18 @@ jobs:
           fi
           umask 077
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
-      - name: Assemble release — signed, versionName from the tag
+      - name: Assemble github and fdroid releases — signed, versionName from the tag
         working-directory: packages/app-shell/android
         env:
           ANDROID_KEYSTORE_PATH: ${{ env.KEYSTORE_FILE }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-        run: ./gradlew :app:assembleRelease -PkitbagVersionName="$VERSION"
+        run: ./gradlew :app:assembleGithubRelease :app:assembleFdroidRelease -PkitbagVersionName="$VERSION"
       - name: Keystore — delete
         if: always()
         run: rm -f "$KEYSTORE_FILE"
+      - name: fdroid APK — no tool download code; checked, never published
+        run: scripts/check-fdroid-apk.sh "$FDROID_APK"
       - name: Gate — pinned certificate, versionName, versionCode; stage the APK + sha256
         run: scripts/release-gate.sh --out "$ARTIFACT_DIR" "$APK" "$VERSION" ${PREVIOUS:+"$PREVIOUS"}
       - name: Push the release tag — the tag only, never a branch

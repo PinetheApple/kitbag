@@ -58,7 +58,7 @@ host_path_without_build_tools() {
 HOST_PATH=$(host_path_without_build_tools)
 readonly HOST_PATH
 
-readonly APK="$SCRATCH/app-release.apk"
+readonly APK="$SCRATCH/app-github-release.apk"
 echo "not really an apk" > "$APK"
 
 PASS=0
