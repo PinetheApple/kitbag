@@ -258,6 +258,24 @@ export interface ToolA4 {
   readonly range: A4Range;
 }
 
+export interface DroneSheetProps {
+  readonly onClose: () => void;
+}
+
+export interface DroneActions {
+  readonly play: () => void;
+  readonly stop: () => void;
+  readonly setRoot: (pitchClass: number) => void;
+}
+
+export interface ToolDrone {
+  readonly Sheet: ComponentType<DroneSheetProps>;
+  readonly actions: DroneActions;
+  readonly useOn: () => boolean;
+  readonly useRootMidi: () => number;
+  readonly useSummary: () => string;
+}
+
 export interface ToolHost<Listening = ToolListening> {
   readonly engine: ToolEngine;
   readonly store: ToolStoreFactory;
@@ -266,9 +284,50 @@ export interface ToolHost<Listening = ToolListening> {
   readonly tone: ToolTone;
   readonly tuner: ToolTuner;
   readonly a4: ToolA4;
+  readonly drone?: ToolDrone;
 }
 
 export type RegisterTool = (host: ToolHost) => ToolPlugin;
+
+export const TOOL_TYPES_IMPORT = '@kitbag/core-plugin-api';
+
+export const DOWNLOADABLE_IMPORTS = [
+  'react',
+  'react/jsx-runtime',
+  'react-native',
+  'react-native-reanimated',
+  'react-native-worklets',
+  'react-native-gesture-handler',
+  'react-native-svg',
+  '@kitbag/core-design',
+  TOOL_TYPES_IMPORT,
+] as const;
+
+export type DownloadableImport = (typeof DOWNLOADABLE_IMPORTS)[number];
+export type HostModuleImport = Exclude<
+  DownloadableImport,
+  typeof TOOL_TYPES_IMPORT
+>;
+
+export const HOST_MODULE_IMPORTS: readonly HostModuleImport[] =
+  DOWNLOADABLE_IMPORTS.filter(
+    (name): name is HostModuleImport => name !== TOOL_TYPES_IMPORT,
+  );
+
+export const CURATED_REACT_NATIVE = [
+  'View',
+  'Text',
+  'ScrollView',
+  'Image',
+  'Pressable',
+  'FlatList',
+  'SectionList',
+  'StyleSheet',
+  'useWindowDimensions',
+  'Platform',
+] as const;
+
+export type CuratedReactNativeName = (typeof CURATED_REACT_NATIVE)[number];
 
 export const TOOL_REGISTRY_KEY = '__kitbagTools';
 export const TOOL_ENTRY_EXPORT = 'register';
