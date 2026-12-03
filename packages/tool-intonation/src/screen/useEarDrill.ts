@@ -267,7 +267,8 @@ export function useEarDrill(options: EarDrillOptions): EarDrill {
     onDeactivate: (event) => {
       if (dragging.value !== DRAGGING) return;
       dragging.value = AT_REST;
-      if (!event.canceled) scheduleOnRN(answer, grip.value);
+      if (!event.canceled && dragging.value === DRAGGING)
+        scheduleOnRN(answer, grip.value);
     },
   });
 
