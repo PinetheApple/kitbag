@@ -92,7 +92,7 @@ export function DroneControls({ onOpenA4 }: DroneControlsProps) {
       <EditGroup>
         <EditRow label={ROW_LABEL.octave} singleLine>
           <StepControl
-            variant="inlineLarge"
+            variant="inlineTall"
             label={ROW_LABEL.octave}
             value={String(octaveOf(note))}
             neighbourGapDp={STEPPER_GAPS}
@@ -101,7 +101,7 @@ export function DroneControls({ onOpenA4 }: DroneControlsProps) {
         </EditRow>
         <EditRow label={ROW_LABEL.fineTune} singleLine>
           <StepControl
-            variant="inlineLarge"
+            variant="inlineTall"
             label={ROW_LABEL.fineTune}
             value={fineTuneText(fineCents)}
             repeatOnHold

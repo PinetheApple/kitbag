@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { StyleProp, TextStyle, ViewStyle } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 
-import { size, space } from '../roles.ts';
+import { radius, size, space } from '../roles.ts';
 import { textIconScale } from '../textScale.ts';
 import { themes } from '../theme.ts';
 import { ThemeProvider } from '../ThemeProvider.tsx';
@@ -181,5 +181,44 @@ describe('StepControl with a long inline value', () => {
     expect(cluster.flexShrink).toBeUndefined();
     expect(valueBox.flexShrink).toBeUndefined();
     for (const key of keys) expect(key.flexShrink).toBeUndefined();
+  });
+});
+
+describe('StepControl tall inline', () => {
+  function shapes(variant: StepControlVariant) {
+    views.length = 0;
+    renderToStaticMarkup(
+      <ThemeProvider mode="dark">
+        <StepControl
+          variant={variant}
+          label="Octave"
+          value="3"
+          onStep={vi.fn()}
+        />
+      </ThemeProvider>,
+    );
+    return views.map((view) => flatStyle(view.style as StyleProp<ViewStyle>));
+  }
+
+  it('draws the 40 high cluster with 44 wide keys and a 56 value box', () => {
+    const [cluster, ...rest] = shapes('inlineTall');
+    expect(cluster).toMatchObject({
+      minHeight: size.stepInlineTall,
+      borderRadius: radius.stepInlineLarge,
+    });
+    expect(rest.filter((s) => s.width === size.stepInlineTallKey)).toHaveLength(
+      2,
+    );
+    expect(rest.some((s) => s.minWidth === size.stepValueTallMinWidth)).toBe(
+      true,
+    );
+  });
+
+  it('leaves the large inline cluster as it was', () => {
+    const [cluster, ...rest] = shapes('inlineLarge');
+    expect(cluster?.minHeight).toBe(size.stepInlineLarge);
+    expect(
+      rest.filter((s) => s.width === size.stepInlineLargeKey),
+    ).toHaveLength(2);
   });
 });
