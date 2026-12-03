@@ -59,13 +59,16 @@ react {
     autolinkLibrariesWithApp()
 }
 
-// Registered after the RN plugin's onVariants, whose bundle task action sets bundleConfig first.
+// expo export:embed ignores --config and reads EXPO_OVERRIDE_METRO_CONFIG, and the bundle task
+// passes no per-task environment, so env(1) sets it ahead of node.
+def fdroidMetroConfig = "EXPO_OVERRIDE_METRO_CONFIG=$projectRoot/metro.fdroid.config.js"
 androidComponents {
     onVariants(selector().all()) { variant ->
         if (variant.flavorName == 'fdroid') {
             def bundleTask = "createBundle${variant.name.capitalize()}JsAndAssets"
             tasks.matching { it.name == bundleTask }.configureEach {
-                bundleConfig.set(file("$projectRoot/metro.fdroid.config.js"))
+                nodeExecutableAndArgs.set(['env', fdroidMetroConfig] + react.nodeExecutableAndArgs.get())
+                doFirst { logger.lifecycle("kitbag: ${name} runs ${nodeExecutableAndArgs.get().join(' ')}") }
             }
         }
     }
