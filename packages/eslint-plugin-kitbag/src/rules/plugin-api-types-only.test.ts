@@ -11,6 +11,8 @@ ruleTester.run('plugin-api-types-only', pluginApiTypesOnly, {
     "export type { ToolHost } from '@kitbag/core-plugin-api';",
     "export { type ToolHost } from '@kitbag/core-plugin-api';",
     "export type * from '@kitbag/core-plugin-api';",
+    "import type * as Api from '@kitbag/core-plugin-api';",
+    "import type Api = require('@kitbag/core-plugin-api');",
     "import { modulo } from '@kitbag/core-theory';",
   ],
   invalid: [
@@ -24,6 +26,18 @@ ruleTester.run('plugin-api-types-only', pluginApiTypesOnly, {
     },
     {
       code: "import * as Api from '@kitbag/core-plugin-api';",
+      errors: [{ messageId: 'valueImport' }],
+    },
+    {
+      code: "import Api = require('@kitbag/core-plugin-api');",
+      errors: [{ messageId: 'valueImport' }],
+    },
+    {
+      code: "import Api from '@kitbag/core-plugin-api';",
+      errors: [{ messageId: 'valueImport' }],
+    },
+    {
+      code: "import {} from '@kitbag/core-plugin-api';",
       errors: [{ messageId: 'valueImport' }],
     },
     {

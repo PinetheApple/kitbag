@@ -5,10 +5,6 @@ import { createRule } from '../utils/create-rule.ts';
 
 type MessageIds = 'valueImport';
 type Kind = 'type' | 'value';
-type SourcedNode =
-  | TSESTree.ExportAllDeclaration
-  | TSESTree.ExportNamedDeclaration
-  | TSESTree.ImportDeclaration;
 
 const TYPE_KIND: Kind = 'type';
 const VALUE_KIND: Kind = 'value';
@@ -55,23 +51,31 @@ export const pluginApiTypesOnly = createRule<[], MessageIds>({
     },
   },
   create(context) {
-    const check = (node: SourcedNode, typeOnly: boolean): void => {
-      if (node.source?.value !== TOOL_TYPES_IMPORT || typeOnly) return;
+    const check = (
+      source: TSESTree.StringLiteral | null,
+      typeOnly: boolean,
+    ): void => {
+      if (source?.value !== TOOL_TYPES_IMPORT || typeOnly) return;
       context.report({
-        node: node.source,
+        node: source,
         messageId: 'valueImport',
         data: { source: TOOL_TYPES_IMPORT },
       });
     };
     return {
+      TSImportEqualsDeclaration: (node) => {
+        const reference = node.moduleReference;
+        if (reference.type !== AST_NODE_TYPES.TSExternalModuleReference) return;
+        check(reference.expression, node.importKind === TYPE_KIND);
+      },
       ImportDeclaration: (node) => {
-        check(node, importIsTypeOnly(node));
+        check(node.source, importIsTypeOnly(node));
       },
       ExportNamedDeclaration: (node) => {
-        check(node, exportIsTypeOnly(node));
+        check(node.source, exportIsTypeOnly(node));
       },
       ExportAllDeclaration: (node) => {
-        check(node, node.exportKind === TYPE_KIND);
+        check(node.source, node.exportKind === TYPE_KIND);
       },
     };
   },
