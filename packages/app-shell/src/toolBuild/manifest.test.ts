@@ -12,6 +12,7 @@ import {
   type ToolMetadata,
 } from './manifest.ts';
 import { APP_SHELL_DIR, MONOREPO_DIR } from './paths.ts';
+import { HOST_VERSION } from './testSupport.ts';
 
 const SHA256_HEX_CHARS = 64;
 const BYTECODE_BYTES = 100;
@@ -32,7 +33,7 @@ function manifest(tool: Partial<ToolMetadata>): ToolManifest {
     version: '1.2.3',
     icon: 'metronome',
     hostApi: { major: HOST_API.major, minMinor: 0 },
-    host: { minVersionCode: 0, maxVersionCode: null, builtWith: '0.101.0' },
+    host: { minVersionCode: 0, maxVersionCode: null, builtWith: HOST_VERSION },
     runtime: {
       hermesBytecodeVersion: HERMES_BYTECODE_VERSION,
       reactNative: PACKAGE_VERSION,
@@ -90,7 +91,7 @@ describe('the capabilities a manifest declares', () => {
     ).toEqual([`unknown permission ${UNKNOWN_PERMISSION} in capabilities`]);
   });
 
-  it('in every in-repo tool package name only known permissions', () => {
+  it('in every tool package that declares a manifest name only known permissions', () => {
     const tools = inRepoTools();
     expect(
       Object.keys(tools),
