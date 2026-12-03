@@ -23,6 +23,11 @@ kb_result kb_tuner_set_target_string(kb_engine* engine, int32_t string_index) {
   return ToEngine(engine)->tuner().SetTargetString(string_index);
 }
 
+kb_result kb_tuner_set_target_note(kb_engine* engine, int32_t midi) {
+  if (engine == nullptr) return KB_ERROR_INVALID_ARGUMENT;
+  return ToEngine(engine)->tuner().SetTargetNote(midi);
+}
+
 kb_result kb_tuner_set_chromatic(kb_engine* engine) {
   if (engine == nullptr) return KB_ERROR_INVALID_ARGUMENT;
   return ToEngine(engine)->tuner().SetChromatic();

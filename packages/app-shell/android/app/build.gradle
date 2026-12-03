@@ -59,6 +59,22 @@ react {
     autolinkLibrariesWithApp()
 }
 
+// expo export:embed ignores --config and reads EXPO_OVERRIDE_METRO_CONFIG, and the bundle task
+// passes no per-task environment, so env(1) sets it ahead of node.
+def fdroidMetroConfig = "EXPO_OVERRIDE_METRO_CONFIG=$projectRoot/metro.fdroid.config.js".toString()
+def reactExtension = project.extensions.getByType(com.facebook.react.ReactExtension)
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        if (variant.flavorName == 'fdroid') {
+            def bundleTask = "createBundle${variant.name.capitalize()}JsAndAssets"
+            tasks.matching { it.name == bundleTask }.configureEach {
+                nodeExecutableAndArgs.set(reactExtension.nodeExecutableAndArgs.map { ['env', fdroidMetroConfig] + it })
+                doFirst { logger.lifecycle("kitbag: ${name} runs ${nodeExecutableAndArgs.get().join(' ')}") }
+            }
+        }
+    }
+}
+
 /**
  * Set this to true in release builds to optimize the app using [R8](https://developer.android.com/topic/performance/app-optimization/enable-app-optimization).
  */

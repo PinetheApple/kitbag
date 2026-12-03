@@ -40,6 +40,7 @@ class Tuner {
   kb_result
   SetTuning(int32_t instrument, const int32_t* string_midis, int32_t count);
   kb_result SetTargetString(int32_t string_index);
+  kb_result SetTargetNote(int32_t midi);
   kb_result SetChromatic();
   kb_result ResetNotePresence(double pause_ms);
 
@@ -72,6 +73,7 @@ class Tuner {
     enum class Kind {
       kSetTuning,
       kSetTarget,
+      kSetTargetNote,
       kSetChromatic,
       kSetBand,
       kSetA4,

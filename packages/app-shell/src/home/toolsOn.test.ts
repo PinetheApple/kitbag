@@ -55,7 +55,7 @@ describe('Home and Arrange with a tool off', () => {
   const isOn = onTest([TOOL_ID.tuner]);
 
   it('leave the off tool out of the grid and the Arrange sheet', () => {
-    expect(ids(shownArrangement(undefined, isOn))).toEqual([
+    expect(ids(shownArrangement(undefined, HOME_TOOLS, isOn))).toEqual([
       TOOL_ID.metronome,
       TOOL_ID.library,
       TOOL_ID.stems,
@@ -67,9 +67,9 @@ describe('Home and Arrange with a tool off', () => {
   });
 
   it('keep the off tool in the saved layout through an edit', () => {
-    const shown = shownArrangement(undefined, isOn);
+    const shown = shownArrangement(undefined, HOME_TOOLS, isOn);
     const edited = [...shown].reverse();
-    const saved = arrangedWithOff(undefined, edited, isOn);
+    const saved = arrangedWithOff(undefined, edited, HOME_TOOLS, isOn);
     expect(ids(saved)).toEqual([
       TOOL_ID.earTrainer,
       TOOL_ID.tuner,
@@ -85,11 +85,12 @@ describe('Home and Arrange with a tool off', () => {
   it('bring the tool back where it was when it is turned on', () => {
     const saved = arrangedWithOff(
       undefined,
-      shownArrangement(undefined, isOn),
+      shownArrangement(undefined, HOME_TOOLS, isOn),
+      HOME_TOOLS,
       isOn,
     );
-    expect(ids(shownArrangement(saved, onTest([])))).toEqual(
-      ids(homeArrangement(undefined)),
+    expect(ids(shownArrangement(saved, HOME_TOOLS, onTest([])))).toEqual(
+      ids(homeArrangement(undefined, HOME_TOOLS)),
     );
   });
 });

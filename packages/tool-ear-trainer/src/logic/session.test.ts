@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Degree } from '@kitbag/core-plugin-api';
+import type { Degree } from '@kitbag/core-theory';
 
 import {
   advance,

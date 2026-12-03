@@ -217,6 +217,7 @@ export {
   getLastToolStore,
   type LastToolPersistence,
   type LastToolStore,
+  type LastToolTile,
 } from './lastTool/store.ts';
 export { useHomeLayout } from './home/useHomeLayout.ts';
 export {
@@ -266,6 +267,7 @@ export {
   DOWNLOAD_OFFER,
   downloadOffer,
   findTool,
+  installedHomeTile,
   isBrokenInstall,
   isIncompatible,
   isInstalled,

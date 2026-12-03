@@ -1,4 +1,4 @@
-import { songShown, stemShown } from '../playOrder/shown.ts';
+import { useShownSong } from '../playOrder/nowPlaying.ts';
 import { useLiveSongPlayer } from '../songPlayer/useSongPlayer.ts';
 import { useLiveStemPlayer } from '../stemPlayer/useStemPlayer.ts';
 import { viewPlayLabel } from './viewText.ts';
@@ -7,10 +7,9 @@ export function useViewPlayLabel(
   title: string,
   viewing: boolean,
 ): string | undefined {
-  const song = useLiveSongPlayer((s) => (songShown(s) ? s.title : null));
-  const stems = useLiveStemPlayer((s) => (stemShown(s) ? s.title : null));
-  const playing = song ?? stems;
-  return viewing && playing !== null
-    ? viewPlayLabel(title, playing)
-    : undefined;
+  const shown = useShownSong();
+  const songTitle = useLiveSongPlayer((s) => s.title);
+  const stemTitle = useLiveStemPlayer((s) => s.title);
+  if (!viewing || shown === null) return undefined;
+  return viewPlayLabel(title, shown.kind === 'stems' ? stemTitle : songTitle);
 }

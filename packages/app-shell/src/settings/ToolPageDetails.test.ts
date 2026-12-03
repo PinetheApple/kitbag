@@ -18,6 +18,8 @@ import {
   ADDS_LABEL,
   ADDS_TO_METRONOME,
   DOWNLOAD_SIZE_LABEL,
+  HOME_TILE_ENTRY,
+  HOME_TILE_ENTRY_DETAIL,
   METRONOME_ENTRY,
   METRONOME_ENTRY_DETAIL,
   MICROPHONE,
@@ -78,7 +80,10 @@ describe('what the tool page says about the tool', () => {
       capabilities: [],
       installedManifest: installedManifest({ capabilities: ['mic'] }),
     });
-    expect(infoRows(root)).toEqual([[MICROPHONE, PERMISSION_ASKED]]);
+    expect(infoRows(root)).toEqual([
+      [MICROPHONE, PERMISSION_ASKED],
+      [HOME_TILE_ENTRY, HOME_TILE_ENTRY_DETAIL],
+    ]);
   });
 
   it('says nothing about permissions it has no source for', async () => {
@@ -99,13 +104,17 @@ describe('what the tool page says about the tool', () => {
     ]);
   });
 
-  it('does not mark a tool with a Home tile', async () => {
+  it('says a tool with a Home tile adds one, after the other tiles (3a)', async () => {
     const root = await mount({
       ...INSTALLED,
       installedManifest: installedManifest(),
     });
     expect(badges(root)).not.toContain(ADDS_TO_METRONOME);
-    expect(rowLabels(root)).not.toContain(ADDS_LABEL);
+    expect(rowLabels(root)).toContain(ADDS_LABEL);
+    expect(infoRows(root)).toContainEqual([
+      HOME_TILE_ENTRY,
+      HOME_TILE_ENTRY_DETAIL,
+    ]);
   });
 });
 

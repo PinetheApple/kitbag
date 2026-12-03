@@ -1,7 +1,11 @@
 import { configureLastToolPersistence } from '@kitbag/core-state';
 
+import { lastToolPersistence } from './lastToolPreference';
 import { storedWebPreference } from './storedWebPreference';
 
-const stored = storedWebPreference('kitbag.lastTool');
-
-configureLastToolPersistence({ load: stored.read, save: stored.write });
+configureLastToolPersistence(
+  lastToolPersistence(
+    storedWebPreference('kitbag.lastTool'),
+    storedWebPreference('kitbag.lastToolTile'),
+  ),
+);

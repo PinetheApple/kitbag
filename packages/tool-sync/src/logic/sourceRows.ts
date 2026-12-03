@@ -1,4 +1,4 @@
-import { FACT_SEPARATOR } from '@kitbag/core-design';
+import { FACT_SEPARATOR, playStateLabel } from '@kitbag/core-design';
 import type { MediaSessionSnapshot } from '@kitbag/core-native';
 
 export type SourceIcon = 'song' | 'spokenAudio';
@@ -26,7 +26,7 @@ function detailOf(session: MediaSessionSnapshot): string {
     const state = session.playing ? 'playing' : 'paused';
     return ['Podcast', state, 'not picked for you'].join(FACT_SEPARATOR);
   }
-  const state = session.playing ? 'Playing' : 'Paused';
+  const state = playStateLabel(session.playing);
   return session.title === null
     ? state
     : [state, session.title].join(FACT_SEPARATOR);

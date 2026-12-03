@@ -1,16 +1,17 @@
 import {
   KB_TOOL_DOWNLOADS,
   KB_TOOL_INSTALL_STAGE,
-  KB_TOOL_LIFECYCLE,
   KB_TOOL_REJECTION,
   KB_TOOL_STATUS_CHECK,
 } from './generated/nativeConstants.gen.ts';
 import {
   getKitbagTools,
   type ToolCatalogue,
-  type ToolCatalogueTool,
   type ToolInstallEvent,
 } from './NativeKitbagTools';
+import { oneOf } from './knownCode.ts';
+
+export { toolLifecycle, type ToolLifecycle } from './toolLifecycle.ts';
 
 export type ToolInstallUpdate = Readonly<
   Omit<ToolInstallEvent, 'stage' | 'failure'> & {
@@ -22,11 +23,6 @@ export type ToolInstallUpdate = Readonly<
 export type ToolStatusReport = Readonly<{
   outcome: KB_TOOL_STATUS_CHECK;
   newerKitbag: string | null;
-}>;
-
-export type ToolLifecycle = Readonly<{
-  state: KB_TOOL_LIFECYCLE;
-  replacementAvailable: boolean;
 }>;
 
 export interface NativeToolInstaller {
@@ -41,25 +37,12 @@ export interface NativeToolInstaller {
   ) => () => void;
 }
 
-function oneOf<T extends string>(
-  codes: Readonly<Record<string, T>>,
-  value: string | null,
-): T | undefined {
-  return Object.values(codes).find((code) => code === value);
-}
-
 function update(event: ToolInstallEvent): ToolInstallUpdate | undefined {
   const stage = oneOf(KB_TOOL_INSTALL_STAGE, event.stage);
   const failure = oneOf(KB_TOOL_REJECTION, event.failure) ?? null;
   if (stage === undefined || (event.failure !== null && failure === null))
     return undefined;
   return { ...event, stage, failure };
-}
-
-export function toolLifecycle(tool: ToolCatalogueTool): ToolLifecycle | null {
-  const state = oneOf(KB_TOOL_LIFECYCLE, tool.lifecycle ?? null);
-  if (state === undefined) return null;
-  return { state, replacementAvailable: tool.replacementAvailable === true };
 }
 
 function knownCode<T extends string>(

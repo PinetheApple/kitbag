@@ -4,6 +4,7 @@ import {
   KB_TOOL_REJECTION,
   type ToolCatalogue,
   type ToolCatalogueTool,
+  type ToolInstalledManifest,
 } from '@kitbag/core-native';
 
 import { toolsOn } from './switches.ts';
@@ -61,6 +62,12 @@ export function addsToMetronome(tool: ToolCatalogueTool): boolean {
   return isInstalled(tool) && tool.installedManifest?.homeTile === null;
 }
 
+export function installedHomeTile(
+  tool: ToolCatalogueTool,
+): ToolInstalledManifest['homeTile'] {
+  return isInstalled(tool) ? (tool.installedManifest?.homeTile ?? null) : null;
+}
+
 function isOnPhone(tool: ToolCatalogueTool): boolean {
   return isInstalled(tool) || isBrokenInstall(tool);
 }
@@ -101,23 +108,29 @@ export function downloadOffer(
   return { kind, tools };
 }
 
+const NOTHING_STOPPED: readonly string[] = [];
+
 export function onToolIds(
   sections: ToolSections,
   off: readonly string[],
+  stopped = NOTHING_STOPPED,
 ): readonly string[] {
   const downloaded = sections.downloaded
     .filter(isInstalled)
     .map((tool) => tool.toolId)
     .filter((toolId) => !off.includes(toolId));
-  return [...toolsOn(sections.builtIn, off), ...downloaded];
+  return [...toolsOn(sections.builtIn, off), ...downloaded].filter(
+    (toolId) => !stopped.includes(toolId),
+  );
 }
 
 export function toolCounts(
   sections: ToolSections,
   off: readonly string[],
+  stopped = NOTHING_STOPPED,
 ): ToolCounts {
   return {
-    on: onToolIds(sections, off).length,
+    on: onToolIds(sections, off, stopped).length,
     toDownload: sections.toDownload.length,
   };
 }

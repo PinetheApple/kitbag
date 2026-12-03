@@ -1,10 +1,14 @@
-import { endToolLoading, type ToolLoadResult } from '@kitbag/core-native';
-import { useToolInstall } from '@kitbag/core-state';
+import {
+  endToolLoading,
+  type ToolCatalogue,
+  type ToolLoadResult,
+} from '@kitbag/core-native';
+import { useLastTool, useToolInstall } from '@kitbag/core-state';
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { HomeRedirect } from '@/home/HomeRedirect';
-import { BUILT_TOOL_IDS } from '@/home/registry';
+import { BUILT_TOOL_IDS, lastToolTile } from '@/home/registry';
 
 import {
   downloadedToolHost,
@@ -67,6 +71,21 @@ function useLoadEnded(
   }, [id, result, screenShown]);
 }
 
+function useMarkUsed(
+  id: string,
+  catalogue: ToolCatalogue | null,
+  shown: boolean,
+): void {
+  const markUsed = useLastTool((s) => s.markUsed);
+  const tile = useMemo(
+    () => (catalogue === null ? undefined : lastToolTile(catalogue, id)),
+    [catalogue, id],
+  );
+  useEffect(() => {
+    if (shown && tile !== undefined) markUsed(id, tile);
+  }, [id, shown, tile, markUsed]);
+}
+
 export function ToolRoute() {
   const id = useRouteToolId();
   const segments = useRouteSegments();
@@ -91,6 +110,7 @@ export function ToolRoute() {
       : undefined;
   const failure = shownFailure ?? loadFailure(result);
   useLoadEnded(id, result, screen !== undefined);
+  useMarkUsed(id, catalogue, screen !== undefined);
 
   if (unreadable) return <HomeRedirect />;
   if (catalogue === null) return null;

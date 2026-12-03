@@ -43,6 +43,8 @@ export const ADDS_LABEL = 'Adds';
 export const ADDS_TO_METRONOME = 'Adds to Metronome';
 export const METRONOME_ENTRY = 'An entry under More in Metronome';
 export const METRONOME_ENTRY_DETAIL = 'No Home tile of its own';
+export const HOME_TILE_ENTRY = 'A Home tile';
+export const HOME_TILE_ENTRY_DETAIL = 'Placed after your other tiles';
 
 export const DOWNLOADING = 'Downloading';
 export const CHECKING = 'Checking the signature';
@@ -98,10 +100,17 @@ function droppedBody(job: ToolJob | undefined): string {
   return `The connection dropped at ${formatBytesOf(job.receivedBytes, job.totalBytes)}. ${NOTHING_INSTALLED}`;
 }
 
+function installedBody(name: string, onHome: boolean): string {
+  return onHome
+    ? `${name} is on Home, after your other tiles. Move it with Edit on Home.`
+    : `${name} is installed.`;
+}
+
 export function cardText(
   card: PageCard,
   name: string,
   job: ToolJob | undefined,
+  onHome: boolean,
 ): CardText {
   switch (card) {
     case INSTALLED_CARD:
@@ -109,7 +118,7 @@ export function cardText(
         tone: 'success',
         icon: 'success',
         title: INSTALLED_BADGE,
-        body: `${name} is installed.`,
+        body: installedBody(name, onHome),
       };
     case INSTALL_FAILURE.check:
       return {
@@ -153,13 +162,30 @@ export function removeTitle(name: string): string {
   return `Remove ${name}?`;
 }
 
-export function removeBody(items: number, deleting: boolean): string {
-  const gone = 'It is removed from this phone';
-  if (items === 0) return `${gone}.`;
+const PAIR = 2;
+
+function clauses(parts: readonly string[]): string {
+  if (parts.length <= PAIR) return parts.join(' and ');
+  return `${parts.slice(0, -1).join(', ')}, and ${parts.at(-1) ?? ''}`;
+}
+
+export function removeBody(
+  items: number,
+  deleting: boolean,
+  hasTile: boolean,
+): string {
   const one = items === 1;
-  if (deleting)
-    return `${gone} and its ${itemCount(items)} ${one ? 'is' : 'are'} deleted.`;
-  return `${gone}. Your ${itemCount(items)} ${one ? 'stays' : 'stay'}, so installing it again brings ${one ? 'it' : 'them'} back.`;
+  const deletesData = deleting && items > 0;
+  const parts = [
+    'It is removed from this phone',
+    ...(hasTile ? ['its tile leaves Home'] : []),
+    ...(deletesData
+      ? [`its ${itemCount(items)} ${one ? 'is' : 'are'} deleted`]
+      : []),
+  ];
+  const removed = `${clauses(parts)}.`;
+  if (items === 0 || deleting) return removed;
+  return `${removed} Your ${itemCount(items)} ${one ? 'stays' : 'stay'}, so installing it again brings ${one ? 'it' : 'them'} back.`;
 }
 
 export function deleteDataTitle(name: string): string {

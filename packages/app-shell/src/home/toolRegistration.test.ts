@@ -49,15 +49,21 @@ describe.each([
       id,
       ARRANGE_ACTION.hide,
     );
-    const shown = shownArrangement(hidden, toolOnTest([], NOTHING_STOPPED));
-    expect(ids(moreTools(shown))).toContain(id);
+    const shown = shownArrangement(
+      hidden,
+      HOME_TOOLS,
+      toolOnTest([], NOTHING_STOPPED),
+    );
+    expect(ids(moreTools(shown, HOME_TOOLS))).toContain(id);
   });
 
   it('shows on Home only while it is switched on', () => {
     const tiles = (off: string[]) =>
-      shownArrangement(undefined, toolOnTest(off, NOTHING_STOPPED)).map(
-        (tile) => tile.toolId,
-      );
+      shownArrangement(
+        undefined,
+        HOME_TOOLS,
+        toolOnTest(off, NOTHING_STOPPED),
+      ).map((tile) => tile.toolId);
     expect(tiles([])).toContain(id);
     expect(tiles([id])).not.toContain(id);
   });

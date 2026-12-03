@@ -43,6 +43,7 @@ export interface RemoveToolDialogProps {
   readonly visible: boolean;
   readonly name: string;
   readonly data: ToolDataUsage;
+  readonly hasTile: boolean;
   readonly onConfirm: (deleteData: boolean) => void;
   readonly onCancel: () => void;
 }
@@ -51,6 +52,7 @@ export function RemoveToolDialog({
   visible,
   name,
   data,
+  hasTile,
   onConfirm,
   onCancel,
 }: RemoveToolDialogProps) {
@@ -77,7 +79,9 @@ export function RemoveToolDialog({
       bottomInset={insets.bottom}
       onDismiss={onCancel}
     >
-      <Text style={styles.body}>{removeBody(data.items, deletingData)}</Text>
+      <Text style={styles.body}>
+        {removeBody(data.items, deletingData, hasTile)}
+      </Text>
       {hasData ? (
         <EditGroup>
           <EditCheckRow

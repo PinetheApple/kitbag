@@ -102,6 +102,7 @@ export function downloadableZoneConfig(
         ],
         'kitbag/no-import-outside-package': 'error',
         'kitbag/no-engine-read-to-js-thread': 'error',
+        'kitbag/plugin-api-types-only': 'error',
       },
     },
   ];

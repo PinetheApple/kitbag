@@ -1,4 +1,4 @@
-import { semitonesAbove, type Degree, type Key } from '@kitbag/core-plugin-api';
+import { semitonesAbove, type Degree, type Key } from '@kitbag/core-theory';
 
 import { chordQuality, type ChordQuality } from './chords.ts';
 import type { QuestionKind } from './settings.ts';

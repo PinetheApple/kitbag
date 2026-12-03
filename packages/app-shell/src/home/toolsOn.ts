@@ -1,9 +1,7 @@
 import { toolsOn, useToolBreaker, useTools } from '@kitbag/core-state';
 import { useMemo } from 'react';
 
-import { BUILT_TOOL_IDS, HOME_TOOLS, type ToolOnTest } from './registry.ts';
-
-const COMPILED_IN_IDS = HOME_TOOLS.map((tool) => tool.id);
+import { BUILT_TOOL_IDS, HOME_TOOL_IDS, type ToolOnTest } from './registry.ts';
 
 export function toolOnTest(
   off: readonly string[],
@@ -13,7 +11,7 @@ export function toolOnTest(
   return (toolId) => {
     if (stopped.includes(toolId)) return false;
     if (BUILT_TOOL_IDS.includes(toolId)) return on.includes(toolId);
-    return COMPILED_IN_IDS.includes(toolId) || !off.includes(toolId);
+    return HOME_TOOL_IDS.includes(toolId) || !off.includes(toolId);
   };
 }
 

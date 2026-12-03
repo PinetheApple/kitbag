@@ -164,6 +164,14 @@ jobs:
               - 'packages/*/android/**'
               - 'packages/core-native/cpp/**'
               - 'packages/core-native/scripts/**'
+              - 'packages/*/src/**'
+              - 'packages/*/package.json'
+              - 'packages/app-shell/*.config.*'
+              - 'packages/app-shell/app.json'
+              - 'packages/app-shell/tool-bundle-rules.json'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
               - 'native/audio_core/**'
               - 'packages/tool-*/**'
               - 'tools/**'
@@ -211,7 +219,7 @@ jobs:
         if: steps.changes.outputs.fdroid == 'true'
         run: ./gradlew :app:assembleFdroidRelease :kitbag_core-native:testFdroidReleaseUnitTest
         working-directory: packages/app-shell/android
-      - name: fdroid APK — no tool installer, loader or downloader in its dex or .so
+      - name: fdroid APK — no tool installer, loader or downloader in its dex, .so or JS bundle
         if: steps.changes.outputs.fdroid == 'true'
         run: >-
           ./scripts/check-fdroid-apk.sh

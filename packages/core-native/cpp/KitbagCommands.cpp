@@ -378,6 +378,9 @@ int32_t commandTunerSetTuning(int32_t instrument, const int32_t* stringMidis, in
 int32_t commandTunerSetTargetString(int32_t stringIndex) {
   return kb_tuner_set_target_string(commandEngine(), stringIndex);
 }
+int32_t commandTunerSetTargetNote(int32_t midi) {
+  return kb_tuner_set_target_note(commandEngine(), midi);
+}
 int32_t commandTunerSetChromatic() { return kb_tuner_set_chromatic(commandEngine()); }
 int32_t commandTunerSetA4(double a4Hz) { return kb_tuner_set_a4(commandEngine(), a4Hz); }
 int32_t commandTunerResetNotePresence(double pauseMs) {

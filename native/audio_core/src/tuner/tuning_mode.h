@@ -33,6 +33,7 @@ class TuningMode {
   void
   SetTuning(int32_t instrument, const int32_t* string_midis, int32_t count);
   void SetTargetString(int32_t string_index);
+  void SetTargetNote(int32_t midi);
   void SetChromatic();
   // Chromatic mode's range; string modes derive theirs from the tuning.
   void SetChromaticBand(double low_hz, double high_hz);
@@ -56,6 +57,9 @@ class TuningMode {
  private:
   enum class Mode { kAuto, kManual, kChromatic };
 
+  void
+  CopyTuning(int32_t instrument, const int32_t* string_midis, int32_t count);
+  void SelectString(int32_t string_index, bool note_target);
   void DeriveHopCounts();
   void OnHop();
   void AdvancePause();
@@ -82,6 +86,7 @@ class TuningMode {
   int32_t instrument_ = KB_TUNER_INSTRUMENT_GUITAR;
   Mode mode_ = Mode::kAuto;
   int32_t target_string_ = KB_TUNER_NO_STRING;
+  bool note_target_ = false;
   double a4_hz_ = kDefaultA4Hz;
   double chromatic_low_hz_ = kChromaticLowHz;
   double chromatic_high_hz_ = kChromaticHighHz;
