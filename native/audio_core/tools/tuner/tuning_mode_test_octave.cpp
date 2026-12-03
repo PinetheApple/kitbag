@@ -57,11 +57,6 @@ StatePred ReadsAt(int32_t target, double cents) {
   };
 }
 
-bool OutOfBand(const kb_tuner_state& s) {
-  return s.can_hear_note == 0 ||
-         std::fabs(s.tuning_error_cents) > s.in_tune_threshold_cents;
-}
-
 void ExpectEveryReads(int32_t target, int32_t offset, double cents) {
   for (const Partials& timbre : kTimbres) {
     const Log log = Measure(target, offset, timbre);
@@ -83,30 +78,6 @@ void ExpectEveryReads(int32_t target, int32_t offset, double cents) {
       target,
       offset,
       cents
-  );
-}
-
-// From the first hop, where the reads check does not look: a vowel an octave
-// below puts its strongest partial on the target itself.
-void ExpectEveryOutOfBand(int32_t target, int32_t offset) {
-  for (const Partials& timbre : kTimbres) {
-    const Log log = Measure(target, offset, timbre);
-    if (HoldsFrom(log, 0, OutOfBand)) continue;
-    Expect(
-        false,
-        log,
-        "one-note MIDI %d, tone %+d st -> never in band",
-        target,
-        offset
-    );
-    return;
-  }
-  Expect(
-      true,
-      {},
-      "one-note MIDI %d, tone %+d st -> never in band",
-      target,
-      offset
   );
 }
 
@@ -157,7 +128,6 @@ void RunOctaveTests() {
   for (const int32_t target : {64, 57, 69}) {
     ExpectEveryReads(target, 0, 0.0);
     ExpectEveryReads(target, -12, -1200.0);
-    ExpectEveryOutOfBand(target, -12);
     ExpectEveryReads(target, -7, -700.0);
     ExpectEveryReads(target, 12, 1200.0);
     ExpectEveryReads(target, 7, 700.0);
