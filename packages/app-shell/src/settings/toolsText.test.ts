@@ -138,6 +138,7 @@ describe('toolSwitchStep', () => {
     TOOL_ID.library,
     TOOL_ID.stems,
     TOOL_ID.drone,
+    TOOL_ID.intonation,
     TOOL_ID.sync,
   ];
 

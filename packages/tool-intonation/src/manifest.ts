@@ -9,4 +9,5 @@ export const manifest = {
   name: 'Intonation trainer',
   icon: 'polyrhythm',
   routes: ROUTES,
+  summary: 'Hold notes in tune',
 } as const satisfies CompiledToolManifest;

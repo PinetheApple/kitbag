@@ -107,7 +107,7 @@ const ids = (arrangement: HomeArrangement | undefined) =>
 describe('ArrangeSheet accessibility wiring', () => {
   it('gives a middle row move up, move down, resize and hide', () => {
     render(DEFAULT_ARRANGEMENT);
-    const actions = labelled('Tuner, 2 of 5').accessibilityActions as {
+    const actions = labelled('Tuner, 2 of 6').accessibilityActions as {
       label: string;
     }[];
     expect(actions.map((a) => a.label)).toEqual([
@@ -120,21 +120,22 @@ describe('ArrangeSheet accessibility wiring', () => {
 
   it('moves a row down when the screen reader asks', () => {
     const { onArrange } = render(DEFAULT_ARRANGEMENT);
-    act('Tuner, 2 of 5', ARRANGE_ACTION.moveDown);
+    act('Tuner, 2 of 6', ARRANGE_ACTION.moveDown);
     expect(ids(onArrange.mock.calls[0]?.[0])).toEqual([
       TOOL_ID.metronome,
       TOOL_ID.library,
       TOOL_ID.tuner,
       TOOL_ID.stems,
       TOOL_ID.drone,
+      TOOL_ID.intonation,
       TOOL_ID.practiceHistory,
     ]);
   });
 
   it('resizes and hides through the row actions', () => {
     const { onArrange } = render(DEFAULT_ARRANGEMENT);
-    act('Songs, 3 of 5', ARRANGE_ACTION.makeWide);
-    act('Songs, 3 of 5', ARRANGE_ACTION.hide);
+    act('Songs, 3 of 6', ARRANGE_ACTION.makeWide);
+    act('Songs, 3 of 6', ARRANGE_ACTION.hide);
     const [resized, hidden] = onArrange.mock.calls.map(([next]) => next);
     expect(resized?.find((t) => t.toolId === TOOL_ID.library)?.size).toBe(
       '2x1',
@@ -158,7 +159,7 @@ describe('ArrangeSheet accessibility wiring', () => {
 
   it('ignores an action name it does not know', () => {
     const { onArrange } = render(DEFAULT_ARRANGEMENT);
-    act('Tuner, 2 of 5', 'activate');
+    act('Tuner, 2 of 6', 'activate');
     expect(onArrange).not.toHaveBeenCalled();
   });
 });

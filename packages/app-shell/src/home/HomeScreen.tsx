@@ -58,6 +58,7 @@ import {
   songsTileSubtext,
   stemsTileSubtext,
   LIBRARY_UNAVAILABLE_SUBTEXT,
+  INTONATION_SUBTEXT,
   PLAY_ALONG_SUBTEXT,
   UPCOMING_SUBTEXT,
   type MetronomeSummary,
@@ -123,6 +124,10 @@ function useLiveText(practice: string): Readonly<Record<string, LiveText>> {
       [TOOL_ID.library]: { tile: songs, resume: songs },
       [TOOL_ID.stems]: { tile: stems, resume: stems },
       [TOOL_ID.drone]: { tile: drone, resume: drone },
+      [TOOL_ID.intonation]: {
+        tile: INTONATION_SUBTEXT,
+        resume: INTONATION_SUBTEXT,
+      },
       [TOOL_ID.sync]: { tile: playAlong, resume: playAlong },
       [TOOL_ID.practiceHistory]: { tile: practice, resume: practice },
     };

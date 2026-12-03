@@ -1,12 +1,12 @@
-import type { ToolHost, ToolPlugin } from '@kitbag/core-plugin-api';
-import { useCallback } from 'react';
+import type { ToolPlugin } from '@kitbag/core-plugin-api';
+import { useCallback, type ComponentType } from 'react';
 
 import {
   INITIAL_STATE,
   IntonationContext,
   type IntonationTool,
 } from './context.ts';
-import { trainerDrone } from './drone.ts';
+import { trainerDrone, type IntonationHost } from './drone.ts';
 import type { IntonationMode } from './logic.ts';
 import { manifest } from './manifest.ts';
 import {
@@ -14,14 +14,22 @@ import {
   type TuneByEarScreenProps,
 } from './screen/TuneByEarScreen.tsx';
 
-export function register(host: ToolHost): ToolPlugin {
+export type IntonationScreenProps = Omit<TuneByEarScreenProps, 'onSelectMode'>;
+
+export interface IntonationPlugin extends ToolPlugin {
+  readonly screens: {
+    readonly trainer: ComponentType<IntonationScreenProps>;
+  };
+}
+
+export function register(host: IntonationHost): IntonationPlugin {
   const { id, name, icon } = manifest;
   const tool: IntonationTool = {
     host,
     store: host.store.createToolStore(INITIAL_STATE),
     useDrone: trainerDrone(host),
   };
-  function IntonationScreen(props: TuneByEarScreenProps) {
+  function IntonationScreen(props: IntonationScreenProps) {
     const selectMode = useCallback((mode: IntonationMode) => {
       tool.store.setState({ mode });
     }, []);
@@ -36,5 +44,6 @@ export function register(host: ToolHost): ToolPlugin {
     name,
     icon,
     routes: [{ path: manifest.routes.home, screen: IntonationScreen }],
+    screens: { trainer: IntonationScreen },
   };
 }

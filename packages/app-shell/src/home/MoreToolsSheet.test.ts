@@ -72,7 +72,7 @@ function download(toolId: string, name: string) {
 
 const TO_DOWNLOAD = [
   download('recorder', 'Practice recorder'),
-  download('trainer', 'Intonation trainer'),
+  download('count', 'Spoken count'),
 ];
 
 const tap = (title: string) => {
@@ -173,7 +173,7 @@ describe('MoreToolsSheet with tools to download', () => {
       'Practice history',
       'section:To download',
       'Practice recorder',
-      'Intonation trainer',
+      'Spoken count',
     ]);
   });
 
@@ -187,11 +187,11 @@ describe('MoreToolsSheet with tools to download', () => {
   });
 
   it('opens the tool page once the sheet has closed', () => {
-    tap('Intonation trainer');
+    tap('Spoken count');
     expect(onDismiss).toHaveBeenCalledTimes(1);
     expect(onOpenToolPage).not.toHaveBeenCalled();
     closed();
-    expect(onOpenToolPage.mock.calls).toEqual([['trainer']]);
+    expect(onOpenToolPage.mock.calls).toEqual([['count']]);
   });
 
   it('names where downloads come from', () => {

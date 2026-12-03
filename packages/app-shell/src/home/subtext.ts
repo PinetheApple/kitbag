@@ -10,6 +10,7 @@ import {
 } from '@kitbag/core-state';
 
 import { daysAgoText, weekdayDate } from '../dates.ts';
+import { TOOL_MANIFESTS } from '../toolManifests.ts';
 import { SEPARATOR } from '../settings/separator.ts';
 import { joined, toDownload, toolName } from '../settings/toolsText.ts';
 
@@ -24,6 +25,7 @@ export const DOWNLOADS_OFF_SUBTEXT = 'Downloads are off. See them in Settings.';
 const NAMED_DOWNLOADS = 2;
 export const LIBRARY_UNAVAILABLE_SUBTEXT = 'Library unavailable';
 export const PLAY_ALONG_SUBTEXT = 'Sync to Spotify & more';
+export const INTONATION_SUBTEXT = TOOL_MANIFESTS.intonation.summary;
 
 export interface MetronomeSummary {
   readonly bpm: number;
