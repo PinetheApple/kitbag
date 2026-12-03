@@ -106,6 +106,27 @@ export const BUILT_TOOL_IDS: readonly string[] = BUILT_TOOLS.map((t) => t.id);
 
 export const HOME_TOOL_IDS: readonly string[] = HOME_TOOLS.map((t) => t.id);
 
+export const CORE_TOOL_IDS: readonly string[] = [TOOL_ID.metronome];
+
+const isCore = (tool: BuiltTool) => CORE_TOOL_IDS.includes(tool.id);
+
+const COMPILED_MANIFESTS: readonly CompiledToolManifest[] =
+  Object.values(TOOL_MANIFESTS);
+
+const manifestSummary = (toolId: string) =>
+  COMPILED_MANIFESTS.find((manifest) => manifest.id === toolId)?.summary;
+
+export const CORE_TOOLS: readonly BuiltTool[] = BUILT_TOOLS.filter(isCore);
+
+function inThisBuild(tool: BuiltTool): BuiltTool {
+  return withSummary(tool, manifestSummary(tool.id));
+}
+
+const compiledOnly = BUILT_TOOLS.filter((tool) => !isCore(tool));
+
+export const IN_THIS_BUILD_TOOLS: readonly BuiltTool[] =
+  compiledOnly.map(inThisBuild);
+
 // Frozen: the built tools of every version before switches were stored on first launch.
 export const TOOL_IDS_BEFORE_SWITCH_TRACKING: readonly string[] = [
   TOOL_ID.metronome,

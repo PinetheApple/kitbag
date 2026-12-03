@@ -4,6 +4,10 @@ import {
   type ToolsPersistence,
 } from '@kitbag/core-state';
 
+import {
+  CORE_TOOL_IDS,
+  TOOL_IDS_BEFORE_SWITCH_TRACKING,
+} from '../home/registry.ts';
 import type { StoredPreference } from '../runtime/storedPreference.ts';
 
 const ON = 'true';
@@ -11,6 +15,17 @@ const OFF = 'false';
 
 export function toolEnabledKey(toolId: string): string {
   return `tool_enabled_${toolId}`;
+}
+
+export function toolsHistory(
+  downloadsTools: boolean,
+  existingInstall: () => boolean,
+): ToolsHistory {
+  const history = {
+    builtBeforeTracking: TOOL_IDS_BEFORE_SWITCH_TRACKING,
+    existingInstall,
+  };
+  return downloadsTools ? history : { ...history, startsOn: CORE_TOOL_IDS };
 }
 
 function storedSwitches(stored: (key: string) => StoredPreference) {

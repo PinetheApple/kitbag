@@ -30,6 +30,7 @@ const native = vi.hoisted(() => ({
 }));
 
 const stored = vi.hoisted(() => new Map<string, string>());
+const install = vi.hoisted(() => ({ existed: true }));
 
 const downloadsTools = vi.hoisted(() => vi.fn<() => boolean>());
 const nativeToolInstaller = vi.hoisted(() => vi.fn(() => native));
@@ -41,7 +42,7 @@ vi.mock('@kitbag/core-native', async (original) => ({
 }));
 
 vi.mock('@/runtime/database', () => ({
-  databaseExisted: () => true,
+  databaseExisted: () => install.existed,
   getDatabase: () => ({
     preferences: {
       get: (key: string) => stored.get(key),
@@ -82,6 +83,7 @@ beforeEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
   downloadsTools.mockReturnValue(true);
+  install.existed = true;
   native.downloads.mockResolvedValue(KB_TOOL_DOWNLOADS.on);
   native.catalogue.mockReturnValue(
     new Promise((resolve) => {
@@ -146,5 +148,52 @@ describe('toolsRuntime', () => {
 
     expect(nativeToolInstaller).not.toHaveBeenCalled();
     expect(native.catalogue).not.toHaveBeenCalled();
+  });
+});
+
+describe('toolsRuntime on a build without tool downloads', () => {
+  beforeEach(() => {
+    downloadsTools.mockReturnValue(false);
+    stored.clear();
+  });
+
+  it('starts a fresh install with only the Metronome on (7f)', async () => {
+    install.existed = false;
+    await import('./toolsRuntime.ts');
+    const { getToolsStore } = await import('@kitbag/core-state');
+    const { BUILT_TOOL_IDS, TOOL_ID } = await import('@/home/registry');
+    expect(getToolsStore().getState().off).toEqual(
+      BUILT_TOOL_IDS.filter((toolId) => toolId !== TOOL_ID.metronome),
+    );
+  });
+
+  it('shows no tools to download on Home, More tools or the Settings row', async () => {
+    await import('./toolsRuntime.ts');
+    const { getToolInstallStore } = await import('@kitbag/core-state');
+    const { useMoreToolsDownloads } =
+      await import('@/home/useMoreToolsDownloads');
+    const { moreToolsSubtext } = await import('@/home/subtext');
+    const { toolsRowSummary } = await import('./toolsText.ts');
+    let offer: ReturnType<typeof useMoreToolsDownloads>['offer'] = null;
+    function Home() {
+      offer = useMoreToolsDownloads().offer;
+      return null;
+    }
+    let home: ReactTestRenderer | undefined;
+    await act(async () => {
+      home = create(createElement(Home));
+      await Promise.resolve();
+    });
+    await vi.waitFor(() => {
+      expect(getToolInstallStore().getState().catalogue).not.toBeNull();
+    });
+    const { downloads } = getToolInstallStore().getState();
+    expect(offer).toBeNull();
+    expect(moreToolsSubtext(0, offer)).toBeNull();
+    expect(toolsRowSummary({ on: 1, toDownload: 0 }, downloads)).toBe('1 on');
+    expect(native.catalogue).not.toHaveBeenCalled();
+    act(() => {
+      home?.unmount();
+    });
   });
 });

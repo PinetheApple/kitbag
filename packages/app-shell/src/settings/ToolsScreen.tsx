@@ -31,6 +31,7 @@ import {
   useToolCatalogue,
   useToolInstall,
   type ToolDataUsage,
+  type ToolSections,
 } from '@kitbag/core-state';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -40,6 +41,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   BUILT_TOOL_IDS,
   BUILT_TOOLS,
+  CORE_TOOLS,
+  IN_THIS_BUILD_TOOLS,
   type BuiltTool,
 } from '../home/registry.ts';
 import { toolIcon } from '../toolIcon.ts';
@@ -62,6 +65,8 @@ import {
   DOWNLOADED_LABEL,
   DOWNLOADS_OFF_NOTE,
   downloadedSubtitle,
+  IN_THIS_BUILD_HINT,
+  IN_THIS_BUILD_LABEL,
   removedNotice,
   TO_DOWNLOAD_LABEL,
   toDownloadSubtitle,
@@ -208,6 +213,107 @@ function ToDownloadRow({
   );
 }
 
+interface SwitchGroupProps {
+  readonly onIds: readonly string[];
+  readonly onSwitch: SwitchHandler;
+}
+
+function BuiltInGroup({
+  tools,
+  onIds,
+  onSwitch,
+}: SwitchGroupProps & { readonly tools: readonly BuiltTool[] }) {
+  return (
+    <>
+      <SectionHeader label={BUILT_IN_LABEL} />
+      {tools.map((tool) => (
+        <BuiltInSwitch
+          key={tool.id}
+          tool={tool}
+          on={onIds.includes(tool.id)}
+          onSwitch={onSwitch}
+        />
+      ))}
+    </>
+  );
+}
+
+function InThisBuildGroup({ onIds, onSwitch }: SwitchGroupProps) {
+  const styles = useToolScreenStyles();
+  const allOff = IN_THIS_BUILD_TOOLS.every((tool) => !onIds.includes(tool.id));
+  return (
+    <>
+      <SectionHeader label={IN_THIS_BUILD_LABEL} />
+      {allOff ? <Text style={styles.hint}>{IN_THIS_BUILD_HINT}</Text> : null}
+      {IN_THIS_BUILD_TOOLS.map((tool) => (
+        <BuiltInSwitch
+          key={tool.id}
+          tool={tool}
+          on={onIds.includes(tool.id)}
+          onSwitch={onSwitch}
+        />
+      ))}
+    </>
+  );
+}
+
+function DownloadedGroup({
+  tools,
+  onIds,
+  onSwitch,
+  onOpen,
+}: SwitchGroupProps & {
+  readonly tools: readonly ToolCatalogueTool[];
+  readonly onOpen: (toolId: string) => void;
+}) {
+  const stopped = useToolBreaker((s) => s.stopped);
+  if (tools.length === 0) return null;
+  return (
+    <>
+      <SectionHeader label={DOWNLOADED_LABEL} />
+      {tools.map((tool) => (
+        <DownloadedRow
+          key={tool.toolId}
+          tool={tool}
+          on={onIds.includes(tool.toolId)}
+          stopped={isStopped(tool, stopped)}
+          onSwitch={onSwitch}
+          onOpen={onOpen}
+        />
+      ))}
+    </>
+  );
+}
+
+function ToDownloadGroup({
+  tools,
+  downloads,
+  onOpen,
+}: {
+  readonly tools: readonly ToolCatalogueTool[];
+  readonly downloads: KB_TOOL_DOWNLOADS | null;
+  readonly onOpen: (toolId: string) => void;
+}) {
+  const data = useToolInstall((s) => s.data);
+  if (tools.length === 0) return null;
+  return (
+    <>
+      <SectionHeader label={TO_DOWNLOAD_LABEL} />
+      {downloads === KB_TOOL_DOWNLOADS.off ? (
+        <Note text={DOWNLOADS_OFF_NOTE} />
+      ) : null}
+      {tools.map((tool) => (
+        <ToDownloadRow
+          key={tool.toolId}
+          tool={tool}
+          data={data[tool.toolId] ?? NO_TOOL_DATA}
+          onOpen={onOpen}
+        />
+      ))}
+    </>
+  );
+}
+
 function DownloadsGroup({
   downloads,
   onPress,
@@ -288,45 +394,16 @@ function useRemovedNotice(removedToolId: string | undefined, notice: Notice) {
   }, [removedToolId, catalogue, data, showMessage]);
 }
 
-export interface ToolsScreenProps {
-  readonly onBack: () => void;
-  readonly onOpenTool: (toolId: string) => void;
-  readonly onOpenOptIn: () => void;
-  readonly removedToolId?: string | undefined;
-}
+type ShowMessage = Notice['showMessage'];
 
-export function ToolsScreen({
-  onBack,
-  onOpenTool,
-  onOpenOptIn,
-  removedToolId,
-}: ToolsScreenProps) {
-  const styles = useToolScreenStyles();
-  const insets = useSafeAreaInsets();
-  const switchTool = useSwitchTool();
+function useDownloadsSetting(
+  onOpenOptIn: () => void,
+  showMessage: ShowMessage,
+) {
   const downloads = useToolInstall((s) => s.downloads);
-  const data = useToolInstall((s) => s.data);
-  const refresh = useToolInstall((s) => s.refresh);
   const turnOff = useToolInstall((s) => s.turnOff);
-  const { sections, on: onIds } = useToolCatalogue(BUILT_TOOL_IDS);
-  const stopped = useToolBreaker((s) => s.stopped);
-  const [note, setNote] = useState(TOOLS_NOTE);
   const [askingOff, setAskingOff] = useState(false);
-  const notice = useNotice();
-  const { showMessage } = notice;
-  useRemovedNotice(removedToolId, notice);
-  useFocusEffect(
-    useCallback(() => {
-      void refresh();
-    }, [refresh]),
-  );
-  const handleSwitch = useCallback(
-    (toolId: string, on: boolean) => {
-      setNote(switchTool(toolId, on));
-    },
-    [switchTool],
-  );
-  const handleDownloads = useCallback(() => {
+  const openSetting = useCallback(() => {
     if (downloads === KB_TOOL_DOWNLOADS.on) setAskingOff(true);
     else onOpenOptIn();
   }, [downloads, onOpenOptIn]);
@@ -339,6 +416,115 @@ export function ToolsScreen({
       showMessage(COULD_NOT_CHANGE_DOWNLOADS);
     });
   }, [turnOff, showMessage]);
+  return { downloads, askingOff, openSetting, cancelOff, confirmOff };
+}
+
+interface DownloadSectionsProps extends SwitchGroupProps {
+  readonly sections: ToolSections;
+  readonly onOpenTool: (toolId: string) => void;
+  readonly onOpenOptIn: () => void;
+  readonly showMessage: ShowMessage;
+}
+
+function DownloadSections({
+  sections,
+  onOpenTool,
+  onOpenOptIn,
+  showMessage,
+  ...switches
+}: DownloadSectionsProps) {
+  const refresh = useToolInstall((s) => s.refresh);
+  useFocusEffect(
+    useCallback(() => {
+      void refresh();
+    }, [refresh]),
+  );
+  const setting = useDownloadsSetting(onOpenOptIn, showMessage);
+  const { downloads } = setting;
+  return (
+    <>
+      <DownloadedGroup
+        tools={sections.downloaded}
+        onOpen={onOpenTool}
+        {...switches}
+      />
+      <ToDownloadGroup
+        tools={sections.toDownload}
+        downloads={downloads}
+        onOpen={onOpenTool}
+      />
+      {downloads === null || downloads === KB_TOOL_DOWNLOADS.unasked ? null : (
+        <DownloadsGroup downloads={downloads} onPress={setting.openSetting} />
+      )}
+      <TurnOffSheet
+        visible={setting.askingOff}
+        onConfirm={setting.confirmOff}
+        onCancel={setting.cancelOff}
+      />
+    </>
+  );
+}
+
+interface ToolGroupsProps {
+  readonly downloadsTools: boolean;
+  readonly onSwitch: SwitchHandler;
+  readonly onOpenTool: (toolId: string) => void;
+  readonly onOpenOptIn: () => void;
+  readonly showMessage: ShowMessage;
+}
+
+function ToolGroups({ downloadsTools, onSwitch, ...links }: ToolGroupsProps) {
+  const { sections, on: onIds } = useToolCatalogue(BUILT_TOOL_IDS);
+  if (!downloadsTools)
+    return (
+      <>
+        <BuiltInGroup tools={CORE_TOOLS} onIds={onIds} onSwitch={onSwitch} />
+        <InThisBuildGroup onIds={onIds} onSwitch={onSwitch} />
+      </>
+    );
+  return (
+    <>
+      <BuiltInGroup tools={BUILT_TOOLS} onIds={onIds} onSwitch={onSwitch} />
+      <DownloadSections
+        sections={sections}
+        onIds={onIds}
+        onSwitch={onSwitch}
+        {...links}
+      />
+    </>
+  );
+}
+
+function useSwitchNote() {
+  const switchTool = useSwitchTool();
+  const [note, setNote] = useState(TOOLS_NOTE);
+  const handleSwitch = useCallback(
+    (toolId: string, on: boolean) => {
+      setNote(switchTool(toolId, on));
+    },
+    [switchTool],
+  );
+  return { note, handleSwitch };
+}
+
+export interface ToolsScreenProps {
+  readonly onBack: () => void;
+  readonly onOpenTool: (toolId: string) => void;
+  readonly onOpenOptIn: () => void;
+  readonly downloadsTools: boolean;
+  readonly removedToolId?: string | undefined;
+}
+
+export function ToolsScreen({
+  onBack,
+  removedToolId,
+  ...groups
+}: ToolsScreenProps) {
+  const styles = useToolScreenStyles();
+  const insets = useSafeAreaInsets();
+  const { note, handleSwitch } = useSwitchNote();
+  const notice = useNotice();
+  useRemovedNotice(removedToolId, notice);
   const overlay = (
     <NoticeSnackbar
       notice={notice}
@@ -349,49 +535,10 @@ export function ToolsScreen({
     <SettingsFrame title={TOOLS_TITLE} onBack={onBack} overlay={overlay}>
       <Text style={styles.body}>{TOOLS_INTRO}</Text>
       <Note text={note} live />
-      <SectionHeader label={BUILT_IN_LABEL} />
-      {BUILT_TOOLS.map((tool) => (
-        <BuiltInSwitch
-          key={tool.id}
-          tool={tool}
-          on={onIds.includes(tool.id)}
-          onSwitch={handleSwitch}
-        />
-      ))}
-      {sections.downloaded.length === 0 ? null : (
-        <SectionHeader label={DOWNLOADED_LABEL} />
-      )}
-      {sections.downloaded.map((tool) => (
-        <DownloadedRow
-          key={tool.toolId}
-          tool={tool}
-          on={onIds.includes(tool.toolId)}
-          stopped={isStopped(tool, stopped)}
-          onSwitch={handleSwitch}
-          onOpen={onOpenTool}
-        />
-      ))}
-      {sections.toDownload.length === 0 ? null : (
-        <SectionHeader label={TO_DOWNLOAD_LABEL} />
-      )}
-      {sections.toDownload.length > 0 && downloads === KB_TOOL_DOWNLOADS.off ? (
-        <Note text={DOWNLOADS_OFF_NOTE} />
-      ) : null}
-      {sections.toDownload.map((tool) => (
-        <ToDownloadRow
-          key={tool.toolId}
-          tool={tool}
-          data={data[tool.toolId] ?? NO_TOOL_DATA}
-          onOpen={onOpenTool}
-        />
-      ))}
-      {downloads === null || downloads === KB_TOOL_DOWNLOADS.unasked ? null : (
-        <DownloadsGroup downloads={downloads} onPress={handleDownloads} />
-      )}
-      <TurnOffSheet
-        visible={askingOff}
-        onConfirm={confirmOff}
-        onCancel={cancelOff}
+      <ToolGroups
+        onSwitch={handleSwitch}
+        showMessage={notice.showMessage}
+        {...groups}
       />
     </SettingsFrame>
   );
