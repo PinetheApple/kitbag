@@ -108,6 +108,8 @@ set(KITBAG_CORE_SOURCES
   src/tone/api_tone.cpp
   src/tone/tone.cpp
   src/tone/tone_voice.cpp
+  src/tone/tone_pad.cpp
+  src/tone/tone_source.cpp
 )
 # engine.cpp stays out of the object library so a tool can rebuild just the
 # engine with a different frame tick (retire_race_relaxed_tick).
@@ -567,7 +569,8 @@ if(KITBAG_BUILD_TOOLS)
     tools/tone/tone_test_articulation.cpp
     tools/tone/tone_test_queue.cpp
     tools/tone/tone_test_envelope.cpp
-    tools/tone/tone_test_instruments.cpp)
+    tools/tone/tone_test_instruments.cpp
+    tools/tone/tone_test_pad.cpp)
   target_include_directories(tone_verify PRIVATE tools)
   target_link_libraries(tone_verify PRIVATE kitbag_core Threads::Threads m)
 

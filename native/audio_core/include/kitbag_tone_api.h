@@ -24,6 +24,8 @@ extern "C" {
  * Pad sustain at full level; Strings settle a little below it; Piano and Guitar
  * decay toward silence while held. The drone voice skips the decay and holds
  * full level until stopped, so a Piano or Guitar drone sustains like the rest.
+ * Pad is a lowpassed saw with detuned copies of its overtones; its fundamental
+ * is never detuned, so its pitch is as exact as Sine's.
  *
  * Threads: kb_tone_set_detune_cents and kb_tone_is_sounding may be called from
  * any thread, a UI worklet included: detune is a lock-free atomic the callback

@@ -21,6 +21,9 @@ constexpr double kWindowSeconds = 0.00125;
 constexpr double kHopSeconds = 0.00025;
 constexpr double kNone = 0.0;
 constexpr size_t kWholeCycles = 600;
+constexpr double kTau = 6.283185307179586;
+constexpr double kShortAttack = 0.01;
+constexpr double kHalfWindow = 0.00625;
 
 struct Shape {
   int32_t timbre;
@@ -54,19 +57,28 @@ struct Envelope {
   }
 };
 
-double Rms(const std::vector<float>& mono, size_t from) {
-  double sum = 0.0;
-  for (size_t i = from; i < from + kWholeCycles && i < mono.size(); ++i) {
-    sum += double{mono[i]} * mono[i];
+double Fundamental(const std::vector<float>& mono, size_t center) {
+  constexpr double kA5Hz = 880.0;
+  const size_t half = kWholeCycles / 2;
+  const double step = -kTau * kA5Hz / kRate;
+  double re = 0.0;
+  double im = 0.0;
+  for (size_t n = 0; n < kWholeCycles; ++n) {
+    const size_t i = center + n;
+    if (i < half || i - half >= mono.size()) continue;
+    re += mono[i - half] * std::cos(step * static_cast<double>(n));
+    im += mono[i - half] * std::sin(step * static_cast<double>(n));
   }
-  return std::sqrt(sum / kWholeCycles);
+  return std::hypot(re, im);
 }
 
+// The fundamental over whole cycles, centred on each hop: overtones, and the
+// pad's detuned copies of them, do not leak in.
 Envelope Smooth(const std::vector<float>& mono) {
   Envelope envelope;
   const size_t hop = Frames(kHopSeconds);
-  for (size_t from = 0; from + kWholeCycles <= mono.size(); from += hop) {
-    envelope.level.push_back(Rms(mono, from));
+  for (size_t center = 0; center < mono.size(); center += hop) {
+    envelope.level.push_back(Fundamental(mono, center));
   }
   const double top =
       *std::max_element(envelope.level.begin(), envelope.level.end());
@@ -177,8 +189,8 @@ void CheckSustain(const Shape& shape, const Envelope& envelope) {
 
 void CheckRelease(const Shape& shape, const std::vector<float>& mono) {
   constexpr double kSettle = 0.02;
-  const Envelope envelope = Trace(mono);
-  const double held = envelope.At(kHoldSeconds - kWindowSeconds);
+  const Envelope envelope = Smooth(mono);
+  const double held = envelope.At(kHoldSeconds - kHalfWindow);
   const double half = kHoldSeconds + held * shape.release / 2.0;
   const double ratio = envelope.At(half) / held;
   Report(
@@ -201,7 +213,10 @@ void TestShapes() {
   for (const Shape& shape : kShapes) {
     const std::vector<float> mono = PlayNote(shape.timbre, kA5);
     if (mono.empty()) return;
-    CheckAttack(shape, Trace(mono));
+    CheckAttack(
+        shape,
+        shape.rise_high < kShortAttack ? Trace(mono) : Smooth(mono)
+    );
     if (shape.tau_high > 0.0) {
       CheckDecay(shape, Smooth(mono));
     } else {

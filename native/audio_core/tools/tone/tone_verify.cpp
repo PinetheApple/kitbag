@@ -12,6 +12,7 @@ void RunAllocationTests() {
   if (engine == nullptr) return;
   kb_tone_set_voicing(engine, kDrone, KB_TONE_VOICING_MAJOR);
   kb_tone_set_timbre(engine, kDrone, KB_TONE_TIMBRE_ORGAN);
+  kb_tone_set_timbre(engine, kNote, KB_TONE_TIMBRE_PAD);
   kb_tone_start(engine, kDrone);
   kb_tone_play(engine, kNote, 100.0);
   std::vector<float> block(static_cast<size_t>(kBlockFrames) * 2);
@@ -37,7 +38,7 @@ void RunAllocationTests() {
 
 namespace {
 
-constexpr int kExpectedChecks = 232;
+constexpr int kExpectedChecks = 239;
 
 void RunAll() {
   tone_test::RunPitchTests();
@@ -49,6 +50,7 @@ void RunAll() {
   tone_test::RunAllocationTests();
   tone_test::RunEnvelopeShapeTests();
   tone_test::RunInstrumentTests();
+  tone_test::RunPadTests();
 }
 
 }  // namespace
