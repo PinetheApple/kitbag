@@ -56,7 +56,7 @@ bool Engine::ReopenDevice() {
     ma_device_uninit(&device_);
     device_ready_ = false;
   }
-  device_running_.store(false, std::memory_order_release);
+  MarkStopped();
   return OpenDevice() && StartDevice();
 }
 
@@ -65,8 +65,15 @@ bool Engine::ReopenDevice() {
 bool Engine::StartDevice() {
   device_running_.store(true, std::memory_order_release);
   const bool started = ma_device_start(&device_) == MA_SUCCESS;
-  if (!started) device_running_.store(false, std::memory_order_release);
+  if (!started) MarkStopped();
   return started;
+}
+
+// Every drop of the running flag hands the tone ring to the control thread, so
+// no command waits for a setter or a start to be drained.
+void Engine::MarkStopped() {
+  device_running_.store(false, std::memory_order_release);
+  tone_.ApplyCommands();
 }
 
 bool Engine::StartOrReopen() {
@@ -91,7 +98,7 @@ void Engine::StopDevice() {
   }
   // ma_device_stop blocks until the callback has returned, so from here on
   // there is no reader.
-  device_running_.store(false, std::memory_order_release);
+  MarkStopped();
   output_device_id_.store(KB_NO_OUTPUT_DEVICE_ID, std::memory_order_relaxed);
   restarting_.store(false, std::memory_order_relaxed);
   render_clock_.Clear();

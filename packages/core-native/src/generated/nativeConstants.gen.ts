@@ -308,6 +308,94 @@ export const KB_WRONG_STRING = {
 } as const;
 export type KB_WRONG_STRING = (typeof KB_WRONG_STRING)[keyof typeof KB_WRONG_STRING];
 
+/** Tone voices (KB_TONE_VOICE_*); every kb_tone_* call names one. */
+export const KB_TONE_VOICE = {
+  KB_TONE_VOICE_DRONE: 0,
+  KB_TONE_VOICE_NOTE: 1,
+} as const;
+export type KB_TONE_VOICE = (typeof KB_TONE_VOICE)[keyof typeof KB_TONE_VOICE];
+
+/** kb_tone_voicing enum: the chord over the (raised) root. */
+export const KB_TONE_VOICING = {
+  KB_TONE_VOICING_ROOT: 0,
+  KB_TONE_VOICING_ROOT_FIFTH: 1,
+  KB_TONE_VOICING_MAJOR: 2,
+  KB_TONE_VOICING_MINOR: 3,
+  KB_TONE_VOICING_DIMINISHED: 4,
+} as const;
+export type KB_TONE_VOICING = (typeof KB_TONE_VOICING)[keyof typeof KB_TONE_VOICING];
+
+/** kb_tone_timbre enum. */
+export const KB_TONE_TIMBRE = {
+  KB_TONE_TIMBRE_SINE: 0,
+  KB_TONE_TIMBRE_SOFT: 1,
+  KB_TONE_TIMBRE_REED: 2,
+  KB_TONE_TIMBRE_ORGAN: 3,
+} as const;
+export type KB_TONE_TIMBRE = (typeof KB_TONE_TIMBRE)[keyof typeof KB_TONE_TIMBRE];
+
+/** Display names by KB_TONE_TIMBRE value (KB_TONE_TIMBRE_NAMES). */
+export const KB_TONE_TIMBRE_NAMES = ['Sine', 'Soft', 'Reed', 'Organ'] as const;
+
+/** Pure interval ratios by semitones above the root, unison to octave (KB_TONE_INTERVAL_NUMERATORS / KB_TONE_INTERVAL_DENOMINATORS). */
+export const KB_TONE_INTERVAL_RATIOS = [
+  { numerator: 1, denominator: 1 },
+  { numerator: 16, denominator: 15 },
+  { numerator: 9, denominator: 8 },
+  { numerator: 6, denominator: 5 },
+  { numerator: 5, denominator: 4 },
+  { numerator: 4, denominator: 3 },
+  { numerator: 45, denominator: 32 },
+  { numerator: 3, denominator: 2 },
+  { numerator: 8, denominator: 5 },
+  { numerator: 5, denominator: 3 },
+  { numerator: 16, denominator: 9 },
+  { numerator: 15, denominator: 8 },
+  { numerator: 2, denominator: 1 },
+] as const;
+
+/** Root a voice sounds until set (KB_TONE_DEFAULT_NOTE). */
+export const KB_TONE_DEFAULT_NOTE = 57;
+
+/** Level a voice sounds at until set (KB_TONE_DEFAULT_LEVEL). */
+export const KB_TONE_DEFAULT_LEVEL = 0.5;
+
+/** kb_tone_get_* for a null engine or bad voice (KB_TONE_NO_SETTING). */
+export const KB_TONE_NO_SETTING = -1;
+
+/** Tone setter calls the queue holds before KB_ERROR_BUSY (KB_TONE_QUEUE_CALLS). */
+export const KB_TONE_QUEUE_CALLS = 63;
+
+/** MIDI root range kb_tone_set_note accepts. */
+export const KB_TONE_NOTE_BOUNDS = {
+  min: 0,
+  max: 127,
+} as const;
+
+/** Linear level range kb_tone_set_level clamps to. */
+export const KB_TONE_LEVEL_BOUNDS = {
+  min: 0,
+  max: 1,
+} as const;
+
+/** Fine-tune range in cents (KB_TONE_MAX_CENTS). */
+export const KB_TONE_FINE_CENTS_BOUNDS = {
+  min: -50,
+  max: 50,
+} as const;
+
+/** Detune range in cents (KB_TONE_MAX_DETUNE_CENTS). */
+export const KB_TONE_DETUNE_CENTS_BOUNDS = {
+  min: -100,
+  max: 100,
+} as const;
+
+/** Rate a detune change glides at (KB_TONE_DETUNE_CENTS_PER_SECOND). */
+export const KB_TONE_DETUNE_CENTS_PER_SECOND = 1000;
+
+/** Longest kb_tone_play note, in ms (KB_TONE_MAX_NOTE_MS). */
+export const KB_TONE_MAX_NOTE_MS = 10000;
+
 /** The JSI global that evaluates a verified tool by id (kEvalVerifiedToolKey). */
 export const KB_EVAL_VERIFIED_TOOL_KEY = '__kitbagEvalVerifiedTool';
 

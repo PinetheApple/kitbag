@@ -148,6 +148,19 @@ export {
   readCurrentBpm,
 } from './host/workletReads.ts';
 export {
+  readToneField,
+  readToneSounding,
+  TONE_DETUNE_CENTS_PREFIX,
+  TONE_FIELD,
+  writeToneDetune,
+  type ToneField,
+} from './host/toneHost.ts';
+export {
+  countPending,
+  hostStarted,
+  playingOrCounting,
+} from './host/countIn.ts';
+export {
   type TunerReading,
   unpackTunerSnapshot,
   tunerNote,

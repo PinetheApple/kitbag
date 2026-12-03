@@ -328,6 +328,16 @@ export {
   type ThemeChoice,
 } from './appearance/store.ts';
 export { useTuner } from './tuner/useTuner.ts';
+export { useA4 } from './a4/useA4.ts';
+export {
+  a4Store,
+  createA4Store,
+  type A4Actions,
+  type A4Commands,
+  type A4State,
+  type A4Store,
+  type A4StoreDeps,
+} from './a4/store.ts';
 export {
   allStringsTuned,
   createTunerStore,

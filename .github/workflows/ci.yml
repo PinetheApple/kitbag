@@ -60,6 +60,8 @@ jobs:
         run: ./native/audio_core/build/analyze_memory_verify
       - name: Tuner — synthetic tones through the detector and the tuning mode
         run: ./native/audio_core/build/tuner_verify
+      - name: Tone — pure-interval pitch, click-free changes, stream hold
+        run: ./native/audio_core/build/tone_verify
       - name: Click soak — dropped/doubled/jittered/offset fixtures and the engine's render
         run: ./native/audio_core/build/click_soak_verify
       - name: Stretch — duration scales by 1/rate, pitch holds, shifts land, no allocation

@@ -18,8 +18,11 @@ import {
   parseCStringConstants,
   parseKotlinCodeEnum,
   parseConstexprIntArray,
+  parseDefineGroup,
   parseDefineInt,
+  parseDefineIntList,
   parseDefineNumber,
+  parseDefineStringList,
   parseDocumentedSymmetricBound,
   parseEnum,
   parseFixedOutputRoutes,
@@ -58,6 +61,7 @@ const realSources: NativeSources = {
   clickSoundHeader: read('include', 'kitbag_click_sound_api.h'),
   constantTempoHeader: read('include', 'kitbag_constant_tempo_api.h'),
   metronomeSlotHeader: read('include', 'kitbag_metronome_slot_api.h'),
+  toneHeader: read('include', 'kitbag_tone_api.h'),
   outputRoutes: readFileSync(
     join(
       import.meta.dirname,
@@ -557,5 +561,87 @@ describe('collectConstants (tool rejections)', () => {
       value: 'E_TOOL_UNTRUSTED_KEY',
     });
     expect(renderConstants(c)).toContain("  signature: 'E_TOOL_SIGNATURE',");
+  });
+});
+
+describe('tone constants', () => {
+  const header = [
+    '#define KB_TONE_VOICE_DRONE 0',
+    '#define KB_TONE_VOICE_NOTE 1',
+    '#define KB_TONE_VOICES 2',
+    '#define KB_TONE_TIMBRES 2',
+    '#define KB_TONE_TIMBRE_NAMES {"Sine", "Reed"}',
+    '#define KB_TONE_INTERVALS 2',
+    '#define KB_TONE_INTERVAL_NUMERATORS {1, 3}',
+    '#define KB_TONE_INTERVAL_DENOMINATORS {1, 2}',
+  ].join('\n');
+
+  it('reads a #define group by prefix, leaving the count out', () => {
+    expect(parseDefineGroup(header, 'KB_TONE_VOICE_')).toEqual([
+      { name: 'KB_TONE_VOICE_DRONE', value: 0 },
+      { name: 'KB_TONE_VOICE_NOTE', value: 1 },
+    ]);
+  });
+
+  it('reads braced integer and string lists', () => {
+    expect(parseDefineIntList(header, 'KB_TONE_INTERVAL_NUMERATORS')).toEqual([
+      1, 3,
+    ]);
+    expect(parseDefineStringList(header, 'KB_TONE_TIMBRE_NAMES')).toEqual([
+      'Sine',
+      'Reed',
+    ]);
+  });
+
+  it('throws on a list of the wrong kind', () => {
+    expect(() => parseDefineIntList(header, 'KB_TONE_TIMBRE_NAMES')).toThrow(
+      /KB_TONE_TIMBRE_NAMES/,
+    );
+    expect(() => parseDefineStringList(header, 'KB_TONE_INTERVALS')).toThrow(
+      /KB_TONE_INTERVALS/,
+    );
+  });
+
+  it('throws when a table disagrees with its count', () => {
+    const real = collectConstants(realSources);
+    const short = realSources.toneHeader.replace(
+      /#define KB_TONE_INTERVAL_DENOMINATORS \{[^}]*\}/,
+      '#define KB_TONE_INTERVAL_DENOMINATORS {1, 15}',
+    );
+    expect(real.tone.intervalRatios).toHaveLength(13);
+    expect(() =>
+      collectConstants({ ...realSources, toneHeader: short }),
+    ).toThrow(/KB_TONE_INTERVALS/);
+  });
+
+  it('reads the tone ABI from kitbag_tone_api.h', () => {
+    const { tone } = collectConstants(realSources);
+    expect(tone.voice.map((v) => v.name)).toEqual([
+      'KB_TONE_VOICE_DRONE',
+      'KB_TONE_VOICE_NOTE',
+    ]);
+    expect(tone.voicing.at(-1)).toEqual({
+      name: 'KB_TONE_VOICING_DIMINISHED',
+      value: 4,
+    });
+    expect(tone.noSetting).toBe(-1);
+    expect(tone.timbreNames).toEqual(['Sine', 'Soft', 'Reed', 'Organ']);
+    expect(tone.intervalRatios[7]).toEqual({ numerator: 3, denominator: 2 });
+    expect(tone.intervalRatios[12]).toEqual({ numerator: 2, denominator: 1 });
+    expect(tone.note).toEqual({ min: 0, max: 127, maxExclusive: false });
+    expect(tone.level).toEqual({ min: 0, max: 1, maxExclusive: false });
+    expect(tone.defaultLevel).toBe(0.5);
+  });
+
+  it('renders the tone ABI', () => {
+    const rendered = renderConstants(collectConstants(realSources));
+    expect(rendered).toContain('  KB_TONE_VOICE_NOTE: 1,');
+    expect(rendered).toContain(
+      "KB_TONE_TIMBRE_NAMES = ['Sine', 'Soft', 'Reed', 'Organ'] as const;",
+    );
+    expect(rendered).toContain('  { numerator: 45, denominator: 32 },');
+    expect(rendered).toContain(
+      'KB_TONE_DETUNE_CENTS_BOUNDS = {\n  min: -100,\n  max: 100,\n}',
+    );
   });
 });

@@ -23,6 +23,10 @@ class KitbagHostObject : public facebook::jsi::HostObject {
   facebook::jsi::Value get(
       facebook::jsi::Runtime& rt,
       const facebook::jsi::PropNameID& name) override;
+  void set(
+      facebook::jsi::Runtime& rt,
+      const facebook::jsi::PropNameID& name,
+      const facebook::jsi::Value& value) override;
   std::vector<facebook::jsi::PropNameID> getPropertyNames(
       facebook::jsi::Runtime& rt) override;
 

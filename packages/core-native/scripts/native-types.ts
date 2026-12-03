@@ -31,6 +31,29 @@ export interface FixedOutputRoute {
   readonly kind: string;
 }
 
+export interface ToneRatio {
+  readonly numerator: number;
+  readonly denominator: number;
+}
+
+export interface ToneConstants {
+  readonly voice: readonly EnumMember[];
+  readonly voicing: readonly EnumMember[];
+  readonly timbre: readonly EnumMember[];
+  readonly timbreNames: readonly string[];
+  readonly intervalRatios: readonly ToneRatio[];
+  readonly defaultNote: number;
+  readonly defaultLevel: number;
+  readonly noSetting: number;
+  readonly queueCalls: number;
+  readonly note: RangeBound;
+  readonly level: RangeBound;
+  readonly maxFineCents: number;
+  readonly maxDetuneCents: number;
+  readonly detuneCentsPerSecond: number;
+  readonly maxNoteMs: number;
+}
+
 export interface TunerFields {
   readonly note: TunerField;
   readonly cents: TunerField;
@@ -69,6 +92,7 @@ export interface NativeSources {
   readonly constantTempoHeader: string;
   /** native/audio_core/include/kitbag_metronome_slot_api.h — kb_metronome_slot. */
   readonly metronomeSlotHeader: string;
+  readonly toneHeader: string;
   readonly outputRoutes: string;
   readonly toolEvalHeader: string;
   readonly toolRejections: string;
@@ -136,6 +160,7 @@ export interface NativeConstants {
     readonly default: number;
   };
   readonly tunerIdleSleepMicros: number;
+  readonly tone: ToneConstants;
   readonly evalVerifiedToolKey: string;
   readonly toolErrors: readonly StringConstant[];
   readonly toolRejections: readonly StringConstant[];

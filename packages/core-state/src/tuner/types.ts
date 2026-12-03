@@ -34,8 +34,6 @@ export interface TunerState {
   readonly open: boolean;
   readonly mode: TunerMode;
   readonly tuning: TunerTuning | null;
-  /** null until the user picks one: the engine's default A4 is in force. */
-  readonly a4Hz: number | null;
   /** String indices tuned since the screen was entered, ascending. */
   readonly tunedStrings: readonly number[];
   readonly permission: PermissionAnswer | 'unknown';
@@ -64,7 +62,6 @@ export interface TunerActions extends CustomTuningActions {
   setChromatic: () => void;
   /** Install a tuning. Like the engine, this returns to auto mode. */
   setTuning: (tuning: TunerTuning) => void;
-  setA4: (hz: number) => void;
   /** Record an in-tune lock. True only the first time for a string. */
   markTuned: (stringIndex: number) => boolean;
 }

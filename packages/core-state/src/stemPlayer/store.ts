@@ -9,6 +9,7 @@ import {
   type StoredSection,
   type TempoMode,
 } from '@kitbag/core-db';
+import { countPending } from '@kitbag/core-native';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 
 import { mixActions, transportActions } from './actions.ts';
@@ -50,7 +51,7 @@ import {
   type StartById,
   type TakeOverById,
 } from './songEnd.ts';
-import { countPending, songStart } from './songStart.ts';
+import { songStart } from './songStart.ts';
 import type {
   LoopFailure,
   LoopState,

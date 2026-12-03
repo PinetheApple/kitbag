@@ -101,6 +101,16 @@ int32_t commandTunerSetChromatic();
 int32_t commandTunerSetA4(double a4Hz);
 int32_t commandTunerResetNotePresence(double pauseMs);
 
+int32_t commandToneStart(double voice);
+int32_t commandTonePlay(double voice, double lengthMs);
+int32_t commandToneStop(double voice);
+int32_t commandToneSetNote(double voice, double midiNote);
+int32_t commandToneSetInterval(double voice, double interval);
+int32_t commandToneSetVoicing(double voice, double voicing);
+int32_t commandToneSetTimbre(double voice, double timbre);
+int32_t commandToneSetFineCents(double voice, double cents);
+int32_t commandToneSetLevel(double voice, double level);
+
 }  // namespace kitbag
 
 #endif  // KITBAG_COMMANDS_H

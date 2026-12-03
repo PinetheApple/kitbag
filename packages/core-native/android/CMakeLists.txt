@@ -33,6 +33,7 @@ add_library(kitbag_jsi SHARED
   "${KITBAG_GLUE_DIR}/KitbagJni.cpp"
   "${KITBAG_GLUE_DIR}/KitbagJniPattern.cpp"
   "${KITBAG_GLUE_DIR}/KitbagJniTuner.cpp"
+  "${KITBAG_GLUE_DIR}/KitbagJniTone.cpp"
   "${KITBAG_GLUE_DIR}/KitbagJniLibrary.cpp"
   "${KITBAG_GLUE_DIR}/KitbagJniMixdown.cpp"
   "${KITBAG_GLUE_DIR}/KitbagJniClickSound.cpp"
