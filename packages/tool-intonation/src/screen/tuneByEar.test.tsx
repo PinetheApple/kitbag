@@ -1,21 +1,6 @@
 /* eslint-disable @typescript-eslint/no-deprecated */
 import { SheetHost, ThemeProvider } from '@kitbag/core-design';
-import type {
-  DroneSheetProps,
-  ToolDrone,
-  ToolHost,
-  ToolStore,
-  ToolStoreFactory,
-  ToolTone,
-  ToolTuner,
-} from '@kitbag/core-plugin-api';
-import {
-  act,
-  createElement,
-  useSyncExternalStore,
-  type ComponentType,
-} from 'react';
-import { View } from 'react-native';
+import { act, createElement, type ComponentType } from 'react';
 import {
   create,
   type ReactTestInstance,
@@ -23,8 +8,15 @@ import {
 } from 'react-test-renderer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { IntonationState } from '../context.ts';
 import { register } from '../register.tsx';
+import { TONE_FAILED_CAPTION } from './earText.ts';
+import {
+  A3,
+  deferred,
+  fakeHost,
+  NOTE_VOICE,
+  OK,
+} from './tuneByEar.test-helper.tsx';
 import type { TuneByEarScreenProps } from './TuneByEarScreen.tsx';
 
 (
@@ -59,163 +51,13 @@ vi.mock('react-native-worklets', async (original) => ({
   },
 }));
 
-const OK = 0;
-const NOTE_VOICE = 1;
-const A3 = 57;
 const FIFTH = 7;
+const ENGINE_REFUSED = 1;
 const STRIP_WIDTH = 400;
 const SHARP_OFFSET_RNG = 0.15;
 const OFFSET_AT_15 = 23;
 const IN_BAND_DRAG = -80;
 const INSETS = { top: 0, bottom: 0 };
-
-function fakeTone() {
-  const command = () => vi.fn(() => Promise.resolve(OK));
-  return {
-    start: command(),
-    play: command(),
-    stop: command(),
-    setNote: command(),
-    setInterval: command(),
-    setVoicing: command(),
-    setTimbre: command(),
-    setFineCents: command(),
-    setLevel: command(),
-    reads: { sounding: () => false, field: () => 0 },
-    writeDetune: vi.fn(),
-    constants: {
-      voices: { drone: 0, note: NOTE_VOICE },
-      voicings: { root: 0, rootFifth: 1, major: 2, minor: 3, diminished: 4 },
-      timbres: [],
-      noteBounds: { min: 0, max: 127 },
-      levelBounds: { min: 0, max: 1 },
-      fineCentsBounds: { min: -50, max: 50 },
-      detuneCentsBounds: { min: -100, max: 100 },
-      intervalCount: 13,
-      defaultNote: A3,
-      defaultLevel: 1,
-      maxNoteMs: 0,
-      noSetting: -1,
-      ok: OK,
-    },
-  } satisfies ToolTone;
-}
-
-function fakeTuner() {
-  return {
-    start: vi.fn(() => Promise.resolve(OK)),
-    stop: vi.fn(() => Promise.resolve()),
-    setChromatic: vi.fn(() => Promise.resolve(OK)),
-    setTargetNote: vi.fn(() => Promise.resolve(OK)),
-    reads: {
-      cents: () => 0,
-      measuredNote: () => 0,
-      targetNote: () => 0,
-      canHear: () => false,
-    },
-    noNote: -1,
-    micDenied: -2,
-  } satisfies ToolTuner;
-}
-
-function fakeDrone() {
-  let on = false;
-  const listeners = new Set<() => void>();
-  const set = (next: boolean) => {
-    on = next;
-    listeners.forEach((listener) => {
-      listener();
-    });
-  };
-  const subscribe = (listener: () => void) => {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  };
-  const actions = {
-    play: vi.fn(() => {
-      set(true);
-    }),
-    stop: vi.fn(() => {
-      set(false);
-    }),
-    setRoot: vi.fn(),
-  };
-  function Sheet({ onClose }: DroneSheetProps) {
-    return createElement(View, {
-      accessibilityLabel: 'Drone sheet',
-      onAccessibilityEscape: onClose,
-    });
-  }
-  const drone: ToolDrone = {
-    Sheet,
-    actions,
-    useOn: () => useSyncExternalStore(subscribe, () => on),
-    useRootMidi: () => A3,
-    useSummary: () => 'Root · Sine',
-  };
-  return drone;
-}
-
-function fakeStores() {
-  const made: ToolStore<IntonationState>[] = [];
-  const factory: ToolStoreFactory = {
-    createToolStore: <S extends object>(initial: S): ToolStore<S> => {
-      let state = initial;
-      const listeners = new Set<(now: S, before: S) => void>();
-      const subscribe = (listener: (now: S, before: S) => void) => {
-        listeners.add(listener);
-        return () => {
-          listeners.delete(listener);
-        };
-      };
-      const store = Object.assign(
-        function useStore<T>(selector: (s: S) => T): T {
-          return useSyncExternalStore(subscribe, () => selector(state));
-        },
-        {
-          getState: () => state,
-          setState: (update: Partial<S> | ((s: S) => Partial<S>)) => {
-            const before = state;
-            const patch = typeof update === 'function' ? update(state) : update;
-            state = { ...state, ...patch };
-            listeners.forEach((listener) => {
-              listener(state, before);
-            });
-          },
-          subscribe,
-        },
-      );
-      made.push(store as unknown as ToolStore<IntonationState>);
-      return store;
-    },
-  };
-  return { factory, made };
-}
-
-function fakeHost(withDrone = true) {
-  const tone = fakeTone();
-  const tuner = fakeTuner();
-  const stores = fakeStores();
-  const drone = withDrone ? fakeDrone() : undefined;
-  const host = {
-    engine: {} as ToolHost['engine'],
-    store: stores.factory,
-    listening: {} as ToolHost['listening'],
-    metronome: {} as ToolHost['metronome'],
-    tone,
-    tuner,
-    a4: {
-      useHz: () => 440,
-      getHz: () => 440,
-      setHz: vi.fn(),
-      range: { min: 415, max: 466, default: 440 },
-    },
-    ...(drone === undefined ? {} : { drone }),
-  } satisfies ToolHost;
-  return { host, tone, tuner, drone, stores: stores.made };
-}
 
 function tick(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
@@ -333,13 +175,17 @@ beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 });
 
-afterEach(() => {
+function unmountScreen() {
   const done = mounted;
   if (done !== undefined)
     act(() => {
       done.unmount();
     });
   mounted = undefined;
+}
+
+afterEach(() => {
+  unmountScreen();
   vi.restoreAllMocks();
 });
 
@@ -348,6 +194,7 @@ describe('Tune by ear', () => {
     const screen = await mount();
     expect(screen.has('E4')).toBe(true);
     expect(screen.has('Target · 5th above A3')).toBe(true);
+    expect(screen.has('Pure, +2.0 ¢ from equal · 3 in a row')).toBe(true);
     expect(
       screen.has('Plays the drone, then a detuned tone. No microphone.'),
     ).toBe(true);
@@ -472,6 +319,75 @@ describe('Tune by ear', () => {
     await screen.press('Check');
     expect(screen.has('Session done')).toBe(true);
     expect(screen.has('in band · 0 of 10 answers')).toBe(true);
+  });
+
+  it('confirms an answer in band and rejects one out of band', async () => {
+    const screen = await mount();
+    await screen.press('Start');
+    screen.layout();
+    await answerInBand(screen);
+    expect(screen.haptics.confirm).toHaveBeenCalledOnce();
+    expect(screen.haptics.reject).not.toHaveBeenCalled();
+    await screen.press('Next');
+    await screen.press('Check');
+    expect(screen.haptics.reject).toHaveBeenCalledOnce();
+    expect(screen.haptics.confirm).toHaveBeenCalledOnce();
+  });
+
+  it('records an answered session when the screen closes', async () => {
+    const screen = await mount();
+    await screen.press('Start');
+    screen.layout();
+    await answerInBand(screen);
+    unmountScreen();
+    expect(screen.store.getState().history).toMatchObject([
+      { mode: 'tuneByEar', answered: 1, inBandCount: 1 },
+    ]);
+  });
+
+  it('stays stopped when Stop lands while Next is starting the tone', async () => {
+    const screen = await mount();
+    await screen.press('Start');
+    screen.layout();
+    await answerInBand(screen);
+    const pending = deferred<number>();
+    screen.tone.start.mockImplementationOnce(() => pending.promise);
+    await screen.press('Next');
+    await screen.press('Stop');
+    const stopsBefore = screen.tone.stop.mock.calls.length;
+    await act(async () => {
+      pending.resolve(OK);
+      await tick();
+    });
+    expect(screen.has('Listen · let go to answer')).toBe(false);
+    expect(screen.has('Session done')).toBe(true);
+    expect(screen.tone.stop.mock.calls.length).toBe(stopsBefore + 1);
+    expect(screen.store.getState().history).toHaveLength(1);
+  });
+
+  it('starts once when Start is pressed twice', async () => {
+    const screen = await mount();
+    const pending = deferred<number>();
+    screen.tone.start.mockImplementationOnce(() => pending.promise);
+    await screen.press('Start');
+    await screen.press('Start');
+    await act(async () => {
+      pending.resolve(OK);
+      await tick();
+    });
+    expect(screen.tone.setNote).toHaveBeenCalledOnce();
+    expect(screen.tone.start).toHaveBeenCalledOnce();
+    expect(screen.has('Listen · let go to answer')).toBe(true);
+  });
+
+  it('stops the drone and says so when the tone cannot start', async () => {
+    const screen = await mount();
+    screen.tone.start.mockResolvedValueOnce(ENGINE_REFUSED);
+    await screen.press('Start');
+    expect(screen.has(TONE_FAILED_CAPTION)).toBe(true);
+    expect(screen.tone.stop).toHaveBeenCalledWith(NOTE_VOICE);
+    expect(screen.drone?.actions.stop).toHaveBeenCalledOnce();
+    expect(disabled(screen.byLabel('Start'))).toBe(false);
   });
 
   it('cannot start without Drone installed', async () => {

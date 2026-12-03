@@ -14,6 +14,7 @@ import type {
   IntonationMode,
   Lean,
 } from '../logic.ts';
+import { STRIP_FULL_SCALE_CENTS } from './stripMath.ts';
 
 const STAFF = {
   unison: 0,
@@ -43,6 +44,10 @@ const INTERVALS = [
 ] as const;
 
 export const INTERVAL_COUNT = INTERVALS.length;
+const FIFTH_NAME = '5th';
+export const FIFTH_INTERVAL = INTERVALS.findIndex(
+  ({ name }) => name === FIFTH_NAME,
+);
 const LETTERS: readonly Letter[] = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 const ACCIDENTAL: Readonly<Record<number, string>> = {
   [-1]: '♭',
@@ -54,6 +59,7 @@ const MINUS = '−';
 const CENTS = '¢';
 const PERCENT = 100;
 const MISS_DECIMALS = 1;
+const FROM_EQUAL_DECIMALS = 1;
 const SEP = ' · ';
 
 function octaveOf(naturalMidi: number): number {
@@ -100,14 +106,23 @@ export function targetTitle(rootMidi: number, intervalIndex: number): string {
   return `${intervalAbove(rootMidi, intervalIndex)}${SEP}${noteAbove(rootMidi, intervalIndex)}`;
 }
 
-export function targetDetail(inARow: number): string {
-  return `Pure${SEP}${String(inARow)} in a row`;
+function signOf(value: number): string {
+  if (value > 0) return '+';
+  return value < 0 ? MINUS : '';
 }
 
 export function signedCents(cents: number): string {
   const whole = Math.round(cents);
-  const sign = whole > 0 ? '+' : whole < 0 ? MINUS : '';
-  return `${sign}${String(Math.abs(whole))} ${CENTS}`;
+  return `${signOf(whole)}${String(Math.abs(whole))} ${CENTS}`;
+}
+
+function signedTenths(cents: number): string {
+  const shown = Number(cents.toFixed(FROM_EQUAL_DECIMALS));
+  return `${signOf(shown)}${Math.abs(shown).toFixed(FROM_EQUAL_DECIMALS)} ${CENTS}`;
+}
+
+export function targetDetail(inARow: number, centsFromEqual: number): string {
+  return `Pure, ${signedTenths(centsFromEqual)} from equal${SEP}${String(inARow)} in a row`;
 }
 
 export function bandLabel(band: number): string {
@@ -119,8 +134,8 @@ export function bandEdgeLabel(band: number, side: -1 | 1): string {
 }
 
 export const STRIP_END_LABELS = {
-  flat: `${MINUS}50 ${CENTS}`,
-  sharp: `+50 ${CENTS}`,
+  flat: `${bandEdgeLabel(STRIP_FULL_SCALE_CENTS, -1)} ${CENTS}`,
+  sharp: `${bandEdgeLabel(STRIP_FULL_SCALE_CENTS, 1)} ${CENTS}`,
 } as const;
 
 export const CENTRE_LABEL = 'Centre';
@@ -130,11 +145,20 @@ export const START_HINT =
   'Plays the drone, then a detuned tone. No microphone.';
 export const NO_DRONE_HINT = 'Starts once Drone is installed.';
 export const SAVED_NOTE = 'Saved on this phone.';
+export const TONE_FAILED_CAPTION = 'Couldn’t start the tone.';
 
 export const MODE_NAMES: Readonly<Record<IntonationMode, string>> = {
   singOrPlay: 'Sing or play',
   tuneByEar: 'Tune by ear',
 };
+
+export function droneTitle(rootMidi: number): string {
+  return `Drone${SEP}${noteName(rootMidi)}`;
+}
+
+export function droneSubtitle(summary: string, on: boolean): string {
+  return [summary, on ? 'playing' : 'off'].filter(Boolean).join(SEP);
+}
 
 export function targetCaption(rootMidi: number, intervalIndex: number): string {
   return `Target${SEP}${intervalAbove(rootMidi, intervalIndex)}`;

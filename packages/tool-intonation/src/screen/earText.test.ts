@@ -7,11 +7,16 @@ import {
   noteName,
   resultCaption,
   signedCents,
+  STRIP_END_LABELS,
+  targetDetail,
   targetTitle,
   tightenedHint,
 } from './earText.ts';
 
 const A3 = 57;
+const IN_A_ROW = 3;
+const FIFTH_FROM_EQUAL = 1.955;
+const MAJOR_THIRD_FROM_EQUAL = -13.686;
 
 describe('earText', () => {
   it('names the target as drawn', () => {
@@ -36,6 +41,19 @@ describe('earText', () => {
       'G♯4',
       'A4',
     ]);
+  });
+
+  it('gives the pure offset from equal to one decimal, signed', () => {
+    expect(targetDetail(IN_A_ROW, FIFTH_FROM_EQUAL)).toBe(
+      'Pure, +2.0 ¢ from equal · 3 in a row',
+    );
+    expect(targetDetail(IN_A_ROW, MAJOR_THIRD_FROM_EQUAL)).toBe(
+      'Pure, −13.7 ¢ from equal · 3 in a row',
+    );
+  });
+
+  it('labels the strip ends at its full scale', () => {
+    expect(STRIP_END_LABELS).toEqual({ flat: '−50 ¢', sharp: '+50 ¢' });
   });
 
   it('signs cents with a true minus', () => {

@@ -13,9 +13,8 @@ import {
 import { Pressable, Text, View } from 'react-native';
 
 import type { TrainerDrone } from '../drone.ts';
-import { noteName } from './earText.ts';
+import { droneSubtitle, droneTitle } from './earText.ts';
 
-const SEP = ' · ';
 const MISSING_TITLE = 'Drone is not installed';
 const REASON =
   'The trainer plays its root through Drone, so it can’t start without it.';
@@ -64,15 +63,16 @@ export function DroneCard({ drone, onOpen }: DroneCardProps) {
       </Card>
     );
   }
-  const title = `Drone${SEP}${noteName(drone.rootMidi)}`;
-  const state = drone.on ? 'playing' : 'off';
-  const subtitle = [drone.summary, state].filter(Boolean).join(SEP);
+  const title = droneTitle(drone.rootMidi);
+  const subtitle = droneSubtitle(drone.summary, drone.on);
+  const opens = drone.Sheet !== undefined;
+  const spoken = `${title}, ${subtitle}`;
   return (
     <View style={[styles.row, drone.on && styles.playing]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${title}, ${subtitle}. ${OPEN_LABEL}`}
-        disabled={drone.Sheet === undefined}
+        accessibilityLabel={opens ? `${spoken}. ${OPEN_LABEL}` : spoken}
+        disabled={!opens}
         style={styles.open}
         onPress={onOpen}
       >

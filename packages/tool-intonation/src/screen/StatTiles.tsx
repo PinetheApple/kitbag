@@ -1,5 +1,7 @@
 import {
   createThemedStyles,
+  intonationStatTile,
+  intonationText,
   radii,
   size,
   space,
@@ -9,7 +11,6 @@ import {
 import { Text, View } from 'react-native';
 
 import type { EarSession } from '../logic.ts';
-import { statNumber, statTile } from './look.ts';
 
 const useStyles = createThemedStyles((theme) => ({
   row: { flexDirection: 'row', gap: space.controlGap },
@@ -19,10 +20,10 @@ const useStyles = createThemedStyles((theme) => ({
     borderWidth: size.stroke,
     borderColor: theme.color.line,
     borderRadius: radii.tile,
-    paddingVertical: statTile.padV,
-    paddingHorizontal: statTile.padH,
+    paddingVertical: intonationStatTile.padV,
+    paddingHorizontal: intonationStatTile.padH,
   },
-  number: { ...textStyle(statNumber), color: theme.color.text },
+  number: { ...textStyle(intonationText.statNumber), color: theme.color.text },
   label: { ...textStyle(textRoles.rowSubtitle), color: theme.color.text2 },
 }));
 

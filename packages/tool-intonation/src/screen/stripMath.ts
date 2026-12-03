@@ -1,5 +1,6 @@
 export const STRIP_FULL_SCALE_CENTS = 50;
 export const NUDGE_CENTS = 1;
+const STRIP_SPAN_CENTS = 2 * STRIP_FULL_SCALE_CENTS;
 
 export interface CentsBounds {
   readonly min: number;
@@ -15,6 +16,7 @@ const GRIP_BOUNDS: CentsBounds = {
   min: -STRIP_FULL_SCALE_CENTS,
   max: STRIP_FULL_SCALE_CENTS,
 };
+const UNIT: CentsBounds = { min: 0, max: 1 };
 
 export function clampGrip(cents: number): number {
   'worklet';
@@ -23,8 +25,7 @@ export function clampGrip(cents: number): number {
 
 export function stripFraction(cents: number): number {
   'worklet';
-  const spanCents = 2 * STRIP_FULL_SCALE_CENTS;
-  return Math.min(1, Math.max(0, (cents + STRIP_FULL_SCALE_CENTS) / spanCents));
+  return clamp((cents + STRIP_FULL_SCALE_CENTS) / STRIP_SPAN_CENTS, UNIT);
 }
 
 export function gripFromDrag(
@@ -34,8 +35,9 @@ export function gripFromDrag(
 ): number {
   'worklet';
   if (stripWidth <= 0) return originCents;
-  const spanCents = 2 * STRIP_FULL_SCALE_CENTS;
-  return clampGrip(originCents + (translationX / stripWidth) * spanCents);
+  return clampGrip(
+    originCents + (translationX / stripWidth) * STRIP_SPAN_CENTS,
+  );
 }
 
 export function toneDetune(

@@ -20,6 +20,7 @@ import {
   addSession,
   bestRatioForTarget,
   IN_A_ROW_TO_TIGHTEN,
+  type BandCents,
   type EarSessionRecord,
   type IntonationMode,
   type IntonationTarget,
@@ -39,6 +40,7 @@ import {
   STOPPED_CAPTION,
   targetCaption,
   tightenedHint,
+  TONE_FAILED_CAPTION,
 } from './earText.ts';
 import { ExerciseSheet } from './ExerciseSheet.tsx';
 import { FineTune } from './FineTune.tsx';
@@ -80,11 +82,19 @@ function readoutOf(state: DrillState, target: IntonationTarget): Readout {
   }
   if (state.phase === 'listening')
     return { value: note, caption: LISTEN_CAPTION, tone: 'live' };
-  const caption =
-    state.session.answered > 0
-      ? STOPPED_CAPTION
-      : targetCaption(target.rootMidi, target.intervalIndex);
-  return { value: note, caption, tone: 'muted' };
+  return { value: note, caption: idleCaption(state, target), tone: 'muted' };
+}
+
+function idleCaption(state: DrillState, target: IntonationTarget): string {
+  if (state.startFailed) return TONE_FAILED_CAPTION;
+  if (state.session.answered > 0) return STOPPED_CAPTION;
+  return targetCaption(target.rootMidi, target.intervalIndex);
+}
+
+function ladderBand(state: DrillState, startBand: BandCents): BandCents {
+  return state.phase === 'idle' && state.session.answered === 0
+    ? startBand
+    : state.session.band;
 }
 
 function stripResultOf(state: DrillState): StripResult | null {
@@ -154,6 +164,7 @@ export function TuneByEarScreen({
   );
   const drill = useEarDrill({
     tone: host.tone,
+    haptics: host.haptics,
     drone,
     settings,
     target,
@@ -163,6 +174,8 @@ export function TuneByEarScreen({
   const idle = state.phase === 'idle';
   const readout = readoutOf(state, target);
   const result = stripResultOf(state);
+  const centsFromEqual =
+    host.tone.constants.intervals[target.intervalIndex]?.centsFromEqual ?? 0;
   const bestRatio = useMemo(
     () => bestRatioForTarget(history, MODE, target),
     [history, target],
@@ -234,17 +247,12 @@ export function TuneByEarScreen({
         <TargetRow
           rootMidi={target.rootMidi}
           intervalIndex={target.intervalIndex}
+          centsFromEqual={centsFromEqual}
           inARow={IN_A_ROW_TO_TIGHTEN}
           onPress={openExercise}
         />
         <View style={styles.spacer} />
-        <BandLadder
-          current={
-            idle && state.session.answered === 0
-              ? settings.startBand
-              : state.session.band
-          }
-        />
+        <BandLadder current={ladderBand(state, settings.startBand)} />
         <EarReadout
           value={readout.value}
           caption={readout.caption}

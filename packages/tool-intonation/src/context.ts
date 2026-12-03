@@ -9,8 +9,8 @@ import {
   type IntonationHistory,
   type IntonationMode,
 } from './logic.ts';
+import { FIFTH_INTERVAL } from './screen/earText.ts';
 
-const FIFTH = 7;
 const NO_TOOL =
   'Intonation screens render inside the screen register() returns';
 
@@ -28,7 +28,11 @@ export interface IntonationState {
 
 export const INITIAL_STATE: IntonationState = {
   mode: 'tuneByEar',
-  ear: { intervalIndex: FIFTH, startBand: DEFAULT_START_BAND, limit: 'open' },
+  ear: {
+    intervalIndex: FIFTH_INTERVAL,
+    startBand: DEFAULT_START_BAND,
+    limit: 'open',
+  },
   history: [],
 };
 

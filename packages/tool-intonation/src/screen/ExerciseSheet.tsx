@@ -29,7 +29,7 @@ import {
 
 const OPEN: AnswerLimit = 'open';
 const LIMITS: readonly AnswerLimit[] = [OPEN, ...ANSWER_LIMITS];
-const FOUR_COLUMNS = 4;
+const TARGET_COLUMNS = 4;
 
 const BAND_OPTIONS: readonly SegmentOption<string>[] = BAND_LADDER_CENTS.map(
   (band) => ({ value: String(band), label: bandLabel(band) }),
@@ -115,7 +115,7 @@ export function ExerciseSheet({
         <PickerGrid
           options={targets}
           selected={String(settings.intervalIndex)}
-          columns={FOUR_COLUMNS}
+          columns={TARGET_COLUMNS}
           accessibilityLabel="Target"
           onSelect={pickTarget}
         />

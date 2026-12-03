@@ -2,6 +2,7 @@ import {
   Badge,
   createThemedStyles,
   Icon,
+  intonation,
   radius,
   RowIcon,
   RowText,
@@ -15,7 +16,6 @@ import { Pressable, View } from 'react-native';
 
 import type { IntonationMode } from '../logic.ts';
 import { MODE_NAMES } from './earText.ts';
-import { MODE_OPTION_MIN_HEIGHT } from './look.ts';
 
 interface ModeOption {
   readonly mode: IntonationMode;
@@ -46,7 +46,7 @@ const useStyles = createThemedStyles((theme) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.rowGap,
-    minHeight: MODE_OPTION_MIN_HEIGHT,
+    minHeight: intonation.modeOptionMinHeight,
     paddingHorizontal: space.cardPadding,
     paddingVertical: space.rowGap,
     borderRadius: radius.row,

@@ -1,4 +1,4 @@
-import type { ToolTone } from '@kitbag/core-plugin-api';
+import type { ToolHaptics, ToolTone } from '@kitbag/core-plugin-api';
 import { sliderGeometry } from '@kitbag/core-design';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePanGesture } from 'react-native-gesture-handler';
@@ -29,10 +29,12 @@ export interface DrillState {
   readonly offsetCents: number;
   readonly tightened: boolean;
   readonly summary: EarSummary | null;
+  readonly startFailed: boolean;
 }
 
 export interface EarDrillOptions {
   readonly tone: ToolTone;
+  readonly haptics: ToolHaptics;
   readonly drone: TrainerDrone;
   readonly settings: EarSettings;
   readonly target: IntonationTarget;
@@ -63,6 +65,7 @@ function idleState(settings: EarSettings): DrillState {
     offsetCents: 0,
     tightened: false,
     summary: null,
+    startFailed: false,
   };
 }
 
@@ -80,6 +83,7 @@ export function useEarDrill(options: EarDrillOptions): EarDrill {
   const [state, setState] = useState(() => idleState(settings));
   const latest = useLatest({ state, options });
   const startedAt = useRef(0);
+  const starting = useRef(false);
   const grip = useSharedValue(0);
   const origin = useSharedValue(0);
   const offset = useSharedValue(0);
@@ -105,82 +109,127 @@ export function useEarDrill(options: EarDrillOptions): EarDrill {
     [armed, grip, retune],
   );
 
+  const silence = useCallback(() => {
+    armed.value = false;
+    void tone.stop(note);
+  }, [armed, tone, note]);
+
   const sound = useCallback(
     async (offsetCents: number): Promise<boolean> => {
       offset.value = offsetCents;
       scheduleOnUI(retune, 0);
-      const started = await tone.start(note);
-      armed.value = started === tone.constants.ok;
-      return armed.value;
+      const ok = await tone
+        .start(note)
+        .then((result) => result === tone.constants.ok)
+        .catch(() => false);
+      armed.value = ok;
+      return ok;
     },
     [offset, retune, tone, note, armed],
   );
 
-  const finish = useCallback(
+  const record = useCallback(
     (session: EarSession) => {
-      armed.value = false;
-      void tone.stop(note);
-      const record = earRecord(session, {
+      const made = earRecord(session, {
         id: String(startedAt.current),
         startedAtMs: startedAt.current,
         target: latest.current.options.target,
       });
-      if (record !== null) latest.current.options.onRecord(record);
-      const summary = record === null ? null : earSummary(session);
+      if (made !== null) latest.current.options.onRecord(made);
+      return made;
+    },
+    [latest],
+  );
+
+  const finish = useCallback(
+    (session: EarSession) => {
+      silence();
+      const made = record(session);
+      const summary = made === null ? null : earSummary(session);
       setState((now) => ({ ...now, phase: 'idle', summary }));
       scheduleOnUI(retune, 0);
     },
-    [armed, tone, note, latest, retune],
+    [silence, record, retune],
   );
 
-  const submit = useCallback(() => {
-    const now = latest.current.state;
-    if (now.phase !== 'listening') return;
-    armed.value = false;
-    void tone.stop(note);
-    const session = answerEar(now.session, missOf(now.offsetCents, grip.value));
-    setState({
-      ...now,
-      phase: 'result',
-      session,
-      tightened: session.band !== now.session.band,
-    });
-    if (isEarSessionDone(session)) finish(session);
-  }, [latest, armed, tone, note, grip, finish]);
+  const answer = useCallback(
+    (gripCents: number) => {
+      const now = latest.current.state;
+      if (now.phase !== 'listening') return;
+      silence();
+      const session = answerEar(
+        now.session,
+        missOf(now.offsetCents, gripCents),
+      );
+      const { haptics } = latest.current.options;
+      if (session.last?.inBand === true) haptics.confirm();
+      else haptics.reject();
+      setState({
+        ...now,
+        phase: 'result',
+        session,
+        tightened: session.band !== now.session.band,
+      });
+      if (isEarSessionDone(session)) finish(session);
+    },
+    [latest, silence, finish],
+  );
+
+  const check = useCallback(() => {
+    answer(grip.value);
+  }, [answer, grip]);
 
   const start = useCallback(() => {
+    if (starting.current || latest.current.state.phase !== 'idle') return;
+    const chosen = latest.current.options;
+    const { drone } = chosen;
+    if (!drone.installed) return;
+    starting.current = true;
+    const startedDrone = !drone.on;
+    if (startedDrone) drone.play();
     void (async () => {
-      const {
-        settings: chosen,
-        target: aim,
-        drone: live,
-      } = latest.current.options;
-      if (!live.installed) return;
-      if (!live.on) live.play();
-      await tone.setNote(note, aim.rootMidi);
-      await tone.setInterval(note, aim.intervalIndex);
-      const session = startEarSession(chosen.startBand, chosen.limit);
-      const offsetCents = detuneOffset(session.band, Math.random);
-      startedAt.current = Date.now();
-      if (!(await sound(offsetCents))) return;
-      setState({
-        phase: 'listening',
-        session,
-        offsetCents,
-        tightened: false,
-        summary: null,
-      });
+      try {
+        await tone.setNote(note, chosen.target.rootMidi);
+        await tone.setInterval(note, chosen.target.intervalIndex);
+        const session = startEarSession(
+          chosen.settings.startBand,
+          chosen.settings.limit,
+        );
+        const offsetCents = detuneOffset(session.band, Math.random);
+        startedAt.current = Date.now();
+        if (!(await sound(offsetCents))) {
+          silence();
+          if (startedDrone) drone.stop();
+          setState({ ...idleState(chosen.settings), startFailed: true });
+          return;
+        }
+        setState({
+          phase: 'listening',
+          session,
+          offsetCents,
+          tightened: false,
+          summary: null,
+          startFailed: false,
+        });
+      } finally {
+        starting.current = false;
+      }
     })();
-  }, [latest, tone, note, sound]);
+  }, [latest, tone, note, sound, silence]);
 
   const next = useCallback(() => {
     const now = latest.current.state;
     if (now.phase !== 'result') return;
     const offsetCents = detuneOffset(now.session.band, Math.random);
     void sound(offsetCents).then((ok) => {
-      if (ok) setState({ ...now, phase: 'listening', offsetCents });
+      const after = latest.current.state;
+      if (after.phase !== 'result') {
+        if (after.phase === 'idle') silence();
+        return;
+      }
+      if (ok) setState({ ...after, phase: 'listening', offsetCents });
     });
-  }, [latest, sound]);
+  }, [latest, sound, silence]);
 
   const stop = useCallback(() => {
     const now = latest.current.state;
@@ -188,11 +237,10 @@ export function useEarDrill(options: EarDrillOptions): EarDrill {
       finish(now.session);
       return;
     }
-    armed.value = false;
-    void tone.stop(note);
+    silence();
     setState(idleState(latest.current.options.settings));
     scheduleOnUI(retune, 0);
-  }, [latest, finish, armed, tone, note, retune]);
+  }, [latest, finish, silence, retune]);
 
   const nudge = useCallback(
     (cents: number) => {
@@ -219,15 +267,17 @@ export function useEarDrill(options: EarDrillOptions): EarDrill {
     onDeactivate: (event) => {
       if (dragging.value !== DRAGGING) return;
       dragging.value = AT_REST;
-      if (!event.canceled) scheduleOnRN(submit);
+      if (!event.canceled) scheduleOnRN(answer, grip.value);
     },
   });
 
   useEffect(
     () => () => {
+      const now = latest.current.state;
+      if (now.phase !== 'idle') record(now.session);
       void tone.stop(note);
     },
-    [tone, note],
+    [latest, record, tone, note],
   );
 
   return {
@@ -237,7 +287,7 @@ export function useEarDrill(options: EarDrillOptions): EarDrill {
     stripWidth,
     drag,
     start,
-    check: submit,
+    check,
     next,
     stop,
     nudge,

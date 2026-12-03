@@ -1,6 +1,9 @@
 import {
   asPercent,
   createThemedStyles,
+  intonationMix,
+  intonationStrip as strip,
+  intonationText,
   mix,
   mixHex,
   radius,
@@ -28,7 +31,6 @@ import Svg, { Line } from 'react-native-svg';
 
 import type { BandCents } from '../logic.ts';
 import { bandEdgeLabel, CENTRE_LABEL, STRIP_END_LABELS } from './earText.ts';
-import { bandMix, centreTickText, HALF, strip, tickText } from './look.ts';
 import { NUDGE_CENTS, stripFraction } from './stripMath.ts';
 
 export interface StripResult {
@@ -55,7 +57,12 @@ const ACTIONS = [
   { name: 'decrement', label: 'Flatter' },
   { name: 'activate', label: 'Check' },
 ];
+const HALF = 0.5;
 const DASH = `${String(strip.bandEdge)} ${String(strip.bandEdge)}`;
+const DASHED_MARKS = {
+  start: { color: 'decor', width: strip.startMark },
+  target: { color: 'text', width: strip.targetLine },
+} as const;
 const GRIP_HALF = strip.grip * HALF;
 
 const useStyles = createThemedStyles((theme) => ({
@@ -80,14 +87,14 @@ const useStyles = createThemedStyles((theme) => ({
     backgroundColor: mixHex(
       theme.color.green,
       theme.color.surface2,
-      bandMix.rest,
+      intonationMix.bandRest,
     ),
   },
   bandHit: {
     backgroundColor: mixHex(
       theme.color.green,
       theme.color.surface2,
-      bandMix.hit,
+      intonationMix.bandHit,
     ),
   },
   mark: {
@@ -139,7 +146,7 @@ const useStyles = createThemedStyles((theme) => ({
   },
   ticks: { height: strip.tickHeight },
   tick: {
-    ...textStyle(tickText),
+    ...textStyle(intonationText.tick),
     position: 'absolute',
     top: 0,
     color: theme.color.text2,
@@ -147,11 +154,19 @@ const useStyles = createThemedStyles((theme) => ({
   },
   tickStart: { left: 0, transform: [] },
   tickEnd: { right: 0, transform: [] },
-  centreTick: { ...textStyle(centreTickText), color: theme.color.text },
+  centreTick: {
+    ...textStyle(intonationText.centreTick),
+    color: theme.color.text,
+  },
 }));
 
-function DashedMark({ colorToken }: { readonly colorToken: 'decor' | 'text' }) {
+function DashedMark({
+  variant,
+}: {
+  readonly variant: keyof typeof DASHED_MARKS;
+}) {
   const theme = useTheme();
+  const look = DASHED_MARKS[variant];
   return (
     <Svg width="100%" height="100%">
       <Line
@@ -159,12 +174,19 @@ function DashedMark({ colorToken }: { readonly colorToken: 'decor' | 'text' }) {
         x2="50%"
         y1="0"
         y2="100%"
-        stroke={theme.color[colorToken]}
-        strokeWidth={colorToken === 'text' ? strip.targetLine : strip.startMark}
+        stroke={theme.color[look.color]}
+        strokeWidth={look.width}
         strokeDasharray={DASH}
       />
     </Svg>
   );
+}
+
+function bandPlaceOf(result: StripResult) {
+  return {
+    left: asPercent(stripFraction(result.centreCents - result.band)),
+    right: asPercent(1 - stripFraction(result.centreCents + result.band)),
+  };
 }
 
 function StripTicks({ result }: { readonly result: StripResult | null }) {
@@ -253,15 +275,7 @@ export function DragStrip({
   }));
   const glowStyle = useAnimatedStyle(() => ({ opacity: dragging.value }));
   const bandPlace = useMemo(
-    () =>
-      result === null
-        ? null
-        : {
-            left: asPercent(stripFraction(result.centreCents - result.band)),
-            right: asPercent(
-              1 - stripFraction(result.centreCents + result.band),
-            ),
-          },
+    () => (result === null ? null : bandPlaceOf(result)),
     [result],
   );
   const a11y = listening
@@ -281,25 +295,25 @@ export function DragStrip({
           {...a11y}
         >
           <View style={styles.strip} onLayout={onLayout}>
-            {result === null || bandPlace === null ? null : (
-              <View
-                style={[
-                  styles.band,
-                  result.inBand && styles.bandHit,
-                  bandPlace,
-                ]}
-              />
-            )}
             {result === null ? null : (
-              <View
-                style={[
-                  styles.mark,
-                  styles.targetMark,
-                  { left: asPercent(stripFraction(result.centreCents)) },
-                ]}
-              >
-                <DashedMark colorToken="text" />
-              </View>
+              <>
+                <View
+                  style={[
+                    styles.band,
+                    result.inBand && styles.bandHit,
+                    bandPlace,
+                  ]}
+                />
+                <View
+                  style={[
+                    styles.mark,
+                    styles.targetMark,
+                    { left: asPercent(stripFraction(result.centreCents)) },
+                  ]}
+                >
+                  <DashedMark variant="target" />
+                </View>
+              </>
             )}
             {listening ? (
               <View
@@ -309,7 +323,7 @@ export function DragStrip({
                   { left: asPercent(stripFraction(0)) },
                 ]}
               >
-                <DashedMark colorToken="decor" />
+                <DashedMark variant="start" />
               </View>
             ) : null}
             <Animated.View style={[styles.needle, needleStyle]}>

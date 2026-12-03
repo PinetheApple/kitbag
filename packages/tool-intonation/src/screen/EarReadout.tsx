@@ -1,6 +1,7 @@
 import {
   createThemedStyles,
   Icon,
+  intonation,
   space,
   textRoles,
   textStyle,
@@ -10,8 +11,6 @@ import {
 } from '@kitbag/core-design';
 import { useMemo } from 'react';
 import { Text, View } from 'react-native';
-
-import { READOUT_MAX_FONT_SCALE } from './look.ts';
 
 export type ReadoutTone = 'muted' | 'live' | 'inBand' | 'outOfBand';
 
@@ -71,7 +70,7 @@ export function EarReadout({ value, caption, tone, glyph }: EarReadoutProps) {
       style={styles.readout}
     >
       <Text
-        maxFontSizeMultiplier={READOUT_MAX_FONT_SCALE}
+        maxFontSizeMultiplier={intonation.readoutMaxFontScale}
         style={[styles.value, ink]}
       >
         {value}
@@ -87,4 +86,3 @@ export function EarReadout({ value, caption, tone, glyph }: EarReadoutProps) {
     </View>
   );
 }
-

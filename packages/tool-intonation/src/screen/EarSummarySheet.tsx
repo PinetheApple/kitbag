@@ -29,7 +29,6 @@ const useStyles = createThemedStyles((theme) => ({
   body: { gap: space.sectionGap },
   numeral: { alignItems: 'center' },
   number: { ...textStyle(textRoles.sheetNumeral), color: theme.color.text },
-  detail: { ...textStyle(textRoles.sheetHint), color: theme.color.text2 },
   hint: { ...textStyle(textRoles.sheetHint), color: theme.color.text2 },
   band: { flexDirection: 'row', alignItems: 'center', gap: space.chipGap },
 }));
@@ -77,7 +76,7 @@ export function EarSummarySheet({
             <Text style={styles.number}>
               {percentOf(summary.accuracy ?? 0)}
             </Text>
-            <Text style={styles.detail}>{accuracyDetail(summary)}</Text>
+            <Text style={styles.hint}>{accuracyDetail(summary)}</Text>
           </View>
           <EditGroup>
             <EditRow label="Score">
