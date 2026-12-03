@@ -38,7 +38,7 @@ bool Mixer::PlayAt(uint64_t engine_frame) {
 void Mixer::ApplyTransportCommand(const Command& command) {
   const bool starts = command.type == CommandType::kPlay ||
                       command.type == CommandType::kPlayAt;
-  if (starts && stops_.Cancelled(command.stop_epoch)) return;
+  if (starts && !stops_.Admit(command.stop_epoch)) return;
   pending_play_frame_.reset();
   if (command.type == CommandType::kPlayAt) pending_play_frame_ = command.frame;
   playing_.store(command.type == CommandType::kPlay, std::memory_order_relaxed);

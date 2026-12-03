@@ -209,7 +209,39 @@ void RunSlotRefusals() {
   );
 }
 
+void ExpectPauseHoldsWhilePlaying(const RefusedStart& path, const char* label) {
+  kb_engine* engine = nullptr;
+  if (kb_engine_create(&engine) != KB_OK) return;
+  path.load(engine, path.song);
+  path.start(engine);
+  Recover(engine);
+  const bool started = path.sounding(engine);
+  for (int i = 0; i < kMostQueued; ++i) path.fill(engine);
+  path.undo(engine);
+  Recover(engine);
+  Check(started && !path.sounding(engine), label);
+  kb_engine_destroy(engine);
+}
+
 void RunMixerRefusals(const std::string& song) {
+  ExpectPauseHoldsWhilePlaying(
+      {QueueGain,
+       kb_mixer_play,
+       kb_mixer_pause,
+       MixerPlaying,
+       song.c_str(),
+       LoadMixerTrack},
+      "refused start: a full ring never loses a playing mixer's pause"
+  );
+  ExpectPauseHoldsWhilePlaying(
+      {QueueGain,
+       PlayAtNow,
+       kb_mixer_stop,
+       MixerPlaying,
+       song.c_str(),
+       LoadMixerTrack},
+      "refused start: a full ring never loses a playing mixer's stop"
+  );
   ExpectNoSurprise(
       {QueueGain,
        kb_mixer_play,
@@ -235,6 +267,15 @@ void RunMixerRefusals(const std::string& song) {
 }
 
 void RunPlayerRefusals(const std::string& song) {
+  ExpectPauseHoldsWhilePlaying(
+      {QueueSeek,
+       kb_player_play,
+       kb_player_pause,
+       PlayerPlaying,
+       song.c_str(),
+       kb_player_load},
+      "refused start: a full ring never loses a playing player's pause"
+  );
   ExpectNoSurprise(
       {QueueSeek,
        kb_player_play,

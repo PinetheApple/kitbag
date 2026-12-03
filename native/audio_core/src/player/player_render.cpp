@@ -12,7 +12,7 @@ namespace kitbag {
 void Player::ApplyCommand(const Command& command) {
   switch (command.type) {
     case CommandType::kPlay:
-      if (stops_.Cancelled(command.stop_epoch)) return;
+      if (!stops_.Admit(command.stop_epoch)) return;
       playing_.store(true, std::memory_order_relaxed);
       return;
     case CommandType::kPause:
@@ -27,6 +27,7 @@ void Player::ApplyCommand(const Command& command) {
 void Player::ApplyPendingCommands() {
   Command command;
   while (commands_.Pop(&command)) ApplyCommand(command);
+  if (stops_.TakeStop()) ApplyCommand({CommandType::kPause});
 }
 
 void Player::AdvanceTransport(uint64_t start_frame, uint32_t frame_count) {

@@ -146,6 +146,7 @@ bool Mixer::HoldForBusSwitch() const {
 void Mixer::ApplyPendingCommands() {
   Command command;
   while (commands_.Pop(&command)) ApplyCommand(command);
+  if (stops_.TakeStop()) ApplyTransportCommand({CommandType::kPause});
 }
 
 void Mixer::RecomputeAnySolo() {
