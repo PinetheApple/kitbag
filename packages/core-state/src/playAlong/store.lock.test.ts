@@ -28,7 +28,6 @@ const LATE_MS = 40;
 const FOUR_FOUR_BARS_BACK = 6;
 const FOUR_FOUR_BAR_SEC = 2;
 const PRECISION = 9;
-const OTHER_TRACK_MS = 180_000;
 
 afterEach(() => {
   vi.useRealTimers();
@@ -198,11 +197,9 @@ describe('a pause while locked from taps', () => {
     );
   });
 
-  it('ends the lock when a differing duration follows a playing report with none', () => {
+  it('ends the lock at once on a playing report with no duration', () => {
     const fake = tapped();
     fake.report([snapshot({ durationMs: null })]);
-    expect(fake.store.getState().lock).toBeDefined();
-    fake.report([snapshot({ durationMs: OTHER_TRACK_MS })]);
     expect(fake.store.getState().lock).toBeUndefined();
     expect(fake.store.getState().unlockReason).toBe(UNLOCK_REASON.trackChanged);
   });
