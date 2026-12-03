@@ -80,6 +80,9 @@ importers:
       '@kitbag/core-state':
         specifier: workspace:*
         version: link:../core-state
+      '@kitbag/tool-drone':
+        specifier: workspace:*
+        version: link:../tool-drone
       '@kitbag/tool-library':
         specifier: workspace:*
         version: link:../tool-library

@@ -129,14 +129,15 @@ describe('toolSwitchStep', () => {
   });
 
   it('switches a downloaded tool on and off', () => {
-    expect(toolSwitchStep([], 'drone', false).off).toEqual(['drone']);
-    expect(toolSwitchStep(['drone'], 'drone', true).off).toEqual([]);
+    expect(toolSwitchStep([], 'recorder', false).off).toEqual(['recorder']);
+    expect(toolSwitchStep(['recorder'], 'recorder', true).off).toEqual([]);
   });
 
   const allButTuner = [
     TOOL_ID.metronome,
     TOOL_ID.library,
     TOOL_ID.stems,
+    TOOL_ID.drone,
     TOOL_ID.sync,
   ];
 
