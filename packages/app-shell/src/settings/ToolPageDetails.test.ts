@@ -112,7 +112,8 @@ describe('what the tool page says about the tool', () => {
       HOME_TILE_ENTRY,
       HOME_TILE_ENTRY_DETAIL,
     ]);
-  });});
+  });
+});
 
 describe('an install that no longer fits this Kitbag', () => {
   const INCOMPATIBLE: ToolCatalogueTool = {

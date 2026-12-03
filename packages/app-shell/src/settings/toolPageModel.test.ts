@@ -13,11 +13,7 @@ import {
 import { describe, expect, it } from 'vitest';
 
 import { catalogueTool } from './catalogueTool.test-helper.ts';
-import {
-  INSTALLED_CARD,
-  PAGE_DOCK,
-  toolPageModel,
-} from './toolPageModel.ts';
+import { INSTALLED_CARD, PAGE_DOCK, toolPageModel } from './toolPageModel.ts';
 
 const ON = KB_TOOL_DOWNLOADS.on;
 const STAGE = KB_TOOL_INSTALL_STAGE;

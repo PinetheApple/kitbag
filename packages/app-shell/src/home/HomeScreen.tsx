@@ -218,9 +218,7 @@ export function HomeScreen() {
       },
     ];
   });
-  const rows = tools.filter(
-    (tool) => tool.layout === 'row' && isOn(tool.id),
-  );
+  const rows = tools.filter((tool) => tool.layout === 'row' && isOn(tool.id));
   const moreItems: MoreToolsItem[] = more.map((tool) => ({
     tool,
     subtitle: subtextOf(tool),
