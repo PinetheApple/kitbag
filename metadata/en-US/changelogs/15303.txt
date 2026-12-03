@@ -1,0 +1,1 @@
+• Pausing the followed app no longer clears Play along's tap lock.
