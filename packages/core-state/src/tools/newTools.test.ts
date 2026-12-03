@@ -22,6 +22,16 @@ describe('newToolsOff', () => {
     expect(newToolsOff(BUILT, KNOWN, history(false))).toEqual(['drone']);
   });
 
+  it('starts only the tools named to start on in a fresh install', () => {
+    const fresh = { ...history(false), startsOn: ['metronome'] };
+    expect(newToolsOff(BUILT, [], fresh)).toEqual(['tuner', 'stems', 'drone']);
+  });
+
+  it('ignores the fresh-install tools once the install ran before', () => {
+    const existing = { ...history(true), startsOn: ['metronome'] };
+    expect(newToolsOff(BUILT, [], existing)).toEqual(['drone']);
+  });
+
   it('changes nothing once every built tool has a stored switch', () => {
     const existing = history(true);
     expect(newToolsOff(BUILT, BUILT, existing)).toEqual([]);
