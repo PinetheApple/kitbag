@@ -23,8 +23,6 @@ internal class ToolLifecycles(private val trust: ToolTrustState, private val isS
     return trust.revokes(tool.id, version, manifestSha256)
   }
 
-  private fun hasReplacement(tool: InstalledToolState, index: ToolIndex?): Boolean {
-    val entry = index?.entry(tool.id) ?: return false
-    return entry.manifestSha256 != tool.manifestSha256 && !trust.revokes(entry.id, entry.version, entry.manifestSha256)
-  }
+  private fun hasReplacement(tool: InstalledToolState, index: ToolIndex?): Boolean =
+    trust.isReplacement(index?.entry(tool.id), tool.manifestSha256)
 }

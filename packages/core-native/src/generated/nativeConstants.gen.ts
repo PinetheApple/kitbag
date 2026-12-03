@@ -447,6 +447,7 @@ export const KB_TOOL_REJECTION = {
   revoked: 'E_TOOL_REVOKED',
   stopped: 'E_TOOL_STOPPED',
   paused: 'E_TOOL_PAUSED',
+  withdrawn: 'E_TOOL_WITHDRAWN',
 } as const;
 export type KB_TOOL_REJECTION = (typeof KB_TOOL_REJECTION)[keyof typeof KB_TOOL_REJECTION];
 

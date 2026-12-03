@@ -31,6 +31,7 @@ internal enum class ToolRejection {
   REVOKED,
   STOPPED,
   PAUSED,
+  WITHDRAWN,
   ;
 
   val code: String get() = "$CODE_PREFIX$name"

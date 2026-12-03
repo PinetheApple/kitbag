@@ -429,9 +429,9 @@ Terms, each with the label the user sees:
 
 | Term | Meaning | Label |
 |---|---|---|
-| Revoked | A key or tool build listed in the status file. A revoked key's builds are refused at load; a revoked build keeps loading and is never installed again | "Withdrawn" |
+| Revoked | A key or tool build listed in the status file. A revoked key's builds are refused at load; a revoked build is never installed again and keeps loading until the index lists a replacement | "Withdrawn" |
 | Disabled | Switched off by the user, the crash-loop breaker (section 11), the status file's `disabledTools`, or an incompatible host (section 6) | "Off", "Stopped working", "Paused by Kitbag", "Needs an update" |
-| Withdrawn | The user-visible state of a revoked build: it runs under a warning, data kept, Remove offered, and Reinstall once the index has another build | "Withdrawn" |
+| Withdrawn | The user-visible state of a revoked build: it runs under a warning until the index has another build, then it stops opening and Reinstall is offered; data kept, Remove offered | "Withdrawn" |
 
 - **Rollback.** The host keeps a per-tool high-water mark (version and
   `manifestSha256`) of the newest build it installed. It refuses a lower version unless

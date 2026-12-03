@@ -19,6 +19,7 @@ import com.kitbag.corenative.tools.ToolCatalogueReader
 import com.kitbag.corenative.tools.ToolCompatibility
 import com.kitbag.corenative.tools.ToolDownloader
 import com.kitbag.corenative.tools.ToolDownloads
+import com.kitbag.corenative.tools.ToolIndex
 import com.kitbag.corenative.tools.ToolInstallEvent
 import com.kitbag.corenative.tools.ToolInstallRequest
 import com.kitbag.corenative.tools.ToolInstaller
@@ -76,7 +77,7 @@ class KitbagToolsModule(reactContext: ReactApplicationContext) : NativeKitbagToo
     ToolTrust(readPins(), rules, ToolStatus.baked(rules), FileToolStatusStore(statusFile))
   }
   private val markers by lazy { Installs.markers(File(installed.toolsDir, LOADING_FILE), rules) }
-  private val loader by lazy { InstalledToolLoader(installed, rules, trust, compatibility, NativeHandOff, markers) }
+  private val loader by lazy { InstalledToolLoader(installed, rules, trust, compatibility, NativeHandOff, markers, ::indexOrNull) }
   private val state by lazy { Installs.state(File(installed.toolsDir, STATE_FILE), rules) }
   private val installer by lazy {
     ToolInstaller(
@@ -106,6 +107,13 @@ class KitbagToolsModule(reactContext: ReactApplicationContext) : NativeKitbagToo
 
     override fun drop(toolId: String): Boolean = VerifiedToolHandoff.drop(toolId)
   }
+
+  private fun indexOrNull(): ToolIndex? =
+    try {
+      installer.verifiedIndex()
+    } catch (error: ToolRejected) {
+      null
+    }
 
   init {
     Installs.executor.execute { guarded("clean tool staging") { installer.cleanAtStart() } }

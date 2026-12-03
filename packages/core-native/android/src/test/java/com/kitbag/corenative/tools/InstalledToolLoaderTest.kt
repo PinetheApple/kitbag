@@ -54,11 +54,19 @@ class InstalledToolLoaderTest {
   private val markers = RecordingMarkers()
   private val native = RecordingHandOff(markers)
 
-  private fun loader(baked: ToolStatus = status(), marking: ToolLoadMarking = markers): InstalledToolLoader {
+  private fun loader(
+    baked: ToolStatus = status(),
+    marking: ToolLoadMarking = markers,
+    index: ToolIndex? = null,
+  ): InstalledToolLoader {
     val pins = TestPins.json(TestStatus.revocation(revocation), TestPins.tool(key, TestPins.RETIRED))
     val trust = ToolTrust(pins, RULES, baked, MemoryStatusStore())
-    return InstalledToolLoader(installed, RULES, trust, TestTool.compatibility(), native, marking)
+    return InstalledToolLoader(installed, RULES, trust, TestTool.compatibility(), native, marking) { index }
   }
+
+  private fun indexOf(kbt: ByteArray, version: String): ToolIndex =
+    ToolIndexVerifier(RULES, TestPins.ring(TestPins.tool(key, TestPins.CURRENT)), TestIndex.HOST_VERSION_CODE)
+      .verify(TestIndex.of(key, TestIndex.entry(kbt, version)))
 
   private val loader = loader()
 
@@ -193,12 +201,26 @@ class InstalledToolLoaderTest {
   }
 
   @Test
-  fun `a withdrawn build still loads`() {
+  fun `a withdrawn build with no replacement in the index still loads`() {
+    val kbt = TestTool.signed(key)
+    install(kbt)
+    val withdrawn = status(revokedTools = listOf(build(installedSha())))
+
+    for (index in listOf(null, indexOf(kbt, TestTool.VERSION))) loader(withdrawn, index = index).load(TestTool.ID)
+
+    assertEquals(2, native.handedOff.size)
+  }
+
+  @Test
+  fun `a withdrawn build is refused at load once the index has a replacement`() {
     install(TestTool.signed(key))
+    val replacement = TestTool.signed(key, TestTool.manifest(key.keyId).put("version", NEWER_VERSION))
+    val withdrawn = loader(status(revokedTools = listOf(build(installedSha()))), index = indexOf(replacement, NEWER_VERSION))
 
-    loader(status(revokedTools = listOf(build(installedSha())))).load(TestTool.ID)
-
-    assertEquals(1, native.handedOff.size)
+    assertEquals(ToolRejection.WITHDRAWN, rejectedWith { withdrawn.load(TestTool.ID) }?.rejection)
+    assertTrue(native.handedOff.isEmpty())
+    assertEquals(listOf(TestTool.ID), native.dropped)
+    assertTrue(markers.marked.isEmpty())
   }
 
   @Test

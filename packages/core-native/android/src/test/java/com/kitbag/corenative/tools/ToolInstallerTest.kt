@@ -97,7 +97,7 @@ class ToolInstallerTest {
 
   private fun loadedBytecode(): ByteArray {
     val handOff = KeptHandOff()
-    InstalledToolLoader(installed, RULES, FixedTrust(ring), TestTool.compatibility(), handOff, NoMarkers).load(TestTool.ID)
+    InstalledToolLoader(installed, RULES, FixedTrust(ring), TestTool.compatibility(), handOff, NoMarkers) { null }.load(TestTool.ID)
     return handOff.bytecode.single()
   }
 
@@ -473,7 +473,7 @@ class ToolInstallerTest {
     val handOff = KeptHandOff()
     val listener = RecordingListener()
 
-    InstalledToolLoader(installed, RULES, withdrawn, TestTool.compatibility(), handOff, NoMarkers).load(TestTool.ID)
+    InstalledToolLoader(installed, RULES, withdrawn, TestTool.compatibility(), handOff, NoMarkers) { null }.load(TestTool.ID)
     installer(TestIndex.of(key, TestIndex.entry(v1)), serving(v1), trust = withdrawn).install(request(), ToolJob(), listener)
 
     assertArrayEquals(TestTool.BYTECODE, handOff.bytecode.single())

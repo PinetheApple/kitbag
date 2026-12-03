@@ -39,6 +39,9 @@ internal fun ToolTrustState.refuseRevoked(tool: VerifiedTool) {
   }
 }
 
+internal fun ToolTrustState.isReplacement(entry: ToolIndexEntry?, manifestSha256: String?): Boolean =
+  entry != null && entry.manifestSha256 != manifestSha256 && !revokes(entry.id, entry.version, entry.manifestSha256)
+
 internal fun ToolTrustState.refusePaused(id: String) {
   if (pauses(id)) reject(ToolRejection.PAUSED, "$id is paused by the tool status file")
 }
