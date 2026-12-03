@@ -14,10 +14,10 @@ import {
   installedManifest,
 } from '@/settings/catalogueTool.test-helper';
 
-const router = vi.hoisted(() => ({
-  params: {} as Record<string, string>,
-  dismissTo: vi.fn<(href: string) => void>(),
-}));
+const router = vi.hoisted(() => {
+  const params: Record<string, string> = {};
+  return { params, dismissTo: vi.fn<(href: string) => void>() };
+});
 const native = vi.hoisted(() => ({
   verifyInstalled: vi.fn(() => Promise.resolve()),
   endToolLoading: vi.fn<(id: string) => void>(),
