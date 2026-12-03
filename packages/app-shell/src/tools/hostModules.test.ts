@@ -37,6 +37,7 @@ vi.mock('react-native-gesture-handler', () => leaves.gestures);
 vi.mock('react-native-svg', () => leaves.svg);
 
 const CoreDesign = await import('@kitbag/core-design');
+const CoreTheory = await import('@kitbag/core-theory');
 const Reanimated = await import('react-native-reanimated');
 const Worklets = await import('react-native-worklets');
 const GestureHandler = await import('react-native-gesture-handler');
@@ -69,6 +70,7 @@ describe('hostModule', () => {
     expect(hostModule('react')).toBe(React);
     expect(hostModule('react/jsx-runtime')).toBe(JsxRuntime);
     expect(hostModule('@kitbag/core-design')).toBe(CoreDesign);
+    expect(hostModule('@kitbag/core-theory')).toBe(CoreTheory);
     expect(hostModule('react-native-reanimated')).toBe(Reanimated);
     expect(hostModule('react-native-worklets')).toBe(Worklets);
     expect(hostModule('react-native-gesture-handler')).toBe(GestureHandler);

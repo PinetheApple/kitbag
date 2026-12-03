@@ -1,23 +1,11 @@
 import {
-  analysisFailure,
-  rowFilesOf,
+  useRowFailure,
+  useRowFiles,
   useSongLibrary,
   type AnalysisFailure,
   type LibraryRow,
   type RowFiles,
 } from '@kitbag/core-state';
-
-function useRowFiles(row: LibraryRow | null): RowFiles | null {
-  return useSongLibrary((s) =>
-    row === null ? null : rowFilesOf(s.rowFiles, row),
-  );
-}
-
-function useRowFailure(row: LibraryRow | null): AnalysisFailure | null {
-  const codes = useSongLibrary((s) => s.codes);
-  const files = useRowFiles(row);
-  return row?.kind === 'song' ? analysisFailure(row, codes, files) : null;
-}
 
 function useSongRow(songId: number): LibraryRow | null {
   return useSongLibrary(

@@ -1,4 +1,9 @@
-import { AppBar, Button, SectionHeader } from '@kitbag/core-design';
+import {
+  AppBar,
+  Button,
+  SectionHeader,
+  TRY_AGAIN_LABEL,
+} from '@kitbag/core-design';
 import {
   stemDeckStore,
   useStemDeck,
@@ -104,7 +109,9 @@ function ConnectFailure() {
   if (failed === null || addressProblemText(failed.failure) !== null)
     return null;
   const notice = connectNotice(failed.failure, failed.address);
-  return <NoticeCard {...notice} actionLabel="Try again" onAction={retry} />;
+  return (
+    <NoticeCard {...notice} actionLabel={TRY_AGAIN_LABEL} onAction={retry} />
+  );
 }
 
 function AddressRow({

@@ -81,6 +81,10 @@ export function earRecord(
   };
 }
 
+export function nextSessionStart(previous: number, now: number): number {
+  return Math.max(now, previous + 1);
+}
+
 export function addSession(
   history: IntonationHistory,
   record: IntonationSessionRecord,

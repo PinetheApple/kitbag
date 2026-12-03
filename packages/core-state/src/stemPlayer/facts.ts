@@ -5,7 +5,7 @@ import {
   modulo,
   SEMITONES_PER_OCTAVE,
   type Letter,
-} from '@kitbag/core-plugin-api';
+} from '@kitbag/core-theory';
 
 import { MANUAL_TEMPO_LABEL } from '../manualTempo/manualTempo.ts';
 import { UNSHIFTED_KEY } from './mix.ts';

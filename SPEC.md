@@ -2481,12 +2481,13 @@ Flutter ones, because §9.4 was never about Dart.
 | Package | Role | May import |
 |---|---|---|
 | `app-shell` | Expo entrypoint, router, plugin registry, home hub, the `ToolHost` object, the listening UI | everything; only `src/app`, `src/compiledTools.ts`, `src/toolManifests.ts` (data-only manifests, so `HOME_TOOLS`' readers load no UI) and `runtime/transportRuntime.ts` (for the Metronome) import tool packages |
-| `core-plugin-api` | Abstract plugin contract and `ToolHost` — types only | nothing |
-| `core-native` | **The only** package that touches JSI/TurboModules | `core-plugin-api` |
-| `core-state` | Zustand stores, tool-owned ones through `createToolStore` (§13.4); the concrete DI layer | `core-native`, `core-db`, `core-plugin-api` |
-| `core-db` | Drizzle schema, migrations, DAOs | `core-plugin-api` |
-| `core-design` | Tokens, theme, shared components (incl. the waveform renderer, LEDs, steppers, sheets, numpad) | `core-plugin-api` |
-| `tool-metronome`, `tool-library`, `tool-stems`, `tool-sync`, `tool-tuner` | Plugins | `core-*` (except downloadable ones), never each other, never `app-shell`. A downloadable tool is marked by a field in its `package.json`, added when the tool converts or present from the start in a new tool; it reaches the app only through `ToolHost` and imports only the allowlist (`docs/research/plugin-delivery-design.md` §2.3): the app's copies of React, Reanimated, worklets, Gesture Handler and SVG, a curated `react-native`, `core-design`, and `core-plugin-api` types |
+| `core-plugin-api` | Abstract plugin contract and `ToolHost` — types only | `core-theory`, which it re-exports until #904 |
+| `core-theory` | Music theory: note names, octaves, key spelling. Every `core-*` package and tool may import it; downloadable tools get the host's copy | nothing |
+| `core-native` | **The only** package that touches JSI/TurboModules | `core-plugin-api`, `core-theory` |
+| `core-state` | Zustand stores, tool-owned ones through `createToolStore` (§13.4); the concrete DI layer | `core-native`, `core-db`, `core-plugin-api`, `core-theory` |
+| `core-db` | Drizzle schema, migrations, DAOs | `core-plugin-api`, `core-theory` |
+| `core-design` | Tokens, theme, shared components (incl. the waveform renderer, LEDs, steppers, sheets, numpad) | `core-plugin-api`, `core-theory` |
+| `tool-metronome`, `tool-library`, `tool-stems`, `tool-sync`, `tool-tuner` | Plugins | `core-*` (except downloadable ones), never each other, never `app-shell`. A downloadable tool is marked by a field in its `package.json`, added when the tool converts or present from the start in a new tool; it reaches the app only through `ToolHost` and imports only the allowlist (`docs/research/plugin-delivery-design.md` §2.3): the app's copies of React, Reanimated, worklets, Gesture Handler and SVG, a curated `react-native`, `core-design`, `core-theory`, and `core-plugin-api` types |
 | `eslint-plugin-kitbag` | Architecture rules | — |
 
 Two notes where the Flutter layout was wrong and the port fixes it:

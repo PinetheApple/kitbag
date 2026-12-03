@@ -9,6 +9,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@kitbag/core-db": "workspace:*",
     "@kitbag/core-design": "workspace:*",
     "@kitbag/core-plugin-api": "workspace:*"
   },

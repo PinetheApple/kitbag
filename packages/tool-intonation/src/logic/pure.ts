@@ -5,5 +5,6 @@ export function centsFromPure(
   intervalIndex: number,
   pureOffset: PureOffsetLookup,
 ): number {
+  'worklet';
   return centsFromEqualTarget - pureOffset(intervalIndex);
 }

@@ -10,6 +10,8 @@ import {
   snackbar,
   space,
   textStyle,
+  TRY_AGAIN_LABEL,
+  UNDO_LABEL,
   type SegmentOption,
 } from '@kitbag/core-design';
 import type { PracticeStats } from '@kitbag/core-db';
@@ -98,7 +100,7 @@ export function PracticeHistoryScreen({
           title="Practice history could not be opened"
           reason="The saved sessions failed to load. The metronome still records new ones."
           actionIcon="reset"
-          action={{ label: 'Try again', onPress: retry }}
+          action={{ label: TRY_AGAIN_LABEL, onPress: retry }}
           option={null}
         />
       ) : empty ? (
@@ -151,7 +153,7 @@ export function PracticeHistoryScreen({
       {model.deletedText === null ? null : (
         <Snackbar
           message={model.deletedText}
-          actionLabel="Undo"
+          actionLabel={UNDO_LABEL}
           onAction={model.undoDelete}
           onTimeout={model.dismissDeleted}
           bottom={insets.bottom + snackbar.aboveSheet}

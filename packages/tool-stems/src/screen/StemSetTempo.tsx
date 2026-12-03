@@ -5,6 +5,7 @@ import {
   SetTempoSheet,
   Snackbar,
   snackbar,
+  UNDO_LABEL,
   useSetTempo,
   useTempoPreview,
 } from '@kitbag/core-design';
@@ -19,7 +20,6 @@ import {
 import type { MixerFrameValues } from '@kitbag/core-plugin-api';
 import { useCallback, useMemo } from 'react';
 
-import { UNDO } from '../logic/meterEdit.ts';
 import {
   SET_TEMPO_UNLOCKS,
   STEM_SET_TEMPO,
@@ -170,7 +170,7 @@ export function TempoUndoSnackbar() {
   return (
     <Snackbar
       message={STEM_SET_TEMPO.text.savedText(manualTempo)}
-      actionLabel={UNDO}
+      actionLabel={UNDO_LABEL}
       bottom={snackbar.aboveDock}
       onAction={onUndo}
       onTimeout={dismissTempoUndo}

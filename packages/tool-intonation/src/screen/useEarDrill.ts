@@ -20,6 +20,7 @@ import {
   type IntonationTarget,
 } from '../logic.ts';
 import { clampGrip, gripFromDrag, missOf, toneDetune } from './stripMath.ts';
+import { useLatest } from './useLatest.ts';
 
 export type DrillPhase = 'idle' | 'listening' | 'result';
 
@@ -67,12 +68,6 @@ function idleState(settings: EarSettings): DrillState {
     summary: null,
     startFailed: false,
   };
-}
-
-function useLatest<T>(value: T) {
-  const ref = useRef(value);
-  ref.current = value;
-  return ref;
 }
 
 export function useEarDrill(options: EarDrillOptions): EarDrill {
