@@ -8,10 +8,10 @@ import {
   size,
   textStyle,
 } from '@kitbag/core-design';
+import { CHROMATIC_NAMES, type ChromaticName } from '@kitbag/core-theory';
 import { useCallback } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { CHROMATIC_NAMES, type ChromaticName } from '../chromatic.ts';
 import { ROW_LABEL } from './droneCopy.ts';
 
 const KEY_HIT_BOX = hitBoxStyle(

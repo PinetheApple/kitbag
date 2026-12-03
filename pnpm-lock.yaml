@@ -393,6 +393,9 @@ importers:
       '@kitbag/core-plugin-api':
         specifier: workspace:*
         version: link:../core-plugin-api
+      '@kitbag/core-theory':
+        specifier: workspace:*
+        version: link:../core-theory
     devDependencies:
       '@types/react':
         specifier: ~19.3.0

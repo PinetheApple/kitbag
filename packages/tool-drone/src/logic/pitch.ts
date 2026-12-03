@@ -1,13 +1,8 @@
-import {
-  modulo,
-  SEMITONES_PER_OCTAVE,
-  type Bounds,
-} from '@kitbag/core-plugin-api';
+import type { Bounds } from '@kitbag/core-plugin-api';
+import { A4_MIDI, modulo, SEMITONES_PER_OCTAVE } from '@kitbag/core-theory';
 
-import { CHROMATIC_NAMES } from '../chromatic.ts';
+export { noteName, octaveOf } from '@kitbag/core-theory';
 
-const A4_MIDI = 69;
-const OCTAVE_OF_MIDI_ZERO = -1;
 const CENTS_PER_OCTAVE = 1200;
 const OCTAVE_RATIO = 2;
 
@@ -21,16 +16,6 @@ function within(value: number, bounds: Bounds): boolean {
 
 export function pitchClassOf(note: number): number {
   return modulo(note, SEMITONES_PER_OCTAVE);
-}
-
-export function octaveOf(note: number): number {
-  return Math.floor(note / SEMITONES_PER_OCTAVE) + OCTAVE_OF_MIDI_ZERO;
-}
-
-export function noteName(note: number): string {
-  const tonic = CHROMATIC_NAMES[pitchClassOf(note)];
-  if (tonic === undefined) throw new Error(`No name for ${String(note)}`);
-  return `${tonic}${String(octaveOf(note))}`;
 }
 
 export function withPitchClass(
