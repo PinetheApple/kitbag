@@ -9,7 +9,7 @@ import {
   type ToolCatalogue,
   type ToolInstallEvent,
 } from './NativeKitbagTools';
-import { oneOf } from './toolLifecycle.ts';
+import { oneOf } from './knownCode.ts';
 
 export { toolLifecycle, type ToolLifecycle } from './toolLifecycle.ts';
 
