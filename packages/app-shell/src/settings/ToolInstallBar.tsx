@@ -5,6 +5,7 @@ import {
   LinearProgress,
   textRoles,
   textStyle,
+  TRY_AGAIN_LABEL,
 } from '@kitbag/core-design';
 import type { ToolJob } from '@kitbag/core-state';
 import type { ReactNode } from 'react';
@@ -25,7 +26,6 @@ import {
   reinstallLabel,
   REMOVE,
   THEN_INSTALLING,
-  TRY_AGAIN,
 } from './toolPageText.ts';
 import { useToolScreenStyles } from './toolScreenStyles.ts';
 
@@ -151,7 +151,7 @@ function DockContent(props: ToolInstallBarProps): ReactNode {
             size="sheet"
             variant="primary"
             icon="analyzing"
-            label={TRY_AGAIN}
+            label={TRY_AGAIN_LABEL}
             onPress={props.onInstall}
           />
           <Button

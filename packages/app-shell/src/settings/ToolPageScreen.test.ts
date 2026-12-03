@@ -3,6 +3,7 @@ import {
   KB_TOOL_REJECTION,
   type ToolCatalogueTool,
 } from '@kitbag/core-native';
+import { TRY_AGAIN_LABEL } from '@kitbag/core-design';
 import { getToolBreakerStore } from '@kitbag/core-state';
 import { act } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -42,7 +43,6 @@ import {
   REMOVE,
   REMOVE_AND_DELETE,
   removeBody,
-  TRY_AGAIN,
   VERSION_LABEL,
 } from './toolPageText.ts';
 
@@ -70,7 +70,7 @@ describe('installing from the tool page', () => {
 
     emit(STAGE.failed, { failure: KB_TOOL_REJECTION.signature });
     expect(rendered()).toContain('Not installed: the check failed');
-    expect(hasButton(root, TRY_AGAIN)).toBe(true);
+    expect(hasButton(root, TRY_AGAIN_LABEL)).toBe(true);
   });
 
   it('cancels a running download through native', async () => {

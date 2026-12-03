@@ -44,6 +44,8 @@ import {
   WITHDRAWN,
 } from './toolsText.ts';
 
+const UNKNOWN_PERMISSION = 'bluetooth';
+
 describe('what the tool page says about the tool', () => {
   it('gives the download size as the size on the phone before install, since tools stay zipped (3a)', async () => {
     const root = await mount({ ...TOOL, unpackedBytes: 4_100_000 });
@@ -72,10 +74,7 @@ describe('what the tool page says about the tool', () => {
   });
 
   it('lists the permissions the index names (3a)', async () => {
-    const root = await mount({
-      ...TOOL,
-      capabilities: ['mic', 'engine.drone'],
-    });
+    const root = await mount({ ...TOOL, capabilities: ['mic'] });
     expect(rowLabels(root)).toContain(PERMISSIONS_LABEL);
     expect(infoRows(root)).toEqual([[MICROPHONE, PERMISSION_ASKED]]);
   });
@@ -94,6 +93,22 @@ describe('what the tool page says about the tool', () => {
     expect(infoRows(root)).toEqual([
       [MICROPHONE, PERMISSION_ASKED],
       [HOME_TILE_ENTRY, HOME_TILE_ENTRY_DETAIL],
+    ]);
+  });
+
+  it('names a listed permission this Kitbag does not know instead of saying it uses none', async () => {
+    const root = await mount({ ...TOOL, capabilities: [UNKNOWN_PERMISSION] });
+    expect(infoRows(root)).toEqual([[UNKNOWN_PERMISSION, undefined]]);
+  });
+
+  it('shows each permission once, and a raw name apart from a known one with the same title', async () => {
+    const root = await mount({
+      ...TOOL,
+      capabilities: ['mic', 'mic', MICROPHONE],
+    });
+    expect(infoRows(root)).toEqual([
+      [MICROPHONE, PERMISSION_ASKED],
+      [MICROPHONE, undefined],
     ]);
   });
 
