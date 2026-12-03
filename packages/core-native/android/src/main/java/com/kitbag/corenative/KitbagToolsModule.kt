@@ -19,14 +19,17 @@ import com.kitbag.corenative.tools.ToolCatalogueReader
 import com.kitbag.corenative.tools.ToolCompatibility
 import com.kitbag.corenative.tools.ToolDownloader
 import com.kitbag.corenative.tools.ToolDownloads
+import com.kitbag.corenative.tools.ToolIndex
 import com.kitbag.corenative.tools.ToolInstallEvent
 import com.kitbag.corenative.tools.ToolInstallRequest
 import com.kitbag.corenative.tools.ToolInstaller
 import com.kitbag.corenative.tools.ToolInstallerState
 import com.kitbag.corenative.tools.ToolJob
+import com.kitbag.corenative.tools.ToolLifecycles
 import com.kitbag.corenative.tools.ToolLoadMarkers
 import com.kitbag.corenative.tools.ToolRejected
 import com.kitbag.corenative.tools.ToolRejection
+import com.kitbag.corenative.tools.ToolRuntime
 import com.kitbag.corenative.tools.ToolSpace
 import com.kitbag.corenative.tools.ToolStatus
 import com.kitbag.corenative.tools.ToolTrust
@@ -68,12 +71,13 @@ class KitbagToolsModule(reactContext: ReactApplicationContext) : NativeKitbagToo
   private val rules = ToolBundleRules.bundled
   private val installed = InstalledTools(reactContext.noBackupFilesDir, rules)
   private val hostVersionCode by lazy { AppChrome.versionCode(reactContext) }
+  private val compatibility by lazy { ToolCompatibility(rules, hostVersionCode, ToolRuntime.host) }
   private val trust by lazy {
     val statusFile = JsonStateFile(File(installed.toolsDir, STATUS_FILE), UNREADABLE_STATUS, warn)
     ToolTrust(readPins(), rules, ToolStatus.baked(rules), FileToolStatusStore(statusFile))
   }
   private val markers by lazy { Installs.markers(File(installed.toolsDir, LOADING_FILE), rules) }
-  private val loader by lazy { InstalledToolLoader(installed, rules, trust, NativeHandOff, markers) }
+  private val loader by lazy { InstalledToolLoader(installed, rules, trust, compatibility, NativeHandOff, markers, ::indexOrNull) }
   private val state by lazy { Installs.state(File(installed.toolsDir, STATE_FILE), rules) }
   private val installer by lazy {
     ToolInstaller(
@@ -82,6 +86,7 @@ class KitbagToolsModule(reactContext: ReactApplicationContext) : NativeKitbagToo
       trust = trust,
       index = AssetToolIndexSource(reactContext.assets, rules),
       hostVersionCode = hostVersionCode,
+      hostRuntime = ToolRuntime.host,
       state = state,
       downloader = ToolDownloader(SystemToolConnector),
       space = ToolSpace { reactContext.noBackupFilesDir.usableSpace },
@@ -89,9 +94,10 @@ class KitbagToolsModule(reactContext: ReactApplicationContext) : NativeKitbagToo
   }
   private val catalogue by lazy {
     ToolCatalogueReader(
-      installed = InstalledToolCheck(installed, rules, ToolCompatibility(rules, hostVersionCode)) { trust.keys },
+      installed = InstalledToolCheck(installed, rules, compatibility, trust),
       installer = installer,
       state = state,
+      lifecycles = ToolLifecycles(trust, markers::isStopped),
     )
   }
 
@@ -101,6 +107,13 @@ class KitbagToolsModule(reactContext: ReactApplicationContext) : NativeKitbagToo
 
     override fun drop(toolId: String): Boolean = VerifiedToolHandoff.drop(toolId)
   }
+
+  private fun indexOrNull(): ToolIndex? =
+    try {
+      installer.verifiedIndex()
+    } catch (error: ToolRejected) {
+      null
+    }
 
   init {
     Installs.executor.execute { guarded("clean tool staging") { installer.cleanAtStart() } }

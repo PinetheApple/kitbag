@@ -19,10 +19,10 @@ internal class ToolStatus(
   val revokedTools: List<RevokedToolBuild>,
   val disabledTools: Set<String>,
 ) {
-  fun revokes(tool: VerifiedTool): Boolean =
-    revokedTools.any {
-      it.id == tool.id && it.version == tool.manifest.version && it.manifestSha256 == tool.manifestSha256
-    }
+  fun revokes(id: String, version: String, manifestSha256: String): Boolean =
+    revokedTools.any { it.id == id && it.version == version && it.manifestSha256 == manifestSha256 }
+
+  fun pauses(id: String): Boolean = id in disabledTools
 
   companion object {
     fun baked(rules: ToolBundleRules): ToolStatus =

@@ -54,11 +54,19 @@ class InstalledToolLoaderTest {
   private val markers = RecordingMarkers()
   private val native = RecordingHandOff(markers)
 
-  private fun loader(baked: ToolStatus = status(), marking: ToolLoadMarking = markers): InstalledToolLoader {
+  private fun loader(
+    baked: ToolStatus = status(),
+    marking: ToolLoadMarking = markers,
+    index: ToolIndex? = null,
+  ): InstalledToolLoader {
     val pins = TestPins.json(TestStatus.revocation(revocation), TestPins.tool(key, TestPins.RETIRED))
     val trust = ToolTrust(pins, RULES, baked, MemoryStatusStore())
-    return InstalledToolLoader(installed, RULES, trust, native, marking)
+    return InstalledToolLoader(installed, RULES, trust, TestTool.compatibility(), native, marking) { index }
   }
+
+  private fun indexOf(kbt: ByteArray, version: String): ToolIndex =
+    ToolIndexVerifier(RULES, TestPins.ring(TestPins.tool(key, TestPins.CURRENT)), TestIndex.HOST_VERSION_CODE)
+      .verify(TestIndex.of(key, TestIndex.entry(kbt, version)))
 
   private val loader = loader()
 
@@ -68,8 +76,13 @@ class InstalledToolLoaderTest {
     return ToolLoadMarkers(JsonStateFile(file, "test") { _, _ -> }) { RULES.id.matches(it) }
   }
 
-  private fun status(revokedKeys: List<String> = emptyList(), revokedTools: List<RevokedToolBuild> = emptyList()) =
-    TestStatus.parsed(TestStatus.json(revocation.keyId, revokedKeys = revokedKeys, revokedTools = revokedTools))
+  private fun status(
+    revokedKeys: List<String> = emptyList(),
+    revokedTools: List<RevokedToolBuild> = emptyList(),
+    disabledTools: List<String> = emptyList(),
+  ) = TestStatus.parsed(
+    TestStatus.json(revocation.keyId, revokedKeys = revokedKeys, revokedTools = revokedTools, disabledTools = disabledTools),
+  )
 
   private fun build(manifestSha256: String) = RevokedToolBuild(TestTool.ID, TestTool.VERSION, manifestSha256)
 
@@ -188,14 +201,61 @@ class InstalledToolLoaderTest {
   }
 
   @Test
-  fun `a build the baked-in status revokes hands nothing off and drops any earlier bundle`() {
+  fun `a withdrawn build with no replacement in the index still loads`() {
+    val kbt = TestTool.signed(key)
+    install(kbt)
+    val withdrawn = status(revokedTools = listOf(build(installedSha())))
+
+    for (index in listOf(null, indexOf(kbt, TestTool.VERSION))) loader(withdrawn, index = index).load(TestTool.ID)
+
+    assertEquals(2, native.handedOff.size)
+  }
+
+  @Test
+  fun `a withdrawn build is refused at load once the index has a replacement`() {
     install(TestTool.signed(key))
+    val replacement = TestTool.signed(key, TestTool.manifest(key.keyId).put("version", TestTool.NEWER_VERSION))
+    val index = indexOf(replacement, TestTool.NEWER_VERSION)
+    val withdrawn = loader(status(revokedTools = listOf(build(installedSha()))), index = index)
 
-    val revoked = loader(status(revokedTools = listOf(build(installedSha()))))
-
-    assertEquals(ToolRejection.REVOKED, rejectedWith { revoked.load(TestTool.ID) }?.rejection)
+    assertEquals(ToolRejection.WITHDRAWN, rejectedWith { withdrawn.load(TestTool.ID) }?.rejection)
     assertTrue(native.handedOff.isEmpty())
     assertEquals(listOf(TestTool.ID), native.dropped)
+    assertTrue(markers.marked.isEmpty())
+  }
+
+  @Test
+  fun `a withdrawn build still loads when the index lists only an older build`() {
+    install(TestTool.signed(key))
+    val older = TestTool.signed(key, TestTool.manifest(key.keyId).put("version", TestTool.OLDER_VERSION))
+    val withdrawn = loader(status(revokedTools = listOf(build(installedSha()))), index = indexOf(older, TestTool.OLDER_VERSION))
+
+    withdrawn.load(TestTool.ID)
+
+    assertEquals(1, native.handedOff.size)
+  }
+
+  @Test
+  fun `a tool the status file pauses is refused at load, whatever its version`() {
+    val paused = loader(status(disabledTools = listOf(TestTool.ID)))
+    for (version in listOf(TestTool.VERSION, TestTool.NEWER_VERSION)) {
+      install(TestTool.signed(key, TestTool.manifest(key.keyId).put("version", version)))
+
+      assertEquals(version, ToolRejection.PAUSED, rejectedWith { paused.load(TestTool.ID) }?.rejection)
+    }
+    assertTrue(native.handedOff.isEmpty())
+    assertTrue(markers.marked.isEmpty())
+  }
+
+  @Test
+  fun `an installed build for another runtime is refused at load as incompatible`() {
+    for ((field, manifest) in TestTool.manifestsForOtherRuntimes(key.keyId)) {
+      install(TestTool.signed(key, manifest))
+
+      assertEquals(field, ToolRejection.INCOMPATIBLE, rejectedWith { loader.load(TestTool.ID) }?.rejection)
+    }
+    assertTrue(native.handedOff.isEmpty())
+    assertTrue(markers.marked.isEmpty())
   }
 
   @Test
