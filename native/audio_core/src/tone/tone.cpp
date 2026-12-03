@@ -28,7 +28,7 @@ bool InRange(int32_t value, int32_t count) {
 
 Tone::Tone(uint32_t sample_rate) : sample_rate_(sample_rate) {
   for (int32_t voice = 0; voice < kVoices; ++voice) {
-    voices_[voice].Init(sample_rate_, voice == KB_TONE_VOICE_DRONE);
+    voices_[voice].Init(sample_rate_, voice);
   }
 }
 
@@ -119,23 +119,20 @@ kb_result Tone::SetA4(double a4_hz) {
   return Send({.kind = Command::Kind::kA4, .amount = clamped});
 }
 
-bool Tone::Sampled(int32_t timbre) {
-  return timbre == KB_TONE_TIMBRE_PIANO || timbre == KB_TONE_TIMBRE_GUITAR ||
-         timbre == KB_TONE_TIMBRE_STRINGS;
-}
-
 kb_result Tone::LoadInstrument(
     int32_t timbre,
     const char* directory,
     FrameClock clock,
     bool rt_reader_active
 ) {
-  if (!Sampled(timbre) || directory == nullptr) {
+  if (!tone::IsSampled(timbre) || directory == nullptr) {
     return KB_ERROR_INVALID_ARGUMENT;
   }
   if (instrument_loaded(timbre)) return KB_OK;
   auto bank = std::make_unique<SampleBank>();
-  if (!LoadSampleBank(directory, bank.get())) return KB_ERROR_INVALID_ARGUMENT;
+  if (!LoadSampleBank(directory, sample_rate_, bank.get())) {
+    return KB_ERROR_INVALID_ARGUMENT;
+  }
   banks_[timbre].Publish(std::move(bank), clock, rt_reader_active);
   return KB_OK;
 }
@@ -148,7 +145,7 @@ ToneSources::Banks Tone::CurrentBanks() const {
   ToneSources::Banks banks{};
   for (int32_t timbre = 0; timbre < tone::kTimbres; ++timbre) {
     const auto* node = banks_[timbre].Get();
-    banks[timbre] = node == nullptr ? nullptr : &node->value;
+    if (node != nullptr) banks[timbre] = {&node->value, node->generation};
   }
   return banks;
 }

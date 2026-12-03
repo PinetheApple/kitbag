@@ -1,4 +1,5 @@
 #include <cstdio>
+#include <iterator>
 #include <vector>
 
 #include "check.h"
@@ -9,12 +10,31 @@ namespace tone_test {
 
 namespace {
 
+constexpr int32_t kSwitchEvery = 10;
+constexpr int32_t kCycle[] = {
+    KB_TONE_TIMBRE_PIANO,
+    KB_TONE_TIMBRE_GUITAR,
+    KB_TONE_TIMBRE_STRINGS,
+    KB_TONE_TIMBRE_PAD,
+    KB_TONE_TIMBRE_SINE,
+};
+
 void Sound(kb_engine* engine) {
   kb_tone_set_voicing(engine, kDrone, KB_TONE_VOICING_MAJOR);
   kb_tone_load_instrument(
       engine,
       KB_TONE_TIMBRE_PIANO,
       KITBAG_INSTRUMENT_ASSETS "/piano"
+  );
+  kb_tone_load_instrument(
+      engine,
+      KB_TONE_TIMBRE_GUITAR,
+      KITBAG_INSTRUMENT_ASSETS "/guitar"
+  );
+  kb_tone_load_instrument(
+      engine,
+      KB_TONE_TIMBRE_STRINGS,
+      KITBAG_INSTRUMENT_ASSETS "/strings"
   );
   kb_tone_set_timbre(engine, kNote, KB_TONE_TIMBRE_PAD);
   kb_tone_set_timbre(engine, kDrone, KB_TONE_TIMBRE_PIANO);
@@ -32,11 +52,17 @@ void RunAllocationTests() {
   const size_t before = kitbag_test::t_allocations;
   for (int i = 0; i < 100; ++i) {
     kb_tone_set_detune_cents(engine, kNote, i % 2 == 0 ? 20.0 : -20.0);
+    if (i % kSwitchEvery == 0) {
+      const int32_t timbre = kCycle[(i / kSwitchEvery) % std::size(kCycle)];
+      kb_tone_set_timbre(engine, kDrone, timbre);
+      kb_tone_set_note(engine, kDrone, KB_TONE_DEFAULT_NOTE + i / kSwitchEvery);
+    }
     kb_engine_render(engine, block.data(), kBlockFrames);
   }
   kitbag_test::Check(
       kitbag_test::t_allocations == before,
-      "alloc: rendering and setting tones allocates nothing"
+      "alloc: rendering, switching instruments and moving zones allocates "
+      "nothing"
   );
   void* volatile probe = ::operator new(1);
   ::operator delete(probe);
@@ -51,7 +77,7 @@ void RunAllocationTests() {
 
 namespace {
 
-constexpr int kExpectedChecks = 282;
+constexpr int kExpectedChecks = 302;
 
 void RunAll() {
   tone_test::RunPitchTests();
@@ -67,6 +93,7 @@ void RunAll() {
   tone_test::RunSamplePitchTests();
   tone_test::RunSampleSoundTests();
   tone_test::RunSampleExactTests();
+  tone_test::RunSampleRejectTests();
 }
 
 }  // namespace

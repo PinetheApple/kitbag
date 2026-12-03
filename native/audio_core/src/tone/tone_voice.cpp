@@ -15,9 +15,9 @@ constexpr double kRampSeconds = 0.03;
 
 }  // namespace
 
-void ToneVoice::Init(double sample_rate, bool holds_peak) {
+void ToneVoice::Init(double sample_rate, int32_t voice) {
   sample_rate_ = sample_rate;
-  holds_peak_ = holds_peak;
+  holds_peak_ = voice == KB_TONE_VOICE_DRONE;
   ramp_step_ = 1.0 / (kRampSeconds * sample_rate);
   TakeEnvelope(KB_TONE_TIMBRE_SINE);
   dip_rate_ = 1.0 / (kDipSeconds * sample_rate);
@@ -79,7 +79,7 @@ void ToneVoice::TakeEnvelope(int32_t timbre) {
   const tone::Envelope& envelope = tone::kEnvelopeTable[timbre];
   attack_step_ = 1.0 / (envelope.attack_seconds * sample_rate_);
   decay_rate_ = -std::expm1(-1.0 / (envelope.decay_seconds * sample_rate_));
-  sustain_ = envelope.sustain;
+  sustain_level_ = envelope.sustain;
   release_step_ = 1.0 / (envelope.release_seconds * sample_rate_);
 }
 
@@ -181,7 +181,7 @@ void ToneVoice::StepOpen() {
     attacking_ = envelope_ < 1.0;
     return;
   }
-  const double target = holds_peak_ ? 1.0 : sustain_;
+  const double target = holds_peak_ ? 1.0 : sustain_level_;
   envelope_ += (target - envelope_) * decay_rate_;
   if (std::fabs(target - envelope_) < kSettledGap) envelope_ = target;
 }

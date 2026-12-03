@@ -225,15 +225,15 @@ describe('toolHost.tone', () => {
     expect(Object.values(constants.voicings).sort()).toEqual(
       Object.values(KB_TONE_VOICING).sort(),
     );
-    expect(constants.timbres.map(({ name }) => name)).toEqual([
-      'Sine',
-      'Soft',
-      'Reed',
-      'Organ',
-      'Piano',
-      'Pad',
-      'Guitar',
-      'Strings',
+    expect(constants.timbres).toEqual([
+      { id: 0, name: 'Sine' },
+      { id: 1, name: 'Soft' },
+      { id: 2, name: 'Reed' },
+      { id: 3, name: 'Organ' },
+      { id: 4, name: 'Piano' },
+      { id: 5, name: 'Pad' },
+      { id: 6, name: 'Guitar' },
+      { id: 7, name: 'Strings' },
     ]);
     expect(constants.instruments.map(({ name }) => name)).toEqual([
       'Piano',

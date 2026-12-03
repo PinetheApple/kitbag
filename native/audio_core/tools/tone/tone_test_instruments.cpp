@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <cstring>
 #include <iterator>
+#include <string>
 #include <vector>
 
 #include "check.h"
@@ -38,11 +39,36 @@ void Report(bool ok, const char* format, const char* name, double value) {
   Check(ok, message);
 }
 
-kb_engine* Voice(int32_t voice, int32_t timbre) {
+void LoadRecordings(kb_engine* engine) {
+  const std::string root = KITBAG_INSTRUMENT_ASSETS;
+  kb_tone_load_instrument(
+      engine,
+      KB_TONE_TIMBRE_PIANO,
+      (root + "/piano").c_str()
+  );
+  kb_tone_load_instrument(
+      engine,
+      KB_TONE_TIMBRE_GUITAR,
+      (root + "/guitar").c_str()
+  );
+  kb_tone_load_instrument(
+      engine,
+      KB_TONE_TIMBRE_STRINGS,
+      (root + "/strings").c_str()
+  );
+}
+
+kb_engine* Unloaded(int32_t voice, int32_t timbre) {
   kb_engine* engine = NewEngine();
   if (engine == nullptr) return nullptr;
   kb_tone_set_timbre(engine, voice, timbre);
   kb_tone_set_note(engine, voice, kA3);
+  return engine;
+}
+
+kb_engine* Voice(int32_t voice, int32_t timbre) {
+  kb_engine* engine = Unloaded(voice, timbre);
+  if (engine != nullptr) LoadRecordings(engine);
   return engine;
 }
 
@@ -99,7 +125,7 @@ void TestClicks() {
 
 double DroneHeld(int32_t timbre) {
   constexpr double kLaterSeconds = 3.0;
-  kb_engine* engine = Voice(kDrone, timbre);
+  kb_engine* engine = Unloaded(kDrone, timbre);
   if (engine == nullptr) return 0.0;
   kb_tone_start(engine, kDrone);
   const std::vector<float> early = RenderMono(engine, kAfterAttackSeconds);
@@ -150,6 +176,82 @@ void TestSwitchMidDecay() {
   );
 }
 
+double RmsOf(const std::vector<float>& mono, size_t from, size_t to) {
+  double sum = 0.0;
+  for (size_t i = from; i < to && i < mono.size(); ++i) {
+    sum += double{mono[i]} * mono[i];
+  }
+  return std::sqrt(sum / static_cast<double>(to - from));
+}
+
+double OwnOnsetStep(int32_t timbre) {
+  kb_engine* engine = Voice(kDrone, timbre);
+  if (engine == nullptr) return 0.0;
+  kb_tone_start(engine, kDrone);
+  const std::vector<float> mono = RenderMono(engine, kAfterAttackSeconds);
+  kb_engine_destroy(engine);
+  return MaxStep(mono, 0, mono.size());
+}
+
+struct SwitchResult {
+  double step_ratio;
+  double kept;
+};
+
+// The bound allows the steepest step of the outgoing sound held or the incoming
+// sound started from silence. kept compares the 5 ms after the switch with the
+// 5 ms before: a cut or a restart drops it, a crossfade keeps it near one.
+SwitchResult DroneSwitch(int32_t to, double prime_ms) {
+  constexpr double kWindow = 0.005;
+  constexpr double kBeforeSeconds = 0.05;
+  constexpr double kSwitchAt = 0.15;
+  kb_engine* engine = Voice(kDrone, KB_TONE_TIMBRE_PIANO);
+  if (engine == nullptr) return {1e9, 0.0};
+  kb_tone_start(engine, kDrone);
+  RenderMono(engine, kSwitchAt - kBeforeSeconds + prime_ms / 1000.0);
+  const std::vector<float> last = RenderMono(engine, kBeforeSeconds);
+  const Steady before{MaxStep(last, 0, last.size()), last.back()};
+  kb_tone_set_timbre(engine, kDrone, to);
+  const std::vector<float> mono = After(before, engine);
+  kb_engine_destroy(engine);
+  const double bound = kStepMargin * std::max(before.step, OwnOnsetStep(to));
+  const size_t window = Frames(kWindow);
+  return {
+      MaxStep(mono, 0, mono.size()) / bound,
+      RmsOf(mono, 1, window + 1) /
+          RmsOf(last, last.size() - window, last.size())
+  };
+}
+
+void TestDroneSwitches() {
+  constexpr double kMinKept = 0.5;
+  const Instrument targets[] = {
+      {KB_TONE_TIMBRE_GUITAR, "Guitar"},
+      {KB_TONE_TIMBRE_PAD, "Pad"},
+      {KB_TONE_TIMBRE_SINE, "Sine"},
+  };
+  for (const Instrument& target : targets) {
+    SwitchResult worst{0.0, 1e9};
+    for (const double prime_ms : kPrimeMs) {
+      const SwitchResult result = DroneSwitch(target.timbre, prime_ms);
+      worst.step_ratio = std::max(worst.step_ratio, result.step_ratio);
+      worst.kept = std::min(worst.kept, result.kept);
+    }
+    Report(
+        worst.step_ratio <= 1.0,
+        "click: a held Piano drone switches to %s without a step (worst %.2f)",
+        target.name,
+        worst.step_ratio
+    );
+    Report(
+        worst.kept >= kMinKept,
+        "click: a held Piano drone fades into %s, not cut (kept %.2f)",
+        target.name,
+        worst.kept
+    );
+  }
+}
+
 void TestTimbreSetting() {
   const char* const names[] = KB_TONE_TIMBRE_NAMES;
   const char* const appended[] = {"Piano", "Pad", "Guitar", "Strings"};
@@ -179,6 +281,7 @@ void RunInstrumentTests() {
   TestClicks();
   TestDroneSustains();
   TestSwitchMidDecay();
+  TestDroneSwitches();
 }
 
 }  // namespace tone_test

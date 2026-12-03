@@ -12,10 +12,15 @@
 namespace kitbag {
 
 // Audio thread only. A change of source crossfades the two over a ramp; one
-// arriving mid-crossfade waits for it to end, so no source is cut off.
+// arriving mid-crossfade waits for it to end, so no source is cut off. Each
+// tone has two sample players, so recordings crossfade into recordings too.
 class ToneSources {
  public:
-  using Banks = std::array<const SampleBank*, tone::kTimbres>;
+  struct BankView {
+    const SampleBank* bank = nullptr;
+    uint64_t generation = 0;
+  };
+  using Banks = std::array<BankView, tone::kTimbres>;
 
   void Init(double sample_rate);
   void UseBanks(const Banks& banks);
@@ -28,11 +33,21 @@ class ToneSources {
 
  private:
   enum class Kind : uint8_t { kAdditive, kPad, kSample };
+  struct Source {
+    Kind kind = Kind::kAdditive;
+    int32_t slot = 0;
+    int32_t timbre = 0;
+    uint64_t generation = 0;
+    bool operator==(const Source&) const = default;
+  };
+  static constexpr int32_t kSlots = 2;
 
-  Kind KindOf(int32_t timbre) const;
-  void StrikeAll();
+  Source Wanted() const;
+  void BeginFade(const Source& to);
+  void StrikeSlot(int32_t slot);
+  void ContinueInOtherSlot();
   bool AdditiveAudible() const;
-  double Render(Kind kind, int32_t tone);
+  double Render(const Source& source, int32_t tone);
   double Additive(int32_t tone);
 
   double sample_rate_ = 0.0;
@@ -41,13 +56,12 @@ class ToneSources {
   std::array<double, tone::kMaxChordTones> increment_{};
   std::array<int32_t, tone::kMaxChordTones> partial_limit_{};
   std::array<PadTone, tone::kMaxChordTones> pads_{};
-  std::array<SamplePlayer, tone::kMaxChordTones> players_{};
+  std::array<std::array<SamplePlayer, tone::kMaxChordTones>, kSlots> players_{};
   Banks banks_{};
   int32_t timbre_ = KB_TONE_TIMBRE_SINE;
 
-  Kind kind_ = Kind::kAdditive;
-  Kind fading_ = Kind::kAdditive;
-  Kind wanted_ = Kind::kAdditive;
+  Source now_;
+  Source fading_;
   double blend_ = 1.0;
 };
 

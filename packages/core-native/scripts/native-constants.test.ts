@@ -672,7 +672,16 @@ describe('tone constants', () => {
       value: 4,
     });
     expect(tone.noSetting).toBe(-1);
-    expect(tone.timbreNames).toEqual(['Sine', 'Soft', 'Reed', 'Organ']);
+    expect(tone.timbreNames).toEqual([
+      'Sine',
+      'Soft',
+      'Reed',
+      'Organ',
+      'Piano',
+      'Pad',
+      'Guitar',
+      'Strings',
+    ]);
     expect(tone.intervalRatios[7]).toEqual({ numerator: 3, denominator: 2 });
     expect(tone.intervalRatios[12]).toEqual({ numerator: 2, denominator: 1 });
     expect(tone.note).toEqual({ min: 0, max: 127, maxExclusive: false });
@@ -684,7 +693,7 @@ describe('tone constants', () => {
     const rendered = renderConstants(collectConstants(realSources));
     expect(rendered).toContain('  KB_TONE_VOICE_NOTE: 1,');
     expect(rendered).toContain(
-      "KB_TONE_TIMBRE_NAMES = ['Sine', 'Soft', 'Reed', 'Organ'] as const;",
+      "KB_TONE_TIMBRE_NAMES = ['Sine', 'Soft', 'Reed', 'Organ', 'Piano', 'Pad', 'Guitar', 'Strings'] as const;",
     );
     expect(rendered).toContain('  { numerator: 45, denominator: 32 },');
     expect(rendered).toContain(

@@ -65,6 +65,7 @@ void RunPadTests();
 void RunSamplePitchTests();
 void RunSampleSoundTests();
 void RunSampleExactTests();
+void RunSampleRejectTests();
 
 }  // namespace tone_test
 

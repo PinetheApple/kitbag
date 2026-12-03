@@ -14,7 +14,6 @@ namespace {
 using kitbag_test::Check;
 
 constexpr int32_t kA3 = 57;
-constexpr double kPrimeSeconds[] = {0.0, 0.0037, 0.0061};
 
 struct Instrument {
   int32_t timbre;
@@ -95,50 +94,6 @@ void TestLevels() {
   }
 }
 
-double OnsetRatio(const Instrument& instrument) {
-  constexpr double kOnset = 0.002;
-  constexpr double kBody = 0.2;
-  const std::vector<float> mono = Held(instrument, kNote, kBody);
-  std::vector<float> from_silence = mono;
-  from_silence.insert(from_silence.begin(), 0.0F);
-  const double onset = MaxStep(from_silence, 0, Frames(kOnset));
-  const double body =
-      MaxStep(from_silence, Frames(kOnset), from_silence.size());
-  return onset / (kStepMargin * body);
-}
-
-double StopRatio(const Instrument& instrument, double prime) {
-  kb_engine* engine = Loaded(instrument, kDrone);
-  if (engine == nullptr) return 1e9;
-  kb_tone_start(engine, kDrone);
-  RenderMono(engine, 1.0 + prime);
-  const Steady steady = SteadyState(engine);
-  kb_tone_stop(engine, kDrone);
-  const std::vector<float> mono = After(steady, engine);
-  kb_engine_destroy(engine);
-  return MaxStep(mono, 0, mono.size()) / (kStepMargin * steady.step);
-}
-
-void TestClicks(const Instrument& instrument) {
-  double stop = 0.0;
-  for (const double prime : kPrimeSeconds) {
-    stop = std::max(stop, StopRatio(instrument, prime));
-  }
-  const double onset = OnsetRatio(instrument);
-  Report(
-      onset <= 1.0,
-      "click: sampled %s start within the bound (%.2f of it)",
-      instrument.name,
-      onset
-  );
-  Report(
-      stop <= 1.0,
-      "click: sampled %s stop within the bound (worst %.2f of it)",
-      instrument.name,
-      stop
-  );
-}
-
 double PeakSeconds(const Instrument& instrument, int32_t midi) {
   constexpr double kBody = 1.0;
   kb_engine* engine = Loaded(instrument, kNote);
@@ -201,7 +156,6 @@ void RunSampleSoundTests() {
   TestLevels();
   for (const Instrument& instrument : kInstruments) {
     if (instrument.folder == nullptr) continue;
-    TestClicks(instrument);
     if (instrument.sustained) continue;
     TestStrikesAtOnce(instrument);
     TestDecayAndRing(instrument);
