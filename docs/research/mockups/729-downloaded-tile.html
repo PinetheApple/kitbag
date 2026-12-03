@@ -200,9 +200,8 @@ main{max-width:1640px}
 </main>
 <script>
 document.querySelectorAll('.phone').forEach(function(p){
-  var fs = p.classList.contains('fs2') ? 2 : 1;
   var titles = Array.prototype.slice.call(p.querySelectorAll('.tile b'));
-  var full = 16 * fs, floor = 8 * fs, fitted = [];
+  var full = 16, floor = 8, fitted = [];
   titles.forEach(function(b){
     var s = full; b.style.fontSize = s + 'px';
     while (s > floor && b.scrollWidth > b.clientWidth) { s -= 0.5; b.style.fontSize = s + 'px'; }
@@ -210,9 +209,7 @@ document.querySelectorAll('.phone').forEach(function(p){
   });
   var cap = Math.min.apply(null, fitted);
   titles.forEach(function(b){ b.style.fontSize = cap + 'px'; });
-  p.dataset.titleSize = String(cap / fs);
-  if (fs === 2) { var v = p.querySelector('.view'); v.scrollTop = v.scrollHeight; }
-});
+  p.dataset.titleSize = String(cap);});
 </script>
 </body>
 </html>
