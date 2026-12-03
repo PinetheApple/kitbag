@@ -11,6 +11,8 @@ import { BUILT_TOOL_IDS, HOME_TOOLS, TOOL_ID } from './registry.ts';
 import { TOOL_ROUTES } from './toolRoutes.ts';
 import { toolOnTest } from './toolsOn.ts';
 
+const NOTHING_STOPPED: readonly string[] = [];
+
 const ids = (tools: readonly { readonly id: string }[]) =>
   tools.map((tool) => tool.id);
 
@@ -41,13 +43,15 @@ describe.each([
       id,
       ARRANGE_ACTION.hide,
     );
-    const shown = shownArrangement(hidden, toolOnTest([]));
+    const shown = shownArrangement(hidden, toolOnTest([], NOTHING_STOPPED));
     expect(ids(moreTools(shown))).toContain(id);
   });
 
   it('shows on Home only while it is switched on', () => {
     const tiles = (off: string[]) =>
-      shownArrangement(undefined, toolOnTest(off)).map((tile) => tile.toolId);
+      shownArrangement(undefined, toolOnTest(off, NOTHING_STOPPED)).map(
+        (tile) => tile.toolId,
+      );
     expect(tiles([])).toContain(id);
     expect(tiles([id])).not.toContain(id);
   });

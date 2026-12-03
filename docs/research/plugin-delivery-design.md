@@ -904,10 +904,16 @@ Build mechanism:
   host. An error thrown in an event handler or timer reaches the global handler and can
   take the app down; a worklet error on the UI thread is fatal; an infinite loop
   freezes the app. The facade wraps the callbacks it owns, which helps only partly.
-- **Crash-loop breaker.** Before evaluating, Kotlin writes a `loading:<id>` marker
-  synchronously and clears it once the tool's first screen has rendered. A marker found
-  at start counts a strike; two strikes disable the tool and Home says why (one strike
-  can be an unrelated kill; the threshold is revisited in issue 9).
+- **Crash-loop breaker.** Before evaluating, Kotlin writes a durable `loading` mark for
+  the tool and clears it once the tool's first screen has rendered. A mark found at start
+  is a death while loading. Two consecutive deaths while loading stop the tool for that
+  session, and native refuses to load it; the next start tries it again. A crash while
+  loading (evaluate or `register`) stops the tool for the session at once, since the
+  failed load is kept for the session. A crash while rendering that kills the app counts
+  as a death while loading, because the mark is cleared only after the first commit.
+  Restarting Kitbag, switching the tool back on, installing a new build or a breaker
+  reset clears the stop. After a crash while loading, the tool loads again only after
+  Kitbag restarts: switching it back on clears the stop, but opening it still goes Home.
 
 ## 12. Build plan
 

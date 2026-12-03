@@ -14,6 +14,8 @@ import {
 import { BUILT_TOOL_IDS, TOOL_ID } from './registry.ts';
 import { toolOnTest } from './toolsOn.ts';
 
+const NOTHING_STOPPED: readonly string[] = [];
+
 const ids = (arrangement: HomeArrangement) => arrangement.map((t) => t.toolId);
 
 const visibleIds = (arrangement: HomeArrangement) =>
@@ -152,7 +154,7 @@ describe('arrange accessibility actions', () => {
 
 describe('Home tiles and More tools', () => {
   const listed = (saved: SavedArrangement | undefined, off: string[]) => {
-    const shown = shownArrangement(saved, toolOnTest(off));
+    const shown = shownArrangement(saved, toolOnTest(off, NOTHING_STOPPED));
     return {
       tiles: visibleIds(shown),
       more: moreTools(shown).map((tool) => tool.id),

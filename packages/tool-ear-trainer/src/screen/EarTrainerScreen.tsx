@@ -1,0 +1,166 @@
+import {
+  AppBar,
+  createThemedStyles,
+  ListRow,
+  space,
+  type AppBarAction,
+  type ScreenInsets,
+} from '@kitbag/core-design';
+import { useCallback, useMemo, useState } from 'react';
+import { ScrollView, View } from 'react-native';
+
+import { useEarTrainer } from '../context.ts';
+import { addSession, type EarSessionRecord } from '../logic/history.ts';
+import type { EarSettings } from '../logic/settings.ts';
+import { AnswerPad } from './AnswerPad.tsx';
+import { DroneMissingCard } from './DroneMissingCard.tsx';
+import {
+  exerciseSubtitle,
+  exerciseTitle,
+  startHint,
+  TITLE,
+} from './earText.ts';
+import { ExerciseSheet } from './ExerciseSheet.tsx';
+import { isLive } from './phase.ts';
+import { rootName, rootNear } from './pitch.ts';
+import { QuizDock } from './QuizDock.tsx';
+import { QuizReadout } from './QuizReadout.tsx';
+import { padViews, readoutOf } from './quizView.ts';
+import { StatLine } from './StatLine.tsx';
+import { SummarySheet } from './SummarySheet.tsx';
+import { referenceOf, useEarQuiz } from './useEarQuiz.ts';
+
+const useStyles = createThemedStyles((theme) => ({
+  screen: {
+    flex: 1,
+    backgroundColor: theme.color.bg,
+    paddingHorizontal: space.screenInset,
+  },
+  body: { flex: 1 },
+  bodyContent: { flexGrow: 1, gap: space.sectionGap },
+  spacer: { flex: 1 },
+}));
+
+export interface EarTrainerScreenProps {
+  readonly insets: ScreenInsets;
+  readonly onBack?: () => void;
+  readonly onOpenHistory?: () => void;
+  readonly onInstallDrone?: () => void;
+}
+
+export function EarTrainerScreen({
+  insets,
+  onBack,
+  onOpenHistory,
+  onInstallDrone,
+}: EarTrainerScreenProps) {
+  const styles = useStyles();
+  const { host, store, useDrone } = useEarTrainer();
+  const drone = useDrone();
+  const settings = store((s) => s.settings);
+  const history = store((s) => s.history);
+  const [sheetOpen, setSheetOpen] = useState(false);
+
+  const onRecord = useCallback(
+    (record: EarSessionRecord) => {
+      store.setState((s) => ({ history: addSession(s.history, record) }));
+    },
+    [store],
+  );
+  const quiz = useEarQuiz({
+    tone: host.tone,
+    haptics: host.haptics,
+    drone,
+    settings,
+    history,
+    onRecord,
+  });
+  const { state } = quiz;
+  const { session } = state;
+  const live = isLive(session);
+  const shown = session.phase === 'idle' ? settings : session.settings;
+  const idleReference = referenceOf(settings, drone);
+  const reference = session.phase === 'idle' ? idleReference : state.reference;
+  const onDegree = session.phase === 'asking' ? quiz.answer : quiz.audition;
+
+  const openSheet = useCallback(() => {
+    if (!live && state.result === null) setSheetOpen(true);
+  }, [live, state.result]);
+  const closeSheet = useCallback(() => {
+    setSheetOpen(false);
+  }, []);
+  const changeSettings = useCallback(
+    (next: EarSettings) => {
+      store.setState({ settings: next });
+    },
+    [store],
+  );
+
+  const actions = useMemo<readonly AppBarAction[]>(
+    () =>
+      onOpenHistory === undefined
+        ? []
+        : [{ icon: 'practice', label: 'History', onPress: onOpenHistory }],
+    [onOpenHistory],
+  );
+  const frame = useMemo(() => ({ paddingTop: insets.top }), [insets.top]);
+  const title = exerciseTitle(shown);
+  const subtitle = exerciseSubtitle(reference, shown, {
+    note: rootName(shown.key, rootNear(shown.key, drone.rootMidi)),
+    on: drone.on,
+  });
+  const showMissing = !drone.installed && settings.reference === 'drone';
+
+  return (
+    <View style={[styles.screen, frame]}>
+      <AppBar title={TITLE} onBack={onBack} actions={actions} />
+      <ScrollView
+        style={styles.body}
+        contentContainerStyle={styles.bodyContent}
+      >
+        <ListRow
+          icon="earTrainer"
+          title={title}
+          subtitle={subtitle}
+          active={reference === 'drone' && drone.on}
+          accessibilityLabel={`Exercise: ${title}. Change exercise`}
+          onPress={openSheet}
+        />
+        {showMissing ? <DroneMissingCard onInstall={onInstallDrone} /> : null}
+        <View style={styles.spacer} />
+        <QuizReadout readout={readoutOf(state, shown, idleReference)} />
+        <View style={styles.spacer} />
+        <StatLine tally={session.tally} />
+        <AnswerPad
+          cells={padViews(session, shown)}
+          canHearAgain={live}
+          onDegree={onDegree}
+          onHearAgain={quiz.hearAgain}
+        />
+      </ScrollView>
+      <QuizDock
+        phase={session.phase}
+        hint={startHint(idleReference, settings.kind)}
+        bottomInset={insets.bottom}
+        onStart={quiz.start}
+        onEnd={quiz.end}
+        onNext={quiz.next}
+      />
+      <ExerciseSheet
+        visible={sheetOpen}
+        settings={settings}
+        droneInstalled={drone.installed}
+        bottomInset={insets.bottom}
+        onChange={changeSettings}
+        onDismiss={closeSheet}
+      />
+      <SummarySheet
+        result={state.result}
+        bottomInset={insets.bottom}
+        onAgain={quiz.again}
+        onOpenHistory={onOpenHistory}
+        onDismiss={quiz.closeResult}
+      />
+    </View>
+  );
+}
