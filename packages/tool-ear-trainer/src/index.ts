@@ -7,3 +7,9 @@ export * from './logic/session.ts';
 export * from './logic/settings.ts';
 export * from './logic/summary.ts';
 export * from './logic/tally.ts';
+export { manifest } from './manifest.ts';
+export { register } from './register.tsx';
+export {
+  EarTrainerScreen,
+  type EarTrainerScreenProps,
+} from './screen/EarTrainerScreen.tsx';
