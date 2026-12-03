@@ -302,6 +302,14 @@ export { followDownloadedSwitches } from './tools/downloadedSwitches.ts';
 export { newToolsOff, type ToolsHistory } from './tools/newTools.ts';
 export { useToolCatalogue } from './tools/useToolCatalogue.ts';
 export { useToolInstall } from './tools/useToolInstall.ts';
+export {
+  configureToolBreaker,
+  getToolBreakerStore,
+  type ToolBreakerRuntime,
+  type ToolBreakerStore,
+} from './toolBreaker/store.ts';
+export { followToolBreakerResets } from './toolBreaker/follow.ts';
+export { useToolBreaker } from './toolBreaker/useToolBreaker.ts';
 export { createToolStore } from './toolStore/createToolStore.ts';
 export { creditLinkText, type SourceCredit } from './creditLink.ts';
 export { useAppearance } from './appearance/useAppearance.ts';

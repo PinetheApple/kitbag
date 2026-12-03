@@ -1,5 +1,6 @@
 import { snackbar, Snackbar } from '@kitbag/core-design';
 import {
+  getToolBreakerStore,
   getToolsStore,
   restoreStore,
   songLibraryStore,
@@ -19,7 +20,11 @@ const session = intakeSession(intakeSource);
 function intakeDeps(notify: (message: string) => void): IntakeDeps {
   return {
     ...intakeFiles,
-    isOn: (toolId) => toolOnTest(getToolsStore().getState().off)(toolId),
+    isOn: (toolId) =>
+      toolOnTest(
+        getToolsStore().getState().off,
+        getToolBreakerStore().getState().stopped,
+      )(toolId),
     navigate: (route) => {
       router.navigate(route as Href);
     },

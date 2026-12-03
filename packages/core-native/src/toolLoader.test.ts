@@ -16,7 +16,12 @@ import {
 } from './generated/nativeConstants.gen.ts';
 import type * as Loader from './toolLoader.ts';
 
-const tools = vi.hoisted(() => ({ verifyInstalled: vi.fn() }));
+const tools = vi.hoisted(() => ({
+  verifyInstalled: vi.fn(),
+  endToolLoading: vi.fn(),
+  toolStartState: vi.fn(),
+  forgetToolDeaths: vi.fn(),
+}));
 
 vi.mock('./NativeKitbagTools', () => ({ getKitbagTools: () => tools }));
 
@@ -291,6 +296,39 @@ it('tries again after a failed verification', async () => {
   await expect(load()).resolves.toEqual({ ok: true, plugin: PLUGIN });
 
   expect(tools.verifyInstalled).toHaveBeenCalledTimes(2);
+});
+
+it.each([
+  [
+    'an eval crash',
+    () => {
+      evalTool.mockImplementation(() => {
+        throw new Error('boom');
+      });
+    },
+  ],
+  ['a bundle that registers nothing', () => undefined],
+  [
+    'a loaded tool',
+    () => {
+      evaluatesTo(ID, () => PLUGIN);
+    },
+  ],
+])('leaves the loading mark after %s', async (_, arrange) => {
+  arrange();
+  await load();
+  expect(tools.endToolLoading).not.toHaveBeenCalled();
+});
+
+it('reads the tools that died while loading, and those stopped, from native', async () => {
+  const start = { diedLoading: [ID], stopped: [ID] };
+  tools.toolStartState.mockResolvedValue(start);
+  await expect(loader.toolStartState()).resolves.toBe(start);
+});
+
+it("forgets a tool's deaths in native", () => {
+  loader.forgetToolDeaths(ID);
+  expect(tools.forgetToolDeaths).toHaveBeenCalledExactlyOnceWith(ID);
 });
 
 it('keeps the C++, Kotlin and loader codes apart', () => {
