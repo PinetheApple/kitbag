@@ -193,6 +193,13 @@ describe('Sing or play hold grace', () => {
     expect(session.holdProgressSeconds).toBeCloseTo(1.5 + 3 * FRAME_SECONDS);
   });
 
+  it('counts the longest hold through a wobble under the grace', () => {
+    const wobbled = feed(away(holding, 30, BELOW_GRACE_MS), 0, 1);
+    expect(wobbled.longestHoldSeconds).toBeCloseTo(2.5);
+    const left = feed(away(holding, 30, ABOVE_GRACE_MS), 0, 1);
+    expect(left.longestHoldSeconds).toBeCloseTo(1.5);
+  });
+
   it('resets when consecutive out-of-band frames add up past the grace', () => {
     const left = away(away(holding, 30, BELOW_GRACE_MS), null, GRACE_STEP_MS);
     expect(left.holdProgressSeconds).toBe(0);

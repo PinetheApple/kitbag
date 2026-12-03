@@ -110,15 +110,16 @@ function usableSeconds(session: HoldSession, dtSeconds: number): number | null {
   return left > 0 ? Math.min(dtSeconds, left) : null;
 }
 
-function heldProgress(
+function carriedThroughGrace(
   session: HoldSession,
+  seconds: number,
   inBand: boolean,
   dt: number,
 ): number {
   'worklet';
-  if (inBand) return session.holdProgressSeconds + dt;
+  if (inBand) return seconds + dt;
   const away = session.outOfBandSeconds + dt;
-  return away < HOLD_GRACE_SECONDS ? session.holdProgressSeconds : 0;
+  return away < HOLD_GRACE_SECONDS ? seconds : 0;
 }
 
 function advanceHold(
@@ -146,7 +147,12 @@ export function accumulateHold(
   if (dt === null) return session;
   const cents = sample.centsFromPure;
   const inBand = cents !== null && isInBand(cents, session.band);
-  const inBandRunSeconds = inBand ? session.inBandRunSeconds + dt : 0;
+  const inBandRunSeconds = carriedThroughGrace(
+    session,
+    session.inBandRunSeconds,
+    inBand,
+    dt,
+  );
   const counted: HoldSession = {
     ...session,
     bandReached: inBand
@@ -160,7 +166,10 @@ export function accumulateHold(
     pitchedSeconds: session.pitchedSeconds + (cents === null ? 0 : dt),
     signedCentsSeconds: session.signedCentsSeconds + (cents ?? 0) * dt,
   };
-  return advanceHold(counted, heldProgress(session, inBand, dt));
+  return advanceHold(
+    counted,
+    carriedThroughGrace(session, session.holdProgressSeconds, inBand, dt),
+  );
 }
 
 export function holdSummary(session: HoldSession): HoldSummary {
