@@ -43,6 +43,7 @@ internal class InstalledToolLoader(
   private val rules: ToolBundleRules,
   private val trust: ToolTrustState,
   private val handOff: BytecodeHandOff,
+  private val markers: ToolLoadMarking,
 ) {
   fun load(id: String) {
     val file = installed.kbtFile(id)
@@ -51,9 +52,11 @@ internal class InstalledToolLoader(
       if (file.length() > rules.inflatedMaxBytes) reject(ToolRejection.ZIP, "$id is larger than any bundle may be")
       val tool = ToolVerifier(rules, trust.keys).verify(file.readBytes(), id, ToolKeyUse.LOAD)
       trust.refuseRevoked(tool)
+      markers.loading(id)
       handOffVerified(tool)
     } catch (error: Throwable) {
       handOff.drop(id)
+      markers.ended(id)
       throw error
     }
   }

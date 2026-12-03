@@ -5,8 +5,13 @@ import {
   homeArrangement,
   shownArrangement,
 } from './arrangement.ts';
-import { continueTarget, HOME_TOOLS, TOOL_ID } from './registry.ts';
-import { toolOnTest } from './toolsOn.ts';
+import {
+  continueTarget,
+  HOME_TOOLS,
+  TOOL_ID,
+  type HomeToolEntry,
+} from './registry.ts';
+import { resumeTest, toolOnTest } from './toolsOn.ts';
 
 const DOWNLOADED_ID = 'chords';
 
@@ -32,6 +37,11 @@ describe('toolOnTest', () => {
   it('switches a downloaded tool on and off by its id', () => {
     expect(toolOnTest([])(DOWNLOADED_ID)).toBe(true);
     expect(toolOnTest([DOWNLOADED_ID])(DOWNLOADED_ID)).toBe(false);
+  });
+
+  it('treats a tool the crash-loop breaker stopped as off', () => {
+    expect(toolOnTest([], [DOWNLOADED_ID])(DOWNLOADED_ID)).toBe(false);
+    expect(toolOnTest([], [DOWNLOADED_ID])(TOOL_ID.tuner)).toBe(true);
   });
 
   it('switches Play along off like any built tool', () => {
@@ -81,6 +91,27 @@ describe('Continue with a tool off', () => {
     expect(
       continueTarget(TOOL_ID.tuner, HOME_TOOLS, toolOnTest([TOOL_ID.tuner])),
     ).toBeUndefined();
+  });
+
+  const downloaded: HomeToolEntry = {
+    id: DOWNLOADED_ID,
+    name: 'Chords',
+    icon: 'metronome',
+    routes: [{ path: `/t/${DOWNLOADED_ID}` }],
+    homeTile: { label: 'Chords', route: `/t/${DOWNLOADED_ID}` },
+    layout: '1x1',
+  };
+
+  it('never resumes a tool that died while loading', () => {
+    const isOn = resumeTest(toolOnTest([]), [DOWNLOADED_ID]);
+    expect(continueTarget(DOWNLOADED_ID, [downloaded], isOn)).toBeUndefined();
+  });
+
+  it('resumes a downloaded tool that did not die while loading', () => {
+    const isOn = resumeTest(toolOnTest([]), [TOOL_ID.tuner]);
+    expect(continueTarget(DOWNLOADED_ID, [downloaded], isOn)?.id).toBe(
+      DOWNLOADED_ID,
+    );
   });
 
   it('still resumes the last tool when another is off', () => {

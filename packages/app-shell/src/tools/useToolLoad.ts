@@ -1,9 +1,11 @@
 import {
+  endToolLoading,
   loadTool,
   type ToolLoadError,
   type ToolLoadResult,
 } from '@kitbag/core-native';
 import type { ToolHost } from '@kitbag/core-plugin-api';
+import { getToolBreakerStore } from '@kitbag/core-state';
 import { useEffect, useState } from 'react';
 
 import { hostModule } from './hostModules.ts';
@@ -13,8 +15,9 @@ interface Loaded {
   readonly result: ToolLoadResult;
 }
 
-function logCrash(error: ToolLoadError): void {
+function crashed(error: ToolLoadError): void {
   console.error(error.message, error.cause);
+  getToolBreakerStore().getState().strike(error.id);
 }
 
 export function useToolLoad(
@@ -26,9 +29,10 @@ export function useToolLoad(
   useEffect(() => {
     if (!installed) return undefined;
     let live = true;
-    void loadTool(id, { host, modules: hostModule, onCrash: logCrash }).then(
+    void loadTool(id, { host, modules: hostModule, onCrash: crashed }).then(
       (result) => {
         if (live) setLoaded({ id, result });
+        else if (result.ok) endToolLoading(id);
       },
     );
     return () => {

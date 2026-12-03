@@ -18,7 +18,11 @@ const router = vi.hoisted(() => {
   return { params, dismissTo: vi.fn<(href: string) => void>() };
 });
 const loader = vi.hoisted(() => ({
-  loadTool: vi.fn<(id: string, options: unknown) => Promise<unknown>>(),
+  loadTool:
+    vi.fn<
+      (id: string, options: { onCrash: (error: unknown) => void }) => unknown
+    >(),
+  endToolLoading: vi.fn<(id: string) => void>(),
 }));
 
 vi.mock('expo-router', () => ({
@@ -32,6 +36,7 @@ vi.mock('expo-router', () => ({
 vi.mock('@kitbag/core-native', async (original) => ({
   ...(await original<Record<string, unknown>>()),
   loadTool: loader.loadTool,
+  endToolLoading: loader.endToolLoading,
 }));
 
 const ID = 'chords';
@@ -110,12 +115,16 @@ beforeEach(async () => {
   vi.resetModules();
   router.dismissTo.mockClear();
   loader.loadTool.mockReset();
+  loader.endToolLoading.mockReset();
   loads();
   state = await import('@kitbag/core-state');
   state
     .getToolInstallStore()
     .setState({ catalogue: catalogueWith(installed()) });
   state.getToolsStore().setState({ off: [] });
+  state
+    .getToolBreakerStore()
+    .setState({ strikes: { [ID]: 1 }, stopped: [], diedLoading: [] });
   ({ default: Route } = await import('@/app/t/[tool]/index'));
 });
 
@@ -243,6 +252,70 @@ describe('the downloaded-tool route', () => {
     await open(ID);
 
     expect(shown()).toBeNull();
+    expect(router.dismissTo).toHaveBeenCalledWith('/');
+  });
+
+  it('ends the loading mark and clears strikes once the screen has mounted', async () => {
+    await open(ID);
+
+    expect(loader.endToolLoading).toHaveBeenCalledWith(ID);
+    expect(state.getToolBreakerStore().getState().strikes).toEqual({});
+  });
+
+  it('keeps the loading mark and strikes when the first screen throws', async () => {
+    const thrown = new Error('render failed');
+    function Broken(): never {
+      throw thrown;
+    }
+    loads({
+      ok: true,
+      plugin: { ...PLUGIN, routes: [{ path: ROOT, screen: Broken }] },
+    });
+    const quiet = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+
+    await expect(open(ID)).rejects.toBe(thrown);
+
+    quiet.mockRestore();
+    expect(loader.endToolLoading).not.toHaveBeenCalled();
+    expect(state.getToolBreakerStore().getState().strikes).toEqual({ [ID]: 1 });
+  });
+
+  it('ends the loading mark but keeps strikes when nothing is shown', async () => {
+    await open(ID, ['chord', 'c']);
+
+    expect(loader.endToolLoading).toHaveBeenCalledWith(ID);
+    expect(state.getToolBreakerStore().getState().strikes).toEqual({ [ID]: 1 });
+  });
+
+  it('counts a load crash as a strike, and a second one stops the tool', async () => {
+    const { ToolLoadError, TOOL_LOAD_STAGE } =
+      await import('@kitbag/core-native');
+    loader.loadTool.mockReturnValue(new Promise(() => undefined));
+    await open(ID);
+    const options = loader.loadTool.mock.calls[0]?.[1];
+    const quiet = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+
+    act(() => {
+      options?.onCrash(
+        new ToolLoadError(ID, TOOL_LOAD_STAGE.eval, VERIFY_CODE),
+      );
+    });
+
+    quiet.mockRestore();
+    expect(state.getToolBreakerStore().getState().stopped).toEqual([ID]);
+    expect(router.dismissTo).toHaveBeenCalledWith('/');
+  });
+
+  it('does not load a tool the breaker stopped, and goes Home', async () => {
+    state.getToolBreakerStore().setState({ stopped: [ID] });
+    await open(ID);
+
+    expect(shown()).toBeNull();
+    expect(loader.loadTool).not.toHaveBeenCalled();
     expect(router.dismissTo).toHaveBeenCalledWith('/');
   });
 

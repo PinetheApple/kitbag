@@ -10,12 +10,26 @@ import java.nio.file.Files
 class InstalledToolLoaderTest {
   private class HandedOff(val toolId: String, val bytecode: ByteArray, val bytecodeVersion: Int)
 
-  private class RecordingHandOff : BytecodeHandOff {
+  private class RecordingMarkers : ToolLoadMarking {
+    val marked = mutableSetOf<String>()
+
+    override fun loading(id: String) {
+      marked += id
+    }
+
+    override fun ended(id: String) {
+      marked -= id
+    }
+  }
+
+  private class RecordingHandOff(private val markers: RecordingMarkers) : BytecodeHandOff {
     val handedOff = mutableListOf<HandedOff>()
     val dropped = mutableListOf<String>()
+    val markedAtHandOff = mutableListOf<Set<String>>()
     var refusal: RuntimeException? = null
 
     override fun handOff(toolId: String, bytecode: ByteArray, bytecodeVersion: Int) {
+      markedAtHandOff += markers.marked.toSet()
       refusal?.let { throw it }
       handedOff += HandedOff(toolId, bytecode, bytecodeVersion)
     }
@@ -30,12 +44,13 @@ class InstalledToolLoaderTest {
   private val installed = InstalledTools(root, RULES)
   private val key = TestToolKey.generate("loader")
   private val revocation = TestToolKey.generate("revocation-1")
-  private val native = RecordingHandOff()
+  private val markers = RecordingMarkers()
+  private val native = RecordingHandOff(markers)
 
   private fun loader(baked: ToolStatus = status()): InstalledToolLoader {
     val pins = TestPins.json(TestStatus.revocation(revocation), TestPins.tool(key, TestPins.RETIRED))
     val trust = ToolTrust(pins, RULES, baked, MemoryStatusStore())
-    return InstalledToolLoader(installed, RULES, trust, native)
+    return InstalledToolLoader(installed, RULES, trust, native, markers)
   }
 
   private val loader = loader()
@@ -71,6 +86,25 @@ class InstalledToolLoaderTest {
   }
 
   @Test
+  fun `a tool is marked as loading before its bytecode is handed off, and stays marked`() {
+    install(TestTool.signed(key))
+
+    loader.load(TestTool.ID)
+
+    assertEquals(listOf(setOf(TestTool.ID)), native.markedAtHandOff)
+    assertEquals(setOf(TestTool.ID), markers.marked)
+  }
+
+  @Test
+  fun `a tool that fails verification is never left marked`() {
+    install(tampered())
+
+    rejectedWith { loader.load(TestTool.ID) }
+
+    assertTrue(markers.marked.isEmpty())
+  }
+
+  @Test
   fun `a tool that is not installed hands nothing off and drops any earlier bundle`() {
     assertEquals(ToolRejection.NOT_INSTALLED, rejectedWith { loader.load(TestTool.ID) }?.rejection)
     assertTrue(native.handedOff.isEmpty())
@@ -102,6 +136,7 @@ class InstalledToolLoaderTest {
 
     assertEquals(ToolRejection.HANDOFF, rejectedWith { loader.load(TestTool.ID) }?.rejection)
     assertEquals(listOf(TestTool.ID), native.dropped)
+    assertTrue(markers.marked.isEmpty())
   }
 
   @Test

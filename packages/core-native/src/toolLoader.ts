@@ -11,7 +11,7 @@ import {
   KB_TOOL_ERROR,
   KB_TOOL_REFUSAL_KEY,
 } from './generated/nativeConstants.gen.ts';
-import { getKitbagTools } from './NativeKitbagTools';
+import { getKitbagTools, type ToolStartState } from './NativeKitbagTools';
 
 export const TOOL_LOAD_STAGE = {
   verify: 'verify',
@@ -166,17 +166,7 @@ function register(
   return { ok: true, plugin };
 }
 
-async function load(
-  id: string,
-  options: ToolLoadOptions,
-): Promise<ToolLoadResult> {
-  try {
-    await getKitbagTools().verifyInstalled(id);
-  } catch (error) {
-    return failed(
-      new ToolLoadError(id, TOOL_LOAD_STAGE.verify, nativeCode(error), error),
-    );
-  }
+function evaluate(id: string, options: ToolLoadOptions): ToolLoadResult {
   const evalFailure = evaluateBundle(id, options);
   if (evalFailure !== undefined) return evalFailure;
   const registerTool = takeRegistration(id);
@@ -189,6 +179,34 @@ async function load(
         ),
       )
     : register(id, registerTool, options);
+}
+
+async function load(
+  id: string,
+  options: ToolLoadOptions,
+): Promise<ToolLoadResult> {
+  try {
+    await getKitbagTools().verifyInstalled(id);
+  } catch (error) {
+    return failed(
+      new ToolLoadError(id, TOOL_LOAD_STAGE.verify, nativeCode(error), error),
+    );
+  }
+  const result = evaluate(id, options);
+  if (!result.ok) endToolLoading(id);
+  return result;
+}
+
+export function endToolLoading(id: string): void {
+  getKitbagTools().endToolLoading(id);
+}
+
+export function toolStartState(): Promise<ToolStartState> {
+  return getKitbagTools().toolStartState();
+}
+
+export function forgetToolDeaths(id: string): void {
+  getKitbagTools().forgetToolDeaths(id);
 }
 
 function retries(result: ToolLoadResult): boolean {

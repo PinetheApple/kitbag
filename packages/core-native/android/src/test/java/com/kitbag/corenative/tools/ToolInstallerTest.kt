@@ -25,6 +25,12 @@ class ToolInstallerTest {
     override fun drop(toolId: String) = true
   }
 
+  private object NoMarkers : ToolLoadMarking {
+    override fun loading(id: String) = Unit
+
+    override fun ended(id: String) = Unit
+  }
+
   private val root: File = Files.createTempDirectory("kitbag-installer").toFile().apply { deleteOnExit() }
   private val installed = InstalledTools(root, RULES)
   private val key = TestToolKey.generate("installer")
@@ -88,7 +94,7 @@ class ToolInstallerTest {
 
   private fun loadedBytecode(): ByteArray {
     val handOff = KeptHandOff()
-    InstalledToolLoader(installed, RULES, FixedTrust(ring), handOff).load(TestTool.ID)
+    InstalledToolLoader(installed, RULES, FixedTrust(ring), handOff, NoMarkers).load(TestTool.ID)
     return handOff.bytecode.single()
   }
 
