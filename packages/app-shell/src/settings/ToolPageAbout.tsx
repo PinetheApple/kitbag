@@ -72,7 +72,7 @@ function Permissions({ tool }: { readonly tool: ToolCatalogueTool }) {
       ) : (
         permissions.map((permission) => (
           <InfoRow
-            key={permission.title}
+            key={permission.name}
             icon={permission.icon}
             title={permission.title}
             subtitle={permission.subtitle}

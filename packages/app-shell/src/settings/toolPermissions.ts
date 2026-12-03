@@ -10,21 +10,24 @@ import {
   PERMISSION_ASKED,
 } from './toolPageText.ts';
 
-export interface ToolPermission {
+interface PermissionLook {
   readonly title: string;
   readonly icon: IconName;
+}
+
+export interface ToolPermission extends PermissionLook {
+  readonly name: string;
   readonly subtitle?: string;
 }
 
 type PermissionName = (typeof BUNDLE_RULES.permissions)[number];
 
-const PERMISSIONS: Readonly<Record<PermissionName, ToolPermission>> = {
-  mic: { title: MICROPHONE, icon: 'mic', subtitle: PERMISSION_ASKED },
-  camera: { title: CAMERA, icon: 'camera', subtitle: PERMISSION_ASKED },
+const PERMISSIONS: Readonly<Record<PermissionName, PermissionLook>> = {
+  mic: { title: MICROPHONE, icon: 'mic' },
+  camera: { title: CAMERA, icon: 'camera' },
   notificationListener: {
     title: NOTIFICATION_ACCESS,
     icon: 'notificationAccess',
-    subtitle: PERMISSION_ASKED,
   },
 };
 
@@ -32,10 +35,10 @@ function isPermissionName(name: string): name is PermissionName {
   return Object.hasOwn(PERMISSIONS, name);
 }
 
-function permission(capability: string): ToolPermission {
-  return isPermissionName(capability)
-    ? PERMISSIONS[capability]
-    : { title: capability, icon: 'info' };
+function permission(name: string): ToolPermission {
+  return isPermissionName(name)
+    ? { name, ...PERMISSIONS[name], subtitle: PERMISSION_ASKED }
+    : { name, title: name, icon: 'info' };
 }
 
 export function toolPermissions(
@@ -44,5 +47,7 @@ export function toolPermissions(
   const capabilities =
     tool.installedManifest?.capabilities ??
     (isListed(tool) ? tool.capabilities : null);
-  return capabilities === null ? null : capabilities.map(permission);
+  return capabilities === null
+    ? null
+    : [...new Set(capabilities)].map(permission);
 }

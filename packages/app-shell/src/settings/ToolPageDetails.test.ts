@@ -85,19 +85,20 @@ describe('what the tool page says about the tool', () => {
     ]);
   });
 
-  it('names a permission this Kitbag does not know instead of saying it uses none', async () => {
+  it('names a listed permission this Kitbag does not know instead of saying it uses none', async () => {
+    const root = await mount({ ...TOOL, capabilities: [UNKNOWN_PERMISSION] });
+    expect(infoRows(root)).toEqual([[UNKNOWN_PERMISSION, undefined]]);
+  });
+
+  it('shows each permission once, and a raw name apart from a known one with the same title', async () => {
     const root = await mount({
-      ...INSTALLED,
-      installedManifest: installedManifest({
-        capabilities: [UNKNOWN_PERMISSION],
-        homeTile: null,
-      }),
+      ...TOOL,
+      capabilities: ['mic', 'mic', MICROPHONE],
     });
-    expect(infoRows(root)).not.toContainEqual([
-      NO_PERMISSIONS,
-      NO_PERMISSIONS_DETAIL,
+    expect(infoRows(root)).toEqual([
+      [MICROPHONE, PERMISSION_ASKED],
+      [MICROPHONE, undefined],
     ]);
-    expect(infoRows(root)).toContainEqual([UNKNOWN_PERMISSION, undefined]);
   });
 
   it('says nothing about permissions it has no source for', async () => {
