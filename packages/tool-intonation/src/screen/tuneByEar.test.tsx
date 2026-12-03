@@ -34,8 +34,8 @@ const hops = vi.hoisted(() => ({ count: 0 }));
 
 vi.mock('react-native-gesture-handler', async (original) => ({
   ...(await original<Record<string, unknown>>()),
-  usePanGesture: (config: unknown) => {
-    pan.config = config;
+  usePanGesture: (config: Partial<PanConfig>) => {
+    if (config.onActivate !== undefined) pan.config = config;
     return {};
   },
 }));
