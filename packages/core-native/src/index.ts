@@ -188,7 +188,12 @@ export {
 } from './engineClock';
 export * from './generated/nativeConstants.gen.ts';
 
-export { confirmHaptic, setHapticsEnabled, tickHaptic } from './haptics.ts';
+export {
+  confirmHaptic,
+  rejectHaptic,
+  setHapticsEnabled,
+  tickHaptic,
+} from './haptics.ts';
 export {
   getAppVersion,
   setAppNightMode,

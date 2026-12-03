@@ -186,6 +186,12 @@ export interface ToneTimbre {
   readonly name: string;
 }
 
+export interface ToneInterval {
+  readonly numerator: number;
+  readonly denominator: number;
+  readonly centsFromEqual: number;
+}
+
 export interface ToneConstants {
   readonly voices: { readonly drone: ToneVoice; readonly note: ToneVoice };
   readonly voicings: {
@@ -201,6 +207,7 @@ export interface ToneConstants {
   readonly fineCentsBounds: Bounds;
   readonly detuneCentsBounds: Bounds;
   readonly intervalCount: number;
+  readonly intervals: readonly ToneInterval[];
   readonly defaultNote: number;
   readonly defaultLevel: number;
   readonly maxNoteMs: number;
@@ -276,6 +283,11 @@ export interface ToolDrone {
   readonly useSummary: () => string;
 }
 
+export interface ToolHaptics {
+  readonly confirm: () => void;
+  readonly reject: () => void;
+}
+
 export interface ToolHost<Listening = ToolListening> {
   readonly engine: ToolEngine;
   readonly store: ToolStoreFactory;
@@ -284,6 +296,7 @@ export interface ToolHost<Listening = ToolListening> {
   readonly tone: ToolTone;
   readonly tuner: ToolTuner;
   readonly a4: ToolA4;
+  readonly haptics: ToolHaptics;
   readonly drone?: ToolDrone;
 }
 
