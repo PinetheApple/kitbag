@@ -367,6 +367,20 @@ describe('recall for the chosen track', () => {
     expect(fake.store.getState().pattern.subdivision).toBe(DUPLET);
   });
 
+  it('keeps the recalled preset through a pause report with no duration', async () => {
+    const fake = watched(
+      fakePlayAlong({ shelf: presetShelf([savedPreset()]) }),
+    );
+    await settle();
+    fake.store.getState().setSubdivision(DUPLET);
+    fake.report([snapshot({ playing: false, durationMs: null })]);
+    await settle();
+    expect(fake.store.getState().hasSavedPreset).toBe(true);
+    fake.report([snapshot()]);
+    await settle();
+    expect(fake.store.getState().pattern.subdivision).toBe(DUPLET);
+  });
+
   it('applies the linked preset the library match finds', async () => {
     const fake = watched(
       fakePlayAlong({

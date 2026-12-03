@@ -75,9 +75,10 @@ function sameOffer(
   next: LibraryOffer | undefined,
   seen: MediaSessionSnapshot | undefined,
 ) {
-  if (shown === undefined || next === undefined || seen === undefined)
-    return shown === next;
+  if (shown === undefined) return next === undefined;
   return (
+    next !== undefined &&
+    seen !== undefined &&
     isOfferFor(shown, seen) &&
     isOfferFor(next, seen) &&
     sameMatch(shown.match, next.match) &&

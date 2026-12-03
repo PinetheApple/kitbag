@@ -27,6 +27,14 @@ export const sameTrack = (track: PlayAlongTrack, seen: MediaSessionSnapshot) =>
     (seen.durationMs === null && !seen.playing) ||
     track.durationMs === seen.durationMs);
 
+export const sameFollowedTrack = (
+  track: PlayAlongTrack | undefined,
+  seen: MediaSessionSnapshot | undefined,
+) =>
+  track === undefined
+    ? seen === undefined
+    : seen !== undefined && sameTrack(track, seen);
+
 export const songOf = ({ title, artist }: PlayAlongTrack): SongIdentity => ({
   title: title ?? '',
   artist: artist ?? '',

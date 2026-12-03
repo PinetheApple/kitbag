@@ -13,7 +13,7 @@ import { chosenSession } from './libraryOffer.ts';
 import {
   identityOf,
   presetForTrack,
-  sameIdentity,
+  sameSourceTrack,
   type TrackIdentity,
 } from './presetLookup.ts';
 import type { PlayAlongPattern } from './pattern.ts';
@@ -87,6 +87,7 @@ export function trackPresets(
   runtime: PlayAlongRuntime,
   { getState, setState }: StoreAccess<PlayAlongStore>,
 ) {
+  let followed: MediaSessionSnapshot | undefined;
   let recalledFor: TrackIdentity | undefined;
   let appliedId: number | undefined;
   let saving: Promise<SaveOutcome> = Promise.resolve(SAVED);
@@ -191,14 +192,11 @@ export function trackPresets(
 
   const onTrack = (force: boolean) => {
     const seen = chosenSession(runtime);
-    const identity = seen && identityOf(seen);
-    if (
-      !force &&
-      recalledFor !== undefined &&
-      sameIdentity(recalledFor, identity)
-    )
-      return;
-    if (!sameIdentity(recalledFor, identity)) {
+    const changed = !sameSourceTrack(followed, seen);
+    if (!changed && !force && recalledFor !== undefined) return;
+    if (changed) {
+      followed = seen;
+      recalledFor = seen && identityOf(seen);
       appliedId = undefined;
       setState({
         hasSavedPreset: false,
@@ -206,12 +204,12 @@ export function trackPresets(
         presetRecalled: false,
       });
     }
-    recalledFor = identity;
-    if (seen !== undefined && identity !== undefined)
-      void recall(seen, identity);
+    if (seen !== undefined && recalledFor !== undefined)
+      void recall(seen, recalledFor);
   };
 
   const watch = () => {
+    followed = undefined;
     recalledFor = undefined;
     const stopSessions = runtime.sessions().subscribe(() => {
       onTrack(false);
