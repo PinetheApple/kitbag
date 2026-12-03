@@ -4,21 +4,18 @@ import { sameSong } from '../tempoLadder/store.ts';
 import { chosenSession } from './libraryOffer.ts';
 import type { LockedView } from './lockedView.ts';
 import type { FollowedLadder, PlayAlongRuntime } from './runtime.ts';
-import { songOf, trackOf, type PlayAlongTrack } from './track.ts';
+import {
+  sameFollowedTrack,
+  songOf,
+  trackOf,
+  type PlayAlongTrack,
+} from './track.ts';
 
 type LadderView = ReturnType<FollowedLadder['getState']>;
 
 interface Applied {
   readonly track: PlayAlongTrack | undefined;
 }
-
-const sameIdentity = (
-  a: PlayAlongTrack | undefined,
-  b: PlayAlongTrack | undefined,
-) =>
-  a?.title === b?.title &&
-  a?.artist === b?.artist &&
-  a?.durationMs === b?.durationMs;
 
 export function songTempo(
   runtime: PlayAlongRuntime,
@@ -44,9 +41,8 @@ export function songTempo(
   const resync = () => {
     if (!watching || getState().lock !== undefined) return;
     const seen = chosenSession(runtime);
-    const track = seen && trackOf(seen);
-    if (applied !== undefined && sameIdentity(applied.track, track)) return;
-    applied = { track };
+    if (applied !== undefined && sameFollowedTrack(applied.track, seen)) return;
+    applied = { track: seen && trackOf(seen) };
     if (seen === undefined) {
       if (getState().bpm === undefined) setState({ bpm: DEFAULT_BPM });
       return;
