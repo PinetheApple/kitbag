@@ -292,7 +292,7 @@ void RunRunningMetronomeRefusals() {
   );
 }
 
-void RunMixerRefusals(const std::string& song) {
+void ExpectDroppedMixerPauseSilences(const std::string& song) {
   ExpectDroppedHaltSilences(
       {QueueGain,
        kb_mixer_play,
@@ -303,6 +303,9 @@ void RunMixerRefusals(const std::string& song) {
       {"refused start: a full ring never loses a playing mixer's pause",
        "refused start: pause then play in one block plays the mixer"}
   );
+}
+
+void ExpectDroppedMixerStopSilences(const std::string& song) {
   ExpectDroppedHaltSilences(
       {QueueGain,
        PlayAtNow,
@@ -313,6 +316,9 @@ void RunMixerRefusals(const std::string& song) {
       {"refused start: a full ring never loses a playing mixer's stop",
        "refused start: stop then play_at in one block plays the mixer"}
   );
+}
+
+void ExpectMixerPlayNoSurprise(const std::string& song) {
   ExpectNoSurprise(
       {QueueGain,
        kb_mixer_play,
@@ -324,6 +330,9 @@ void RunMixerRefusals(const std::string& song) {
        "refused start: a full ring never loses mixer play's pause",
        "refused start: mixer play after a cancelled one still plays"}
   );
+}
+
+void ExpectMixerPlayAtNoSurprise(const std::string& song) {
   ExpectNoSurprise(
       {QueueGain,
        PlayAtNow,
@@ -335,6 +344,13 @@ void RunMixerRefusals(const std::string& song) {
        "refused start: a full ring never loses play_at's pause",
        "refused start: play_at after a cancelled one still plays"}
   );
+}
+
+void RunMixerRefusals(const std::string& song) {
+  ExpectDroppedMixerPauseSilences(song);
+  ExpectDroppedMixerStopSilences(song);
+  ExpectMixerPlayNoSurprise(song);
+  ExpectMixerPlayAtNoSurprise(song);
 }
 
 void RunPlayerRefusals(const std::string& song) {
