@@ -1,9 +1,8 @@
 /* eslint-disable @typescript-eslint/no-deprecated */
 import { act, createElement, useState, type ComponentType } from 'react';
+import { getToolsStore } from '@kitbag/core-state';
 import { create, type ReactTestRenderer } from 'react-test-renderer';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-import { TOOL_PAGE_ROUTE, TOOL_PARAM } from '../settings/settingsRoutes.ts';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 interface TrainerProps {
   readonly droneAbsence?: string;
@@ -20,7 +19,6 @@ const trainer = vi.hoisted(() => ({
   props: [] as TrainerProps[],
   mounts: 0,
 }));
-const tools = vi.hoisted(() => ({ droneOn: false }));
 
 vi.mock('expo-router', () => ({
   useRouter: () => router,
@@ -29,18 +27,17 @@ vi.mock('expo-router', () => ({
 vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0 }),
 }));
-vi.mock('@kitbag/core-state', () => ({
+vi.mock('@kitbag/core-state', async (original) => ({
+  ...(await original<Record<string, unknown>>()),
   useLastTool: () => () => undefined,
 }));
 vi.mock('@/home/registry', () => ({
   TOOL_ID: { intonation: 'intonation', drone: 'drone' },
-  BUILT_TOOL_IDS: ['drone'],
+  BUILT_TOOL_IDS: ['metronome', 'drone'],
+  HOME_TOOLS: [],
 }));
 vi.mock('@/home/ToolGate', () => ({
   gated: (_id: string, route: ComponentType) => route,
-}));
-vi.mock('@/home/toolsOn', () => ({
-  useToolOn: () => (id: string) => id === 'drone' && tools.droneOn,
 }));
 
 function Trainer(props: TrainerProps) {
@@ -57,41 +54,45 @@ vi.mock('@/compiledTools', () => ({
 
 const IntonationRoute = (await import('../app/intonation.tsx')).default;
 
-function mount(): ReactTestRenderer {
-  let renderer: ReactTestRenderer | undefined;
+let mounted: ReactTestRenderer | undefined;
+
+function mount(): void {
   act(() => {
-    renderer = create(createElement(IntonationRoute));
+    mounted = create(createElement(IntonationRoute));
   });
-  if (renderer === undefined) throw new Error('route did not mount');
-  return renderer;
 }
+
+afterEach(() => {
+  act(() => {
+    mounted?.unmount();
+  });
+  mounted = undefined;
+});
 
 beforeEach(() => {
   vi.clearAllMocks();
   trainer.props = [];
   trainer.mounts = 0;
-  tools.droneOn = false;
+  getToolsStore().getState().setOff(['drone']);
 });
 
 describe('Intonation trainer route', () => {
-  it('offers to turn the built-in Drone on from its tool page', () => {
+  it('turns the switched-off Drone on in place', () => {
     mount();
     const props = trainer.props.at(-1);
     expect(props?.droneAbsence).toBe('switchedOff');
     act(() => {
       props?.onDroneAction?.();
     });
-    expect(router.push).toHaveBeenCalledExactlyOnceWith({
-      pathname: TOOL_PAGE_ROUTE,
-      params: { [TOOL_PARAM]: 'drone' },
-    });
+    expect(getToolsStore().getState().off).not.toContain('drone');
+    expect(router.push).not.toHaveBeenCalled();
+    expect(trainer.mounts).toBe(2);
   });
 
-  it('opens the trainer afresh once the Drone is switched on', () => {
-    const renderer = mount();
-    tools.droneOn = true;
+  it('opens the trainer afresh once the Drone is switched on elsewhere', () => {
+    mount();
     act(() => {
-      renderer.update(createElement(IntonationRoute));
+      getToolsStore().getState().setOff([]);
     });
     expect(trainer.mounts).toBe(2);
   });
