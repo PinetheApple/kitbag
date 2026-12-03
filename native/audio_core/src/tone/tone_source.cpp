@@ -81,7 +81,8 @@ void ToneSources::TuneSource(const Source& source, int32_t tone) {
 void ToneSources::BeginFade(const Source& to) {
   fading_ = now_;
   now_ = to;
-  blend_ = 0.0;
+  const bool cut = fading_.kind == Kind::kSample && to.timbre != fading_.timbre;
+  blend_ = cut ? 1.0 : 0.0;
   TuneAll(now_);
 }
 
