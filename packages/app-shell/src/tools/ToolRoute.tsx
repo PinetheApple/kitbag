@@ -1,4 +1,5 @@
-import { useToolInstall } from '@kitbag/core-state';
+import { endToolLoading, type ToolLoadResult } from '@kitbag/core-native';
+import { useToolBreaker, useToolInstall } from '@kitbag/core-state';
 import { useLocalSearchParams } from 'expo-router';
 import { createElement, useEffect, useState } from 'react';
 
@@ -52,6 +53,21 @@ function useCatalogue() {
   return { catalogue, unreadable };
 }
 
+// Runs after the screen's own commit, so a first render that throws keeps the
+// loading mark and the next start counts a death while loading.
+function useLoadSettled(
+  id: string,
+  result: ToolLoadResult | undefined,
+  shown: boolean,
+): void {
+  const reset = useToolBreaker((s) => s.reset);
+  useEffect(() => {
+    if (result === undefined) return;
+    endToolLoading(id);
+    if (shown) reset(id);
+  }, [id, result, shown, reset]);
+}
+
 export function ToolRoute() {
   const id = useRouteToolId();
   const segments = useRouteSegments();
@@ -62,14 +78,17 @@ export function ToolRoute() {
       ? undefined
       : findInstalledManifest(catalogue, BUILT_TOOL_IDS, id);
   const result = useToolLoad(id, manifest !== undefined, host);
+  const screen =
+    result?.ok === true &&
+    manifest !== undefined &&
+    routesDeclared(result.plugin, manifest.routes)
+      ? screenFor(result.plugin, segments)
+      : undefined;
+  useLoadSettled(id, result, screen !== undefined);
 
   if (unreadable) return <HomeRedirect />;
   if (catalogue === null) return null;
   if (manifest === undefined) return <HomeRedirect />;
   if (result === undefined) return null;
-  const screen =
-    result.ok && routesDeclared(result.plugin, manifest.routes)
-      ? screenFor(result.plugin, segments)
-      : undefined;
   return screen === undefined ? <HomeRedirect /> : createElement(screen);
 }

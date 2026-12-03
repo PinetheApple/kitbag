@@ -51,8 +51,16 @@ export type ToolCatalogue = Readonly<{
   tools: readonly ToolCatalogueTool[];
 }>;
 
+export type ToolStartState = Readonly<{
+  diedLoading: readonly string[];
+  stopped: readonly string[];
+}>;
+
 export interface Spec extends TurboModule {
   verifyInstalled(toolId: string): Promise<void>;
+  toolStartState(): Promise<ToolStartState>;
+  endToolLoading(toolId: string): void;
+  forgetToolDeaths(toolId: string): void;
   toolDownloads(): Promise<string>;
   setToolDownloads(downloads: string): Promise<void>;
   toolCatalogue(): Promise<ToolCatalogue>;

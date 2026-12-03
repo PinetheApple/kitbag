@@ -1,0 +1,243 @@
+import {
+  Button,
+  createThemedStyles,
+  earTrainerKeys,
+  SectionHeader,
+  SegmentedControl,
+  Sheet,
+  space,
+  type SegmentOption,
+} from '@kitbag/core-design';
+import {
+  DEGREES,
+  KEY_TONICS,
+  MODES,
+  type Degree,
+  type KeyTonic,
+  type Mode,
+} from '@kitbag/core-plugin-api';
+import { useCallback, useMemo } from 'react';
+import { View } from 'react-native';
+
+import {
+  LABEL_STYLES,
+  QUESTION_KINDS,
+  REFERENCES,
+  SESSION_LENGTHS,
+  toggleDegree,
+  type EarSettings,
+  type LabelStyle,
+  type QuestionKind,
+  type Reference,
+} from '../logic/settings.ts';
+import { lengthLabel } from './earText.ts';
+import { ChoiceGrid, type Choice } from './ChoiceGrid.tsx';
+import { keyAt, tonicPitchClass } from './pitch.ts';
+
+const MODE_NAMES: Readonly<Record<Mode, string>> = {
+  major: 'Major',
+  minor: 'Minor',
+};
+const REFERENCE_NAMES: Readonly<Record<Reference, string>> = {
+  drone: 'Drone',
+  cadence: 'Cadence',
+};
+const KIND_NAMES: Readonly<Record<QuestionKind, string>> = {
+  notes: 'Notes',
+  chords: 'Chords',
+};
+const LABEL_NAMES: Readonly<Record<LabelStyle, string>> = {
+  numbers: 'Numbers',
+  solfege: 'Solfege',
+};
+
+const MODE_OPTIONS: readonly SegmentOption<Mode>[] = MODES.map((mode) => ({
+  value: mode,
+  label: MODE_NAMES[mode],
+}));
+const KIND_OPTIONS: readonly SegmentOption<QuestionKind>[] = QUESTION_KINDS.map(
+  (kind) => ({ value: kind, label: KIND_NAMES[kind] }),
+);
+const LABEL_OPTIONS: readonly SegmentOption<LabelStyle>[] = LABEL_STYLES.map(
+  (labels) => ({ value: labels, label: LABEL_NAMES[labels] }),
+);
+const LENGTH_OPTIONS: readonly SegmentOption<string>[] = SESSION_LENGTHS.map(
+  (length) => ({ value: String(length), label: lengthLabel(length) }),
+);
+
+function referenceOptions(
+  droneInstalled: boolean,
+): readonly SegmentOption<Reference>[] {
+  return REFERENCES.map((reference) => ({
+    value: reference,
+    label: REFERENCE_NAMES[reference],
+    disabled: reference === 'drone' && !droneInstalled,
+  }));
+}
+
+function degreeOf(value: string): Degree | undefined {
+  return DEGREES.find((degree) => String(degree) === value);
+}
+
+const useStyles = createThemedStyles(() => ({
+  body: { gap: space.sectionGap },
+}));
+
+export interface ExerciseSheetProps {
+  readonly visible: boolean;
+  readonly settings: EarSettings;
+  readonly droneInstalled: boolean;
+  readonly bottomInset: number;
+  readonly onChange: (settings: EarSettings) => void;
+  readonly onDismiss: () => void;
+}
+
+export function ExerciseSheet({
+  visible,
+  settings,
+  droneInstalled,
+  bottomInset,
+  onChange,
+  onDismiss,
+}: ExerciseSheetProps) {
+  const styles = useStyles();
+  const { key } = settings;
+  const keyChoices = useMemo<readonly Choice[]>(() => {
+    const tonics: readonly KeyTonic[] = KEY_TONICS[key.mode];
+    return tonics.map((tonic, pitchClass) => ({
+      value: String(pitchClass),
+      label: tonic,
+      accessibilityLabel: `Key ${tonic}`,
+      on: tonic === key.tonic,
+    }));
+  }, [key]);
+  const degreeChoices = useMemo<readonly Choice[]>(
+    () =>
+      DEGREES.map((degree) => ({
+        value: String(degree),
+        label: String(degree),
+        accessibilityLabel: `Degree ${String(degree)}`,
+        on: settings.degrees.includes(degree),
+      })),
+    [settings.degrees],
+  );
+  const references = useMemo(
+    () => referenceOptions(droneInstalled),
+    [droneInstalled],
+  );
+
+  const pickKey = useCallback(
+    (value: string) => {
+      const picked = keyAt(key.mode, Number(value));
+      if (picked !== undefined) onChange({ ...settings, key: picked });
+    },
+    [onChange, settings, key.mode],
+  );
+  const pickMode = useCallback(
+    (mode: Mode) => {
+      const picked = keyAt(mode, tonicPitchClass(key));
+      if (picked !== undefined) onChange({ ...settings, key: picked });
+    },
+    [onChange, settings, key],
+  );
+  const pickReference = useCallback(
+    (reference: Reference) => {
+      onChange({ ...settings, reference });
+    },
+    [onChange, settings],
+  );
+  const pickKind = useCallback(
+    (kind: QuestionKind) => {
+      onChange({ ...settings, kind });
+    },
+    [onChange, settings],
+  );
+  const toggle = useCallback(
+    (value: string) => {
+      const degree = degreeOf(value);
+      if (degree === undefined) return;
+      onChange({
+        ...settings,
+        degrees: toggleDegree(settings.degrees, degree),
+      });
+    },
+    [onChange, settings],
+  );
+  const pickLabels = useCallback(
+    (labels: LabelStyle) => {
+      onChange({ ...settings, labels });
+    },
+    [onChange, settings],
+  );
+  const pickLength = useCallback(
+    (value: string) => {
+      const length = SESSION_LENGTHS.find((l) => String(l) === value);
+      if (length !== undefined) onChange({ ...settings, length });
+    },
+    [onChange, settings],
+  );
+
+  return (
+    <Sheet
+      visible={visible}
+      title="Exercise"
+      dismissLabel="Close exercise"
+      bottomInset={bottomInset}
+      onDismiss={onDismiss}
+    >
+      <View style={styles.body}>
+        <SectionHeader label="Key" />
+        <ChoiceGrid
+          choices={keyChoices}
+          columns={earTrainerKeys.keyColumns}
+          role="radio"
+          accessibilityLabel="Key"
+          onPress={pickKey}
+        />
+        <SegmentedControl
+          options={MODE_OPTIONS}
+          selected={key.mode}
+          accessibilityLabel="Mode"
+          onSelect={pickMode}
+        />
+        <SectionHeader label="Reference" />
+        <SegmentedControl
+          options={references}
+          selected={settings.reference}
+          accessibilityLabel="Reference"
+          onSelect={pickReference}
+        />
+        <SectionHeader label="Questions" />
+        <SegmentedControl
+          options={KIND_OPTIONS}
+          selected={settings.kind}
+          accessibilityLabel="Questions"
+          onSelect={pickKind}
+        />
+        <SectionHeader label="Degrees in play" />
+        <ChoiceGrid
+          choices={degreeChoices}
+          columns={earTrainerKeys.degreeColumns}
+          role="checkbox"
+          accessibilityLabel="Degrees in play"
+          onPress={toggle}
+        />
+        <SectionHeader label="Labels" />
+        <SegmentedControl
+          options={LABEL_OPTIONS}
+          selected={settings.labels}
+          accessibilityLabel="Labels"
+          onSelect={pickLabels}
+        />
+        <SectionHeader label="Session" />
+        <SegmentedControl
+          options={LENGTH_OPTIONS}
+          selected={String(settings.length)}
+          accessibilityLabel="Session"
+          onSelect={pickLength}
+        />
+        <Button label="Done" variant="primary" onPress={onDismiss} />
+      </View>
+    </Sheet>
+  );
+}

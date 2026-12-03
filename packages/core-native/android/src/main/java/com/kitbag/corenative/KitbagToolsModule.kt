@@ -24,6 +24,7 @@ import com.kitbag.corenative.tools.ToolInstallRequest
 import com.kitbag.corenative.tools.ToolInstaller
 import com.kitbag.corenative.tools.ToolInstallerState
 import com.kitbag.corenative.tools.ToolJob
+import com.kitbag.corenative.tools.ToolLoadMarkers
 import com.kitbag.corenative.tools.ToolRejected
 import com.kitbag.corenative.tools.ToolRejection
 import com.kitbag.corenative.tools.ToolSpace
@@ -47,6 +48,7 @@ class KitbagToolsModule(reactContext: ReactApplicationContext) : NativeKitbagToo
     val executor: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, INSTALL_THREAD_NAME) }
     val jobs = ConcurrentHashMap<String, ToolJob>()
     private var state: ToolInstallerState? = null
+    private var markers: ToolLoadMarkers? = null
 
     @Synchronized
     fun state(file: File, rules: ToolBundleRules): ToolInstallerState =
@@ -54,6 +56,10 @@ class KitbagToolsModule(reactContext: ReactApplicationContext) : NativeKitbagToo
         file = JsonStateFile(file, UNREADABLE_STATE, warn),
         rules = rules,
       ).also { state = it }
+
+    @Synchronized
+    fun markers(file: File, rules: ToolBundleRules): ToolLoadMarkers =
+      markers ?: ToolLoadMarkers(JsonStateFile(file, UNREADABLE_MARKERS, warn)) { rules.id.matches(it) }.also { markers = it }
   }
 
   private val io: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, IO_THREAD_NAME) }
@@ -66,7 +72,8 @@ class KitbagToolsModule(reactContext: ReactApplicationContext) : NativeKitbagToo
     val statusFile = JsonStateFile(File(installed.toolsDir, STATUS_FILE), UNREADABLE_STATUS, warn)
     ToolTrust(readPins(), rules, ToolStatus.baked(rules), FileToolStatusStore(statusFile))
   }
-  private val loader by lazy { InstalledToolLoader(installed, rules, trust, NativeHandOff) }
+  private val markers by lazy { Installs.markers(File(installed.toolsDir, LOADING_FILE), rules) }
+  private val loader by lazy { InstalledToolLoader(installed, rules, trust, NativeHandOff, markers) }
   private val state by lazy { Installs.state(File(installed.toolsDir, STATE_FILE), rules) }
   private val installer by lazy {
     ToolInstaller(
@@ -110,6 +117,26 @@ class KitbagToolsModule(reactContext: ReactApplicationContext) : NativeKitbagToo
   override fun verifyInstalled(toolId: String, promise: Promise) = submit(io, promise) {
     loader.load(toolId)
     null
+  }
+
+  override fun toolStartState(promise: Promise) = submit(io, promise) {
+    val start = markers.startState()
+    Arguments.createMap().apply {
+      putArray("diedLoading", Arguments.createArray().apply { start.diedLoading.forEach(::pushString) })
+      putArray("stopped", Arguments.createArray().apply { start.stopped.forEach(::pushString) })
+    }
+  }
+
+  override fun forgetToolDeaths(toolId: String) = onIo("forget deaths of $toolId") { markers.forget(toolId) }
+
+  override fun endToolLoading(toolId: String) = onIo("end loading $toolId") { markers.markEnded(toolId) }
+
+  private fun onIo(what: String, work: () -> Unit) {
+    try {
+      io.execute { guarded(what, work) }
+    } catch (error: RejectedExecutionException) {
+      Log.w(TAG, "Could not $what", error)
+    }
   }
 
   override fun toolDownloads(promise: Promise) = submit(io, promise) { state.downloads().code }
@@ -235,6 +262,8 @@ class KitbagToolsModule(reactContext: ReactApplicationContext) : NativeKitbagToo
     const val UNREADABLE_STATE = "tool downloads stay off until it is replaced"
     const val STATUS_FILE = ".status.json"
     const val UNREADABLE_STATUS = "only the baked-in tool status applies"
+    const val LOADING_FILE = ".loading.json"
+    const val UNREADABLE_MARKERS = "no tool counts as having died while loading"
     const val TORN_DOWN = "the tools module was torn down"
   }
 }

@@ -6,6 +6,7 @@ import type { RouteLatency } from '@kitbag/core-db';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 
 import { clamp } from '../metronome/config.ts';
+import { withoutKey } from '../withoutKey.ts';
 
 export const ROUTE_LATENCY_SAVE_DELAY_MS = 600;
 
@@ -49,15 +50,6 @@ const clampOffset = (offsetMs: number) =>
 const warn = (error: unknown) => {
   console.warn('[kitbag] route latency not stored', error);
 };
-
-function without(
-  stored: Readonly<Record<string, RouteLatency>>,
-  route: string,
-): Readonly<Record<string, RouteLatency>> {
-  return Object.fromEntries(
-    Object.entries(stored).filter(([key]) => key !== route),
-  );
-}
 
 export function createRouteLatencyStore(
   deps: RouteLatencyDeps,
@@ -149,7 +141,7 @@ export function createRouteLatencyStore(
 
       clear: async (route) => {
         cancelPending(route);
-        set({ stored: without(get().stored, route) });
+        set({ stored: withoutKey(get().stored, route) });
         if (get().live?.id === route) deps.applyLatency(0);
         await deps.remove(route);
       },
