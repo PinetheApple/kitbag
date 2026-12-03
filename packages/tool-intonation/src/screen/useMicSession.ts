@@ -11,7 +11,7 @@ export interface MicSession {
   readonly isAlive: () => boolean;
 }
 
-export function useMicSession(tuner: ToolTuner, ok: number): MicSession {
+export function useMicSession(tuner: ToolTuner, okCode: number): MicSession {
   const alive = useRef(true);
   const opened = useRef(false);
 
@@ -27,20 +27,20 @@ export function useMicSession(tuner: ToolTuner, ok: number): MicSession {
       const aimed = await tuner
         .setTargetNote(targetMidi)
         .catch(() => Number.NaN);
-      return aimed === ok;
+      return aimed === okCode;
     },
-    [tuner, ok],
+    [tuner, okCode],
   );
 
   const open = useCallback(
     async (targetMidi: number): Promise<MicOutcome> => {
       const started = await tuner.start().catch(() => Number.NaN);
       if (started === tuner.micDenied) return 'micDenied';
-      opened.current = started === ok;
+      opened.current = started === okCode;
       if (!opened.current) return 'micFailed';
       return (await aim(targetMidi)) ? 'ok' : 'micFailed';
     },
-    [tuner, ok, aim],
+    [tuner, okCode, aim],
   );
 
   const close = useCallback(() => {

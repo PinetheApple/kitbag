@@ -1,4 +1,4 @@
-import { SECONDS_PER_MINUTE } from '@kitbag/core-design';
+import { SECONDS_PER_MINUTE } from '@kitbag/core-db/src/units';
 
 import {
   DEFAULT_START_BAND,

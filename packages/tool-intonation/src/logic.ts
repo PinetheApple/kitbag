@@ -53,6 +53,7 @@ export {
   earRecord,
   holdRecord,
   inBandRatio,
+  nextSessionStart,
   removeSession,
   type EarSessionRecord,
   type HoldSessionRecord,

@@ -5,6 +5,7 @@ import {
   TuneDirectionIcon,
   useTheme,
 } from '@kitbag/core-design';
+import { View } from 'react-native';
 import Animated, {
   useAnimatedProps,
   useAnimatedStyle,
@@ -51,14 +52,14 @@ function LiveReadout({ live }: { readonly live: HoldLive }) {
       style={styles.readout}
     >
       <LiveText text={live.value} role="tunerNote" style={noteColor} />
-      <Animated.View style={styles.captionRow}>
+      <View style={styles.captionRow}>
         <LiveText
           text={live.caption}
           role="tunerCaption"
           style={[styles.caption, captionColor]}
         />
         <TuneDirectionIcon direction={live.direction} size="action" />
-      </Animated.View>
+      </View>
     </Animated.View>
   );
 }

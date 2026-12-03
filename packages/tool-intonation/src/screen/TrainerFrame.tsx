@@ -23,6 +23,8 @@ import type { TrainerSheets } from './useTrainerSheets.ts';
 
 export type { ScreenInsets };
 
+const DEFAULT_DRONE_ABSENCE: DroneAbsence = 'notInstalled';
+
 const CHIP_GAPS = {
   top: unshared(barChipRoom(CHIP_HEIGHT)),
   bottom: barChipRoom(CHIP_HEIGHT) + space.sectionGap,
@@ -52,11 +54,14 @@ export interface TrainerScreenProps {
   readonly onDroneAction?: () => void;
 }
 
+export function droneAbsenceOf(screen: TrainerScreenProps): DroneAbsence {
+  return screen.droneAbsence ?? DEFAULT_DRONE_ABSENCE;
+}
+
 export interface TrainerFrameProps {
   readonly mode: IntonationMode;
   readonly screen: TrainerScreenProps;
   readonly drone: TrainerDrone;
-  readonly droneAbsence: DroneAbsence;
   readonly sheets: TrainerSheets;
   readonly target: IntonationTarget;
   readonly targetDetail: string;
@@ -69,7 +74,6 @@ export function TrainerFrame({
   mode,
   screen,
   drone,
-  droneAbsence,
   sheets,
   target,
   targetDetail,
@@ -111,7 +115,7 @@ export function TrainerFrame({
       >
         <DroneCard
           drone={drone}
-          absence={droneAbsence}
+          absence={droneAbsenceOf(screen)}
           onOpen={sheets.openDrone}
           onAction={onDroneAction}
         />

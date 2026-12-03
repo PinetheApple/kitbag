@@ -33,10 +33,16 @@ import {
 import { ExerciseSheet } from './ExerciseSheet.tsx';
 import { FineTune } from './FineTune.tsx';
 import { StatTiles } from './StatTiles.tsx';
-import { TrainerFrame, type TrainerScreenProps } from './TrainerFrame.tsx';
+import {
+  droneAbsenceOf,
+  TrainerFrame,
+  type TrainerScreenProps,
+} from './TrainerFrame.tsx';
 import { useEarDrill, type DrillState } from './useEarDrill.ts';
-import { useAgain, useTrainer } from './useTrainer.ts';
+import { useAgain } from './useAgain.ts';
+import { useTrainerHistory } from './useTrainerHistory.ts';
 import { useTrainerSheets } from './useTrainerSheets.ts';
+import { useTrainerTarget } from './useTrainerTarget.ts';
 
 const MODE: IntonationMode = 'tuneByEar';
 
@@ -103,10 +109,10 @@ export type TuneByEarScreenProps = TrainerScreenProps;
 
 export function TuneByEarScreen(props: TuneByEarScreenProps) {
   const { insets, onSelectMode, onOpenHistory } = props;
-  const droneAbsence = props.droneAbsence ?? 'notInstalled';
+  const droneAbsence = droneAbsenceOf(props);
   const styles = useStyles();
-  const { host, store, drone, ear, target, onRecord, bestRatio } =
-    useTrainer(MODE);
+  const { host, store, drone, ear, target } = useTrainerTarget();
+  const { onRecord, bestRatio } = useTrainerHistory(MODE, target);
   const drill = useEarDrill({
     tone: host.tone,
     haptics: host.haptics,
@@ -134,7 +140,6 @@ export function TuneByEarScreen(props: TuneByEarScreenProps) {
       mode={MODE}
       screen={props}
       drone={drone}
-      droneAbsence={droneAbsence}
       sheets={sheets}
       target={target}
       targetDetail={targetDetail(IN_A_ROW_TO_TIGHTEN, centsFromEqual)}

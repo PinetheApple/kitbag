@@ -26,10 +26,16 @@ import {
   MIC_DENIED_HINT,
   MIC_FAILED_CAPTION,
 } from './singText.ts';
-import { TrainerFrame, type TrainerScreenProps } from './TrainerFrame.tsx';
+import {
+  droneAbsenceOf,
+  TrainerFrame,
+  type TrainerScreenProps,
+} from './TrainerFrame.tsx';
 import { useHoldDrill, type HoldState } from './useHoldDrill.ts';
-import { useAgain, useTrainer } from './useTrainer.ts';
+import { useAgain } from './useAgain.ts';
+import { useTrainerHistory } from './useTrainerHistory.ts';
 import { useTrainerSheets } from './useTrainerSheets.ts';
+import { useTrainerTarget } from './useTrainerTarget.ts';
 
 const MODE: IntonationMode = 'singOrPlay';
 
@@ -56,10 +62,10 @@ function dockHint(
 
 export function SingOrPlayScreen(props: SingOrPlayScreenProps) {
   const { insets, onSelectMode, onOpenHistory } = props;
-  const droneAbsence = props.droneAbsence ?? 'notInstalled';
+  const droneAbsence = droneAbsenceOf(props);
   const styles = useStyles();
-  const { host, store, drone, ear, target, onRecord, bestRatio } =
-    useTrainer(MODE);
+  const { host, store, drone, ear, target } = useTrainerTarget();
+  const { onRecord, bestRatio } = useTrainerHistory(MODE, target);
   const hold = store((s) => s.hold);
   const [speakerSeen, setSpeakerSeen] = useState(false);
   const drill = useHoldDrill({
@@ -106,7 +112,6 @@ export function SingOrPlayScreen(props: SingOrPlayScreenProps) {
       mode={MODE}
       screen={props}
       drone={drone}
-      droneAbsence={droneAbsence}
       sheets={sheets}
       target={target}
       targetDetail={holdDetail(centsFromEqual, hold.holdSeconds)}

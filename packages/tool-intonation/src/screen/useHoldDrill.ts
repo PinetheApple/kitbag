@@ -6,6 +6,7 @@ import type { TrainerDrone } from '../drone.ts';
 import {
   holdRecord,
   holdSummary,
+  nextSessionStart,
   startHoldSession,
   type BandCents,
   type HoldSession,
@@ -150,7 +151,7 @@ export function useHoldDrill(options: HoldDrillOptions): HoldDrill {
   const hold = useCallback(
     (target: IntonationTarget) => {
       heldTarget.current = target;
-      startedAt.current = Math.max(Date.now(), startedAt.current + 1);
+      startedAt.current = nextSessionStart(startedAt.current, Date.now());
       frame.arm(freshSession(latest.current.options), target);
       card.clear();
       setState(listeningState(latest.current.options.startBand));
@@ -160,6 +161,7 @@ export function useHoldDrill(options: HoldDrillOptions): HoldDrill {
 
   const retarget = useCallback(
     (target: IntonationTarget) => {
+      if (frame.finished.value) return;
       frame.running.value = false;
       record(frame.session.value);
       hold(target);

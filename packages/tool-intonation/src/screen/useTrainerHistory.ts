@@ -9,15 +9,12 @@ import {
   type IntonationTarget,
 } from '../logic.ts';
 
-export function useTrainer(mode: IntonationMode) {
-  const { host, store, useDrone } = useIntonation();
-  const drone = useDrone();
-  const ear = store((s) => s.ear);
+export function useTrainerHistory(
+  mode: IntonationMode,
+  target: IntonationTarget,
+) {
+  const { store } = useIntonation();
   const history = store((s) => s.history);
-  const target = useMemo<IntonationTarget>(
-    () => ({ rootMidi: drone.rootMidi, intervalIndex: ear.intervalIndex }),
-    [drone.rootMidi, ear.intervalIndex],
-  );
   const onRecord = useCallback(
     (record: IntonationSessionRecord) => {
       store.setState((s) => ({ history: addSession(s.history, record) }));
@@ -28,12 +25,5 @@ export function useTrainer(mode: IntonationMode) {
     () => bestRatioForTarget(history, mode, target),
     [history, mode, target],
   );
-  return { host, store, drone, ear, target, onRecord, bestRatio };
-}
-
-export function useAgain(closeSummary: () => void, start: () => void) {
-  return useCallback(() => {
-    closeSummary();
-    start();
-  }, [closeSummary, start]);
+  return { onRecord, bestRatio };
 }
