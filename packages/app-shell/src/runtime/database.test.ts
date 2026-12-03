@@ -154,6 +154,24 @@ describe('the backup rules', () => {
   });
 });
 
+describe('databaseExisted', () => {
+  it('is true for a database that was there before this launch', async () => {
+    core.openDatabase.mockReturnValue({ ...OPENED, createdOnOpen: false });
+    const { databaseExisted } = await freshDatabase();
+
+    expect(databaseExisted()).toBe(true);
+  });
+
+  it('is false when the database failed to open', async () => {
+    core.openDatabase.mockImplementation(() => {
+      throw REFUSED;
+    });
+    const { databaseExisted } = await freshDatabase();
+
+    expect(databaseExisted()).toBe(false);
+  });
+});
+
 describe('a database that opens', () => {
   it('is opened once and never reopened by a retry', async () => {
     core.openDatabase.mockReturnValue(OPENED);

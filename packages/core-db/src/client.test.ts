@@ -89,6 +89,19 @@ describe('openDatabase', () => {
     expect(connection.close).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['created', 0, true],
+    ['already there', SCHEMA_VERSION, false],
+  ])(
+    'tells whether the database was %s when it opened',
+    (_, userVersion, created) => {
+      connection.executeSync.mockImplementation(() => ({
+        rows: [{ user_version: userVersion, foreign_keys: 1 }],
+      }));
+      expect(openNamed('kitbag')().createdOnOpen).toBe(created);
+    },
+  );
+
   it('reports a connection that cannot be made as an open failure, keeping its cause', () => {
     const failure = new Error('could not create the database directory');
     open.mockImplementation(() => {
