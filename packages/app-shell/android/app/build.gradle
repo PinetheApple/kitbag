@@ -59,9 +59,16 @@ react {
     autolinkLibrariesWithApp()
 }
 
-// The bundle task inherits the daemon's environment, so a per-variant switch must be its --config.
-tasks.matching { it.name ==~ /createBundleFdroid\w*JsAndAssets/ }.configureEach {
-    bundleConfig.set(file("$projectRoot/metro.fdroid.config.js"))
+// Registered after the RN plugin's onVariants, whose bundle task action sets bundleConfig first.
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        if (variant.flavorName == 'fdroid') {
+            def bundleTask = "createBundle${variant.name.capitalize()}JsAndAssets"
+            tasks.matching { it.name == bundleTask }.configureEach {
+                bundleConfig.set(file("$projectRoot/metro.fdroid.config.js"))
+            }
+        }
+    }
 }
 
 /**
