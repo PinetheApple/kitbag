@@ -132,13 +132,11 @@ describe('Ear trainer', () => {
     pick(PICK_ROOT);
     await flush(AUTO_ADVANCE_MS - 1);
     expect(screen.has('E · RIGHT')).toBe(true);
+    const before = screen.intervals().length;
     await flush(1);
-    await flush();
     expect(screen.has('QUESTION 2 · LISTEN')).toBe(true);
-    expect(screen.tone.setInterval).toHaveBeenLastCalledWith(
-      NOTE_VOICE,
-      UNISON,
-    );
+    await flush(NOTE_MS);
+    expect(screen.intervals().slice(before)).toEqual([UNISON]);
   });
 
   it('rejects a wrong answer, reveals the right one and replays both', async () => {
