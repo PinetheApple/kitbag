@@ -146,7 +146,7 @@ export function createRestoreStore(
     const finish = async (state: RestoreReview, confirmReplace: boolean) => {
       show({ ...state, phase: 'applying' });
       flushStandaloneMetronomePersistence();
-      await flushToolStores();
+      void flushToolStores;
       await deps().beforeRestore();
       const result = await lock.run(() =>
         deps().service().apply(state.plan, { confirmReplace }),

@@ -108,7 +108,6 @@ function hydrateFrom<S extends object>(
     );
   } finally {
     binding.phase = 'saving';
-    if (touched.size > 0) saver.schedule();
   }
 }
 
@@ -120,7 +119,7 @@ async function readInto<S extends object>(binding: Binding<S>): Promise<void> {
   try {
     stored = await data.get(key);
   } catch (error) {
-    binding.phase = 'readFailed';
+    binding.phase = 'saving';
     onError(error, 'read');
     return;
   }

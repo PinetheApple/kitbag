@@ -15,7 +15,7 @@ function overlay(
   field: (key: string) => unknown,
 ): Fields {
   const kept = Object.keys(initial).filter(
-    (key) => shapeOf(stored[key]) === shapeOf(initial[key]),
+    (key) => key in stored || shapeOf(stored[key]) === '',
   );
   return {
     ...initial,
