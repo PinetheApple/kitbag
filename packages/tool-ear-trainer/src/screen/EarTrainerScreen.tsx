@@ -39,6 +39,7 @@ const useStyles = createThemedStyles((theme) => ({
     flexGrow: 1,
     gap: space.sectionGap,
     paddingHorizontal: space.screenInset,
+    paddingBottom: space.screenInset,
   },
   spacer: { flex: 1 },
 }));
