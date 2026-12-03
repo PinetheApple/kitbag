@@ -1,34 +1,13 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
+import {
+  CURATED_REACT_NATIVE,
+  DOWNLOADABLE_IMPORTS,
+} from '@kitbag/core-plugin-api';
 import type { Linter } from 'eslint';
 
 import { kitbagPlugin } from './plugin.ts';
-
-export const DOWNLOADABLE_IMPORTS: readonly string[] = [
-  'react',
-  'react/jsx-runtime',
-  'react-native',
-  'react-native-reanimated',
-  'react-native-worklets',
-  'react-native-gesture-handler',
-  'react-native-svg',
-  '@kitbag/core-design',
-  '@kitbag/core-plugin-api',
-];
-
-export const CURATED_REACT_NATIVE: readonly string[] = [
-  'View',
-  'Text',
-  'ScrollView',
-  'Image',
-  'Pressable',
-  'FlatList',
-  'SectionList',
-  'StyleSheet',
-  'useWindowDimensions',
-  'Platform',
-];
 
 export const DOWNLOADABLE_MESSAGE =
   'A downloadable tool imports only the allowlist and reaches the rest of ' +

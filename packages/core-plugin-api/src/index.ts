@@ -289,6 +289,46 @@ export interface ToolHost<Listening = ToolListening> {
 
 export type RegisterTool = (host: ToolHost) => ToolPlugin;
 
+export const TOOL_TYPES_IMPORT = '@kitbag/core-plugin-api';
+
+export const DOWNLOADABLE_IMPORTS = [
+  'react',
+  'react/jsx-runtime',
+  'react-native',
+  'react-native-reanimated',
+  'react-native-worklets',
+  'react-native-gesture-handler',
+  'react-native-svg',
+  '@kitbag/core-design',
+  TOOL_TYPES_IMPORT,
+] as const;
+
+export type DownloadableImport = (typeof DOWNLOADABLE_IMPORTS)[number];
+export type HostModuleImport = Exclude<
+  DownloadableImport,
+  typeof TOOL_TYPES_IMPORT
+>;
+
+export const HOST_MODULE_IMPORTS: readonly HostModuleImport[] =
+  DOWNLOADABLE_IMPORTS.filter(
+    (name): name is HostModuleImport => name !== TOOL_TYPES_IMPORT,
+  );
+
+export const CURATED_REACT_NATIVE = [
+  'View',
+  'Text',
+  'ScrollView',
+  'Image',
+  'Pressable',
+  'FlatList',
+  'SectionList',
+  'StyleSheet',
+  'useWindowDimensions',
+  'Platform',
+] as const;
+
+export type CuratedReactNativeName = (typeof CURATED_REACT_NATIVE)[number];
+
 export const TOOL_REGISTRY_KEY = '__kitbagTools';
 export const TOOL_ENTRY_EXPORT = 'register';
 
