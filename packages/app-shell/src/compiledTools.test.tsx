@@ -27,6 +27,16 @@ vi.mock('@kitbag/tool-intonation', () => ({
   },
 }));
 
+const earTrainer = vi.hoisted(() => ({
+  host: undefined as object | undefined,
+}));
+vi.mock('@kitbag/tool-ear-trainer', () => ({
+  register: (host: object) => {
+    earTrainer.host = host;
+    return { id: 'ear-trainer' };
+  },
+}));
+
 const { compiledTools } = await import('./compiledTools.ts');
 
 afterEach(() => {
@@ -60,5 +70,10 @@ describe('compiledTools', () => {
   it('registers the Intonation trainer on the shared host', () => {
     expect(intonation.host).toBe(compiledTools.host);
     expect(compiledTools.intonation.id).toBe(TOOL_ID.intonation);
+  });
+
+  it('registers the Ear trainer on the shared host', () => {
+    expect(earTrainer.host).toBe(compiledTools.host);
+    expect(compiledTools.earTrainer.id).toBe(TOOL_ID.earTrainer);
   });
 });

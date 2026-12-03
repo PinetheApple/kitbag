@@ -9,4 +9,5 @@ export const manifest = {
   name: 'Ear trainer',
   icon: 'earTrainer',
   routes: ROUTES,
+  summary: 'Name notes and chords by degree',
 } as const satisfies CompiledToolManifest;

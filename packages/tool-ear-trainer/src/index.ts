@@ -8,7 +8,8 @@ export * from './logic/settings.ts';
 export * from './logic/summary.ts';
 export * from './logic/tally.ts';
 export { manifest } from './manifest.ts';
-export { register } from './register.tsx';
+export type { DroneAbsence } from './drone.ts';
+export { register, type EarTrainerPlugin } from './register.tsx';
 export {
   EarTrainerScreen,
   type EarTrainerScreenProps,

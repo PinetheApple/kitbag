@@ -1,5 +1,7 @@
 import { keyName, type Degree, type Key } from '@kitbag/core-plugin-api';
 
+import type { DroneAbsence } from '../drone.ts';
+import type { EarHistory } from '../logic/history.ts';
 import { degreesText } from '../logic/labels.ts';
 import {
   OPEN_SESSION,
@@ -9,6 +11,7 @@ import {
   type Reference,
   type SessionLength,
 } from '../logic/settings.ts';
+import { percentRight } from '../logic/summary.ts';
 import type { Confusion } from '../logic/tally.ts';
 
 const SEP = ' · ';
@@ -28,11 +31,29 @@ export const RIGHT_LABEL = 'Right';
 export const STREAK_LABEL = 'Streak';
 export const SUMMARY_TITLE = 'Session done';
 export const SAVED_NOTE = 'Saved on this phone.';
-export const DRONE_MISSING_TITLE = 'Drone is not installed';
-export const DRONE_MISSING_BODY =
-  'Each question starts with a cadence instead. Install Drone to hear questions over a held root.';
-export const INSTALL_DRONE = 'Install Drone';
 export const RESULT_WORDS = { right: 'right', wrong: 'wrong' } as const;
+
+export interface DroneAbsentCopy {
+  readonly title: string;
+  readonly body: string;
+  readonly action: string;
+}
+
+const HELD_ROOT = 'to hear questions over a held root.';
+const CADENCE_INSTEAD = 'Each question starts with a cadence instead.';
+
+export const DRONE_ABSENT: Readonly<Record<DroneAbsence, DroneAbsentCopy>> = {
+  switchedOff: {
+    title: 'Drone is off',
+    body: `${CADENCE_INSTEAD} Turn on Drone ${HELD_ROOT}`,
+    action: 'Turn on Drone',
+  },
+  notInstalled: {
+    title: 'Drone is not installed',
+    body: `${CADENCE_INSTEAD} Install Drone ${HELD_ROOT}`,
+    action: 'Install Drone',
+  },
+};
 
 export function exerciseTitle(settings: EarSettings): string {
   return `${keyName(settings.key)}${SEP}${settings.kind}`;
@@ -138,4 +159,18 @@ export function lengthLabel(length: SessionLength): string {
   return length === SHORT_SESSION_QUESTIONS
     ? `${String(length)} questions`
     : String(length);
+}
+
+export function lastSessionText(history: EarHistory): string | null {
+  const last = history.reduce<EarHistory[number] | undefined>(
+    (latest, record) =>
+      latest === undefined || record.startedAt > latest.startedAt
+        ? record
+        : latest,
+    undefined,
+  );
+  if (last === undefined) return null;
+  const percent = percentRight(last.right, last.asked);
+  if (percent === null) return null;
+  return `${keyName(last.key)}${SEP}${String(percent)}% last time`;
 }

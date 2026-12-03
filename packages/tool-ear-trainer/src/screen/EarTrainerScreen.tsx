@@ -10,6 +10,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { useEarTrainer } from '../context.ts';
+import type { DroneAbsence } from '../drone.ts';
 import { addSession, type EarSessionRecord } from '../logic/history.ts';
 import type { EarSettings } from '../logic/settings.ts';
 import { AnswerPad } from './AnswerPad.tsx';
@@ -45,14 +46,16 @@ export interface EarTrainerScreenProps {
   readonly insets: ScreenInsets;
   readonly onBack?: () => void;
   readonly onOpenHistory?: () => void;
-  readonly onInstallDrone?: () => void;
+  readonly droneAbsence?: DroneAbsence;
+  readonly onDroneAction?: () => void;
 }
 
 export function EarTrainerScreen({
   insets,
   onBack,
   onOpenHistory,
-  onInstallDrone,
+  droneAbsence = 'notInstalled',
+  onDroneAction,
 }: EarTrainerScreenProps) {
   const styles = useStyles();
   const { host, store, useDrone } = useEarTrainer();
@@ -126,7 +129,9 @@ export function EarTrainerScreen({
           accessibilityLabel={`Exercise: ${title}. Change exercise`}
           onPress={openSheet}
         />
-        {showMissing ? <DroneMissingCard onInstall={onInstallDrone} /> : null}
+        {showMissing ? (
+          <DroneMissingCard absence={droneAbsence} onAction={onDroneAction} />
+        ) : null}
         <View style={styles.spacer} />
         <QuizReadout readout={readoutOf(state, shown, idleReference)} />
         <View style={styles.spacer} />

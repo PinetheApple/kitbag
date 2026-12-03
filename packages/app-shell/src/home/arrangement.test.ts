@@ -30,6 +30,7 @@ describe('homeArrangement', () => {
       TOOL_ID.stems,
       TOOL_ID.drone,
       TOOL_ID.intonation,
+      TOOL_ID.earTrainer,
       TOOL_ID.practiceHistory,
     ]);
     expect(visibleIds(homeArrangement(undefined))).not.toContain(
@@ -53,6 +54,7 @@ describe('homeArrangement', () => {
       { toolId: TOOL_ID.library, size: '1x1', hidden: false },
       { toolId: TOOL_ID.drone, size: '1x1', hidden: false },
       { toolId: TOOL_ID.intonation, size: '1x1', hidden: false },
+      { toolId: TOOL_ID.earTrainer, size: '1x1', hidden: false },
       { toolId: TOOL_ID.practiceHistory, size: '1x1', hidden: true },
       { toolId: TOOL_ID.tuner, size: '1x1', hidden: true },
     ]);
@@ -76,7 +78,7 @@ describe('arrange accessibility actions', () => {
 
   it('offers move up but not move down on the last tile', () => {
     expect(
-      arrangeActions(DEFAULT_ARRANGEMENT, tile(TOOL_ID.intonation)).map(
+      arrangeActions(DEFAULT_ARRANGEMENT, tile(TOOL_ID.earTrainer)).map(
         (a) => a.name,
       ),
     ).toEqual([
@@ -110,6 +112,7 @@ describe('arrange accessibility actions', () => {
       TOOL_ID.stems,
       TOOL_ID.drone,
       TOOL_ID.intonation,
+      TOOL_ID.earTrainer,
       TOOL_ID.practiceHistory,
     ]);
     expect(
@@ -147,6 +150,7 @@ describe('arrange accessibility actions', () => {
       TOOL_ID.stems,
       TOOL_ID.drone,
       TOOL_ID.intonation,
+      TOOL_ID.earTrainer,
       TOOL_ID.metronome,
     ]);
   });
@@ -177,6 +181,7 @@ describe('Home tiles and More tools', () => {
         TOOL_ID.stems,
         TOOL_ID.drone,
         TOOL_ID.intonation,
+        TOOL_ID.earTrainer,
       ],
       more: [TOOL_ID.practiceHistory],
     });
@@ -189,6 +194,7 @@ describe('Home tiles and More tools', () => {
         TOOL_ID.library,
         TOOL_ID.drone,
         TOOL_ID.intonation,
+        TOOL_ID.earTrainer,
       ],
       more: [TOOL_ID.practiceHistory, TOOL_ID.stems],
     });
@@ -199,6 +205,7 @@ describe('Home tiles and More tools', () => {
         TOOL_ID.stems,
         TOOL_ID.drone,
         TOOL_ID.intonation,
+        TOOL_ID.earTrainer,
       ],
       more: [TOOL_ID.practiceHistory],
     });
