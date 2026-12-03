@@ -1,5 +1,5 @@
 import {
-  KEY_TONICS,
+  CHROMATIC_NAMES,
   modulo,
   SEMITONES_PER_OCTAVE,
   type Bounds,
@@ -27,7 +27,7 @@ export function octaveOf(note: number): number {
 }
 
 export function noteName(note: number): string {
-  const tonic = KEY_TONICS[pitchClassOf(note)];
+  const tonic = CHROMATIC_NAMES[pitchClassOf(note)];
   if (tonic === undefined) throw new Error(`No name for ${String(note)}`);
   return `${tonic}${String(octaveOf(note))}`;
 }

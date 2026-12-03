@@ -1,6 +1,9 @@
+import type { A4Range } from '@kitbag/core-design';
 import type { ToolHost } from '@kitbag/core-plugin-api';
+import type { ComponentType } from 'react';
 
-// Stand-ins for host API 1.3 (#825): swap each for its core-plugin-api export.
+// Every type and function here except CHROMATIC_NAMES stands in for a core-plugin-api
+// export of #825/#854; CHROMATIC_NAMES has no core-plugin-api equivalent yet.
 export type ToneVoice = number;
 export type ToneField =
   'sounding' | 'note' | 'interval' | 'voicing' | 'timbre' | 'level';
@@ -59,10 +62,6 @@ export interface ToolTone {
   readonly constants: ToneConstants;
 }
 
-export interface A4Range extends Bounds {
-  readonly default: number;
-}
-
 export interface ToolA4 {
   readonly useHz: () => number;
   readonly getHz: () => number;
@@ -75,7 +74,25 @@ export type DroneHost = Pick<ToolHost, 'store'> & {
   readonly a4: ToolA4;
 };
 
-export const KEY_TONICS = [
+export interface DroneSheetProps {
+  readonly onClose: () => void;
+}
+
+export interface DroneActions {
+  readonly play: () => void;
+  readonly stop: () => void;
+  readonly setRoot: (pitchClass: number) => void;
+}
+
+export interface ToolDrone {
+  readonly Sheet: ComponentType<DroneSheetProps>;
+  readonly actions: DroneActions;
+  readonly useOn: () => boolean;
+  readonly useRootMidi: () => number;
+  readonly useSummary: () => string;
+}
+
+export const CHROMATIC_NAMES = [
   'C',
   'C♯',
   'D',
@@ -89,7 +106,7 @@ export const KEY_TONICS = [
   'B♭',
   'B',
 ] as const;
-export type KeyTonic = (typeof KEY_TONICS)[number];
+export type ChromaticName = (typeof CHROMATIC_NAMES)[number];
 
 export const SEMITONES_PER_OCTAVE = 12;
 

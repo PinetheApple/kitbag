@@ -1,5 +1,4 @@
-export type CommandFailure = number | 'rejected';
-export type Command = () => Promise<number>;
+export type Command = () => Promise<unknown>;
 
 export interface CommandQueue {
   readonly send: (kind: string, command: Command) => void;
@@ -12,19 +11,15 @@ interface Waiting {
   command: Command;
 }
 
-export function createCommandQueue(
-  ok: number,
-  onResult: (failure: CommandFailure | null) => void,
-): CommandQueue {
+export function createCommandQueue(): CommandQueue {
   const waiting: Waiting[] = [];
   let running = false;
 
   async function runOne(command: Command): Promise<void> {
     try {
-      const result = await command();
-      onResult(result === ok ? null : result);
+      await command();
     } catch {
-      onResult('rejected');
+      // A rejected command ends only itself; the queue goes on.
     }
   }
 

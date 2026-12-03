@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  A4_DEFAULT,
-  BUSY,
-  CONSTANTS,
-  fakeHost,
-} from '../testing/fakeHost.test-helper.ts';
+import { BUSY, CONSTANTS, fakeHost } from '../testing/fakeHost.test-helper.ts';
 import { createDrone } from './droneStore.ts';
 
 const DRONE = CONSTANTS.voices.drone;
@@ -41,7 +36,6 @@ describe('the drone at rest', () => {
       fineCents: 0,
       level: CONSTANTS.defaultLevel,
       on: false,
-      lastError: null,
     });
   });
 
@@ -175,7 +169,6 @@ describe('octave and fine tune', () => {
     await fake.settle();
     fake.calls.length = 0;
     const before = state().note;
-    expect(drone.canStepOctave(1)).toBe(false);
     drone.actions.stepOctave(1);
     await fake.settle();
     expect(state().note).toBe(before);
@@ -187,8 +180,6 @@ describe('octave and fine tune', () => {
     const span = CONSTANTS.fineCentsBounds.max + 5;
     for (let step = 0; step < span; step += 1) drone.actions.stepFineCents(1);
     expect(state().fineCents).toBe(CONSTANTS.fineCentsBounds.max);
-    expect(drone.canStepFineCents(1)).toBe(false);
-    expect(drone.canStepFineCents(-1)).toBe(true);
   });
 
   it('hold the level inside the engine bounds', () => {
@@ -207,52 +198,51 @@ describe('octave and fine tune', () => {
 });
 
 describe('A4', () => {
-  it('reads and writes the one shared A4, never a copy', () => {
+  it('writes the one shared A4, never a copy', () => {
     const { fake, drone, state } = setup();
-    expect(drone.a4Hz()).toBe(A4_DEFAULT);
     drone.actions.setA4(SHARP_A4);
     expect(fake.a4Writes).toEqual([SHARP_A4]);
-    expect(drone.a4Hz()).toBe(SHARP_A4);
+    expect(fake.host.a4.getHz()).toBe(SHARP_A4);
     expect(Object.keys(state())).not.toContain('a4Hz');
   });
 
-  it('holds A4 inside the shared range and resets to its default', () => {
+  it('holds A4 inside the shared range', () => {
     const { fake, drone } = setup();
     drone.actions.setA4(fake.host.a4.range.max + 1);
-    drone.actions.resetA4();
-    expect(fake.a4Writes).toEqual([
-      fake.host.a4.range.max,
-      fake.host.a4.range.default,
-    ]);
+    expect(fake.a4Writes).toEqual([fake.host.a4.range.max]);
   });
 });
 
 describe('a failing engine', () => {
-  it('records the result and keeps what the user asked for', async () => {
+  it('shows Play again when the start fails, and a later Play starts', async () => {
     const { fake, drone, state } = setup();
     fake.answer(BUSY);
     drone.actions.play();
     await fake.settle();
-    expect(state().lastError).toBe(BUSY);
+    expect(state().on).toBe(false);
+    fake.answer(CONSTANTS.ok);
+    fake.calls.length = 0;
+    drone.actions.play();
+    await fake.settle();
     expect(state().on).toBe(true);
+    expect(fake.calls.at(-1)).toEqual(['start', DRONE]);
   });
 
-  it('records a rejected native call', async () => {
+  it('shows Play again when the start is rejected', async () => {
     const { fake, drone, state } = setup();
     fake.answer('reject');
-    drone.actions.stop();
+    drone.actions.play();
     await fake.settle();
-    expect(state().lastError).toBe('rejected');
+    expect(state().on).toBe(false);
   });
 
-  it('clears the error once a command succeeds', async () => {
+  it('keeps playing when only a setting fails', async () => {
     const { fake, drone, state } = setup();
+    drone.actions.play();
+    await fake.settle();
     fake.answer(BUSY);
     drone.actions.setLevel(HALF_UP);
     await fake.settle();
-    fake.answer(CONSTANTS.ok);
-    drone.actions.setLevel(HALF_UP);
-    await fake.settle();
-    expect(state().lastError).toBeNull();
+    expect(state().on).toBe(true);
   });
 });

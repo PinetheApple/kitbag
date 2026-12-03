@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { createCommandQueue, type CommandFailure } from './commandQueue.ts';
+import { createCommandQueue } from './commandQueue.ts';
 
 const OK = 0;
-const FAILED = 4;
 
 function deferred() {
   let resolve: (value: number) => void = () => undefined;
@@ -21,7 +20,7 @@ describe('createCommandQueue', () => {
   it('sends one command at a time, in order', async () => {
     const sent: string[] = [];
     const first = deferred();
-    const queue = createCommandQueue(OK, () => undefined);
+    const queue = createCommandQueue();
     queue.send('a', () => {
       sent.push('a');
       return first.promise;
@@ -40,7 +39,7 @@ describe('createCommandQueue', () => {
   it('replaces a waiting command of the same kind with the newer one', async () => {
     const sent: number[] = [];
     const first = deferred();
-    const queue = createCommandQueue(OK, () => undefined);
+    const queue = createCommandQueue();
     queue.send('level', () => first.promise);
     for (const level of [1, 2, 3])
       queue.send('level', () => {
@@ -55,7 +54,7 @@ describe('createCommandQueue', () => {
   it('never moves a command across a start or a stop', async () => {
     const sent: string[] = [];
     const first = deferred();
-    const queue = createCommandQueue(OK, () => undefined);
+    const queue = createCommandQueue();
     const record = (name: string) => () => {
       sent.push(name);
       return Promise.resolve(OK);
@@ -69,13 +68,15 @@ describe('createCommandQueue', () => {
     expect(sent).toEqual(['level 1', 'stop', 'level 2']);
   });
 
-  it('reports each result: a failure, a rejection, then OK as null', async () => {
-    const results: (CommandFailure | null)[] = [];
-    const queue = createCommandQueue(OK, (result) => results.push(result));
-    queue.send('a', () => Promise.resolve(FAILED));
-    queue.send('b', () => Promise.reject(new Error('gone')));
-    queue.send('c', () => Promise.resolve(OK));
+  it('keeps sending after a command rejects', async () => {
+    const sent: string[] = [];
+    const queue = createCommandQueue();
+    queue.sendInOrder('a', () => Promise.reject(new Error('gone')));
+    queue.sendInOrder('b', () => {
+      sent.push('b');
+      return Promise.resolve(OK);
+    });
     await flush();
-    expect(results).toEqual([FAILED, 'rejected', null]);
+    expect(sent).toEqual(['b']);
   });
 });

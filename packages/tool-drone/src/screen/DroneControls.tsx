@@ -10,7 +10,6 @@ import {
   space,
   StepControl,
   type SegmentOption,
-  type StepDelta,
 } from '@kitbag/core-design';
 import { useCallback, useMemo } from 'react';
 import { View } from 'react-native';
@@ -58,18 +57,6 @@ export function DroneControls({ onOpenA4 }: DroneControlsProps) {
     },
     [actions],
   );
-  const stepOctave = useCallback(
-    (delta: StepDelta) => {
-      actions.stepOctave(delta);
-    },
-    [actions],
-  );
-  const stepFineCents = useCallback(
-    (delta: StepDelta) => {
-      actions.stepFineCents(delta);
-    },
-    [actions],
-  );
   return (
     <View style={styles.controls}>
       <RootKeys pitchClass={pitchClassOf(note)} onSelect={actions.setRoot} />
@@ -96,7 +83,7 @@ export function DroneControls({ onOpenA4 }: DroneControlsProps) {
             label={ROW_LABEL.octave}
             value={String(octaveOf(note))}
             neighbourGapDp={STEPPER_GAPS}
-            onStep={stepOctave}
+            onStep={actions.stepOctave}
           />
         </EditRow>
         <EditRow label={ROW_LABEL.fineTune} singleLine>
@@ -106,7 +93,7 @@ export function DroneControls({ onOpenA4 }: DroneControlsProps) {
             value={fineTuneText(fineCents)}
             repeatOnHold
             neighbourGapDp={STEPPER_GAPS}
-            onStep={stepFineCents}
+            onStep={actions.stepFineCents}
           />
         </EditRow>
         <EditRow

@@ -28,9 +28,9 @@ function checked(node: { props: Record<string, unknown> }): boolean {
 
 describe('1a: the Drone off', () => {
   it('reads the root and voicing at arm’s length', async () => {
-    const { plugin, Panel } = setup();
-    plugin.drone.actions.setVoicing('rootFifth');
+    const { Panel } = setup();
     const screen = await mount(<Panel insets={INSETS} />);
+    await screen.tap('Root + 5th');
     expect(screen.has('Drone')).toBe(true);
     expect(screen.has('A3')).toBe(true);
     expect(screen.has('ROOT + 5TH · 220.0 HZ')).toBe(true);
@@ -71,12 +71,12 @@ describe('1a: the Drone off', () => {
   });
 
   it('only sets a root while off, without sounding', async () => {
-    const { fake, plugin, Panel } = setup();
+    const { fake, Panel } = setup();
     const screen = await mount(<Panel insets={INSETS} />);
     await screen.press('C');
     expect(screen.has('C3')).toBe(true);
     expect(fake.calls).toEqual([['setNote', DRONE, C3]]);
-    expect(plugin.drone.store.getState().on).toBe(false);
+    expect(screen.labelled('Play drone')).toHaveLength(1);
   });
 });
 
@@ -174,38 +174,36 @@ describe('both themes', () => {
 });
 
 describe('1d: the drone sheet inside a trainer', () => {
+  function sheet() {
+    const { fake, plugin } = setup();
+    const { Sheet } = plugin.drone;
+    const onClose = vi.fn();
+    return { fake, plugin, onClose, element: <Sheet onClose={onClose} /> };
+  }
+
   it('shows the panel with no readout and a Stop in its title', async () => {
-    const { plugin } = setup();
-    const { DroneSheet } = plugin;
+    const { plugin, element } = sheet();
     plugin.drone.actions.play();
-    const onOpenA4 = vi.fn();
-    const screen = await mount(
-      <DroneSheet
-        visible
-        bottomInset={0}
-        onDismiss={vi.fn()}
-        onOpenA4={onOpenA4}
-      />,
-    );
+    const screen = await mount(element);
     expect(screen.has('Drone')).toBe(true);
     expect(screen.has('Stop drone')).toBe(true);
     expect(screen.has('A3')).toBe(false);
     expect(screen.labelled('A')).toHaveLength(1);
+  });
+
+  it('opens the shared A4 sheet over itself', async () => {
+    const { fake, element } = sheet();
+    const screen = await mount(element);
     await screen.press('A4 reference, 440 hertz');
-    expect(onOpenA4).toHaveBeenCalledOnce();
+    expect(screen.has('415–466 Hz · also sets the Tuner')).toBe(true);
+    expect(screen.labelled('A')).toHaveLength(1);
+    await screen.adjust('A4 reference', 'increment');
+    expect(fake.a4Writes).toEqual([441]);
   });
 
   it('shows an A4 the Tuner sets', async () => {
-    const { fake, plugin } = setup();
-    const { DroneSheet } = plugin;
-    const screen = await mount(
-      <DroneSheet
-        visible
-        bottomInset={0}
-        onDismiss={vi.fn()}
-        onOpenA4={vi.fn()}
-      />,
-    );
+    const { fake, element } = sheet();
+    const screen = await mount(element);
     await screen.run(() => {
       fake.host.a4.setHz(SHARP_A4);
     });
@@ -213,19 +211,38 @@ describe('1d: the drone sheet inside a trainer', () => {
   });
 
   it('plays and stops from its title', async () => {
-    const { fake, plugin } = setup();
-    const { DroneSheet } = plugin;
-    const screen = await mount(
-      <DroneSheet
-        visible
-        bottomInset={0}
-        onDismiss={vi.fn()}
-        onOpenA4={vi.fn()}
-      />,
-    );
+    const { fake, element } = sheet();
+    const screen = await mount(element);
     await screen.tap('Play drone');
     expect(fake.calls.at(-1)).toEqual(['start', DRONE]);
     await screen.tap('Stop drone');
     expect(fake.calls.at(-1)).toEqual(['stop', DRONE]);
+  });
+
+  it('closes through onClose once dismissed', async () => {
+    const { onClose, element } = sheet();
+    const screen = await mount(element);
+    await screen.press('Close drone');
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+});
+
+describe('the published drone', () => {
+  it('plays from its actions, and the panel shows it on', async () => {
+    const { plugin, Panel } = setup();
+    plugin.drone.actions.play();
+    const screen = await mount(<Panel insets={INSETS} />);
+    expect(screen.labelled('Stop drone')).toHaveLength(1);
+    await screen.run(() => {
+      plugin.drone.actions.stop();
+    });
+    expect(screen.labelled('Play drone')).toHaveLength(1);
+  });
+
+  it('sets the root from its actions, as the panel shows it', async () => {
+    const { plugin, Panel } = setup();
+    plugin.drone.actions.setRoot(0);
+    const screen = await mount(<Panel insets={INSETS} />);
+    expect(screen.has('C3')).toBe(true);
   });
 });

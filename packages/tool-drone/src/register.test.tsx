@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
 import { register } from './register.tsx';
-import { fakeHost } from './testing/fakeHost.test-helper.ts';
+import { CONSTANTS, fakeHost } from './testing/fakeHost.test-helper.ts';
 import { mount } from './testing/harness.test-helper.tsx';
 
-function Subtext({ use }: { readonly use: () => string }) {
-  return <>{use()}</>;
+const INSETS = { top: 0, bottom: 0 };
+const C_PITCH_CLASS = 0;
+const C3 = 48;
+
+function Read({ use }: { readonly use: () => string | number | boolean }) {
+  return <>{String(use())}</>;
 }
 
 describe('register', () => {
@@ -25,16 +29,51 @@ describe('register', () => {
     ]);
   });
 
-  it('gives Home the root and voicing the drone holds', async () => {
-    const plugin = register(fakeHost().host);
-    plugin.drone.actions.setVoicing('rootFifth');
-    const home = await mount(<Subtext use={plugin.useHomeSubtext} />);
-    expect(home.root.findByType(Subtext).children).toEqual(['A3 · root + 5th']);
+  it('publishes the drone in the host shape', () => {
+    const { drone } = register(fakeHost().host);
+    expect(Object.keys(drone).sort()).toEqual([
+      'Sheet',
+      'actions',
+      'useOn',
+      'useRootMidi',
+      'useSummary',
+    ]);
+    expect(Object.keys(drone.actions).sort()).toEqual([
+      'play',
+      'setRoot',
+      'stop',
+    ]);
   });
 
-  it('keeps one drone per registration, outliving any screen', () => {
+  it('reads the drone the panel drives', async () => {
     const plugin = register(fakeHost().host);
-    plugin.drone.actions.play();
-    expect(plugin.drone.store.getState().on).toBe(true);
+    const { drone } = plugin;
+    const Panel = plugin.screens.panel;
+    const screen = await mount(
+      <>
+        <Panel insets={INSETS} />
+        <Read use={drone.useOn} />
+        <Read use={drone.useRootMidi} />
+        <Read use={drone.useSummary} />
+      </>,
+    );
+    const reads = () =>
+      screen.root.findAllByType(Read).map((node) => node.children[0]);
+    expect(reads()).toEqual([
+      'false',
+      String(CONSTANTS.defaultNote),
+      'A3 · root',
+    ]);
+    await screen.press('Play drone');
+    await screen.tap('Root + 5th');
+    await screen.run(() => {
+      drone.actions.setRoot(C_PITCH_CLASS);
+    });
+    expect(reads()).toEqual(['true', String(C3), 'C3 · root + 5th']);
+  });
+
+  it('gives Home the same summary', () => {
+    const plugin = register(fakeHost().host);
+    expect(plugin.useHomeSubtext).toBe(plugin.drone.useSummary);
   });
 });

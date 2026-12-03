@@ -1,7 +1,7 @@
 import type { ToolStore } from '@kitbag/core-plugin-api';
 
 import type { DroneHost } from '../toneHost.ts';
-import { createCommandQueue, type CommandFailure } from './commandQueue.ts';
+import { createCommandQueue } from './commandQueue.ts';
 import { clampTo, octaveStepped, withPitchClass } from './pitch.ts';
 import type { DroneVoicing } from './voicings.ts';
 
@@ -15,10 +15,9 @@ export interface DroneState {
   readonly fineCents: number;
   readonly level: number;
   readonly on: boolean;
-  readonly lastError: CommandFailure | null;
 }
 
-export interface DroneActions {
+export interface DroneCommands {
   readonly play: () => void;
   readonly stop: () => void;
   readonly toggle: () => void;
@@ -29,15 +28,11 @@ export interface DroneActions {
   readonly stepFineCents: (step: number) => void;
   readonly setLevel: (level: number) => void;
   readonly setA4: (hz: number) => void;
-  readonly resetA4: () => void;
 }
 
 export interface Drone {
   readonly store: ToolStore<DroneState>;
-  readonly actions: DroneActions;
-  readonly canStepOctave: (step: number) => boolean;
-  readonly canStepFineCents: (step: number) => boolean;
-  readonly a4Hz: () => number;
+  readonly actions: DroneCommands;
 }
 
 export function createDrone(host: DroneHost): Drone {
@@ -54,11 +49,8 @@ export function createDrone(host: DroneHost): Drone {
     fineCents: 0,
     level: constants.defaultLevel,
     on: false,
-    lastError: null,
   });
-  const queue = createCommandQueue(constants.ok, (lastError) => {
-    store.setState({ lastError });
-  });
+  const queue = createCommandQueue();
 
   const sendNote = (note: number) => {
     queue.send('note', () => tone.setNote(voice, note));
@@ -93,7 +85,10 @@ export function createDrone(host: DroneHost): Drone {
     sendTimbre(state.timbre);
     sendFineCents(state.fineCents);
     sendLevel(state.level);
-    queue.sendInOrder('start', () => tone.start(voice));
+    queue.sendInOrder('start', async () => {
+      const started = await tone.start(voice).catch(() => null);
+      if (started !== constants.ok) store.setState({ on: false });
+    });
   };
   const stop = () => {
     store.setState({ on: false });
@@ -106,7 +101,7 @@ export function createDrone(host: DroneHost): Drone {
     sendNote(note);
   };
 
-  const actions: DroneActions = {
+  const actions: DroneCommands = {
     play,
     stop,
     toggle: () => {
@@ -144,18 +139,7 @@ export function createDrone(host: DroneHost): Drone {
     setA4: (hz) => {
       a4.setHz(clampTo(hz, a4.range));
     },
-    resetA4: () => {
-      a4.setHz(a4.range.default);
-    },
   };
 
-  return {
-    store,
-    actions,
-    canStepOctave: (step) =>
-      octaveStepped(store.getState().note, step, constants.noteBounds) !== null,
-    canStepFineCents: (step) =>
-      fineCentsAfter(step) !== store.getState().fineCents,
-    a4Hz: a4.getHz,
-  };
+  return { store, actions };
 }

@@ -9,14 +9,13 @@ import {
 import { useCallback } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { KEY_TONICS, type KeyTonic } from '../toneHost.ts';
+import { CHROMATIC_NAMES, type ChromaticName } from '../toneHost.ts';
 import { ROW_LABEL } from './droneCopy.ts';
 
 const KEY_HIT_SLOP = hitSlopFor(pitchKey.height, pitchKey.gap);
-const ROWS = Array.from(
-  { length: KEY_TONICS.length / pitchKey.columns },
-  (_, row) =>
-    KEY_TONICS.slice(row * pitchKey.columns, (row + 1) * pitchKey.columns),
+const KEYS = CHROMATIC_NAMES.map((name, pitchClass) => ({ name, pitchClass }));
+const ROWS = Array.from({ length: KEYS.length / pitchKey.columns }, (_, row) =>
+  KEYS.slice(row * pitchKey.columns, (row + 1) * pitchKey.columns),
 );
 
 const useStyles = createThemedStyles((theme) => ({
@@ -42,13 +41,13 @@ const useStyles = createThemedStyles((theme) => ({
 }));
 
 interface RootKeyProps {
-  readonly tonic: KeyTonic;
+  readonly name: ChromaticName;
   readonly pitchClass: number;
   readonly selected: boolean;
   readonly onSelect: (pitchClass: number) => void;
 }
 
-function RootKey({ tonic, pitchClass, selected, onSelect }: RootKeyProps) {
+function RootKey({ name, pitchClass, selected, onSelect }: RootKeyProps) {
   const styles = useStyles();
   const press = useCallback(() => {
     onSelect(pitchClass);
@@ -56,13 +55,13 @@ function RootKey({ tonic, pitchClass, selected, onSelect }: RootKeyProps) {
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityLabel={tonic}
+      accessibilityLabel={name}
       accessibilityState={{ checked: selected }}
       hitSlop={KEY_HIT_SLOP}
       style={[styles.key, selected && styles.keyOn]}
       onPress={press}
     >
-      <Text style={[styles.label, selected && styles.labelOn]}>{tonic}</Text>
+      <Text style={[styles.label, selected && styles.labelOn]}>{name}</Text>
     </Pressable>
   );
 }
@@ -80,20 +79,17 @@ export function RootKeys({ pitchClass, onSelect }: RootKeysProps) {
       accessibilityLabel={ROW_LABEL.root}
       style={styles.grid}
     >
-      {ROWS.map((tonics, row) => (
+      {ROWS.map((keys, row) => (
         <View key={row} style={styles.row}>
-          {tonics.map((tonic, column) => {
-            const at = row * pitchKey.columns + column;
-            return (
-              <RootKey
-                key={tonic}
-                tonic={tonic}
-                pitchClass={at}
-                selected={at === pitchClass}
-                onSelect={onSelect}
-              />
-            );
-          })}
+          {keys.map((key) => (
+            <RootKey
+              key={key.name}
+              name={key.name}
+              pitchClass={key.pitchClass}
+              selected={key.pitchClass === pitchClass}
+              onSelect={onSelect}
+            />
+          ))}
         </View>
       ))}
     </View>

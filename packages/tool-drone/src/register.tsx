@@ -1,45 +1,56 @@
+import { BridgedProvider } from '@kitbag/core-design';
 import type { ToolPlugin } from '@kitbag/core-plugin-api';
 import type { ComponentType } from 'react';
 
-import { createDrone, type Drone } from './logic/droneStore.ts';
+import { createDrone } from './logic/droneStore.ts';
 import { homeSubtext } from './logic/text.ts';
 import { manifest } from './manifest.ts';
 import { DroneContext, type DroneBinding } from './screen/DroneContext.tsx';
 import { DroneScreen, type DroneScreenProps } from './screen/DroneScreen.tsx';
-import { DroneSheet, type DroneSheetProps } from './screen/DroneSheet.tsx';
-import type { DroneHost } from './toneHost.ts';
+import { DroneSheet } from './screen/DroneSheet.tsx';
+import type { DroneHost, DroneSheetProps, ToolDrone } from './toneHost.ts';
 
 export interface DroneScreens {
   readonly panel: ComponentType<DroneScreenProps>;
 }
 
 export interface DronePlugin extends ToolPlugin {
-  readonly drone: Drone;
+  readonly drone: ToolDrone;
   readonly screens: DroneScreens;
-  readonly DroneSheet: ComponentType<DroneSheetProps>;
   readonly useHomeSubtext: () => string;
 }
 
 export function register(host: DroneHost): DronePlugin {
   const { id, name, icon } = manifest;
-  const drone = createDrone(host);
-  const binding: DroneBinding = { drone, host };
+  const { store, actions } = createDrone(host);
+  const binding: DroneBinding = { drone: { store, actions }, host };
   function DronePanel(props: DroneScreenProps) {
     return (
-      <DroneContext.Provider value={binding}>
+      <BridgedProvider context={DroneContext} value={binding}>
         <DroneScreen {...props} />
-      </DroneContext.Provider>
+      </BridgedProvider>
     );
   }
   function BoundDroneSheet(props: DroneSheetProps) {
     return (
-      <DroneContext.Provider value={binding}>
+      <BridgedProvider context={DroneContext} value={binding}>
         <DroneSheet {...props} />
-      </DroneContext.Provider>
+      </BridgedProvider>
     );
   }
-  const useHomeSubtext = () =>
-    drone.store((state) => homeSubtext(state.note, state.voicing));
+  const useSummary = () =>
+    store((state) => homeSubtext(state.note, state.voicing));
+  const drone: ToolDrone = {
+    Sheet: BoundDroneSheet,
+    actions: {
+      play: actions.play,
+      stop: actions.stop,
+      setRoot: actions.setRoot,
+    },
+    useOn: () => store((state) => state.on),
+    useRootMidi: () => store((state) => state.note),
+    useSummary,
+  };
   return {
     id,
     name,
@@ -47,7 +58,6 @@ export function register(host: DroneHost): DronePlugin {
     routes: [{ path: manifest.routes.home, screen: DronePanel }],
     drone,
     screens: { panel: DronePanel },
-    DroneSheet: BoundDroneSheet,
-    useHomeSubtext,
+    useHomeSubtext: useSummary,
   };
 }
