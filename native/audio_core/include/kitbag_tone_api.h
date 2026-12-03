@@ -19,6 +19,12 @@ extern "C" {
  * Defaults: KB_TONE_DEFAULT_NOTE, unison, KB_TONE_VOICING_ROOT,
  * KB_TONE_TIMBRE_SINE, KB_TONE_DEFAULT_LEVEL, no fine tune or detune.
  *
+ * Each timbre has its own envelope: a linear attack to full level, a decay
+ * toward its sustain level, and a linear release. Sine, Soft, Reed, Organ and
+ * Pad sustain at full level; Strings settle a little below it; Piano and Guitar
+ * decay toward silence while held. The drone voice skips the decay and holds
+ * full level until stopped, so a Piano or Guitar drone sustains like the rest.
+ *
  * Threads: kb_tone_set_detune_cents and kb_tone_is_sounding may be called from
  * any thread, a UI worklet included: detune is a lock-free atomic the callback
  * reads once per block; so may the kb_tone_get_* readbacks. Every other
@@ -64,9 +70,14 @@ typedef enum kb_tone_timbre {
   KB_TONE_TIMBRE_SOFT = 1,
   KB_TONE_TIMBRE_REED = 2,
   KB_TONE_TIMBRE_ORGAN = 3,
+  KB_TONE_TIMBRE_PIANO = 4,
+  KB_TONE_TIMBRE_PAD = 5,
+  KB_TONE_TIMBRE_GUITAR = 6,
+  KB_TONE_TIMBRE_STRINGS = 7,
 } kb_tone_timbre;
-#define KB_TONE_TIMBRES 4
-#define KB_TONE_TIMBRE_NAMES {"Sine", "Soft", "Reed", "Organ"}
+#define KB_TONE_TIMBRES 8
+#define KB_TONE_TIMBRE_NAMES \
+  {"Sine", "Soft", "Reed", "Organ", "Piano", "Pad", "Guitar", "Strings"}
 
 /* Pure intervals by semitone, unison to octave: interval i sounds
  * NUMERATORS[i] / DENOMINATORS[i] times the root. */

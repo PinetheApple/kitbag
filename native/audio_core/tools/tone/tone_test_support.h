@@ -59,6 +59,8 @@ void RunDetuneTests();
 void RunArticulationTests();
 void RunQueueTests();
 void RunAllocationTests();
+void RunEnvelopeShapeTests();
+void RunInstrumentTests();
 
 }  // namespace tone_test
 

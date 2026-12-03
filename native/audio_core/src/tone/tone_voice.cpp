@@ -11,8 +11,7 @@ namespace kitbag {
 namespace {
 
 constexpr double kTau = 2.0 * std::numbers::pi;
-constexpr double kAttackSeconds = 0.015;
-constexpr double kReleaseSeconds = 0.06;
+constexpr double kSettledGap = 1e-6;
 constexpr double kDipSeconds = 0.005;
 constexpr double kRampSeconds = 0.03;
 
@@ -42,12 +41,12 @@ void ToneVoice::Crossfade<Size>::Finish() {
   progress = 1.0;
 }
 
-void ToneVoice::Init(double sample_rate) {
+void ToneVoice::Init(double sample_rate, bool holds_peak) {
   sample_rate_ = sample_rate;
+  holds_peak_ = holds_peak;
   nyquist_hz_ = sample_rate / 2.0;
   ramp_step_ = 1.0 / (kRampSeconds * sample_rate);
-  attack_step_ = 1.0 / (kAttackSeconds * sample_rate);
-  release_step_ = 1.0 / (kReleaseSeconds * sample_rate);
+  TakeEnvelope(KB_TONE_TIMBRE_SINE);
   dip_rate_ = 1.0 / (kDipSeconds * sample_rate);
   detune_step_ = KB_TONE_DETUNE_CENTS_PER_SECOND / sample_rate;
   partials_.Retarget(tone::kTimbreTable[KB_TONE_TIMBRE_SINE]);
@@ -63,6 +62,7 @@ void ToneVoice::Begin(uint32_t token, uint64_t hold_frames, bool articulate) {
     dipping_ = true;
     dip_step_ = envelope_ * dip_rate_;
   }
+  if (!gate_) attacking_ = true;
   gate_ = true;
   hold_frames_ = hold_frames;
   token_ = token;
@@ -99,6 +99,15 @@ void ToneVoice::SetFineCents(double cents) {
 
 void ToneVoice::SetTimbre(int32_t timbre) {
   partials_.Retarget(tone::kTimbreTable[timbre]);
+  TakeEnvelope(timbre);
+}
+
+void ToneVoice::TakeEnvelope(int32_t timbre) {
+  const tone::Envelope& envelope = tone::kEnvelopeTable[timbre];
+  attack_step_ = 1.0 / (envelope.attack_seconds * sample_rate_);
+  decay_rate_ = -std::expm1(-1.0 / (envelope.decay_seconds * sample_rate_));
+  sustain_ = envelope.sustain;
+  release_step_ = 1.0 / (envelope.release_seconds * sample_rate_);
 }
 
 void ToneVoice::SetDetuneTarget(double cents) {
@@ -168,6 +177,7 @@ void ToneVoice::StepDip() {
   envelope_ = std::max(0.0, envelope_ - dip_step_);
   if (envelope_ > 0.0) return;
   dipping_ = false;
+  attacking_ = true;
   Adopt();
   SnapToTargets();
 }
@@ -184,9 +194,25 @@ void ToneVoice::StepEnvelope() {
       --hold_frames_;
     }
   }
-  envelope_ = gate_ ? std::min(1.0, envelope_ + attack_step_)
-                    : std::max(0.0, envelope_ - release_step_);
+  if (gate_) {
+    StepOpen();
+  } else {
+    envelope_ = std::max(0.0, envelope_ - release_step_);
+  }
   if (!sounding()) Adopt();
+}
+
+// The decay glides toward its target from either side, so a timbre change
+// mid-note moves the level without a step.
+void ToneVoice::StepOpen() {
+  if (attacking_) {
+    envelope_ = std::min(1.0, envelope_ + attack_step_);
+    attacking_ = envelope_ < 1.0;
+    return;
+  }
+  const double target = holds_peak_ ? 1.0 : sustain_;
+  envelope_ += (target - envelope_) * decay_rate_;
+  if (std::fabs(target - envelope_) < kSettledGap) envelope_ = target;
 }
 
 void ToneVoice::StepDetune() {

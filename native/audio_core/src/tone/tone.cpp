@@ -25,7 +25,9 @@ bool InRange(int32_t value, int32_t count) {
 }  // namespace
 
 Tone::Tone(uint32_t sample_rate) : sample_rate_(sample_rate) {
-  for (ToneVoice& voice : voices_) voice.Init(sample_rate_);
+  for (int32_t voice = 0; voice < kVoices; ++voice) {
+    voices_[voice].Init(sample_rate_, voice == KB_TONE_VOICE_DRONE);
+  }
 }
 
 kb_result Tone::Start(int32_t voice) {

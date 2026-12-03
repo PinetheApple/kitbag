@@ -17,7 +17,7 @@ class ToneVoice {
   static constexpr uint32_t kNoToken = 0;
   static constexpr uint64_t kSustain = UINT64_MAX;
 
-  void Init(double sample_rate);
+  void Init(double sample_rate, bool holds_peak);
 
   void Begin(uint32_t token, uint64_t hold_frames, bool articulate);
   void Stop();
@@ -60,6 +60,8 @@ class ToneVoice {
   void Retune();
   void StepControls();
   void StepEnvelope();
+  void StepOpen();
+  void TakeEnvelope(int32_t timbre);
   void StepDip();
   void StepDetune();
   double NextSample();
@@ -74,6 +76,9 @@ class ToneVoice {
   double ramp_step_ = 0.0;
   double attack_step_ = 0.0;
   double release_step_ = 0.0;
+  double decay_rate_ = 0.0;
+  double sustain_ = 1.0;
+  bool holds_peak_ = false;
   double dip_rate_ = 0.0;
   double dip_step_ = 0.0;
   double detune_step_ = 0.0;
@@ -96,6 +101,7 @@ class ToneVoice {
 
   bool gate_ = false;
   bool dipping_ = false;
+  bool attacking_ = true;
   double envelope_ = 0.0;
   uint64_t hold_frames_ = 0;
   uint32_t token_ = kNoToken;

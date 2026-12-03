@@ -37,13 +37,9 @@ void RunAllocationTests() {
 
 namespace {
 
-constexpr int kExpectedChecks = 151;
+constexpr int kExpectedChecks = 232;
 
-}  // namespace
-
-int main() {
-  using kitbag_test::g_checks;
-  using kitbag_test::g_failures;
+void RunAll() {
   tone_test::RunPitchTests();
   tone_test::RunClickTests();
   tone_test::RunLifecycleTests();
@@ -51,6 +47,16 @@ int main() {
   tone_test::RunArticulationTests();
   tone_test::RunQueueTests();
   tone_test::RunAllocationTests();
+  tone_test::RunEnvelopeShapeTests();
+  tone_test::RunInstrumentTests();
+}
+
+}  // namespace
+
+int main() {
+  using kitbag_test::g_checks;
+  using kitbag_test::g_failures;
+  RunAll();
   std::printf(
       "tone_verify: worst pitch error %.6f cents\n",
       tone_test::WorstPitchCents()

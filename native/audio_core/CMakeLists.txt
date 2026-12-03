@@ -565,7 +565,9 @@ if(KITBAG_BUILD_TOOLS)
     tools/tone/tone_test_lifecycle.cpp
     tools/tone/tone_test_detune.cpp
     tools/tone/tone_test_articulation.cpp
-    tools/tone/tone_test_queue.cpp)
+    tools/tone/tone_test_queue.cpp
+    tools/tone/tone_test_envelope.cpp
+    tools/tone/tone_test_instruments.cpp)
   target_include_directories(tone_verify PRIVATE tools)
   target_link_libraries(tone_verify PRIVATE kitbag_core Threads::Threads m)
 
