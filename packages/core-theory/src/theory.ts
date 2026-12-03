@@ -88,7 +88,7 @@ export const SHARP_NAMES = [
 ] as const;
 
 export const A4_MIDI = 69;
-const OCTAVE_OF_MIDI_ZERO = -1;
+export const OCTAVE_OF_MIDI_ZERO = -1;
 
 export function octaveOf(midi: number): number {
   'worklet';

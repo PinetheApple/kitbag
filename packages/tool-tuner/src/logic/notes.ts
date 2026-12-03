@@ -1,24 +1,13 @@
-import { modulo, SEMITONES_PER_OCTAVE } from '@kitbag/core-plugin-api';
+import {
+  modulo,
+  noteName as spelledNoteName,
+  OCTAVE_OF_MIDI_ZERO,
+  octaveOf,
+  SEMITONES_PER_OCTAVE,
+  SHARP_NAMES,
+} from '@kitbag/core-theory';
 
 // Worklet-safe: the frame callback names the target note on the UI thread.
-
-const PITCH_CLASSES = [
-  'C',
-  'C♯',
-  'D',
-  'D♯',
-  'E',
-  'F',
-  'F♯',
-  'G',
-  'G♯',
-  'A',
-  'A♯',
-  'B',
-] as const;
-
-// MIDI 60 is C4, so octave 0 starts at MIDI 12.
-const OCTAVE_OF_MIDI_ZERO = -1;
 
 function pitchClassIndex(midi: number): number {
   'worklet';
@@ -28,20 +17,12 @@ function pitchClassIndex(midi: number): number {
 /** Letter and accidental only, e.g. "G" or "F♯". */
 export function pitchClassName(midi: number): string {
   'worklet';
-  return PITCH_CLASSES[pitchClassIndex(midi)] ?? '';
+  return SHARP_NAMES[pitchClassIndex(midi)] ?? '';
 }
 
-export function octaveOf(midi: number): number {
-  'worklet';
-  return (
-    Math.floor(Math.round(midi) / SEMITONES_PER_OCTAVE) + OCTAVE_OF_MIDI_ZERO
-  );
-}
-
-/** Scientific pitch notation, e.g. 55 → "G3". */
 export function noteName(midi: number): string {
   'worklet';
-  return `${pitchClassName(midi)}${String(octaveOf(midi))}`;
+  return spelledNoteName(midi, SHARP_NAMES);
 }
 
 /** Screen-reader form, e.g. 54 → "F sharp 3". */
@@ -54,8 +35,8 @@ const NOTE_PATTERN = /^(?<letter>[A-G])(?<sharp>♯?)(?<octave>-?\d+)$/;
 /** Inverse of noteName. Throws on anything noteName would not produce. */
 export function parseNote(name: string): number {
   const groups = NOTE_PATTERN.exec(name)?.groups;
-  const pitchClass = PITCH_CLASSES.indexOf(
-    `${groups?.letter ?? ''}${groups?.sharp ?? ''}` as (typeof PITCH_CLASSES)[number],
+  const pitchClass = SHARP_NAMES.indexOf(
+    `${groups?.letter ?? ''}${groups?.sharp ?? ''}` as (typeof SHARP_NAMES)[number],
   );
   if (groups?.octave === undefined || pitchClass < 0) {
     throw new Error(`Not a note name: ${name}`);
