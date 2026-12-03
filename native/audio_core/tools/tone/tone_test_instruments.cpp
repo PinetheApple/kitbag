@@ -255,6 +255,51 @@ void TestTimbreSetting() {
   kb_engine_destroy(engine);
 }
 
+// Two identical engines, one switched: while the crossfade starts the switched
+// one still sounds almost all Piano, where a cut is all the new timbre at once.
+double NewShareAtSwitch(int32_t to, double prime_ms) {
+  constexpr double kSwitchAt = 0.15;
+  constexpr double kWindow = 0.001;
+  kb_engine* held = Voice(kDrone, KB_TONE_TIMBRE_PIANO);
+  kb_engine* switched = Voice(kDrone, KB_TONE_TIMBRE_PIANO);
+  if (held == nullptr || switched == nullptr) return 1e9;
+  for (kb_engine* engine : {held, switched}) {
+    kb_tone_start(engine, kDrone);
+    RenderMono(engine, kSwitchAt + prime_ms / 1000.0);
+  }
+  kb_tone_set_timbre(switched, kDrone, to);
+  const std::vector<float> kept = RenderMono(held, kWindow);
+  const std::vector<float> mono = RenderMono(switched, kWindow);
+  kb_engine_destroy(held);
+  kb_engine_destroy(switched);
+  double change = 0.0;
+  double power = 0.0;
+  for (size_t i = 0; i < kept.size(); ++i) {
+    change += (mono[i] - kept[i]) * (mono[i] - kept[i]);
+    power += double{kept[i]} * kept[i];
+  }
+  return std::sqrt(change / power);
+}
+
+void TestSwitchesBlend() {
+  constexpr double kMaxNewShare = 0.25;
+  for (const int32_t to :
+       {KB_TONE_TIMBRE_GUITAR, KB_TONE_TIMBRE_PAD, KB_TONE_TIMBRE_SINE}) {
+    double worst = 0.0;
+    for (const double prime_ms : kPrimeMs) {
+      worst = std::max(worst, NewShareAtSwitch(to, prime_ms));
+    }
+    const char* const names[] = KB_TONE_TIMBRE_NAMES;
+    Report(
+        worst <= kMaxNewShare,
+        "click: a held Piano drone still sounds as its switch to %s begins "
+        "(change %.2f)",
+        names[to],
+        worst
+    );
+  }
+}
+
 }  // namespace
 
 void RunInstrumentTests() {
@@ -263,6 +308,7 @@ void RunInstrumentTests() {
   TestDroneSustains();
   TestSwitchMidDecay();
   TestDroneSwitches();
+  TestSwitchesBlend();
 }
 
 }  // namespace tone_test

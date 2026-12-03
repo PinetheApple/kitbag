@@ -155,7 +155,8 @@ kb_tone_set_level(kb_engine* engine, int32_t voice, double level);
 typedef struct kb_tone_bank kb_tone_bank;
 /* Decodes directory (its instrument.txt and the FLAC files it lists) into
  * memory on the calling app thread. Takes no engine lock, so other engine calls
- * proceed during the decode; any thread, concurrently with any call.
+ * proceed during the decode; any thread, concurrently with any call except
+ * kb_engine_destroy of the same engine.
  * *out is NULL unless KB_OK. KB_ERROR_INVALID_ARGUMENT for a null argument or a
  * directory that is missing, malformed or undecodable. */
 KB_EXPORT kb_result kb_tone_decode_instrument(

@@ -1,4 +1,6 @@
+#include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -107,6 +109,12 @@ bool Loads(const std::string& folder) {
   return ok;
 }
 
+struct Banks {
+  std::string silent;
+  std::string tone;
+  std::string bad;
+};
+
 kb_tone_bank* Decode(kb_engine* engine, const std::string& folder) {
   static int stale = 0;
   auto* bank = reinterpret_cast<kb_tone_bank*>(&stale);
@@ -133,12 +141,31 @@ void CheckDecode(
   kb_tone_free_instrument(nullptr);
 }
 
-void CheckPublish(
-    kb_engine* engine,
-    const std::string& good,
-    const std::string& bad
-) {
-  constexpr int32_t kGuitar = KB_TONE_TIMBRE_GUITAR;
+std::string WriteToneBank(const std::string& folder) {
+  constexpr double kAmplitude = 16000.0;
+  constexpr double kHz = 261.63;
+  constexpr double kTau = 6.283185307179586;
+  std::filesystem::remove_all(folder);
+  std::filesystem::create_directories(folder);
+  std::ofstream(folder + "/instrument.txt") << Header() << kZone;
+  std::vector<int16_t> tone(kSecond);
+  for (uint32_t n = 0; n < kSecond; ++n) {
+    tone[n] =
+        static_cast<int16_t>(kAmplitude * std::sin(kTau * kHz * n / kRate));
+  }
+  WriteWav(folder + "/ok.wav", kRate, 1, tone);
+  return folder;
+}
+
+double HeldPeak(kb_engine* engine) {
+  constexpr double kSettleSeconds = 0.2;
+  constexpr double kWindowSeconds = 0.1;
+  RenderMono(engine, kSettleSeconds);
+  const std::vector<float> mono = RenderMono(engine, kWindowSeconds);
+  return Peak(mono, 0, mono.size());
+}
+
+void CheckRefused(kb_engine* engine, const std::string& good) {
   const kb_result sine = kb_tone_publish_instrument(
       engine,
       KB_TONE_TIMBRE_SINE,
@@ -146,29 +173,50 @@ void CheckPublish(
   );
   Check(
       sine == KB_ERROR_INVALID_ARGUMENT &&
-          kb_tone_publish_instrument(engine, kGuitar, nullptr) ==
+          kb_tone_publish_instrument(engine, KB_TONE_TIMBRE_GUITAR, nullptr) ==
               KB_ERROR_INVALID_ARGUMENT,
       "two-step: an unsampled timbre or a NULL bank is refused"
   );
-  Check(
-      kb_tone_publish_instrument(engine, kGuitar, Decode(engine, good)) ==
-              KB_OK &&
-          kb_tone_instrument_loaded(engine, kGuitar) == 1,
-      "two-step: publishing the decode loads the timbre"
-  );
-  Check(
-      kb_tone_publish_instrument(engine, kGuitar, Decode(engine, good)) ==
-              KB_OK &&
-          kb_tone_load_instrument(engine, kGuitar, bad.c_str()) == KB_OK,
-      "two-step: a loaded timbre takes no second bank"
-  );
 }
 
-void CheckTwoStep(const std::string& good, const std::string& bad) {
+// The banks differ audibly: a held note keeps sounding only while the first
+// (a tone) stays published over the second (silence).
+void CheckPublishOnce(kb_engine* engine, const Banks& banks) {
+  constexpr int32_t kGuitar = KB_TONE_TIMBRE_GUITAR;
+  constexpr int32_t kC4 = 60;
+  constexpr double kHeard = 0.05;
+  const kb_result first =
+      kb_tone_publish_instrument(engine, kGuitar, Decode(engine, banks.tone));
+  Check(
+      first == KB_OK && kb_tone_instrument_loaded(engine, kGuitar) == 1,
+      "two-step: publishing the decode loads the timbre"
+  );
+  kb_tone_set_timbre(engine, kNote, kGuitar);
+  kb_tone_set_note(engine, kNote, kC4);
+  kb_tone_start(engine, kNote);
+  const double before = HeldPeak(engine);
+  const kb_result second =
+      kb_tone_publish_instrument(engine, kGuitar, Decode(engine, banks.silent));
+  const kb_result load =
+      kb_tone_load_instrument(engine, kGuitar, banks.bad.c_str());
+  const double after = HeldPeak(engine);
+  char message[160];
+  std::snprintf(
+      message,
+      sizeof message,
+      "two-step: a loaded timbre keeps its first bank (peak %.3f, then %.3f)",
+      before,
+      after
+  );
+  Check(second == KB_OK && load == KB_OK && after > kHeard, message);
+}
+
+void CheckTwoStep(const Banks& banks) {
   kb_engine* engine = NewEngine();
   if (engine == nullptr) return;
-  CheckDecode(engine, good, bad);
-  CheckPublish(engine, good, bad);
+  CheckDecode(engine, banks.silent, banks.bad);
+  CheckRefused(engine, banks.silent);
+  CheckPublishOnce(engine, banks);
   kb_engine_destroy(engine);
 }
 
@@ -178,7 +226,7 @@ void RunSampleRejectTests() {
   const std::string folder = std::string(KITBAG_TEST_SCRATCH) + "/reject";
   const Case control{"control", Header() + kZone, {kGood}};
   Check(Loads(Write(folder, control)), "reject: the control bank loads");
-  CheckTwoStep(folder, folder + "-missing");
+  CheckTwoStep({folder, WriteToneBank(folder + "-tone"), folder + "-missing"});
   for (const auto& cases : {IndexCases(), ZoneCases()}) {
     for (const Case& c : cases) {
       const std::string message = std::string("reject: ") + c.what;
