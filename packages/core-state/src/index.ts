@@ -375,9 +375,9 @@ export {
   type InstrumentStoreDeps,
 } from './instrument/store.ts';
 export {
-  DEFAULT_INSTRUMENT,
-  INSTRUMENTS,
+  defaultInstrument,
   instrumentForTimbre,
+  instruments,
   instrumentOf,
 } from './instrument/catalogue.ts';
 export {

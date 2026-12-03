@@ -2,8 +2,8 @@ import { KB_TONE_TIMBRE } from '@kitbag/core-native';
 import { describe, expect, it } from 'vitest';
 
 import {
-  DEFAULT_INSTRUMENT,
-  INSTRUMENTS,
+  defaultInstrument,
+  instruments,
   instrumentAsset,
   instrumentForTimbre,
   instrumentOf,
@@ -23,7 +23,7 @@ const NOT_A_TIMBRE = 99;
 
 describe('the instrument catalogue', () => {
   it('offers the five drawn instruments, in order, named by the engine', () => {
-    expect(INSTRUMENTS.map(({ id, name }) => [id, name])).toEqual([
+    expect(instruments().map(({ id, name }) => [id, name])).toEqual([
       [PIANO, 'Piano'],
       [PAD, 'Pad'],
       [GUITAR, 'Guitar'],
@@ -33,13 +33,15 @@ describe('the instrument catalogue', () => {
   });
 
   it('marks only Piano and Guitar as fading to a quiet hold', () => {
-    expect(INSTRUMENTS.filter((i) => i.fadesToHold).map((i) => i.name)).toEqual(
-      ['Piano', 'Guitar'],
-    );
+    expect(
+      instruments()
+        .filter((i) => i.fadesToHold)
+        .map((i) => i.name),
+    ).toEqual(['Piano', 'Guitar']);
   });
 
   it('starts a fresh install on Piano', () => {
-    expect(DEFAULT_INSTRUMENT).toBe(PIANO);
+    expect(defaultInstrument()).toBe(PIANO);
   });
 
   it.each([
@@ -57,7 +59,7 @@ describe('the instrument catalogue', () => {
 
   it('refuses a value that is no timbre', () => {
     expect(instrumentForTimbre(NOT_A_TIMBRE)).toBeUndefined();
-    expect(instrumentOf(NOT_A_TIMBRE).id).toBe(DEFAULT_INSTRUMENT);
+    expect(instrumentOf(NOT_A_TIMBRE).id).toBe(defaultInstrument());
   });
 
   it('names the shipped asset folder after the instrument', () => {

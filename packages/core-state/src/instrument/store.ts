@@ -17,7 +17,7 @@ import {
   type Wait,
 } from '../tuner/commands.ts';
 import {
-  DEFAULT_INSTRUMENT,
+  defaultInstrument,
   instrumentAsset,
   instrumentForTimbre,
   instrumentOf,
@@ -36,11 +36,11 @@ export type InstrumentCommands = Pick<
 
 export const AUDITION_MS = 1000;
 
-const VOICES = Object.values(KB_TONE_VOICE);
-const NOTE_VOICE = KB_TONE_VOICE.KB_TONE_VOICE_NOTE;
-const UNISON = KB_TONE_INTERVAL_RATIOS.findIndex(
-  ({ numerator, denominator }) => numerator === denominator,
-);
+const voices = () => Object.values(KB_TONE_VOICE);
+const unison = () =>
+  KB_TONE_INTERVAL_RATIOS.findIndex(
+    ({ numerator, denominator }) => numerator === denominator,
+  );
 
 export interface InstrumentState {
   readonly instrument: number;
@@ -61,7 +61,9 @@ export interface InstrumentStoreDeps {
   readonly wait?: Wait;
 }
 
-const anyVoiceSounding = () => VOICES.some((voice) => readToneSounding(voice));
+const anyVoiceSounding = () =>
+  voices().some((voice) => readToneSounding(voice));
+const nativeCommands = (): InstrumentCommands => getKitbagCommands();
 
 function firstFailure(results: readonly number[]): number {
   return (
@@ -72,7 +74,7 @@ function firstFailure(results: readonly number[]): number {
 export function createInstrumentStore(
   deps: InstrumentStoreDeps = {},
 ): StoreApi<InstrumentStore> {
-  const commands = deps.commands ?? getKitbagCommands;
+  const commands = deps.commands ?? nativeCommands;
   const sounding = deps.sounding ?? anyVoiceSounding;
   const wait = deps.wait ?? busyRetryDelay;
   const queue = createCommandQueue();
@@ -99,7 +101,7 @@ export function createInstrumentStore(
       const id = get().instrument;
       await load(id);
       const results: number[] = [];
-      for (const voice of VOICES) {
+      for (const voice of voices()) {
         results.push(
           await sendWithBusyRetry(
             () => commands().toneSetTimbre(voice, id),
@@ -120,17 +122,15 @@ export function createInstrumentStore(
       await load(get().instrument);
       if (sounding()) return;
       const native = commands();
-      await native.toneSetNote(NOTE_VOICE, rootMidi);
-      await native.toneSetInterval(NOTE_VOICE, UNISON);
-      await native.toneSetVoicing(
-        NOTE_VOICE,
-        KB_TONE_VOICING.KB_TONE_VOICING_ROOT,
-      );
-      await native.tonePlay(NOTE_VOICE, AUDITION_MS);
+      const note = KB_TONE_VOICE.KB_TONE_VOICE_NOTE;
+      await native.toneSetNote(note, rootMidi);
+      await native.toneSetInterval(note, unison());
+      await native.toneSetVoicing(note, KB_TONE_VOICING.KB_TONE_VOICING_ROOT);
+      await native.tonePlay(note, AUDITION_MS);
     };
 
     return {
-      instrument: DEFAULT_INSTRUMENT,
+      instrument: defaultInstrument(),
       loaded: [],
       set: (timbre) => {
         const picked = instrumentForTimbre(timbre);
@@ -152,4 +152,16 @@ export function createInstrumentStore(
   });
 }
 
-export const instrumentStore = createInstrumentStore();
+type Store = StoreApi<InstrumentStore>;
+
+let shared: Store | undefined;
+const sharedStore = (): Store => (shared ??= createInstrumentStore());
+
+export const instrumentStore: Store = {
+  getState: () => sharedStore().getState(),
+  getInitialState: () => sharedStore().getInitialState(),
+  setState: ((...args: Parameters<Store['setState']>) => {
+    sharedStore().setState(...args);
+  }) as Store['setState'],
+  subscribe: (listener) => sharedStore().subscribe(listener),
+};
