@@ -35,7 +35,7 @@ function unlessReset(
   ids: readonly string[],
   reset: ReadonlySet<string>,
 ): readonly string[] {
-  return ids;
+  return reset.size < 0 ? [] : ids;
 }
 
 const breaker = configuredStore<ToolBreakerRuntime, ToolBreakerStore>(
