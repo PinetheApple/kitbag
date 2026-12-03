@@ -214,8 +214,9 @@ class InstalledToolLoaderTest {
   @Test
   fun `a withdrawn build is refused at load once the index has a replacement`() {
     install(TestTool.signed(key))
-    val replacement = TestTool.signed(key, TestTool.manifest(key.keyId).put("version", NEWER_VERSION))
-    val withdrawn = loader(status(revokedTools = listOf(build(installedSha()))), index = indexOf(replacement, NEWER_VERSION))
+    val replacement = TestTool.signed(key, TestTool.manifest(key.keyId).put("version", TestTool.NEWER_VERSION))
+    val index = indexOf(replacement, TestTool.NEWER_VERSION)
+    val withdrawn = loader(status(revokedTools = listOf(build(installedSha()))), index = index)
 
     assertEquals(ToolRejection.WITHDRAWN, rejectedWith { withdrawn.load(TestTool.ID) }?.rejection)
     assertTrue(native.handedOff.isEmpty())
@@ -224,9 +225,20 @@ class InstalledToolLoaderTest {
   }
 
   @Test
+  fun `a withdrawn build still loads when the index lists only an older build`() {
+    install(TestTool.signed(key))
+    val older = TestTool.signed(key, TestTool.manifest(key.keyId).put("version", TestTool.OLDER_VERSION))
+    val withdrawn = loader(status(revokedTools = listOf(build(installedSha()))), index = indexOf(older, TestTool.OLDER_VERSION))
+
+    withdrawn.load(TestTool.ID)
+
+    assertEquals(1, native.handedOff.size)
+  }
+
+  @Test
   fun `a tool the status file pauses is refused at load, whatever its version`() {
     val paused = loader(status(disabledTools = listOf(TestTool.ID)))
-    for (version in listOf(TestTool.VERSION, NEWER_VERSION)) {
+    for (version in listOf(TestTool.VERSION, TestTool.NEWER_VERSION)) {
       install(TestTool.signed(key, TestTool.manifest(key.keyId).put("version", version)))
 
       assertEquals(version, ToolRejection.PAUSED, rejectedWith { paused.load(TestTool.ID) }?.rejection)
@@ -237,10 +249,7 @@ class InstalledToolLoaderTest {
 
   @Test
   fun `an installed build for another runtime is refused at load as incompatible`() {
-    for (field in listOf(RULES.bytecodeVersionField) + RULES.runtimePackageFields) {
-      val manifest = TestTool.manifest(key.keyId)
-      val runtime = manifest.getJSONObject("runtime")
-      runtime.put(field, if (field == RULES.bytecodeVersionField) TestTool.BYTECODE_VERSION + 1 else OTHER_PACKAGE_VERSION)
+    for ((field, manifest) in TestTool.manifestsForOtherRuntimes(key.keyId)) {
       install(TestTool.signed(key, manifest))
 
       assertEquals(field, ToolRejection.INCOMPATIBLE, rejectedWith { loader.load(TestTool.ID) }?.rejection)
@@ -270,7 +279,5 @@ class InstalledToolLoaderTest {
 
   private companion object {
     const val MARKER_FILE = ".loading.json"
-    const val NEWER_VERSION = "2.0.0"
-    const val OTHER_PACKAGE_VERSION = "0.0.1"
   }
 }

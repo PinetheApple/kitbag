@@ -493,8 +493,7 @@ class ToolInstallerTest {
 
   @Test
   fun `a build for another runtime is incompatible`() {
-    val manifest = TestTool.manifest(key.keyId)
-    manifest.getJSONObject("runtime").put(RULES.runtimePackageFields.first(), "0.0.1")
+    val manifest = TestTool.manifestsForOtherRuntimes(key.keyId).getValue(RULES.runtimePackageFields.first())
 
     val listener = install(TestTool.signed(key, manifest))
 
@@ -516,7 +515,7 @@ class ToolInstallerTest {
     val index = TestIndex.of(key, TestIndex.entry(v1))
     val serving = installer(index, serving(v1))
 
-    val check = InstalledToolCheck(installed, RULES, TestTool.compatibility()) { ring }
+    val check = InstalledToolCheck(installed, RULES, TestTool.compatibility(), FixedTrust(ring))
     val lifecycles = ToolLifecycles(FixedTrust(ring)) { false }
     val catalogue = ToolCatalogueReader(check, serving, state, lifecycles).read()
 
@@ -536,7 +535,7 @@ class ToolInstallerTest {
   fun `reading the catalogue, lifecycles included, opens no connection`() {
     install(v1)
     val connector = serving(v1)
-    val check = InstalledToolCheck(installed, RULES, TestTool.compatibility()) { ring }
+    val check = InstalledToolCheck(installed, RULES, TestTool.compatibility(), FixedTrust(ring))
     val paused = ToolLifecycles(FixedTrust(ring, paused = setOf(TestTool.ID))) { false }
 
     val catalogue = ToolCatalogueReader(check, installer(TestIndex.of(key, TestIndex.entry(v1)), connector), state, paused).read()

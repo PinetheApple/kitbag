@@ -17,7 +17,7 @@ class ToolCatalogueMapsTest {
   private val installed = InstalledTools(root, RULES)
   private val key = TestToolKey.generate("catalogue-maps")
   private val ring = TestPins.ring(TestPins.tool(key, TestPins.CURRENT))
-  private val check = InstalledToolCheck(installed, RULES, TestTool.compatibility()) { ring }
+  private val check = InstalledToolCheck(installed, RULES, TestTool.compatibility(), FixedTrust(ring))
   private val maps = ToolCatalogueMaps(::JavaOnlyMap, ::JavaOnlyArray)
 
   private fun put(id: String, kbt: ByteArray) {

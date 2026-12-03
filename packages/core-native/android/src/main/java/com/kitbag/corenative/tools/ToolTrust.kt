@@ -28,6 +28,8 @@ internal class FileToolStatusStore(private val file: JsonStateFile) : ToolStatus
 internal interface ToolTrustState {
   val keys: ToolKeyRing
 
+  val pinnedKeys: ToolKeyRing
+
   fun revokes(id: String, version: String, manifestSha256: String): Boolean
 
   fun pauses(id: String): Boolean
@@ -39,8 +41,14 @@ internal fun ToolTrustState.refuseRevoked(tool: VerifiedTool) {
   }
 }
 
-internal fun ToolTrustState.isReplacement(entry: ToolIndexEntry?, manifestSha256: String?): Boolean =
-  entry != null && entry.manifestSha256 != manifestSha256 && !revokes(entry.id, entry.version, entry.manifestSha256)
+internal fun ToolTrustState.isReplacement(
+  entry: ToolIndexEntry?,
+  installed: ToolManifest?,
+  manifestSha256: String?,
+): Boolean =
+  entry != null && entry.manifestSha256 != manifestSha256 &&
+    (installed == null || ToolVersions.compare(entry.version, installed.version) >= 0) &&
+    !revokes(entry.id, entry.version, entry.manifestSha256)
 
 internal fun ToolTrustState.refusePaused(id: String) {
   if (pauses(id)) reject(ToolRejection.PAUSED, "$id is paused by the tool status file")
@@ -59,6 +67,8 @@ internal class ToolTrust(
   private var newest: ToolStatus = stored() ?: baked
 
   override val keys: ToolKeyRing get() = pinned.revoking(newest.revokedKeys)
+
+  override val pinnedKeys: ToolKeyRing get() = pinned
 
   override fun revokes(id: String, version: String, manifestSha256: String): Boolean =
     newest.revokes(id, version, manifestSha256)

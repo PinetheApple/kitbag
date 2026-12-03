@@ -201,6 +201,7 @@ internal class FixedTrust(
   override val keys: ToolKeyRing,
   private val paused: Set<String> = emptySet(),
   private val revoked: (RevokedToolBuild) -> Boolean = { false },
+  override val pinnedKeys: ToolKeyRing = keys,
 ) : ToolTrustState {
   override fun revokes(id: String, version: String, manifestSha256: String): Boolean =
     revoked(RevokedToolBuild(id, version, manifestSha256))
@@ -213,12 +214,21 @@ internal object TestTool {
   const val VERSION = "1.2.3"
   const val BYTECODE_VERSION = 96
   const val PACKAGE_VERSION = "1.0.0"
+  const val OLDER_VERSION = "1.0.0"
+  const val NEWER_VERSION = "2.0.0"
+  const val OTHER_PACKAGE_VERSION = "0.0.1"
   const val ASSET = "assets/data.json"
   val BYTECODE = "not really hermes bytecode".toByteArray()
   val ASSET_DATA = "{\"notes\":[60,64,67]}".toByteArray()
   val RUNTIME = ToolRuntime(BYTECODE_VERSION, RULES.runtimePackageFields.associateWith { PACKAGE_VERSION })
 
   fun compatibility() = ToolCompatibility(RULES, TestIndex.HOST_VERSION_CODE, RUNTIME)
+
+  fun manifestsForOtherRuntimes(keyId: String): Map<String, JSONObject> =
+    (listOf(RULES.bytecodeVersionField) + RULES.runtimePackageFields).associateWith { field ->
+      val other: Any = if (field == RULES.bytecodeVersionField) BYTECODE_VERSION + 1 else OTHER_PACKAGE_VERSION
+      manifest(keyId).apply { getJSONObject("runtime").put(field, other) }
+    }
 
   fun files(): List<ZipItem> = listOf(ZipItem(RULES.entryFile, BYTECODE), ZipItem(ASSET, ASSET_DATA))
 

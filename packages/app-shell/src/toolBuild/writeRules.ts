@@ -11,17 +11,25 @@ function rendered(value: unknown): string {
   return `${JSON.stringify(value, null, 2)}\n`;
 }
 
-const OUTPUTS: readonly (readonly [string, string])[] = [
-  [path.join(APP_SHELL_DIR, 'tool-bundle-rules.json'), rendered(BUNDLE_RULES)],
-  [path.join(APP_SHELL_DIR, 'tool-host-runtime.json'), rendered(hostRuntime())],
+const OUTPUTS: readonly (readonly [string, string, string])[] = [
+  [
+    path.join(APP_SHELL_DIR, 'tool-bundle-rules.json'),
+    rendered(BUNDLE_RULES),
+    'bundleRules.ts',
+  ],
+  [
+    path.join(APP_SHELL_DIR, 'tool-host-runtime.json'),
+    rendered(hostRuntime()),
+    'the installed runtime packages and hermesc',
+  ],
 ];
 
 if (process.argv.includes('--check')) {
-  for (const [file, expected] of OUTPUTS) {
+  for (const [file, expected, source] of OUTPUTS) {
     const current = existsSync(file) ? readFileSync(file, 'utf8') : '';
     if (current !== expected) {
       console.error(
-        `stale: ${file} does not match its source. Run: pnpm --filter @kitbag/app-shell generate`,
+        `stale: ${file} does not match ${source}. Run: pnpm --filter @kitbag/app-shell generate`,
       );
       process.exitCode = EXIT_STALE;
     }

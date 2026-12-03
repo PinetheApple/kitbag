@@ -10,14 +10,16 @@ class ToolLifecyclesTest {
   private val key = TestToolKey.generate("lifecycles")
   private val ring = TestPins.ring(TestPins.tool(key, TestPins.CURRENT))
   private val v1 = TestTool.signed(key)
-  private val v2 = TestTool.signed(key, TestTool.manifest(key.keyId).put("version", NEWER_VERSION))
+  private val v2 = TestTool.signed(key, TestTool.manifest(key.keyId).put("version", TestTool.NEWER_VERSION))
+  private val older = TestTool.signed(key, TestTool.manifest(key.keyId).put("version", TestTool.OLDER_VERSION))
   private val sound = installedState(v1, problem = null)
   private val incompatible = installedState(v1, ToolRejection.INCOMPATIBLE)
-  private val broken = InstalledToolState(TestTool.ID, null, v1.size.toLong(), ToolRejection.SIGNATURE, null)
+  private val broken = InstalledToolState(TestTool.ID, null, v1.size.toLong(), ToolRejection.SIGNATURE, null, keyRevoked = false)
+  private val keyRevoked = installedState(v1, ToolRejection.UNTRUSTED_KEY, keyRevoked = true)
 
-  private fun installedState(kbt: ByteArray, problem: ToolRejection?): InstalledToolState {
+  private fun installedState(kbt: ByteArray, problem: ToolRejection?, keyRevoked: Boolean = false): InstalledToolState {
     val tool = ToolVerifier(RULES, ring).verify(kbt, TestTool.ID, ToolKeyUse.LOAD)
-    return InstalledToolState(TestTool.ID, tool.manifestSha256, kbt.size.toLong(), problem, tool.manifest)
+    return InstalledToolState(TestTool.ID, tool.manifestSha256, kbt.size.toLong(), problem, tool.manifest, keyRevoked)
   }
 
   private fun index(vararg entries: JSONObject): ToolIndex =
@@ -63,15 +65,30 @@ class ToolLifecyclesTest {
   @Test
   fun `a withdrawn build has a replacement only when the index lists another build that is not withdrawn`() {
     val withdrawn = lifecycles(revoked = withdrawing(v1))
-    val replaced = mapOf(null to false, index(TestIndex.entry(v1)) to false, index(TestIndex.entry(v2, NEWER_VERSION)) to true)
+    val replaced = mapOf(
+      null to false,
+      index(TestIndex.entry(v1)) to false,
+      index(TestIndex.entry(older, TestTool.OLDER_VERSION)) to false,
+      index(TestIndex.entry(v2, TestTool.NEWER_VERSION)) to true,
+    )
 
     for ((listed, expected) in replaced) {
       val state = withdrawn.of(sound, listed)
       assertEquals(ToolLifecycle.WITHDRAWN, state?.lifecycle)
       assertEquals(listed?.tools?.map { it.version }.toString(), expected, state?.replacementAvailable)
     }
-    val bothWithdrawn = lifecycles(revoked = withdrawing(v1, v2)).of(sound, index(TestIndex.entry(v2, NEWER_VERSION)))
+    val bothWithdrawn = lifecycles(revoked = withdrawing(v1, v2)).of(sound, index(TestIndex.entry(v2, TestTool.NEWER_VERSION)))
     assertFalse(bothWithdrawn!!.replacementAvailable)
+  }
+
+  @Test
+  fun `a build whose signer was revoked is withdrawn, replaced only by a newer build in the index`() {
+    for ((listed, expected) in mapOf(null to false, index(TestIndex.entry(v2, TestTool.NEWER_VERSION)) to true)) {
+      val state = lifecycles().of(keyRevoked, listed)
+
+      assertEquals(ToolLifecycle.WITHDRAWN, state?.lifecycle)
+      assertEquals(expected, state?.replacementAvailable)
+    }
   }
 
   @Test
@@ -79,9 +96,5 @@ class ToolLifecyclesTest {
     assertNull(lifecycles(revoked = { true }).of(broken, null))
     assertEquals(ToolLifecycle.STOPPED, lifecycles(stopped = setOf(TestTool.ID)).of(broken, null)?.lifecycle)
     assertEquals(ToolLifecycle.PAUSED_BY_KITBAG, lifecycles(paused = setOf(TestTool.ID)).of(broken, null)?.lifecycle)
-  }
-
-  private companion object {
-    const val NEWER_VERSION = "2.0.0"
   }
 }

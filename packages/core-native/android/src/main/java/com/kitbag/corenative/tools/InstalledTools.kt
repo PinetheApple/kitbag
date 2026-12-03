@@ -68,7 +68,7 @@ internal class InstalledToolLoader(
 
   private fun refuseReplacedWithdrawn(tool: VerifiedTool) {
     if (!trust.revokes(tool.id, tool.manifest.version, tool.manifestSha256)) return
-    if (trust.isReplacement(index()?.entry(tool.id), tool.manifestSha256)) {
+    if (trust.isReplacement(index()?.entry(tool.id), tool.manifest, tool.manifestSha256)) {
       reject(ToolRejection.WITHDRAWN, "${tool.id} ${tool.manifest.version} is withdrawn and the index lists its replacement")
     }
   }

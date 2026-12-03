@@ -94,7 +94,7 @@ class KitbagToolsModule(reactContext: ReactApplicationContext) : NativeKitbagToo
   }
   private val catalogue by lazy {
     ToolCatalogueReader(
-      installed = InstalledToolCheck(installed, rules, compatibility) { trust.keys },
+      installed = InstalledToolCheck(installed, rules, compatibility, trust),
       installer = installer,
       state = state,
       lifecycles = ToolLifecycles(trust, markers::isStopped),
