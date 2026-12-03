@@ -400,6 +400,60 @@ describe('Tune by ear', () => {
     expect(disabled(screen.byLabel('Start'))).toBe(false);
   });
 
+  it('leaves no tone sounding when the screen closes mid-start', async () => {
+    const screen = await mount();
+    const pending = deferred<number>();
+    screen.tone.setNote.mockImplementationOnce(() => pending.promise);
+    await screen.press('Start');
+    unmountScreen();
+    await act(async () => {
+      pending.resolve(OK);
+      await tick();
+    });
+    expect(screen.tone.start).not.toHaveBeenCalled();
+    expect(screen.drone?.actions.stop).toHaveBeenCalledOnce();
+  });
+
+  it('stops the tone it started after the screen closed', async () => {
+    const screen = await mount();
+    const pending = deferred<number>();
+    screen.tone.start.mockImplementationOnce(() => pending.promise);
+    await screen.press('Start');
+    unmountScreen();
+    const stopsBefore = screen.tone.stop.mock.calls.length;
+    await act(async () => {
+      pending.resolve(OK);
+      await tick();
+    });
+    expect(screen.tone.stop.mock.calls.length).toBe(stopsBefore + 1);
+  });
+
+  it('stops the drone it started when the session ends or the screen closes', async () => {
+    const screen = await mount();
+    await screen.press('Start');
+    await screen.press('Check');
+    await screen.press('Stop');
+    expect(screen.has('Session done')).toBe(true);
+    expect(screen.drone?.actions.stop).toHaveBeenCalledOnce();
+    await screen.press('Start');
+    unmountScreen();
+    expect(screen.drone?.actions.stop).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves a drone the user was already playing', async () => {
+    const screen = await mount();
+    act(() => {
+      screen.drone?.actions.play();
+    });
+    await screen.press('Start');
+    await screen.press('Check');
+    await screen.press('Stop');
+    await screen.press('Start');
+    unmountScreen();
+    expect(screen.drone?.actions.play).toHaveBeenCalledOnce();
+    expect(screen.drone?.actions.stop).not.toHaveBeenCalled();
+  });
+
   it('cannot start without Drone installed', async () => {
     const screen = await mount({ withDrone: false });
     expect(screen.has('Drone is not installed')).toBe(true);
