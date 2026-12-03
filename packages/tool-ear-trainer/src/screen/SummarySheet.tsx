@@ -10,7 +10,7 @@ import {
   textRoles,
   textStyle,
 } from '@kitbag/core-design';
-import type { Degree } from '@kitbag/core-plugin-api';
+import type { Degree } from '@kitbag/core-theory';
 import { Text, View } from 'react-native';
 
 import { degreeLabel, degreesText } from '../logic/labels.ts';

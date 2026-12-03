@@ -2482,7 +2482,7 @@ Flutter ones, because §9.4 was never about Dart.
 | Package | Role | May import |
 |---|---|---|
 | `app-shell` | Expo entrypoint, router, plugin registry, home hub, the `ToolHost` object, the listening UI | everything; only `src/app`, `src/compiledTools.ts`, `src/toolManifests.ts` (data-only manifests, so `HOME_TOOLS`' readers load no UI) and `runtime/transportRuntime.ts` (for the Metronome) import tool packages |
-| `core-plugin-api` | Abstract plugin contract and `ToolHost` — types only | `core-theory`, which it re-exports until #904 |
+| `core-plugin-api` | Abstract plugin contract and `ToolHost` — types only | nothing |
 | `core-theory` | Music theory: note names, octaves, key spelling. Every `core-*` package and tool may import it; downloadable tools get the host's copy | nothing |
 | `core-native` | **The only** package that touches JSI/TurboModules | `core-plugin-api`, `core-theory` |
 | `core-state` | Zustand stores, tool-owned ones through `createToolStore` (§13.4); the concrete DI layer | `core-native`, `core-db`, `core-plugin-api`, `core-theory` |

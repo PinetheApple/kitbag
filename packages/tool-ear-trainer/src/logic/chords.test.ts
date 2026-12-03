@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEGREES } from '@kitbag/core-plugin-api';
+import { DEGREES } from '@kitbag/core-theory';
 
 import { chordName, chordQuality, chordToneNames } from './chords.ts';
 

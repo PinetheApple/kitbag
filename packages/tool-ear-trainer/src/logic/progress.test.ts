@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Degree } from '@kitbag/core-plugin-api';
+import type { Degree } from '@kitbag/core-theory';
 
 import { daysAgo, NOW, record } from './history.test-helper.ts';
 import {
