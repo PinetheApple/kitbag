@@ -83,6 +83,15 @@ describe('tempoLine', () => {
     expect(text(line)).toBe('from tap tempo');
   });
 
+  it('names a typed tempo as typed', () => {
+    const line = tempoLine({
+      ...NO_LOOKUP,
+      bpm: SONG_BPM,
+      source: BPM_SOURCE.manual,
+    });
+    expect(text(line)).toBe('Typed');
+  });
+
   it('names every rung tried when all of them failed', () => {
     const line = tempoLine({
       ...NO_LOOKUP,
@@ -111,27 +120,6 @@ describe('tempoLine', () => {
   it('names only the library when that was the one rung tried', () => {
     const line = tempoLine({ ...NO_LOOKUP, tried: [BPM_SOURCE.library] });
     expect(text(line)).toBe('Not found · library');
-  });
-});
-
-describe('the source line without the old change cue', () => {
-  it.each(Object.values(BPM_SOURCE))(
-    'leaves %s with no tap to change tail',
-    (source) => {
-      const line = tempoLine({ ...NO_LOOKUP, bpm: SONG_BPM, source });
-      expect(line.tail).toBe('');
-      expect(text(line)).not.toMatch(/tap to change/);
-    },
-  );
-
-  it('leaves the taps line with no tap to change tail', () => {
-    const line = tempoLine({
-      ...NO_LOOKUP,
-      bpm: SONG_BPM,
-      source: BPM_SOURCE.tap,
-      tapCount: TAP_COUNT,
-    });
-    expect(line.tail).toBe('');
   });
 });
 

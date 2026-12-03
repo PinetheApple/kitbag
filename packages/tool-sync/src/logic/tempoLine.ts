@@ -28,9 +28,6 @@ export interface TempoLine {
 
 export const NO_TEMPO_NUMERAL = '––';
 export const SET_TEMPO_HINT = 'Tap the pad or the number to set it';
-export const TYPE_TEMPO_HINT = 'Tap to type a tempo';
-export const TEMPO_SHEET_A11Y_HINT =
-  'Opens the tempo sheet to type, tap, halve or double it';
 const LOOKING_UP = 'Looking up';
 const RUNG_NAME: Readonly<Record<LadderRung, string>> = {
   [BPM_SOURCE.library]: 'library',
