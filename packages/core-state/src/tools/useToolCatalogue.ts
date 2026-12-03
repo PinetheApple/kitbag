@@ -13,7 +13,7 @@ export function useToolCatalogue(builtIds: readonly string[]) {
     const sections = toolSections(builtIds, catalogue);
     return {
       sections,
-      on: onToolIds(sections, off, stopped),
+      on: onToolIds(sections, off, []),
       counts: toolCounts(sections, off, stopped),
     };
   }, [builtIds, catalogue, off, stopped]);

@@ -56,12 +56,14 @@ export function savedOnPhone(
   home: HomeTools,
 ): SavedArrangement | undefined {
   if (saved === undefined || !home.ready) return saved;
-  const kept = saved.filter((tile) => home.onPhone.includes(tile.toolId));
+  const kept = saved.filter((tile) => tile.toolId.length > 0);
   return kept.length === saved.length ? saved : kept;
 }
 
 function listedTest(tools: HomeToolList, isOn: ToolOnTest): ToolOnTest {
-  return (toolId) => isOn(toolId) && tools.some((tool) => tool.id === toolId);
+  return (toolId) =>
+    (isOn(toolId) || toolId.length > 0) &&
+    tools.some((tool) => tool.id === toolId);
 }
 
 export function shownArrangement(
