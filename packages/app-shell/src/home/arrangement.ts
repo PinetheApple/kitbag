@@ -21,12 +21,15 @@ import {
   type HomeToolEntry,
   type ToolOnTest,
 } from './registry.ts';
+import type { HomeTools } from './useHomeTools.ts';
 
 export type HomeArrangement = Arrangement<ToolTileSize>;
 export type HomeTile = ArrangedTile<ToolTileSize>;
 
-export const DEFAULT_ARRANGEMENT: HomeArrangement = HOME_TOOLS.flatMap(
-  (tool) =>
+export type HomeToolList = readonly HomeToolEntry[];
+
+export function defaultArrangement(tools: HomeToolList): HomeArrangement {
+  return tools.flatMap((tool) =>
     tool.layout === 'row'
       ? []
       : [
@@ -36,36 +39,65 @@ export const DEFAULT_ARRANGEMENT: HomeArrangement = HOME_TOOLS.flatMap(
             hidden: tool.shortcut === true,
           },
         ],
-);
+  );
+}
+
+export const DEFAULT_ARRANGEMENT = defaultArrangement(HOME_TOOLS);
 
 export function homeArrangement(
   saved: SavedArrangement | undefined,
+  tools: HomeToolList,
 ): HomeArrangement {
-  return reconcileArrangement(saved, DEFAULT_ARRANGEMENT, isToolTileSize);
+  return reconcileArrangement(saved, defaultArrangement(tools), isToolTileSize);
+}
+
+export function savedOnPhone(
+  saved: SavedArrangement | undefined,
+  home: HomeTools,
+): SavedArrangement | undefined {
+  if (saved === undefined || !home.ready) return saved;
+  const kept = saved.filter((tile) => home.onPhone.includes(tile.toolId));
+  return kept.length === saved.length ? saved : kept;
+}
+
+function listedTest(tools: HomeToolList, isOn: ToolOnTest): ToolOnTest {
+  return (toolId) => isOn(toolId) && tools.some((tool) => tool.id === toolId);
 }
 
 export function shownArrangement(
   saved: SavedArrangement | undefined,
+  tools: HomeToolList,
   isOn: ToolOnTest,
 ): HomeArrangement {
-  return tilesFor(homeArrangement(saved), isOn);
+  return tilesFor(homeArrangement(saved, tools), listedTest(tools, isOn));
 }
 
 export function arrangedWithOff(
   saved: SavedArrangement | undefined,
   edited: HomeArrangement,
+  tools: HomeToolList,
   isOn: ToolOnTest,
 ): HomeArrangement {
-  return withOffTiles(homeArrangement(saved), edited, isOn);
+  return withOffTiles(
+    homeArrangement(saved, tools),
+    edited,
+    listedTest(tools, isOn),
+  );
 }
 
-export function toolFor(tile: HomeTile): HomeToolEntry | undefined {
-  return HOME_TOOLS.find((tool) => tool.id === tile.toolId);
+export function toolFor(
+  tile: HomeTile,
+  tools: HomeToolList,
+): HomeToolEntry | undefined {
+  return tools.find((tool) => tool.id === tile.toolId);
 }
 
-export function moreTools(arrangement: HomeArrangement): BuiltTool[] {
+export function moreTools(
+  arrangement: HomeArrangement,
+  tools: HomeToolList,
+): BuiltTool[] {
   return hiddenTiles(arrangement)
-    .flatMap((tile) => toolFor(tile) ?? [])
+    .flatMap((tile) => toolFor(tile, tools) ?? [])
     .filter(hasHomeTile);
 }
 

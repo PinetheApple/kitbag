@@ -132,8 +132,19 @@ describe('reconcileArrangement', () => {
     ]);
   });
 
-  it('drops a tool that no longer exists', () => {
-    const saved = [tile('a'), tile('gone'), tile('b'), tile('c'), tile('d')];
+  it('keeps a tool the defaults do not list, in its place and size', () => {
+    const saved = [
+      tile('a'),
+      tile('later', 'wide'),
+      tile('b'),
+      tile('c'),
+      tile('d'),
+    ];
+    expect(reconcileArrangement(saved, DEFAULTS, isSize)).toEqual(saved);
+  });
+
+  it('drops a tool the defaults do not list when its size is not offered', () => {
+    const saved = [tile('a'), { toolId: 'later', size: 'huge', hidden: false }];
     expect(ids(reconcileArrangement(saved, DEFAULTS, isSize))).toEqual([
       'a',
       'b',

@@ -21,6 +21,23 @@ describe('last-used tool on the database', () => {
     expect(lastToolPreference(() => preferences).load()).toBe('tuner');
   });
 
+  it('remembers the tile of the tool it was saved for, and no other', () => {
+    const preferences = memoryPreferences();
+    const tile = { name: 'Drone', icon: 'sound', route: '/t/drone' };
+    lastToolPreference(() => preferences).saveTile('drone', tile);
+    const reloaded = lastToolPreference(() => preferences);
+    expect(reloaded.loadTile('drone')).toMatchObject(tile);
+    expect(reloaded.loadTile('chords')).toBeUndefined();
+  });
+
+  it('has no tile when the stored one cannot be read', async () => {
+    const preferences = memoryPreferences();
+    await preferences.set('last_tool_tile', '{"toolId":"drone"');
+    expect(
+      lastToolPreference(() => preferences).loadTile('drone'),
+    ).toBeUndefined();
+  });
+
   it('has nothing to continue, and does not throw, when the database will not open', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const persistence = lastToolPreference(() => {

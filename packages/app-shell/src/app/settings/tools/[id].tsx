@@ -12,6 +12,7 @@ export default function ToolPageRoute() {
       onBack={routes.back}
       onOptIn={routes.openToolDownloads}
       onRemoved={routes.toolRemoved}
+      onOpen={routes.openTool}
     />
   );
 }

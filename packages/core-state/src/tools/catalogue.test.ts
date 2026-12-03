@@ -13,6 +13,7 @@ import {
   DOWNLOAD_OFFER,
   downloadOffer,
   findTool,
+  installedHomeTile,
   isBrokenInstall,
   isInstalled,
   isListed,
@@ -63,6 +64,15 @@ describe('tool sections', () => {
     const sections = toolSections(BUILT, MIXED);
     expect(toolCounts(sections, [])).toEqual({ on: 3, toDownload: 2 });
     expect(toolCounts(sections, ['drone'])).toEqual({ on: 2, toDownload: 2 });
+  });
+
+  it('counts a tool the breaker stopped as off', () => {
+    const sections = toolSections(BUILT, MIXED);
+    expect(onToolIds(sections, [], ['drone'])).toEqual(BUILT);
+    expect(toolCounts(sections, [], ['drone'])).toEqual({
+      on: 2,
+      toDownload: 2,
+    });
   });
 
   it('applies the one-tool-on rule to built-in tools only', () => {
@@ -148,6 +158,34 @@ describe('a metronome extra', () => {
         installedManifest: manifest({ homeTile: null }),
       }),
     ).toBe(false);
+  });
+});
+
+describe('the Home tile of a downloaded tool', () => {
+  it('is the one an installed manifest declares', () => {
+    expect(
+      installedHomeTile({
+        ...tool('drone', '1.0.2'),
+        installedManifest: manifest(),
+      }),
+    ).toEqual({ label: 'Drone', route: '/t/drone' });
+  });
+
+  it('is none for a metronome extra, a listed tool or an install that no longer fits', () => {
+    expect(
+      installedHomeTile({
+        ...tool('clicks', '1.0.0'),
+        installedManifest: manifest({ homeTile: null }),
+      }),
+    ).toBeNull();
+    expect(installedHomeTile(tool('drone'))).toBeNull();
+    expect(
+      installedHomeTile({
+        ...tool('drone', '1.0.2'),
+        installedProblem: KB_TOOL_REJECTION.incompatible,
+        installedManifest: manifest(),
+      }),
+    ).toBeNull();
   });
 });
 
