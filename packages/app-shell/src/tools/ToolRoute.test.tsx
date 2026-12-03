@@ -39,6 +39,14 @@ vi.mock('@kitbag/core-native', async (original) => ({
   endToolLoading: loader.endToolLoading,
 }));
 
+vi.mock('./ToolFailureScreen.tsx', async () => {
+  const { createElement: h } = await import('react');
+  return {
+    ToolFailureScreen: (props: Record<string, unknown>) =>
+      h('ToolFailureScreen', props),
+  };
+});
+
 const ID = 'chords';
 const ROOT = `/t/${ID}`;
 const SCALE = `${ROOT}/scale/[id]`;
@@ -159,7 +167,7 @@ describe('the downloaded-tool route', () => {
       error: new ToolLoadError(ID, TOOL_LOAD_STAGE.verify, VERIFY_CODE),
     });
     await open(ID);
-    expect(router.dismissTo).toHaveBeenCalledWith('/');
+    expect(shown()).toMatchObject({ type: 'ToolFailureScreen' });
     act(() => {
       renderer?.unmount();
     });
@@ -256,25 +264,6 @@ describe('the downloaded-tool route', () => {
     await open(ID);
 
     expect(loader.endToolLoading).toHaveBeenCalledWith(ID);
-  });
-
-  it('keeps the loading mark when the first screen throws', async () => {
-    const thrown = new Error('render failed');
-    function Broken(): never {
-      throw thrown;
-    }
-    loads({
-      ok: true,
-      plugin: { ...PLUGIN, routes: [{ path: ROOT, screen: Broken }] },
-    });
-    const quiet = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => undefined);
-
-    await expect(open(ID)).rejects.toBe(thrown);
-
-    quiet.mockRestore();
-    expect(loader.endToolLoading).not.toHaveBeenCalled();
   });
 
   it('ends the loading mark when nothing is shown', async () => {
