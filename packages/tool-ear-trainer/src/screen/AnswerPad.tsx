@@ -10,7 +10,7 @@ import type { Degree } from '@kitbag/core-theory';
 import { useCallback } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { HEAR_AGAIN, RESULT_WORDS } from './earText.ts';
+import { HEAR_AGAIN, RESULT_WORDS, SOUNDING } from './earText.ts';
 import { PaddedRows } from './PaddedRows.tsx';
 import type { PadCellView } from './quizView.ts';
 
@@ -37,6 +37,11 @@ const useStyles = createThemedStyles((theme) => ({
     backgroundColor: theme.color.surface1,
   },
   again: { backgroundColor: theme.color.surface2 },
+  sounding: {
+    borderColor: theme.color.accentDim,
+    backgroundColor: theme.activeControlFill,
+  },
+  soundingInk: { color: theme.color[theme.accentInk] },
   off: { opacity: earTrainerPad.outOfPlay },
   right: {
     borderWidth: earTrainerPad.resultRing,
@@ -60,9 +65,15 @@ interface DegreeKeyProps {
   readonly onDegree: (degree: Degree) => void;
 }
 
+function valueOf({ mark, sounding }: PadCellView): string | null {
+  if (sounding) return SOUNDING;
+  return mark === null ? null : RESULT_WORDS[mark];
+}
+
 function DegreeKey({ view, onDegree }: DegreeKeyProps) {
   const styles = useStyles();
-  const { cell, mark, disabled } = view;
+  const { cell, mark, disabled, sounding } = view;
+  const value = valueOf(view);
   const press = useCallback(() => {
     onDegree(cell.degree);
   }, [onDegree, cell.degree]);
@@ -71,13 +82,12 @@ function DegreeKey({ view, onDegree }: DegreeKeyProps) {
       accessibilityRole="button"
       accessibilityLabel={`${cell.label}, ${cell.name}`}
       accessibilityState={{ disabled }}
-      {...(mark === null
-        ? {}
-        : { accessibilityValue: { text: RESULT_WORDS[mark] } })}
+      {...(value === null ? {} : { accessibilityValue: { text: value } })}
       disabled={disabled}
       style={[
         styles.cell,
         !cell.inPlay && styles.off,
+        sounding && styles.sounding,
         mark === null ? null : styles[mark],
       ]}
       onPress={press}
@@ -91,18 +101,23 @@ function DegreeKey({ view, onDegree }: DegreeKeyProps) {
           />
         </View>
       )}
-      <Text style={styles.degree}>{cell.label}</Text>
-      <Text style={styles.name}>{cell.name}</Text>
+      <Text style={[styles.degree, sounding && styles.soundingInk]}>
+        {cell.label}
+      </Text>
+      <Text style={[styles.name, sounding && styles.soundingInk]}>
+        {cell.name}
+      </Text>
     </Pressable>
   );
 }
 
 interface HearAgainKeyProps {
   readonly enabled: boolean;
+  readonly dimmed: boolean;
   readonly onPress: () => void;
 }
 
-function HearAgainKey({ enabled, onPress }: HearAgainKeyProps) {
+function HearAgainKey({ enabled, dimmed, onPress }: HearAgainKeyProps) {
   const styles = useStyles();
   return (
     <Pressable
@@ -110,7 +125,7 @@ function HearAgainKey({ enabled, onPress }: HearAgainKeyProps) {
       accessibilityLabel={HEAR_AGAIN}
       accessibilityState={{ disabled: !enabled }}
       disabled={!enabled}
-      style={[styles.cell, styles.again]}
+      style={[styles.cell, styles.again, dimmed && styles.off]}
       onPress={onPress}
     >
       <Icon name="play" size="sheetButton" color="text" />
@@ -122,6 +137,7 @@ function HearAgainKey({ enabled, onPress }: HearAgainKeyProps) {
 export interface AnswerPadProps {
   readonly cells: readonly PadCellView[];
   readonly canHearAgain: boolean;
+  readonly introducing: boolean;
   readonly onDegree: (degree: Degree) => void;
   readonly onHearAgain: () => void;
 }
@@ -129,6 +145,7 @@ export interface AnswerPadProps {
 export function AnswerPad({
   cells,
   canHearAgain,
+  introducing,
   onDegree,
   onHearAgain,
 }: AnswerPadProps) {
@@ -140,11 +157,15 @@ export function AnswerPad({
   const renderItem = useCallback(
     (item: PadItem) =>
       item.kind === 'again' ? (
-        <HearAgainKey enabled={canHearAgain} onPress={onHearAgain} />
+        <HearAgainKey
+          enabled={canHearAgain}
+          dimmed={introducing}
+          onPress={onHearAgain}
+        />
       ) : (
         <DegreeKey view={item.view} onDegree={onDegree} />
       ),
-    [canHearAgain, onHearAgain, onDegree],
+    [canHearAgain, introducing, onHearAgain, onDegree],
   );
   return (
     <View style={styles.pad}>

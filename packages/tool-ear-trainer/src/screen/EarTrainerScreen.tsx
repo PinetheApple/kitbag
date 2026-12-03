@@ -1,5 +1,6 @@
 import {
   AppBar,
+  Button,
   createThemedStyles,
   ListRow,
   space,
@@ -18,15 +19,17 @@ import { DroneMissingCard } from './DroneMissingCard.tsx';
 import {
   exerciseSubtitle,
   exerciseTitle,
+  PLAY_INTRO_AGAIN,
   startHint,
   TITLE,
 } from './earText.ts';
 import { ExerciseSheet } from './ExerciseSheet.tsx';
+import { IntroLadder } from './IntroLadder.tsx';
 import { isLive } from './phase.ts';
 import { rootName, rootNear } from './pitch.ts';
 import { QuizDock } from './QuizDock.tsx';
 import { QuizReadout } from './QuizReadout.tsx';
-import { padViews, readoutOf } from './quizView.ts';
+import { padViews, readoutOf, soundingDegrees } from './quizView.ts';
 import { StatLine } from './StatLine.tsx';
 import { SummarySheet } from './SummarySheet.tsx';
 import { referenceOf, useEarQuiz } from './useEarQuiz.ts';
@@ -41,6 +44,7 @@ const useStyles = createThemedStyles((theme) => ({
     paddingHorizontal: space.screenInset,
   },
   spacer: { flex: 1 },
+  centred: { alignItems: 'center' },
 }));
 
 export interface EarTrainerScreenProps {
@@ -81,8 +85,10 @@ export function EarTrainerScreen({
     onRecord,
   });
   const { state } = quiz;
-  const { session } = state;
+  const { session, intro } = state;
   const live = isLive(session);
+  const introducing = intro !== null;
+  const canReplayIntro = session.phase === 'asking' && !introducing;
   const shown = session.phase === 'idle' ? settings : session.settings;
   const idleReference = referenceOf(settings, drone);
   const reference = session.phase === 'idle' ? idleReference : state.reference;
@@ -125,6 +131,7 @@ export function EarTrainerScreen({
       on: drone.on,
     },
     instrument.name,
+    introducing,
   );
   const showMissing = !drone.installed && settings.reference === 'drone';
 
@@ -150,27 +157,47 @@ export function EarTrainerScreen({
         ) : null}
         <View style={styles.spacer} />
         <QuizReadout readout={readoutOf(state, shown, idleReference)} />
+        {intro !== null && intro.steps.length > 1 ? (
+          <IntroLadder steps={intro.steps} at={intro.at} />
+        ) : null}
+        {canReplayIntro ? (
+          <View style={styles.centred}>
+            <Button
+              size="small"
+              variant="ghost"
+              icon="reset"
+              iconSize="field"
+              label={PLAY_INTRO_AGAIN}
+              neighbourGapDp={space.sectionGap}
+              onPress={quiz.replayIntro}
+            />
+          </View>
+        ) : null}
         <View style={styles.spacer} />
         <StatLine tally={session.tally} />
         <AnswerPad
-          cells={padViews(session, shown)}
-          canHearAgain={live}
+          cells={padViews(session, shown, soundingDegrees(intro))}
+          canHearAgain={live && !introducing}
+          introducing={introducing}
           onDegree={onDegree}
           onHearAgain={quiz.hearAgain}
         />
       </ScrollView>
       <QuizDock
         phase={session.phase}
+        introducing={introducing}
         hint={startHint(idleReference, settings.kind)}
         bottomInset={insets.bottom}
         onStart={quiz.start}
         onEnd={quiz.end}
         onNext={quiz.next}
+        onSkipIntro={quiz.skipIntro}
       />
       <ExerciseSheet
         visible={sheetOpen}
         settings={settings}
         droneInstalled={drone.installed}
+        reference={idleReference}
         instruments={host.tone.constants.instruments}
         instrument={instrument}
         bottomInset={insets.bottom}

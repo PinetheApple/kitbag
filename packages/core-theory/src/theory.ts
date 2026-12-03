@@ -188,6 +188,20 @@ export function spellDegree(key: Key, degree: Degree): string {
   return `${letter}${accidental}`;
 }
 
+const ROMAN_NUMERALS: Readonly<Record<Degree, string>> = {
+  1: 'I',
+  2: 'II',
+  3: 'III',
+  4: 'IV',
+  5: 'V',
+  6: 'VI',
+  7: 'VII',
+};
+
+export function romanNumeral(degree: Degree): string {
+  return ROMAN_NUMERALS[degree];
+}
+
 export function scaleOf(key: Key): readonly string[] {
   return DEGREES.map((degree) => spellDegree(key, degree));
 }

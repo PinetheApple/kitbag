@@ -3,7 +3,7 @@ import type { EarSettings } from './settings.ts';
 import { percentRight } from './summary.ts';
 import type { Confusion, DegreeTally } from './tally.ts';
 
-export interface EarSessionRecord extends EarSettings {
+export interface EarSessionRecord extends Omit<EarSettings, 'intro'> {
   readonly id: string;
   readonly startedAt: number;
   readonly endedAt: number;
@@ -40,8 +40,14 @@ export function toRecord(
 ): EarSessionRecord | null {
   const { asked, right, bestStreak, byDegree, confusions } = session.tally;
   if (asked === 0) return null;
+  const { key, reference, kind, degrees, labels, length } = session.settings;
   return {
-    ...session.settings,
+    key,
+    reference,
+    kind,
+    degrees,
+    labels,
+    length,
     ...times,
     asked,
     right,

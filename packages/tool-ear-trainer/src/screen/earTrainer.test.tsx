@@ -59,8 +59,13 @@ function pick(value: number) {
 
 type Screen = Awaited<ReturnType<typeof mount>>;
 
-async function startAndListen(screen: Screen) {
+async function begin(screen: Screen) {
   await screen.press('Start');
+  await screen.press('Skip intro');
+}
+
+async function startAndListen(screen: Screen) {
+  await begin(screen);
   await flush(DRONE_LEAD_MS);
 }
 
@@ -84,7 +89,9 @@ describe('Ear trainer', () => {
     expect(
       screen.has('A note plays over the drone. Tap its degree in A major.'),
     ).toBe(true);
-    expect(screen.has('Plays the drone, then the first note.')).toBe(true);
+    expect(screen.has('Plays the drone, the intro, then the first note.')).toBe(
+      true,
+    );
     expect(screen.has('A major · notes')).toBe(true);
     expect(screen.has('Drone on A3 · Piano · degrees 1–7 · off')).toBe(true);
     expect(screen.has('0 of 0')).toBe(true);
@@ -102,7 +109,7 @@ describe('Ear trainer', () => {
 
   it('plays the drone, then the question over it', async () => {
     const screen = await mount();
-    await screen.press('Start');
+    await begin(screen);
     expect(screen.drone?.setRoot).toHaveBeenCalledWith(A_PITCH_CLASS);
     expect(screen.drone?.play).toHaveBeenCalledOnce();
     expect(screen.has('QUESTION 1 · LISTEN')).toBe(true);
@@ -225,14 +232,14 @@ describe('Ear trainer', () => {
     expect(screen.tone.stop).toHaveBeenCalledWith(NOTE_VOICE);
     expect(screen.tuner.start).not.toHaveBeenCalled();
     await screen.press('Again');
-    expect(screen.has('QUESTION 1 · LISTEN')).toBe(true);
+    expect(screen.has('Hear the key')).toBe(true);
     expect(screen.has('0 of 0')).toBe(true);
   });
 
   it('ends early, records nothing unanswered and compares with last week', async () => {
     const lastWeek = record('last-week', daysAgo(DAYS_BEFORE), LAST_WEEK);
     const screen = await mount({ state: { history: [lastWeek] } });
-    await screen.press('Start');
+    await begin(screen);
     await screen.press('End session');
     expect(screen.has('Name the degree')).toBe(true);
     expect(screen.store.getState().history).toHaveLength(1);
@@ -271,16 +278,31 @@ describe('Ear trainer', () => {
         'A cadence sets the key, then a note plays. Tap its degree in A major.',
       ),
     ).toBe(true);
-    expect(screen.has('Plays a cadence, then the first note.')).toBe(true);
+    expect(screen.has('Plays the intro, a cadence, then the first note.')).toBe(
+      true,
+    );
     expect(screen.has('Cadence · Piano · degrees 1–7')).toBe(true);
     await screen.press('Install Drone');
     expect(install).toHaveBeenCalledOnce();
     await screen.press('Start');
+    const intro = screen.intervals().length;
+    await screen.press('Skip intro');
     await flush(QUESTION_AFTER_CADENCE_MS - 1);
-    expect(screen.intervals()).toEqual([UNISON, FOURTH, FIFTH, UNISON]);
+    expect(screen.intervals().slice(intro)).toEqual([
+      UNISON,
+      FOURTH,
+      FIFTH,
+      UNISON,
+    ]);
     await flush(1);
-    expect(screen.intervals()).toEqual([UNISON, FOURTH, FIFTH, UNISON, FIFTH]);
-    expect(screen.voicings()).toEqual([
+    expect(screen.intervals().slice(intro)).toEqual([
+      UNISON,
+      FOURTH,
+      FIFTH,
+      UNISON,
+      FIFTH,
+    ]);
+    expect(screen.voicings().slice(intro)).toEqual([
       VOICINGS.major,
       VOICINGS.major,
       VOICINGS.major,
@@ -320,7 +342,7 @@ describe('Ear trainer', () => {
 
   it('plays nothing more once the session ends during the cadence', async () => {
     const screen = await mount({ withDrone: false });
-    await screen.press('Start');
+    await begin(screen);
     await flush(CADENCE_STEP_MS);
     const plays = screen.tone.play.mock.calls.length;
     expect(plays).toBeGreaterThan(0);
@@ -341,7 +363,7 @@ describe('Ear trainer', () => {
 
   it('plays nothing more once the screen closes during the cadence', async () => {
     const screen = await mount({ withDrone: false });
-    await screen.press('Start');
+    await begin(screen);
     await flush(CADENCE_STEP_MS);
     const plays = screen.tone.play.mock.calls.length;
     expect(plays).toBeGreaterThan(0);
@@ -362,8 +384,10 @@ describe('Ear trainer', () => {
       },
     });
     await screen.press('Start');
+    const intro = screen.voicings().length;
+    await screen.press('Skip intro');
     await flush(QUESTION_AFTER_CADENCE_MS);
-    expect(screen.voicings()).toEqual([
+    expect(screen.voicings().slice(intro)).toEqual([
       VOICINGS.minor,
       VOICINGS.minor,
       VOICINGS.major,

@@ -11,13 +11,15 @@ import type { EarSettings, Reference } from '../logic/settings.ts';
 import {
   IDLE_HEADLINE,
   idleIntro,
+  INTRO_HEADLINE,
+  introCaption,
   questionCaption,
   replayHint,
   rightCaption,
   wrongCaption,
 } from './earText.ts';
 import { answered } from './phase.ts';
-import type { QuizState } from './useEarQuiz.ts';
+import type { IntroView, QuizState } from './useEarQuiz.ts';
 
 export type CellMark = 'right' | 'wrong' | null;
 
@@ -25,6 +27,7 @@ export interface PadCellView {
   readonly cell: PadCell;
   readonly mark: CellMark;
   readonly disabled: boolean;
+  readonly sounding: boolean;
 }
 
 export type Readout =
@@ -34,6 +37,11 @@ export type Readout =
       readonly intro: string;
     }
   | { readonly kind: 'question'; readonly caption: string }
+  | {
+      readonly kind: 'intro';
+      readonly headline: string;
+      readonly caption: string;
+    }
   | {
       readonly kind: 'result';
       readonly value: string;
@@ -51,14 +59,20 @@ function markOf(session: EarSession, degree: Degree): CellMark {
   return session.answer === degree ? 'wrong' : null;
 }
 
+export function soundingDegrees(intro: IntroView | null): readonly Degree[] {
+  return intro?.steps[intro.at]?.sounding ?? [];
+}
+
 export function padViews(
   session: EarSession,
   settings: EarSettings,
+  sounding: readonly Degree[],
 ): readonly PadCellView[] {
   return padCells(settings, DEGREES).map((cell) => ({
     cell,
     mark: markOf(session, cell.degree),
     disabled: session.phase === 'asking' && !cell.inPlay,
+    sounding: sounding.includes(cell.degree),
   }));
 }
 
@@ -95,6 +109,14 @@ export function readoutOf(
 ): Readout {
   const { session, reference } = state;
   if (state.result !== null || session.phase === 'done') return BLANK;
+  if (state.intro !== null) {
+    const { kind, steps } = state.intro;
+    return {
+      kind: 'intro',
+      headline: INTRO_HEADLINE,
+      caption: introCaption(kind, session.settings.degrees, steps),
+    };
+  }
   if (session.phase === 'asking') {
     return {
       kind: 'question',

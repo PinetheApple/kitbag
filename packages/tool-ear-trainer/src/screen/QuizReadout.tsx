@@ -56,10 +56,12 @@ export function QuizReadout({ readout }: { readonly readout: Readout }) {
       </View>
     );
   }
-  if (readout.kind === 'question') {
+  if (readout.kind === 'question' || readout.kind === 'intro') {
+    const headline =
+      readout.kind === 'intro' ? readout.headline : QUESTION_HEADLINE;
     return (
       <View accessibilityLiveRegion="polite" style={styles.readout}>
-        <Text style={styles.headline}>{QUESTION_HEADLINE}</Text>
+        <Text style={styles.headline}>{headline}</Text>
         <View style={styles.captionRow}>
           <Text style={styles.caption}>{readout.caption}</Text>
           <Icon name="sound" size="action" color="text2" />

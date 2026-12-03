@@ -23,18 +23,27 @@ import type { ToneInstrument } from '@kitbag/core-plugin-api';
 import { useCallback, useMemo } from 'react';
 import { View } from 'react-native';
 
+import { introAvailable, introFor } from '../logic/intro.ts';
 import {
+  INTROS,
   LABEL_STYLES,
   QUESTION_KINDS,
   REFERENCES,
   SESSION_LENGTHS,
   toggleDegree,
   type EarSettings,
+  type Intro,
   type LabelStyle,
   type QuestionKind,
   type Reference,
 } from '../logic/settings.ts';
-import { INSTRUMENT_HINT, INSTRUMENT_LABEL, lengthLabel } from './earText.ts';
+import {
+  INSTRUMENT_HINT,
+  INSTRUMENT_LABEL,
+  introHint,
+  lengthLabel,
+  SESSION_INTRO_LABEL,
+} from './earText.ts';
 import { ChoiceGrid, type Choice } from './ChoiceGrid.tsx';
 import { keyAt, tonicPitchClass } from './pitch.ts';
 
@@ -49,6 +58,11 @@ const REFERENCE_NAMES: Readonly<Record<Reference, string>> = {
 const KIND_NAMES: Readonly<Record<QuestionKind, string>> = {
   notes: 'Notes',
   chords: 'Chords',
+};
+const INTRO_NAMES: Readonly<Record<Intro, string>> = {
+  root: 'Root',
+  degrees: 'Degrees',
+  cadence: 'Cadence',
 };
 const LABEL_NAMES: Readonly<Record<LabelStyle, string>> = {
   numbers: 'Numbers',
@@ -79,6 +93,15 @@ function referenceOptions(
   }));
 }
 
+function introOptions(reference: Reference): readonly SegmentOption<Intro>[] {
+  return INTROS.map((intro) => ({
+    value: intro,
+    label: INTRO_NAMES[intro],
+    accessibilityLabel: `${SESSION_INTRO_LABEL} ${INTRO_NAMES[intro]}`,
+    disabled: !introAvailable(intro, reference),
+  }));
+}
+
 function degreeOf(value: string): Degree | undefined {
   return DEGREES.find((degree) => String(degree) === value);
 }
@@ -91,6 +114,7 @@ export interface ExerciseSheetProps {
   readonly visible: boolean;
   readonly settings: EarSettings;
   readonly droneInstalled: boolean;
+  readonly reference: Reference;
   readonly instruments: readonly ToneInstrument[];
   readonly instrument: ToneInstrument;
   readonly bottomInset: number;
@@ -103,6 +127,7 @@ export function ExerciseSheet({
   visible,
   settings,
   droneInstalled,
+  reference,
   instruments,
   instrument,
   bottomInset,
@@ -139,6 +164,7 @@ export function ExerciseSheet({
     () => referenceOptions(droneInstalled),
     [droneInstalled],
   );
+  const intros = useMemo(() => introOptions(reference), [reference]);
 
   const pickKey = useCallback(
     (value: string) => {
@@ -187,6 +213,13 @@ export function ExerciseSheet({
     (value: string) => {
       const length = SESSION_LENGTHS.find((l) => String(l) === value);
       if (length !== undefined) onChange({ ...settings, length });
+    },
+    [onChange, settings],
+  );
+
+  const pickIntro = useCallback(
+    (intro: Intro) => {
+      onChange({ ...settings, intro });
     },
     [onChange, settings],
   );
@@ -267,6 +300,14 @@ export function ExerciseSheet({
           onSelect={pickInstrument}
         />
         <DockHint>{INSTRUMENT_HINT}</DockHint>
+        <SectionHeader label={SESSION_INTRO_LABEL} />
+        <SegmentedControl
+          options={intros}
+          selected={introFor(settings.intro, reference)}
+          accessibilityLabel={SESSION_INTRO_LABEL}
+          onSelect={pickIntro}
+        />
+        <DockHint>{introHint(settings.intro, settings, reference)}</DockHint>
         <Button label="Done" variant="primary" onPress={onDismiss} />
       </View>
     </Sheet>
