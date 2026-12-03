@@ -69,6 +69,7 @@ export interface Spec extends TurboModule {
   installTool(toolId: string, allowOlder: boolean): Promise<boolean>;
   cancelToolInstall(toolId: string): void;
   removeTool(toolId: string): Promise<void>;
+  checkToolStatus(): Promise<string>;
   readonly onToolInstall: CodegenTypes.EventEmitter<ToolInstallEvent>;
 }
 

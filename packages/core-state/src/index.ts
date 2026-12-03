@@ -303,6 +303,16 @@ export { newToolsOff, type ToolsHistory } from './tools/newTools.ts';
 export { useToolCatalogue } from './tools/useToolCatalogue.ts';
 export { useToolInstall } from './tools/useToolInstall.ts';
 export {
+  configureToolUpdateCheck,
+  createToolUpdateCheckStore,
+  getToolUpdateCheckStore,
+  UPDATE_CHECK,
+  type ToolUpdateCheckRuntime,
+  type ToolUpdateCheckStore,
+  type UpdateCheck,
+} from './toolUpdates/store.ts';
+export { useToolUpdateCheck } from './toolUpdates/useToolUpdateCheck.ts';
+export {
   configureToolBreaker,
   getToolBreakerStore,
   type ToolBreakerRuntime,

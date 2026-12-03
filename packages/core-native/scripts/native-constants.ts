@@ -209,6 +209,11 @@ export function collectConstants(sources: NativeSources): NativeConstants {
       'ToolLifecycle',
       'LIFECYCLE_PREFIX',
     ),
+    toolStatusChecks: parseKotlinCodeEnum(
+      sources.toolInstallCodes,
+      'ToolStatusCheck',
+      'STATUS_CHECK_PREFIX',
+    ),
     toolRefusalKey: parseCString(sources.toolEvalHeader, 'kToolRefusalKey'),
     toolRefusalDetailKey: parseCString(
       sources.toolEvalHeader,

@@ -6,6 +6,7 @@ import {
   KB_TOOL_INSTALL_STAGE,
   KB_TOOL_LIFECYCLE,
   KB_TOOL_REJECTION,
+  KB_TOOL_STATUS_CHECK,
 } from './generated/nativeConstants.gen.ts';
 import type {
   ToolCatalogue,
@@ -24,11 +25,12 @@ const tools = vi.hoisted(() => ({
   cancelToolInstall: vi.fn(),
   removeTool: vi.fn(),
   onToolInstall: vi.fn(),
+  checkToolStatus: vi.fn(),
 }));
 
 vi.mock('./NativeKitbagTools', () => ({ getKitbagTools: () => tools }));
 
-const { nativeToolInstaller, toolLifecycle } =
+const { checkToolStatus, nativeToolInstaller, toolLifecycle } =
   await import('./toolInstaller.ts');
 
 const EVENT: ToolInstallEvent = {
@@ -189,4 +191,13 @@ it('reads a tool’s lifecycle as a generated state, or null when it has none', 
   expect(
     toolLifecycle({ ...TOOL, lifecycle: 'TOOL_LIFECYCLE_NAPPING' }),
   ).toBeNull();
+});
+
+it('reads a status check as a generated outcome and refuses an unknown one', async () => {
+  tools.checkToolStatus.mockResolvedValueOnce(KB_TOOL_STATUS_CHECK.rejected);
+  tools.checkToolStatus.mockResolvedValueOnce('TOOL_STATUS_CHECK_MAYBE');
+
+  await expect(checkToolStatus()).resolves.toBe(KB_TOOL_STATUS_CHECK.rejected);
+  await expect(checkToolStatus()).rejects.toThrow('TOOL_STATUS_CHECK_MAYBE');
+  expect(tools.checkToolStatus).toHaveBeenCalledTimes(2);
 });

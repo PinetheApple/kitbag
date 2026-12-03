@@ -3,18 +3,15 @@ import {
   createThemedStyles,
   intonationMix,
   intonationStrip as strip,
-  intonationText,
   mix,
   mixHex,
   radius,
   size,
-  textStyle,
   useTheme,
   withAlpha,
 } from '@kitbag/core-design';
 import { useCallback, useMemo } from 'react';
 import {
-  Text,
   View,
   type AccessibilityActionEvent,
   type LayoutChangeEvent,
@@ -30,8 +27,8 @@ import Animated, {
 import Svg, { Line } from 'react-native-svg';
 
 import type { BandCents } from '../logic.ts';
-import { bandEdgeLabel, CENTRE_LABEL, STRIP_END_LABELS } from './earText.ts';
 import { NUDGE_CENTS, stripFraction } from './stripMath.ts';
+import { StripTicks } from './StripTicks.tsx';
 
 export interface StripResult {
   readonly centreCents: number;
@@ -144,20 +141,6 @@ const useStyles = createThemedStyles((theme) => ({
     borderRadius: radius.circle,
     boxShadow: `0 0 ${String(size.pegGlowBlur)}px ${withAlpha(theme.color.accent, mix.pegGlow)}`,
   },
-  ticks: { height: strip.tickHeight },
-  tick: {
-    ...textStyle(intonationText.tick),
-    position: 'absolute',
-    top: 0,
-    color: theme.color.text2,
-    transform: [{ translateX: '-50%' }],
-  },
-  tickStart: { left: 0, transform: [] },
-  tickEnd: { right: 0, transform: [] },
-  centreTick: {
-    ...textStyle(intonationText.centreTick),
-    color: theme.color.text,
-  },
 }));
 
 function DashedMark({
@@ -187,52 +170,6 @@ function bandPlaceOf(result: StripResult) {
     left: asPercent(stripFraction(result.centreCents - result.band)),
     right: asPercent(1 - stripFraction(result.centreCents + result.band)),
   };
-}
-
-function StripTicks({ result }: { readonly result: StripResult | null }) {
-  const styles = useStyles();
-  if (result === null) {
-    return (
-      <View style={styles.ticks}>
-        <Text style={[styles.tick, styles.tickStart]}>
-          {STRIP_END_LABELS.flat}
-        </Text>
-        <Text style={[styles.tick, styles.tickEnd]}>
-          {STRIP_END_LABELS.sharp}
-        </Text>
-      </View>
-    );
-  }
-  const { centreCents, band } = result;
-  return (
-    <View style={styles.ticks}>
-      <Text
-        style={[
-          styles.tick,
-          { left: asPercent(stripFraction(centreCents - band)) },
-        ]}
-      >
-        {bandEdgeLabel(band, -1)}
-      </Text>
-      <Text
-        style={[
-          styles.tick,
-          styles.centreTick,
-          { left: asPercent(stripFraction(centreCents)) },
-        ]}
-      >
-        {CENTRE_LABEL}
-      </Text>
-      <Text
-        style={[
-          styles.tick,
-          { left: asPercent(stripFraction(centreCents + band)) },
-        ]}
-      >
-        {bandEdgeLabel(band, 1)}
-      </Text>
-    </View>
-  );
 }
 
 export function DragStrip({

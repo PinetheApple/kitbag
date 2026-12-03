@@ -1,5 +1,10 @@
 import { space } from '@kitbag/core-design';
-import { DOWNLOAD_OFFER, type DownloadOffer } from '@kitbag/core-state';
+import { KB_TOOL_DOWNLOADS } from '@kitbag/core-native';
+import {
+  configureToolUpdateCheck,
+  DOWNLOAD_OFFER,
+  type DownloadOffer,
+} from '@kitbag/core-state';
 import { createElement } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -38,6 +43,13 @@ const more = vi.hoisted(() => {
   const none: MoreDownloads = { offer: null, data: {} };
   return { none, downloads: none };
 });
+
+const statusCheck = vi.hoisted(() => vi.fn());
+
+vi.mock('@kitbag/core-native', async (original) => ({
+  ...(await original<Record<string, unknown>>()),
+  checkToolStatus: statusCheck,
+}));
 
 const home = vi.hoisted(() => ({
   tiles: [] as { readonly id: string }[][],
@@ -163,6 +175,12 @@ vi.mock('./MoreToolsSheet.tsx', () => ({
     return null;
   },
 }));
+
+configureToolUpdateCheck({
+  downloads: () => Promise.resolve(KB_TOOL_DOWNLOADS.on),
+  checkStatus: statusCheck,
+  afterAccepted: () => Promise.resolve(),
+});
 
 const { HomeScreen } = await import('./HomeScreen.tsx');
 const { TOOL_ID } = await import('./registry.ts');
@@ -321,5 +339,16 @@ describe('HomeScreen Play along row', () => {
 
   it('says what Play along does while nothing is locked', () => {
     expect(syncSubtitle(undefined)).toBe(PLAY_ALONG_SUBTEXT);
+  });
+});
+
+describe('HomeScreen and the tool update check', () => {
+  it('never checks for tool updates when Home mounts', async () => {
+    renderRecorded(createElement(HomeScreen));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+
+    expect(statusCheck).not.toHaveBeenCalled();
   });
 });

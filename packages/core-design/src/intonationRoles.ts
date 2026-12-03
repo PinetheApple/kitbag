@@ -9,6 +9,7 @@ export const intonationStrip = {
   markInset: size.tunerCentreOverhang,
   targetLine: size.tunerCentreLine,
   tickHeight: 18,
+  tickInset: 2,
   reachAbove: size.tunerNeedleOverhang + size.tunerNeedleCap,
 } as const;
 

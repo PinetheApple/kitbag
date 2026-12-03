@@ -2,21 +2,38 @@ import {
   Badge,
   Card,
   createThemedStyles,
+  Icon,
+  iconSizes,
   rowLineHeight,
   space,
   textRoles,
   textStyle,
+  useTextIconScale,
   useTextScaled,
+  useTheme,
 } from '@kitbag/core-design';
 import { creditLinkText } from '@kitbag/core-state';
 import { useCallback } from 'react';
-import { Linking, Pressable, Text, View } from 'react-native';
+import {
+  Linking,
+  Pressable,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 
 import {
   NO_TEMPO_NUMERAL,
   shownBpm,
   type TempoLine,
 } from '../logic/tempoLine.ts';
+
+export const TYPE_TEMPO_HINT = 'Tap to type a tempo';
+export const TEMPO_SHEET_A11Y_HINT =
+  'Opens the tempo sheet to type, tap, halve or double it';
+
+const hintGlyphTop = (fontScale: number, iconScale: number): number =>
+  (rowLineHeight.subtitle * fontScale - iconSizes.action * iconScale) / 2;
 
 const useStyles = createThemedStyles((theme) => ({
   top: {
@@ -49,6 +66,12 @@ const useStyles = createThemedStyles((theme) => ({
     color: theme.color.text2,
   },
   rung: textStyle(textRoles.rowSubtitleStrong),
+  hint: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: space.chipGap,
+  },
+  hintText: { flexShrink: 1 },
   credit: {
     ...textStyle(textRoles.rowSubtitle),
     lineHeight: rowLineHeight.subtitle,
@@ -62,6 +85,26 @@ export interface BpmCardProps {
   readonly line: TempoLine;
   readonly newTrack: boolean;
   readonly onOpenTempo: () => void;
+}
+
+function TypeTempoHint() {
+  const styles = useStyles();
+  const theme = useTheme();
+  const iconScale = useTextIconScale();
+  const { fontScale } = useWindowDimensions();
+  return (
+    <View style={styles.hint}>
+      <View style={{ marginTop: hintGlyphTop(fontScale, iconScale) }}>
+        <Icon
+          name="edit"
+          size="action"
+          color={theme.accentInk}
+          scale={iconScale}
+        />
+      </View>
+      <Text style={[styles.line, styles.hintText]}>{TYPE_TEMPO_HINT}</Text>
+    </View>
+  );
 }
 
 function CreditLink({
@@ -97,7 +140,7 @@ export function BpmCard({ bpm, line, newTrack, onOpenTempo }: BpmCardProps) {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={spoken}
-        accessibilityHint="Opens the tempo sheet"
+        accessibilityHint={TEMPO_SHEET_A11Y_HINT}
         style={styles.top}
         onPress={onOpenTempo}
       >
@@ -115,6 +158,7 @@ export function BpmCard({ bpm, line, newTrack, onOpenTempo }: BpmCardProps) {
             <Text style={styles.rung}>{line.rung}</Text>
             {line.tail}
           </Text>
+          <TypeTempoHint />
         </View>
       </Pressable>
       {line.credit === null ? null : <CreditLink {...line.credit} />}

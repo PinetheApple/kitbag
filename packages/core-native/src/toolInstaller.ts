@@ -3,6 +3,7 @@ import {
   KB_TOOL_INSTALL_STAGE,
   KB_TOOL_LIFECYCLE,
   KB_TOOL_REJECTION,
+  KB_TOOL_STATUS_CHECK,
 } from './generated/nativeConstants.gen.ts';
 import {
   getKitbagTools,
@@ -56,20 +57,30 @@ export function toolLifecycle(tool: ToolCatalogueTool): ToolLifecycle | null {
   return { state, replacementAvailable: tool.replacementAvailable === true };
 }
 
-async function downloads(
+async function readKnownCode<T extends string>(
+  codes: Readonly<Record<string, T>>,
+  what: string,
   read: () => Promise<string>,
-): Promise<KB_TOOL_DOWNLOADS> {
+): Promise<T> {
   const value = await read();
-  const known = oneOf(KB_TOOL_DOWNLOADS, value);
-  if (known === undefined)
-    throw new Error(`unknown tool downloads state ${value}`);
-  return known;
+  const code = oneOf(codes, value);
+  if (code === undefined) throw new Error(`unknown ${what} ${value}`);
+  return code;
+}
+
+export function checkToolStatus(): Promise<KB_TOOL_STATUS_CHECK> {
+  return readKnownCode(KB_TOOL_STATUS_CHECK, 'tool status check', () =>
+    getKitbagTools().checkToolStatus(),
+  );
 }
 
 export function nativeToolInstaller(): NativeToolInstaller {
   const tools = getKitbagTools();
   return {
-    downloads: () => downloads(() => tools.toolDownloads()),
+    downloads: () =>
+      readKnownCode(KB_TOOL_DOWNLOADS, 'tool downloads state', () =>
+        tools.toolDownloads(),
+      ),
     setDownloads: (value) => tools.setToolDownloads(value),
     catalogue: () => tools.toolCatalogue(),
     install: (toolId, allowOlder) => tools.installTool(toolId, allowOlder),

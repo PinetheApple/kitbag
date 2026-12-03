@@ -533,13 +533,15 @@ class ToolInstallerTest {
   }
 
   @Test
-  fun `reading the catalogue, lifecycles included, opens no connection`() {
+  fun `start cleanup and reading the catalogue with lifecycles open no connection`() {
     install(v1)
     val connector = serving(v1)
     val check = InstalledToolCheck(installed, RULES, TestTool.compatibility(), FixedTrust(ring))
     val paused = ToolLifecycles(FixedTrust(ring, paused = setOf(TestTool.ID))) { false }
+    val started = installer(TestIndex.of(key, TestIndex.entry(v1)), connector)
 
-    val catalogue = ToolCatalogueReader(check, installer(TestIndex.of(key, TestIndex.entry(v1)), connector), state, paused).read()
+    started.cleanAtStart()
+    val catalogue = ToolCatalogueReader(check, started, state, paused).read()
 
     assertEquals(ToolLifecycle.PAUSED_BY_KITBAG, catalogue.lifecycles[TestTool.ID]?.lifecycle)
     assertTrue(connector.opened.isEmpty())
