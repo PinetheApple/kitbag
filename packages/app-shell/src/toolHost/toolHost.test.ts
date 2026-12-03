@@ -35,7 +35,7 @@ const haptics = vi.hoisted(() => ({
     Reject: 'reject',
     Segment_Tick: 'segment-tick',
   },
-  perform: vi.fn((_effect: string) => Promise.resolve()),
+  perform: vi.fn<(effect: string) => Promise<void>>(() => Promise.resolve()),
 }));
 
 vi.mock('expo-haptics', () => ({
