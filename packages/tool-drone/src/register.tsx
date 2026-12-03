@@ -18,8 +18,10 @@ export interface DroneScreens {
   readonly panel: ComponentType<DroneScreenProps>;
 }
 
+export type ProvidedDrone = ToolDrone & Required<Pick<ToolDrone, 'useVoicing'>>;
+
 export interface DronePlugin extends ToolPlugin {
-  readonly drone: ToolDrone;
+  readonly drone: ProvidedDrone;
   readonly screens: DroneScreens;
   readonly useHomeSubtext: () => string;
   readonly isOn: () => boolean;
@@ -49,7 +51,7 @@ export function register(host: DroneHost): DronePlugin {
       homeSubtext(state.note, state.voicing, instrument.name),
     );
   };
-  const drone: ToolDrone = {
+  const drone: ProvidedDrone = {
     Sheet: BoundDroneSheet,
     actions: {
       play: actions.play,

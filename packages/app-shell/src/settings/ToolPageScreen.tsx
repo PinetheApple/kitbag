@@ -3,7 +3,9 @@ import {
   findTool,
   INSTALL_START,
   installedHomeTile,
+  isStopped,
   NO_TOOL_DATA,
+  useToolBreaker,
   useToolCatalogue,
   useToolInstall,
 } from '@kitbag/core-state';
@@ -124,6 +126,7 @@ export function ToolPageScreen({
   const refresh = useToolInstall((s) => s.refresh);
   const switchTool = useSwitchTool();
   const { on } = useToolCatalogue(BUILT_TOOL_IDS);
+  const stopped = useToolBreaker((s) => s.stopped);
   const notice = useNotice();
   const tool = findTool(catalogue, toolId);
   const name = tool === undefined ? toolId : toolName(tool);
@@ -186,6 +189,7 @@ export function ToolPageScreen({
         job={job}
         data={data}
         on={on.includes(toolId)}
+        stopped={isStopped(tool, stopped)}
         onSwitch={handleSwitch}
         onDeleteData={actions.askDeleteData}
       />

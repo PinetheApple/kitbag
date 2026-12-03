@@ -1,4 +1,5 @@
 import {
+  KB_TOOL_LIFECYCLE,
   KB_TOOL_REJECTION,
   type ToolCatalogue,
   type ToolCatalogueTool,
@@ -146,6 +147,21 @@ describe('downloadedHomeTools', () => {
     const broken = { ...RECORDER, installedProblem: signature };
     const stale = { ...RECORDER, installedProblem: incompatible };
     expect(idsOf(broken, stale)).toEqual([]);
+  });
+
+  it('leaves out a tool Kitbag paused or withdrew with a replacement', () => {
+    const paused = { ...RECORDER, lifecycle: KB_TOOL_LIFECYCLE.pausedByKitbag };
+    const withdrawn = {
+      ...RECORDER,
+      lifecycle: KB_TOOL_LIFECYCLE.withdrawn,
+      replacementAvailable: true,
+    };
+    expect(idsOf(paused, withdrawn)).toEqual([]);
+  });
+
+  it('still lists a tool the breaker stopped, since Home hides it through the stopped list', () => {
+    const stopped = { ...RECORDER, lifecycle: KB_TOOL_LIFECYCLE.stopped };
+    expect(idsOf(stopped)).toEqual(['recorder']);
   });
 
   it('leaves out a tool that is only listed for download', () => {

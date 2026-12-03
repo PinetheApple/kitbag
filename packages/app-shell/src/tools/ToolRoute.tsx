@@ -1,9 +1,11 @@
 import {
   endToolLoading,
   type ToolCatalogue,
+  type ToolCatalogueTool,
+  type ToolInstalledManifest,
   type ToolLoadResult,
 } from '@kitbag/core-native';
-import { useLastTool, useToolInstall } from '@kitbag/core-state';
+import { isStopped, useLastTool, useToolInstall } from '@kitbag/core-state';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 
@@ -61,6 +63,14 @@ function useCatalogue() {
   return { catalogue, unreadable };
 }
 
+function loadableManifest(
+  tool: ToolCatalogueTool | undefined,
+): ToolInstalledManifest | undefined {
+  return tool === undefined || isStopped(tool)
+    ? undefined
+    : installedManifestOf(tool);
+}
+
 function useLoadEnded(
   id: string,
   result: ToolLoadResult | undefined,
@@ -95,7 +105,7 @@ export function ToolRoute() {
     catalogue === null
       ? undefined
       : findDownloadedTool(catalogue, BUILT_TOOL_IDS, id);
-  const manifest = installedManifestOf(tool);
+  const manifest = loadableManifest(tool);
   const shownFailure = tool === undefined ? null : catalogueFailure(tool);
   const result = useToolLoad(
     id,
