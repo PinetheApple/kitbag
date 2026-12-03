@@ -40,15 +40,27 @@ function sameLength(a: number | null, b: number | null): boolean {
   return Math.abs(a - b) <= SAME_SONG_DURATION_TOLERANCE_SEC;
 }
 
+const sameSongAndSource = (a: TrackIdentity, b: TrackIdentity) =>
+  sameSong(a.song, b.song) && a.source === b.source;
+
 export const sameIdentity = (
   a: TrackIdentity | undefined,
   b: TrackIdentity | undefined,
 ): boolean =>
   a === undefined || b === undefined
     ? a === b
-    : sameSong(a.song, b.song) &&
-      a.source === b.source &&
-      sameLength(a.lengthSeconds, b.lengthSeconds);
+    : sameSongAndSource(a, b) && sameLength(a.lengthSeconds, b.lengthSeconds);
+
+export const compatibleIdentity = (
+  a: TrackIdentity | undefined,
+  b: TrackIdentity | undefined,
+): boolean =>
+  a === undefined || b === undefined
+    ? a === b
+    : sameSongAndSource(a, b) &&
+      (a.lengthSeconds === null ||
+        b.lengthSeconds === null ||
+        sameLength(a.lengthSeconds, b.lengthSeconds));
 
 const presetIdentity = (preset: SongPreset): TrackIdentity | undefined =>
   preset.title === null || preset.source === null
