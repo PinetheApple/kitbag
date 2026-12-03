@@ -70,9 +70,10 @@ function textOf(node: ReactTestInstance | string): string {
 
 let mounted: ReactTestRenderer | undefined;
 
-async function mount(withDrone = true) {
-  const fakes = fakeHost(withDrone);
+async function mount(withDrone = true, droneAtRegister = withDrone) {
+  const fakes = fakeHost(droneAtRegister);
   const plugin = register(fakes.host);
+  fakes.switchDrone(withDrone);
   const route = plugin.routes[0];
   if (route === undefined) throw new Error('no route');
   const screen = route.screen as ComponentType<TuneByEarScreenProps>;
@@ -112,6 +113,7 @@ async function mount(withDrone = true) {
   if (store === undefined) throw new Error('no store');
   return {
     ...fakes,
+    drone: withDrone ? fakes.drone : undefined,
     store,
     texts,
     has: (text: string) => texts().includes(text),
@@ -397,6 +399,20 @@ describe('Tune by ear', () => {
     expect(disabled(screen.byLabel('Start'))).toBe(true);
     await screen.press('Start');
     expect(screen.tone.start).not.toHaveBeenCalled();
+  });
+
+  it('uses a Drone provided after register once the screen opens', async () => {
+    const screen = await mount(true, false);
+    expect(screen.has('Drone is not installed')).toBe(false);
+    await screen.press('Start');
+    expect(screen.drone?.actions.play).toHaveBeenCalledOnce();
+    expect(screen.tone.start).toHaveBeenCalledWith(NOTE_VOICE);
+  });
+
+  it('shows Drone missing when it is switched off before the screen opens', async () => {
+    const screen = await mount(false, true);
+    expect(screen.has('Drone is not installed')).toBe(true);
+    expect(disabled(screen.byLabel('Start'))).toBe(true);
   });
 
   it('offers both modes and keeps the choice', async () => {

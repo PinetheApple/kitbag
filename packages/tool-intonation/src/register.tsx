@@ -1,5 +1,5 @@
 import type { ToolPlugin } from '@kitbag/core-plugin-api';
-import { useCallback, type ComponentType } from 'react';
+import { useCallback, useState, type ComponentType } from 'react';
 
 import {
   INITIAL_STATE,
@@ -24,14 +24,15 @@ export interface IntonationPlugin extends ToolPlugin {
 
 export function register(host: IntonationHost): IntonationPlugin {
   const { id, name, icon } = manifest;
-  const tool: IntonationTool = {
-    host,
-    store: host.store.createToolStore(INITIAL_STATE),
-    useDrone: trainerDrone(host),
-  };
+  const store = host.store.createToolStore(INITIAL_STATE);
   function IntonationScreen(props: IntonationScreenProps) {
+    const [tool] = useState<IntonationTool>(() => ({
+      host,
+      store,
+      useDrone: trainerDrone(host),
+    }));
     const selectMode = useCallback((mode: IntonationMode) => {
-      tool.store.setState({ mode });
+      store.setState({ mode });
     }, []);
     return (
       <IntonationContext.Provider value={tool}>
