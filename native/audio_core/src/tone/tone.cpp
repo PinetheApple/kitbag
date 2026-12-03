@@ -188,9 +188,7 @@ bool Tone::is_sounding(int32_t voice) const {
 // then visible, and the start snaps to it.
 void Tone::Render(float* output, uint32_t frame_count, uint32_t channels) {
   ApplyCommands();
-  const ToneSources::Banks banks = CurrentBanks();
   for (int32_t voice = 0; voice < kVoices; ++voice) {
-    voices_[voice].UseBanks(banks);
     voices_[voice].SetDetuneTarget(
         detune_cents_[voice].load(std::memory_order_relaxed)
     );
@@ -245,7 +243,11 @@ void Tone::Mirror(const Command& command) {
   }
 }
 
+// Banks are read before the commands, so a start right after a load sounds the
+// recording from its first frame rather than crossfading in from the stand-in.
 void Tone::ApplyCommands() {
+  const ToneSources::Banks banks = CurrentBanks();
+  for (ToneVoice& voice : voices_) voice.UseBanks(banks);
   Command command;
   while (commands_.Pop(&command)) Apply(command);
 }

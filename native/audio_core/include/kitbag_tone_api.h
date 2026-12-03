@@ -81,8 +81,10 @@ typedef enum kb_tone_timbre {
   KB_TONE_TIMBRE_STRINGS = 7,
 } kb_tone_timbre;
 #define KB_TONE_TIMBRES 8
-#define KB_TONE_TIMBRE_NAMES \
-  {"Sine", "Soft", "Reed", "Organ", "Piano", "Pad", "Guitar", "Strings"}
+/* The TS constants generator reads this define as one line. */
+/* clang-format off */
+#define KB_TONE_TIMBRE_NAMES {"Sine", "Soft", "Reed", "Organ", "Piano", "Pad", "Guitar", "Strings"}
+/* clang-format on */
 
 /* Pure intervals by semitone, unison to octave: interval i sounds
  * NUMERATORS[i] / DENOMINATORS[i] times the root. */

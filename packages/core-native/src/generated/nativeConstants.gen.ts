@@ -331,11 +331,15 @@ export const KB_TONE_TIMBRE = {
   KB_TONE_TIMBRE_SOFT: 1,
   KB_TONE_TIMBRE_REED: 2,
   KB_TONE_TIMBRE_ORGAN: 3,
+  KB_TONE_TIMBRE_PIANO: 4,
+  KB_TONE_TIMBRE_PAD: 5,
+  KB_TONE_TIMBRE_GUITAR: 6,
+  KB_TONE_TIMBRE_STRINGS: 7,
 } as const;
 export type KB_TONE_TIMBRE = (typeof KB_TONE_TIMBRE)[keyof typeof KB_TONE_TIMBRE];
 
 /** Display names by KB_TONE_TIMBRE value (KB_TONE_TIMBRE_NAMES). */
-export const KB_TONE_TIMBRE_NAMES = ['Sine', 'Soft', 'Reed', 'Organ'] as const;
+export const KB_TONE_TIMBRE_NAMES = ['Sine', 'Soft', 'Reed', 'Organ', 'Piano', 'Pad', 'Guitar', 'Strings'] as const;
 
 /** Pure interval ratios by semitones above the root, unison to octave (KB_TONE_INTERVAL_NUMERATORS / KB_TONE_INTERVAL_DENOMINATORS). */
 export const KB_TONE_INTERVAL_RATIOS = [

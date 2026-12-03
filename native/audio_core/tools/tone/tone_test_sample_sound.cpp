@@ -28,6 +28,7 @@ const Instrument kInstruments[] = {
     {KB_TONE_TIMBRE_GUITAR, "Guitar", "/guitar", false},
     {KB_TONE_TIMBRE_STRINGS, "Strings", "/strings", true},
     {KB_TONE_TIMBRE_PAD, "Pad", nullptr, true},
+    {KB_TONE_TIMBRE_SINE, "Sine", nullptr, true},
 };
 
 void Report(bool ok, const char* format, const char* name, double value) {
@@ -70,25 +71,26 @@ double LevelDb(const Instrument& instrument) {
   constexpr double kStruckFrom = 0.05;
   constexpr double kSustainFrom = 1.0;
   constexpr double kWindow = 0.5;
-  const std::vector<float> mono = Held(instrument, kNote, 1.6);
+  kb_engine* engine = Loaded(instrument, kNote);
+  if (engine == nullptr) return 0.0;
+  kb_tone_set_level(engine, kNote, 1.0);
+  kb_tone_start(engine, kNote);
+  const std::vector<float> mono = RenderMono(engine, 1.6);
+  kb_engine_destroy(engine);
   const double from = instrument.sustained ? kSustainFrom : kStruckFrom;
   return 20.0 * std::log10(Rms(mono, from, kWindow));
 }
 
 void TestLevels() {
+  constexpr double kTargetDb = -20.0;
   constexpr double kToleranceDb = 1.5;
-  double levels[std::size(kInstruments)];
-  double mean = 0.0;
-  for (size_t i = 0; i < std::size(kInstruments); ++i) {
-    levels[i] = LevelDb(kInstruments[i]);
-    mean += levels[i] / std::size(kInstruments);
-  }
-  for (size_t i = 0; i < std::size(kInstruments); ++i) {
+  for (const Instrument& instrument : kInstruments) {
+    const double level = LevelDb(instrument);
     Report(
-        std::fabs(levels[i] - mean) <= kToleranceDb,
-        "level: %s within 1.5 dB of the instruments' mean (%+.2f dB)",
-        kInstruments[i].name,
-        levels[i] - mean
+        std::fabs(level - kTargetDb) <= kToleranceDb,
+        "level: %s at full level within 1.5 dB of -20 dBFS RMS (%.2f dB)",
+        instrument.name,
+        level
     );
   }
 }
@@ -137,6 +139,36 @@ void TestClicks(const Instrument& instrument) {
   );
 }
 
+double PeakSeconds(const Instrument& instrument, int32_t midi) {
+  constexpr double kBody = 1.0;
+  kb_engine* engine = Loaded(instrument, kNote);
+  if (engine == nullptr) return 1e9;
+  kb_tone_set_note(engine, kNote, midi);
+  kb_tone_start(engine, kNote);
+  const std::vector<float> mono = RenderMono(engine, kBody);
+  kb_engine_destroy(engine);
+  size_t peak_at = 0;
+  for (size_t i = 0; i < mono.size(); ++i) {
+    if (std::fabs(mono[i]) > std::fabs(mono[peak_at])) peak_at = i;
+  }
+  return static_cast<double>(peak_at) / kRate;
+}
+
+void TestStrikesAtOnce(const Instrument& instrument) {
+  constexpr double kStruckPeak = 0.15;
+  constexpr int32_t kNotes[] = {44, 59, 80};
+  double latest = 0.0;
+  for (const int32_t midi : kNotes) {
+    latest = std::max(latest, PeakSeconds(instrument, midi));
+  }
+  Report(
+      latest <= kStruckPeak,
+      "onset: %s strikes at once (peak by %.3f s)",
+      instrument.name,
+      latest
+  );
+}
+
 void TestDecayAndRing(const Instrument& instrument) {
   constexpr double kWindow = 0.05;
   constexpr double kRingFrom = 6.0;
@@ -170,7 +202,9 @@ void RunSampleSoundTests() {
   for (const Instrument& instrument : kInstruments) {
     if (instrument.folder == nullptr) continue;
     TestClicks(instrument);
-    if (!instrument.sustained) TestDecayAndRing(instrument);
+    if (instrument.sustained) continue;
+    TestStrikesAtOnce(instrument);
+    TestDecayAndRing(instrument);
   }
 }
 

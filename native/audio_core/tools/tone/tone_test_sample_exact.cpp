@@ -19,6 +19,7 @@ constexpr uint32_t kFileRate = 32000;
 constexpr double kFileSeconds = 1.0;
 constexpr uint32_t kLoopStart = kFileRate / 2;
 constexpr double kAmplitude = 0.5;
+constexpr uint32_t kSilentLead = kFileRate / 50;
 constexpr double kTau = 6.283185307179586;
 
 struct Recording {
@@ -55,7 +56,9 @@ void WriteWav(const std::string& path, uint32_t period, uint32_t frames) {
   out.write("data", 4);
   Put32(out, frames * 2);
   for (uint32_t n = 0; n < frames; ++n) {
-    const double value = kAmplitude * std::sin(kTau * (n % period) / period);
+    const uint32_t played = n < kSilentLead ? 0 : n - kSilentLead;
+    const double value =
+        kAmplitude * std::sin(kTau * (played % period) / period);
     Put16(
         out,
         static_cast<uint16_t>(static_cast<int16_t>(std::lround(value * 32767)))
@@ -78,7 +81,9 @@ std::string WriteBank() {
     const uint32_t loop_end = kLoopStart + (frames - kLoopStart) /
                                                recording.period *
                                                recording.period;
-    const std::string name = "sine-" + std::to_string(recording.root) + ".wav";
+    std::string name = "sine-";
+    name += std::to_string(recording.root);
+    name += ".wav";
     WriteWav(folder + "/" + name, recording.period, loop_end);
     char line[160];
     std::snprintf(
@@ -174,6 +179,40 @@ void CheckCase(const std::string& folder, const Case& c) {
 
 }  // namespace
 
+// The recording opens with kSilentLead of silence, so a player that starts
+// anywhere but its first frame sounds early.
+void CheckOnset(const std::string& folder) {
+  constexpr double kHeard = 0.05;
+  constexpr double kSlackSeconds = 0.0001;
+  const Recording& recording = kRecordings[0];
+  kb_engine* engine = NewEngine();
+  if (engine == nullptr) return;
+  kb_tone_load_instrument(engine, KB_TONE_TIMBRE_PIANO, folder.c_str());
+  kb_tone_set_timbre(engine, kNote, KB_TONE_TIMBRE_PIANO);
+  kb_tone_set_note(engine, kNote, recording.root);
+  kb_tone_start(engine, kNote);
+  const std::vector<float> mono = RenderMono(engine, 0.1);
+  kb_engine_destroy(engine);
+  const double speed =
+      std::exp2(-RecordedCents(recording) / 1200.0) * kFileRate / kRate;
+  const double want = kSilentLead / speed / kRate;
+  size_t heard = 0;
+  while (heard < mono.size() && std::fabs(mono[heard]) < kHeard * kAmplitude) {
+    ++heard;
+  }
+  const double at = static_cast<double>(heard) / kRate;
+  char message[160];
+  std::snprintf(
+      message,
+      sizeof message,
+      "sample: a recording plays from its first frame (onset at %.5f s, "
+      "want %.5f s)",
+      at,
+      want
+  );
+  Check(std::fabs(at - want) <= kSlackSeconds, message);
+}
+
 void RunSampleExactTests() {
   const std::string folder = WriteBank();
   const Case cases[] = {
@@ -185,6 +224,7 @@ void RunSampleExactTests() {
   };
   for (const Case& c : cases) CheckCase(folder, c);
   CheckClean(folder);
+  CheckOnset(folder);
 }
 
 }  // namespace tone_test

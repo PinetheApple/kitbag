@@ -56,14 +56,16 @@ constexpr Partials Normalised(Partials weights) {
   return weights;
 }
 
-constexpr Partials kSinePartials = {1.0};
+constexpr double kMatchedRms = 0.1;
+constexpr double kSqrtTwo = 1.4142135623730951;
+constexpr Partials kSinePartials = {kMatchedRms * kSqrtTwo};
 constexpr Partials kSoftPartials = {1.0, 0.3, 0.1, 0.04};
 constexpr Partials kReedPartials = {1.0, 0.7, 0.55, 0.4, 0.3, 0.22, 0.15, 0.1};
 constexpr Partials kOrganPartials = {1.0, 0.6, 0.3, 0.5, 0.0, 0.2, 0.0, 0.3};
 
 constexpr std::array<Partials, kTimbres> MakeTimbres() {
   std::array<Partials, kTimbres> timbres{};
-  timbres[KB_TONE_TIMBRE_SINE] = Normalised(kSinePartials);
+  timbres[KB_TONE_TIMBRE_SINE] = kSinePartials;
   timbres[KB_TONE_TIMBRE_SOFT] = Normalised(kSoftPartials);
   timbres[KB_TONE_TIMBRE_REED] = Normalised(kReedPartials);
   timbres[KB_TONE_TIMBRE_ORGAN] = Normalised(kOrganPartials);

@@ -13,7 +13,7 @@ constexpr double kDetuneCents = 7.0;
 constexpr double kCentsPerOctave = 1200.0;
 constexpr double kSideWeight = 0.5;
 constexpr double kCutoffHz = 1500.0;
-constexpr double kMatchedGain = 0.46;
+constexpr double kMatchedGain = 0.44;
 constexpr int32_t kSharp = 1;
 constexpr int32_t kFlat = 2;
 
