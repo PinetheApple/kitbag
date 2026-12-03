@@ -10,7 +10,6 @@ namespace kitbag {
 namespace {
 
 constexpr double kPcmScale = 1.0 / 32768.0;
-constexpr double kMaxIncrement = kMinLoopFrames / 4.0;
 
 double Interpolate(const int16_t* x, double fraction) {
   const double before = x[-1];
@@ -45,7 +44,7 @@ void SamplePlayer::Rate() {
   const double recorded_hz =
       tuning_rules::HzForMidi(zone_->pitch_midi, TuningMode::kDefaultA4Hz);
   increment_ =
-      std::fmin(kMaxIncrement, hz_ / recorded_hz * zone_->rate / sample_rate_);
+      std::fmin(kMaxReadRate, hz_ / recorded_hz * zone_->rate / sample_rate_);
 }
 
 void SamplePlayer::Start(const SampleBank& bank) {
@@ -68,12 +67,11 @@ double SamplePlayer::Next(const SampleBank* bank) {
   if (struck_ || bank != bank_) Start(*bank);
   const auto index = static_cast<uint32_t>(position_);
   const double sample =
-      Interpolate(&zone_->frames[index + 1], position_ - index) * kPcmScale;
+      Interpolate(&zone_->frames[index + kLeadFrames], position_ - index) *
+      kPcmScale;
   position_ += increment_;
-  const double loop_end = zone_->loop_end;
-  if (position_ >= loop_end) {
-    position_ -= loop_end - zone_->loop_start;
-  }
+  const double wrap_at = zone_->loop_end + 1.0;
+  if (position_ >= wrap_at) position_ -= zone_->loop_end - zone_->loop_start;
   return sample;
 }
 

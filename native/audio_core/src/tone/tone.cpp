@@ -135,7 +135,9 @@ kb_result Tone::LoadInstrument(
   }
   if (instrument_loaded(timbre)) return KB_OK;
   auto bank = std::make_unique<SampleBank>();
-  if (!LoadSampleBank(directory, bank.get())) return KB_ERROR_INVALID_ARGUMENT;
+  if (!LoadSampleBank(directory, sample_rate_, bank.get())) {
+    return KB_ERROR_INVALID_ARGUMENT;
+  }
   banks_[timbre].Publish(std::move(bank), clock, rt_reader_active);
   return KB_OK;
 }

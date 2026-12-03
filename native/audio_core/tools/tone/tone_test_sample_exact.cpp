@@ -8,6 +8,7 @@
 
 #include "check.h"
 #include "tone_test_support.h"
+#include "tone_wav.h"
 
 namespace tone_test {
 
@@ -31,44 +32,36 @@ struct Recording {
 // is the player's.
 const Recording kRecordings[] = {{57, 145}, {64, 98}};
 
-void Put16(std::ofstream& out, uint16_t value) {
-  out.put(static_cast<char>(value & 0xFFU));
-  out.put(static_cast<char>(value >> 8U));
-}
-
-void Put32(std::ofstream& out, uint32_t value) {
-  Put16(out, static_cast<uint16_t>(value & 0xFFFFU));
-  Put16(out, static_cast<uint16_t>(value >> 16U));
-}
-
-void WriteWav(const std::string& path, uint32_t period, uint32_t frames) {
-  std::ofstream out(path, std::ios::binary);
-  out.write("RIFF", 4);
-  Put32(out, 36 + frames * 2);
-  out.write("WAVEfmt ", 8);
-  Put32(out, 16);
-  Put16(out, 1);
-  Put16(out, 1);
-  Put32(out, kFileRate);
-  Put32(out, kFileRate * 2);
-  Put16(out, 2);
-  Put16(out, 16);
-  out.write("data", 4);
-  Put32(out, frames * 2);
+std::vector<int16_t> Sine(uint32_t period, uint32_t frames) {
+  constexpr double kFullScale = 32767.0;
+  std::vector<int16_t> samples(frames);
   for (uint32_t n = 0; n < frames; ++n) {
     const uint32_t played = n < kSilentLead ? 0 : n - kSilentLead;
     const double value =
         kAmplitude * std::sin(kTau * (played % period) / period);
-    Put16(
-        out,
-        static_cast<uint16_t>(static_cast<int16_t>(std::lround(value * 32767)))
-    );
+    samples[n] = static_cast<int16_t>(std::lround(value * kFullScale));
   }
+  return samples;
 }
 
 double RecordedCents(const Recording& recording) {
   const double hz = static_cast<double>(kFileRate) / recording.period;
   return CentsBetween(hz, ExpectedHz(440.0, recording.root, 1.0, 0.0));
+}
+
+std::string ZoneLine(const Recording& recording, uint32_t loop_end) {
+  char line[160];
+  std::snprintf(
+      line,
+      sizeof line,
+      "zone %d %.9f %u %u sine-%d.wav\n",
+      recording.root,
+      RecordedCents(recording),
+      kLoopStart,
+      loop_end,
+      recording.root
+  );
+  return line;
 }
 
 std::string WriteBank() {
@@ -78,25 +71,12 @@ std::string WriteBank() {
   index << "kitbag-instrument 1\nrate " << kFileRate << "\n";
   const auto frames = static_cast<uint32_t>(kFileSeconds * kFileRate);
   for (const Recording& recording : kRecordings) {
-    const uint32_t loop_end = kLoopStart + (frames - kLoopStart) /
-                                               recording.period *
-                                               recording.period;
-    std::string name = "sine-";
-    name += std::to_string(recording.root);
-    name += ".wav";
-    WriteWav(folder + "/" + name, recording.period, loop_end);
-    char line[160];
-    std::snprintf(
-        line,
-        sizeof line,
-        "zone %d %.9f %u %u %s\n",
-        recording.root,
-        RecordedCents(recording),
-        kLoopStart,
-        loop_end,
-        name.c_str()
-    );
-    index << line;
+    const uint32_t whole = (frames - kLoopStart) / recording.period;
+    const uint32_t loop_end = kLoopStart + whole * recording.period;
+    const std::string name = "/sine-" + std::to_string(recording.root);
+    const std::vector<int16_t> samples = Sine(recording.period, loop_end);
+    WriteWav(folder + name + ".wav", kFileRate, 1, samples);
+    index << ZoneLine(recording, loop_end);
   }
   return folder;
 }
