@@ -72,6 +72,13 @@ describe('register', () => {
     expect(reads()).toEqual(['true', String(C3), 'C3 · root + 5th']);
   });
 
+  it('says whether the drone is on, outside React', () => {
+    const plugin = register(fakeHost().host);
+    expect(plugin.isOn()).toBe(false);
+    plugin.drone.actions.play();
+    expect(plugin.isOn()).toBe(true);
+  });
+
   it('gives Home the same summary', () => {
     const plugin = register(fakeHost().host);
     expect(plugin.useHomeSubtext).toBe(plugin.drone.useSummary);
