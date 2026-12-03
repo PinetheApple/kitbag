@@ -1,0 +1,1 @@
+• Play along keeps a typed tempo and your pattern edits when the music app pauses or briefly drops the track length.
