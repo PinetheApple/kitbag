@@ -13,6 +13,7 @@ ROOT=${KITBAG_SOURCE_ROOT:-$(cd "$(dirname "$0")/.." && pwd)} || exit "$EXIT_CAN
 readonly ROOT
 readonly CORE_NATIVE_SRC=$ROOT/packages/core-native/src
 readonly TOOLS_SPEC=$CORE_NATIVE_SRC/NativeKitbagTools.ts
+readonly INSTALLER_STUB=$CORE_NATIVE_SRC/toolInstaller.fdroid.ts
 readonly COMMANDS_SPEC=$CORE_NATIVE_SRC/NativeKitbagCommands.ts
 readonly BUNDLE_RULES=$ROOT/packages/app-shell/tool-bundle-rules.json
 readonly REGEX=E LITERAL=F
@@ -49,7 +50,9 @@ name or events (from NativeKitbagTools.ts) or the release download path or
 status and .kbt asset names (from tool-bundle-rules.json). Each file must also
 hold a class, symbol or string every build has, so an obfuscated dex, a
 hidden-visibility library, a mapping from another build or a bundle that is
-not the app's cannot pass unseen.
+not the app's cannot pass unseen. The bundle must also hold the fdroid installer
+stub's message (from toolInstaller.fdroid.ts), so a bundle built without the
+fdroid Metro config cannot pass either.
 
 --mapping  the R8 mapping of the same build
            (app/build/outputs/mapping/fdroidRelease/mapping.txt)
@@ -99,6 +102,10 @@ readonly APK=${args[0]} MAPPING=$mapping
 command -v unzip >/dev/null || fail "unzip not found" "$EXIT_CANNOT_CHECK"
 command -v node >/dev/null || fail "node not found" "$EXIT_CANNOT_CHECK"
 
+stub_message() {
+  sed -n "s/^const [A-Z_]* = '\([^']*\)';$/\1/p" "$1" | head -n 1
+}
+
 turbo_module_name() {
   sed -n "s/.*getEnforcing<Spec>('\([A-Za-z]*\)').*/\1/p" "$1"
 }
@@ -118,6 +125,9 @@ rule_strings() {
 
 BUNDLE_CONTROL=$(turbo_module_name "$COMMANDS_SPEC")
 readonly BUNDLE_CONTROL
+STUB_MARKER=$(stub_message "$INSTALLER_STUB")
+readonly STUB_MARKER
+[[ -n $STUB_MARKER ]] || fail "no stub message in $INSTALLER_STUB" "$EXIT_CANNOT_CHECK"
 [[ -n $BUNDLE_CONTROL ]] || fail "no TurboModule name in $COMMANDS_SPEC" "$EXIT_CANNOT_CHECK"
 tools_module=$(turbo_module_name "$TOOLS_SPEC")
 [[ -n $tools_module ]] || fail "no TurboModule name in $TOOLS_SPEC" "$EXIT_CANNOT_CHECK"
@@ -156,7 +166,7 @@ check_file() {
   while (($#)) && [[ $1 != -- ]]; do
     control=$1
     holds "$control" "$file" ||
-      fail "$name lacks $control, which every build has; cannot tell what it holds" "$EXIT_CANNOT_CHECK"
+      fail "$name lacks $control, which every fdroid build has; cannot tell what it holds" "$EXIT_CANNOT_CHECK"
     shift
   done
   shift
@@ -174,7 +184,7 @@ done
 for library in "${libraries[@]}"; do
   check_file "$library" "${library#"$WORK"/}" symbol "$REGEX" "${SO_CONTROLS[@]}" -- "${SO_FORBIDDEN[@]}"
 done
-check_file "$WORK/$JS_BUNDLE" "$JS_BUNDLE" string "$LITERAL" "$BUNDLE_CONTROL" -- "${BUNDLE_FORBIDDEN[@]}"
+check_file "$WORK/$JS_BUNDLE" "$JS_BUNDLE" string "$LITERAL" "$BUNDLE_CONTROL" "$STUB_MARKER" -- "${BUNDLE_FORBIDDEN[@]}"
 
 if ((${#found[@]})); then
   printf '  %s\n' "${found[@]}" >&2

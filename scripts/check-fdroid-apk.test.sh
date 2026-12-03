@@ -26,7 +26,8 @@ com.kitbag.corenative.NativeKitbagToolsSpec -> a.c:'
 readonly INSTALLER_CLASS='Lcom/kitbag/corenative/tools/ToolInstaller;'
 readonly TOOLS_MODULE_CLASS='Lcom/kitbag/corenative/KitbagToolsModule;'
 readonly BUNDLE=assets/index.android.bundle
-readonly CLEAN_BUNDLE='HBC KitbagCommands getEnforcing KitbagLibrary'
+readonly STUB_MARKER='this build has no tool downloads'
+readonly CLEAN_BUNDLE="HBC KitbagCommands getEnforcing KitbagLibrary $STUB_MARKER"
 readonly TOOLS_MODULE=KitbagTools
 readonly INSTALL_EVENT=onToolInstall
 readonly DOWNLOAD_PATH=releases/download
@@ -130,7 +131,7 @@ expect "a bundle without KitbagCommands cannot be checked" "$EXIT_CANNOT_CHECK" 
 sources() {
   local root="$SCRATCH/sources-$1"
   mkdir -p "$root/packages/core-native/src" "$root/packages/app-shell"
-  cp packages/core-native/src/NativeKitbagTools.ts packages/core-native/src/NativeKitbagCommands.ts "$root/packages/core-native/src/"
+  cp packages/core-native/src/NativeKitbagTools.ts packages/core-native/src/NativeKitbagCommands.ts packages/core-native/src/toolInstaller.fdroid.ts "$root/packages/core-native/src/"
   cp packages/app-shell/tool-bundle-rules.json "$root/packages/app-shell/"
   echo "$root"
 }
@@ -157,6 +158,13 @@ KITBAG_SOURCE_ROOT=$unreadable expect "unreadable bundle rules cannot be checked
 pathless=$(sources pathless)
 sed -i '/"downloadPath"/d' "$pathless/packages/app-shell/tool-bundle-rules.json"
 KITBAG_SOURCE_ROOT=$pathless expect "bundle rules without a download path cannot be checked" "$EXIT_CANNOT_CHECK" "tool-bundle-rules.json" "$clean"
+
+github_bundle=$(bundle_apk github-bundle 'HBC KitbagCommands KitbagLibrary')
+expect "a bundle without the fdroid stubs cannot be checked" "$EXIT_CANNOT_CHECK" "$STUB_MARKER" "$github_bundle"
+
+stubless=$(sources stubless)
+sed -i '/^const [A-Z_]* = /d' "$stubless/packages/core-native/src/toolInstaller.fdroid.ts"
+KITBAG_SOURCE_ROOT=$stubless expect "an installer stub without its message cannot be checked" "$EXIT_CANNOT_CHECK" "no stub message in" "$clean"
 
 no_bundle=$(apk nobundle classes.dex "$CLEAN_DEX" lib/arm64-v8a/libkitbag_jsi.so "$CLEAN_SO")
 zip -qd "$no_bundle" "$BUNDLE" >/dev/null || exit 1
