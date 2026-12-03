@@ -1,11 +1,7 @@
-import {
-  DEGREES,
-  type ToolHost,
-  type ToolStore,
-} from '@kitbag/core-plugin-api';
+import { DEGREES, type ToolStore } from '@kitbag/core-plugin-api';
 import { createContext, useContext } from 'react';
 
-import type { UseTrainerDrone } from './drone.ts';
+import type { EarTrainerHost, UseTrainerDrone } from './drone.ts';
 import type { EarHistory } from './logic/history.ts';
 import { SHORT_SESSION_QUESTIONS, type EarSettings } from './logic/settings.ts';
 
@@ -30,7 +26,7 @@ export const INITIAL_STATE: EarTrainerState = {
 };
 
 export interface EarTrainerTool {
-  readonly host: ToolHost;
+  readonly host: EarTrainerHost;
   readonly store: ToolStore<EarTrainerState>;
   readonly useDrone: UseTrainerDrone;
 }

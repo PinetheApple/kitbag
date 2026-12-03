@@ -83,6 +83,9 @@ importers:
       '@kitbag/tool-drone':
         specifier: workspace:*
         version: link:../tool-drone
+      '@kitbag/tool-ear-trainer':
+        specifier: workspace:*
+        version: link:../tool-ear-trainer
       '@kitbag/tool-intonation':
         specifier: workspace:*
         version: link:../tool-intonation

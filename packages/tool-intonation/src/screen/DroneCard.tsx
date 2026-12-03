@@ -12,9 +12,10 @@ import {
   textStyle,
   type IconName,
 } from '@kitbag/core-design';
+import type { DroneAbsence } from '@kitbag/core-plugin-api';
 import { Pressable, Text, View } from 'react-native';
 
-import type { DroneAbsence, TrainerDrone } from '../drone.ts';
+import type { TrainerDrone } from '../drone.ts';
 import { droneSubtitle, droneTitle } from './earText.ts';
 
 interface AbsentCopy {

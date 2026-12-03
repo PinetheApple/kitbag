@@ -3,6 +3,7 @@ import { fontFamily, ledRadius, radii, type TypeRole } from './tokens.ts';
 
 export const space = {
   inlineKeyGap: 2,
+  dockHintInset: 2,
   barPreviewGap: 3,
   segmentInset: 3,
   chipGap: 6,

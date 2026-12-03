@@ -107,6 +107,7 @@ function useLiveText(practice: string): Readonly<Record<string, LiveText>> {
   const playAlong = tools.sync.useHomeSubtext() ?? PLAY_ALONG_SUBTEXT;
   const drone = tools.drone.useHomeSubtext();
   const intonation = tools.intonation.useHomeSubtext();
+  const earTrainer = tools.earTrainer.useHomeSubtext();
   return useMemo(() => {
     const library = summarize(libraryRows);
     const songs = libraryFailed
@@ -125,6 +126,7 @@ function useLiveText(practice: string): Readonly<Record<string, LiveText>> {
       [TOOL_ID.stems]: { tile: stems, resume: stems },
       [TOOL_ID.drone]: { tile: drone, resume: drone },
       [TOOL_ID.intonation]: { tile: intonation, resume: intonation },
+      [TOOL_ID.earTrainer]: { tile: earTrainer, resume: earTrainer },
       [TOOL_ID.sync]: { tile: playAlong, resume: playAlong },
       [TOOL_ID.practiceHistory]: { tile: practice, resume: practice },
     };
@@ -136,6 +138,7 @@ function useLiveText(practice: string): Readonly<Record<string, LiveText>> {
     playAlong,
     drone,
     intonation,
+    earTrainer,
     practice,
   ]);
 }

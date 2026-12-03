@@ -283,6 +283,8 @@ export interface ToolDrone {
   readonly useSummary: () => string;
 }
 
+export type DroneAbsence = 'switchedOff' | 'notInstalled';
+
 export interface ToolHaptics {
   readonly confirm: () => void;
   readonly reject: () => void;

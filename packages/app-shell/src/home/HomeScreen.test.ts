@@ -132,6 +132,7 @@ vi.mock('@/tools/compiledToolsContext', () => ({
     tuner: { useHomeSubtext: () => 'Standard' },
     drone: { useHomeSubtext: () => 'A3 · root' },
     intonation: { useHomeSubtext: () => '5th above A3 · best ±5 ¢' },
+    earTrainer: { useHomeSubtext: () => 'A major · 90% last time' },
     sync: { useHomeSubtext: () => home.lockedSubtext },
   }),
 }));
@@ -257,6 +258,7 @@ describe('HomeScreen tiles and More tools', () => {
         TOOL_ID.stems,
         TOOL_ID.drone,
         TOOL_ID.intonation,
+        TOOL_ID.earTrainer,
       ],
       subtitle: '1 tool',
       more: [TOOL_ID.practiceHistory],
@@ -271,6 +273,7 @@ describe('HomeScreen tiles and More tools', () => {
         TOOL_ID.stems,
         TOOL_ID.drone,
         TOOL_ID.intonation,
+        TOOL_ID.earTrainer,
       ],
       subtitle: '1 tool',
       more: [TOOL_ID.practiceHistory],
