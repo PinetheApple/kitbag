@@ -119,6 +119,7 @@ vi.mock('@/tools/compiledToolsContext', () => ({
   useCompiledTools: () => ({
     tuner: { useHomeSubtext: () => 'Standard' },
     drone: { useHomeSubtext: () => 'A3 · root' },
+    intonation: { useHomeSubtext: () => '5th above A3 · best ±5 ¢' },
     sync: { useHomeSubtext: () => home.lockedSubtext },
   }),
 }));

@@ -9,6 +9,7 @@ import {
 import { trainerDrone, type IntonationHost } from './drone.ts';
 import type { IntonationMode } from './logic.ts';
 import { manifest } from './manifest.ts';
+import { lastTargetText } from './screen/earText.ts';
 import {
   TuneByEarScreen,
   type TuneByEarScreenProps,
@@ -20,11 +21,14 @@ export interface IntonationPlugin extends ToolPlugin {
   readonly screens: {
     readonly trainer: ComponentType<IntonationScreenProps>;
   };
+  readonly useHomeSubtext: () => string;
 }
 
 export function register(host: IntonationHost): IntonationPlugin {
   const { id, name, icon } = manifest;
   const store = host.store.createToolStore(INITIAL_STATE);
+  const useHomeSubtext = () =>
+    store((state) => lastTargetText(state.history)) ?? manifest.summary;
   function IntonationScreen(props: IntonationScreenProps) {
     const [tool] = useState<IntonationTool>(() => ({
       host,
@@ -46,5 +50,6 @@ export function register(host: IntonationHost): IntonationPlugin {
     icon,
     routes: [{ path: manifest.routes.home, screen: IntonationScreen }],
     screens: { trainer: IntonationScreen },
+    useHomeSubtext,
   };
 }

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
+import type { BandCents, IntonationSessionRecord } from '../logic.ts';
 import {
   averageMiss,
+  lastTargetText,
   leanText,
   noteAbove,
   noteName,
@@ -82,5 +84,48 @@ describe('earText', () => {
     expect(leanText({ direction: 'flat', cents: 2.2 })).toBe(
       '2 ¢ flat of pure',
     );
+  });
+});
+
+function earSession(
+  startedAtMs: number,
+  intervalIndex: number,
+  bestBand: BandCents,
+): IntonationSessionRecord {
+  return {
+    id: String(startedAtMs),
+    startedAtMs,
+    target: { rootMidi: A3, intervalIndex },
+    mode: 'tuneByEar',
+    bestBand,
+    leanCents: null,
+    answered: 1,
+    inBandCount: 1,
+    score: 0,
+    averageMissCents: 0,
+    bestStreak: 1,
+  };
+}
+
+describe('lastTargetText', () => {
+  const FIFTH = 7;
+  const FOURTH = 5;
+
+  it('is empty before any session', () => {
+    expect(lastTargetText([])).toBeNull();
+  });
+
+  it('names the latest target and the tightest band reached on it', () => {
+    const history = [
+      earSession(1, FIFTH, 5),
+      earSession(3, FIFTH, 15),
+      earSession(2, FOURTH, 5),
+    ];
+    expect(lastTargetText(history)).toBe('5th above A3 · best ±5 ¢');
+  });
+
+  it('ignores the bands reached on other targets', () => {
+    const history = [earSession(2, FOURTH, 15), earSession(1, FIFTH, 5)];
+    expect(lastTargetText(history)).toBe('4th above A3 · best ±15 ¢');
   });
 });

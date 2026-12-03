@@ -6,13 +6,15 @@ import {
   type Letter,
 } from '@kitbag/core-plugin-api';
 
-import type {
-  AnswerLimit,
-  BandCents,
-  EarAnswer,
-  EarSummary,
-  IntonationMode,
-  Lean,
+import {
+  bestBandForTarget,
+  type AnswerLimit,
+  type BandCents,
+  type EarAnswer,
+  type EarSummary,
+  type IntonationHistory,
+  type IntonationMode,
+  type Lean,
 } from '../logic.ts';
 import { STRIP_FULL_SCALE_CENTS } from './stripMath.ts';
 
@@ -217,4 +219,18 @@ export function streakText(bestStreak: number): string {
 
 export function bestText(ratio: number): string {
   return `${percentOf(ratio)} of answers in band is your best by ear for this target.`;
+}
+
+export function lastTargetText(history: IntonationHistory): string | null {
+  const last = history.reduce<IntonationHistory[number] | undefined>(
+    (latest, record) =>
+      latest === undefined || record.startedAtMs > latest.startedAtMs
+        ? record
+        : latest,
+    undefined,
+  );
+  if (last === undefined) return null;
+  const { rootMidi, intervalIndex } = last.target;
+  const best = bestBandForTarget(history, last.target) ?? last.bestBand;
+  return `${intervalAbove(rootMidi, intervalIndex)}${SEP}best ${bandLabel(best)}`;
 }
