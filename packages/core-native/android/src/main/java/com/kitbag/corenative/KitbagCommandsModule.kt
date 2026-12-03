@@ -57,8 +57,7 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
   // A reloaded JS has no follow, so a card still up from the old one would hold a click no one ends.
   private fun endOrphanedFollow(context: ReactApplicationContext) {
     if (!PlayAlongService.following) return
-    EngineTransport.endPlayAlong()
-    PlayAlongService.hide(context)
+    PlayAlongService.endFollow(context)
   }
 
   // A reloaded module's init can run before the old one's invalidate.
