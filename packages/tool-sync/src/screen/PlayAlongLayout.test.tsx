@@ -238,10 +238,14 @@ describe('the type-in hint on the BPM card', () => {
     ({ bpm, line, newTrack }) => {
       const root = bpmCard(line, bpm, newTrack);
       const rows = sideColumn(root).children;
-      expect(rows.at(-1)).toBe(hintRow(root));
-      const source = rows.at(-2);
-      if (source === undefined) throw new Error('no source line');
-      expect(textOf(source)).toBe(line.lead + line.rung + line.tail);
+      expect(rows.slice(-2).map(textOf)).toEqual([
+        line.lead + line.rung + line.tail,
+        TYPE_TEMPO_HINT,
+      ]);
+      const last = rows.at(-1);
+      if (last === undefined || typeof last === 'string')
+        throw new Error('no hint row');
+      expect(last.findByType('Icon' as never).props.name).toBe('edit');
     },
   );
 
