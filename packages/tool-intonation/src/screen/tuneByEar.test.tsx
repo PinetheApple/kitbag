@@ -29,7 +29,7 @@ interface PanConfig {
   readonly onDeactivate: (event: { readonly canceled: boolean }) => void;
 }
 
-const pan = vi.hoisted(() => ({ config: null as unknown }));
+const pan = vi.hoisted((): { config: unknown } => ({ config: null }));
 const hops = vi.hoisted(() => ({ count: 0 }));
 
 vi.mock('react-native-gesture-handler', async (original) => ({
@@ -153,7 +153,7 @@ async function release(canceled = false) {
   });
 }
 
-async function answerInBand(screen: Screen) {
+async function answerInBand() {
   drag([IN_BAND_DRAG]);
   await release();
 }
@@ -258,12 +258,12 @@ describe('Tune by ear', () => {
     const screen = await mount();
     await screen.press('Start');
     screen.layout();
-    await answerInBand(screen);
+    await answerInBand();
     await screen.press('Next');
-    await answerInBand(screen);
+    await answerInBand();
     await screen.press('Next');
     expect(screen.byLabel('±15 ¢, current band')).toBeDefined();
-    await answerInBand(screen);
+    await answerInBand();
     expect(screen.byLabel('±15 ¢, passed')).toBeDefined();
     expect(screen.byLabel('±10 ¢, current band')).toBeDefined();
     expect(screen.has('Three in a row: the next answer is at ±10 ¢.')).toBe(
@@ -275,9 +275,9 @@ describe('Tune by ear', () => {
     const screen = await mount();
     await screen.press('Start');
     screen.layout();
-    await answerInBand(screen);
+    await answerInBand();
     await screen.press('Next');
-    await answerInBand(screen);
+    await answerInBand();
     await screen.press('Next');
     await screen.press('Check');
     expect(screen.has('Out of band · 23 ¢ sharp · 0 points')).toBe(true);
@@ -289,9 +289,9 @@ describe('Tune by ear', () => {
     const screen = await mount();
     await screen.press('Start');
     screen.layout();
-    await answerInBand(screen);
+    await answerInBand();
     await screen.press('Next');
-    await answerInBand(screen);
+    await answerInBand();
     await screen.press('Next');
     await screen.press('Check');
     await screen.press('Stop');
@@ -325,7 +325,7 @@ describe('Tune by ear', () => {
     const screen = await mount();
     await screen.press('Start');
     screen.layout();
-    await answerInBand(screen);
+    await answerInBand();
     expect(screen.haptics.confirm).toHaveBeenCalledOnce();
     expect(screen.haptics.reject).not.toHaveBeenCalled();
     await screen.press('Next');
@@ -338,7 +338,7 @@ describe('Tune by ear', () => {
     const screen = await mount();
     await screen.press('Start');
     screen.layout();
-    await answerInBand(screen);
+    await answerInBand();
     unmountScreen();
     expect(screen.store.getState().history).toMatchObject([
       { mode: 'tuneByEar', answered: 1, inBandCount: 1 },
@@ -349,7 +349,7 @@ describe('Tune by ear', () => {
     const screen = await mount();
     await screen.press('Start');
     screen.layout();
-    await answerInBand(screen);
+    await answerInBand();
     const pending = deferred<number>();
     screen.tone.start.mockImplementationOnce(() => pending.promise);
     await screen.press('Next');
