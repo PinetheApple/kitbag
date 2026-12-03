@@ -1,10 +1,12 @@
+import type { MediaSessionSnapshot } from '@kitbag/core-native';
+
 import type { StoreAccess } from '../configuredStore.ts';
 import { DEFAULT_BPM } from '../metronome/store.ts';
 import { sameSong } from '../tempoLadder/store.ts';
 import { chosenSession } from './libraryOffer.ts';
 import type { LockedView } from './lockedView.ts';
 import type { FollowedLadder, PlayAlongRuntime } from './runtime.ts';
-import { songOf, trackOf, type PlayAlongTrack } from './track.ts';
+import { sameTrack, songOf, trackOf, type PlayAlongTrack } from './track.ts';
 
 type LadderView = ReturnType<FollowedLadder['getState']>;
 
@@ -12,13 +14,13 @@ interface Applied {
   readonly track: PlayAlongTrack | undefined;
 }
 
-const sameIdentity = (
-  a: PlayAlongTrack | undefined,
-  b: PlayAlongTrack | undefined,
+const stillFollowed = (
+  track: PlayAlongTrack | undefined,
+  seen: MediaSessionSnapshot | undefined,
 ) =>
-  a?.title === b?.title &&
-  a?.artist === b?.artist &&
-  a?.durationMs === b?.durationMs;
+  track === undefined || seen === undefined
+    ? track === seen
+    : sameTrack(track, seen);
 
 export function songTempo(
   runtime: PlayAlongRuntime,
@@ -44,9 +46,8 @@ export function songTempo(
   const resync = () => {
     if (!watching || getState().lock !== undefined) return;
     const seen = chosenSession(runtime);
-    const track = seen && trackOf(seen);
-    if (applied !== undefined && sameIdentity(applied.track, track)) return;
-    applied = { track };
+    if (applied !== undefined && stillFollowed(applied.track, seen)) return;
+    applied = { track: seen && trackOf(seen) };
     if (seen === undefined) {
       if (getState().bpm === undefined) setState({ bpm: DEFAULT_BPM });
       return;
