@@ -127,6 +127,37 @@ done
 foreign_bundle=$(bundle_apk foreign-bundle 'HBC KitbagLibrary')
 expect "a bundle without KitbagCommands cannot be checked" "$EXIT_CANNOT_CHECK" "KitbagCommands" "$foreign_bundle"
 
+sources() {
+  local root="$SCRATCH/sources-$1"
+  mkdir -p "$root/packages/core-native/src" "$root/packages/app-shell"
+  cp packages/core-native/src/NativeKitbagTools.ts packages/core-native/src/NativeKitbagCommands.ts "$root/packages/core-native/src/"
+  cp packages/app-shell/tool-bundle-rules.json "$root/packages/app-shell/"
+  echo "$root"
+}
+
+clean_sources=$(sources clean)
+KITBAG_SOURCE_ROOT=$clean_sources expect "a copy of the sources reads the same strings" "$EXIT_OK" "hold no download code" "$clean"
+
+unnamed=$(sources unnamed)
+sed -i 's/getEnforcing<Spec>/get<Spec>/' "$unnamed/packages/core-native/src/NativeKitbagTools.ts"
+KITBAG_SOURCE_ROOT=$unnamed expect "a tools spec without a module name cannot be checked" "$EXIT_CANNOT_CHECK" "no TurboModule name in" "$clean"
+
+uncontrolled=$(sources uncontrolled)
+sed -i 's/getEnforcing<Spec>/get<Spec>/' "$uncontrolled/packages/core-native/src/NativeKitbagCommands.ts"
+KITBAG_SOURCE_ROOT=$uncontrolled expect "a commands spec without a module name cannot be checked" "$EXIT_CANNOT_CHECK" "NativeKitbagCommands.ts" "$clean"
+
+eventless=$(sources eventless)
+sed -i '/CodegenTypes\.EventEmitter/d' "$eventless/packages/core-native/src/NativeKitbagTools.ts"
+KITBAG_SOURCE_ROOT=$eventless expect "a tools spec without events cannot be checked" "$EXIT_CANNOT_CHECK" "no events in" "$clean"
+
+unreadable=$(sources unreadable)
+printf '{not json' >"$unreadable/packages/app-shell/tool-bundle-rules.json"
+KITBAG_SOURCE_ROOT=$unreadable expect "unreadable bundle rules cannot be checked" "$EXIT_CANNOT_CHECK" "tool-bundle-rules.json" "$clean"
+
+pathless=$(sources pathless)
+sed -i '/"downloadPath"/d' "$pathless/packages/app-shell/tool-bundle-rules.json"
+KITBAG_SOURCE_ROOT=$pathless expect "bundle rules without a download path cannot be checked" "$EXIT_CANNOT_CHECK" "tool-bundle-rules.json" "$clean"
+
 no_bundle=$(apk nobundle classes.dex "$CLEAN_DEX" lib/arm64-v8a/libkitbag_jsi.so "$CLEAN_SO")
 zip -qd "$no_bundle" "$BUNDLE" >/dev/null || exit 1
 expect "an APK with no JS bundle cannot be checked" "$EXIT_CANNOT_CHECK" "no $BUNDLE" "$no_bundle"

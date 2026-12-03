@@ -9,12 +9,13 @@ readonly EXIT_NO_MAPPING=4
 
 readonly JNI_LIBRARY=libkitbag_jsi.so
 readonly JS_BUNDLE=assets/index.android.bundle
-ROOT=$(cd "$(dirname "$0")/.." && pwd) || exit "$EXIT_CANNOT_CHECK"
+ROOT=${KITBAG_SOURCE_ROOT:-$(cd "$(dirname "$0")/.." && pwd)} || exit "$EXIT_CANNOT_CHECK"
 readonly ROOT
 readonly CORE_NATIVE_SRC=$ROOT/packages/core-native/src
 readonly TOOLS_SPEC=$CORE_NATIVE_SRC/NativeKitbagTools.ts
 readonly COMMANDS_SPEC=$CORE_NATIVE_SRC/NativeKitbagCommands.ts
 readonly BUNDLE_RULES=$ROOT/packages/app-shell/tool-bundle-rules.json
+readonly REGEX=E LITERAL=F
 readonly DEX_CONTROL='Lcom/kitbag/corenative/KitbagCorePackage;'
 readonly SO_CONTROLS=(
   Java_com_kitbag_corenative_KitbagCommandsModule_nativeInstall
@@ -52,6 +53,9 @@ not the app's cannot pass unseen.
 
 --mapping  the R8 mapping of the same build
            (app/build/outputs/mapping/fdroidRelease/mapping.txt)
+
+KITBAG_SOURCE_ROOT  the checkout to read the forbidden strings from
+                    (default: this script's repository)
 
 exit ${EXIT_OK}  no download code
 exit ${EXIT_DOWNLOAD_CODE}  download code found (named above)
@@ -163,14 +167,14 @@ check_file() {
   done
 }
 
-check_file "$MAPPING" "$MAPPING" class E "$MAPPING_CONTROL" -- "${MAPPING_FORBIDDEN[@]}"
+check_file "$MAPPING" "$MAPPING" class "$REGEX" "$MAPPING_CONTROL" -- "${MAPPING_FORBIDDEN[@]}"
 for dex in "${dexes[@]}"; do
-  check_file "$dex" "${dex#"$WORK"/}" class E "$DEX_CONTROL" -- "${DEX_FORBIDDEN[@]}"
+  check_file "$dex" "${dex#"$WORK"/}" class "$REGEX" "$DEX_CONTROL" -- "${DEX_FORBIDDEN[@]}"
 done
 for library in "${libraries[@]}"; do
-  check_file "$library" "${library#"$WORK"/}" symbol E "${SO_CONTROLS[@]}" -- "${SO_FORBIDDEN[@]}"
+  check_file "$library" "${library#"$WORK"/}" symbol "$REGEX" "${SO_CONTROLS[@]}" -- "${SO_FORBIDDEN[@]}"
 done
-check_file "$WORK/$JS_BUNDLE" "$JS_BUNDLE" string F "$BUNDLE_CONTROL" -- "${BUNDLE_FORBIDDEN[@]}"
+check_file "$WORK/$JS_BUNDLE" "$JS_BUNDLE" string "$LITERAL" "$BUNDLE_CONTROL" -- "${BUNDLE_FORBIDDEN[@]}"
 
 if ((${#found[@]})); then
   printf '  %s\n' "${found[@]}" >&2
