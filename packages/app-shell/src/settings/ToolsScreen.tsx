@@ -29,7 +29,6 @@ import {
   type SwitchHandler,
   type SwitchProps,
 } from './DownloadSections.tsx';
-import { NewerKitbagCard } from './NewerKitbagCard.tsx';
 import { SettingsFrame } from './SettingsFrame.tsx';
 import { useToolScreenStyles } from './toolScreenStyles.ts';
 import {
@@ -43,6 +42,7 @@ import {
   TOOLS_TITLE,
 } from './toolsText.ts';
 import { ToolsNote } from './ToolsNote.tsx';
+import { UpdatesSection } from './UpdatesSection.tsx';
 import { useSwitchTool } from './useSwitchTool.ts';
 
 function BuiltInSwitch({
@@ -154,7 +154,7 @@ function ToolGroups({ downloadsTools, onSwitch, ...rest }: ToolGroupsProps) {
     return <CompiledGroups onIds={onIds} onSwitch={onSwitch} />;
   return (
     <>
-      <NewerKitbagCard />
+      <UpdatesSection />
       <SwitchGroup
         label={BUILT_IN_LABEL}
         tools={BUILT_TOOLS}

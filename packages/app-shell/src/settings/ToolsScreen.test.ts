@@ -5,12 +5,15 @@ import {
   KB_TOOL_DOWNLOADS,
   KB_TOOL_LIFECYCLE,
   KB_TOOL_REJECTION,
+  KB_TOOL_STATUS_CHECK,
   type NativeToolInstaller,
+  type ToolStatusReport,
   type ToolCatalogue,
   type ToolCatalogueTool,
 } from '@kitbag/core-native';
 import {
   configureToolInstall,
+  configureToolUpdateCheck,
   getToolBreakerStore,
   getToolInstallStore,
   getToolsStore,
@@ -125,6 +128,14 @@ configureToolInstall({
   },
 });
 
+const checkStatus = vi.fn<() => Promise<ToolStatusReport>>();
+
+configureToolUpdateCheck({
+  downloads: () => native.downloads(),
+  checkStatus,
+  afterAccepted: () => Promise.resolve(),
+});
+
 const GITHUB_BUILD = true;
 const FDROID_BUILD = false;
 const onOpenOptIn = vi.fn<() => void>();
@@ -183,6 +194,10 @@ async function settle(): Promise<void> {
   });
 }
 
+function currentKitbag(): ToolStatusReport {
+  return { outcome: KB_TOOL_STATUS_CHECK.unchanged, newerKitbag: null };
+}
+
 function catalogueOf(...tools: ToolCatalogueTool[]): ToolCatalogue {
   return {
     hostVersionName: '0.31.0',
@@ -208,6 +223,7 @@ beforeEach(() => {
     tools: [NOT_A_TOOL],
   });
   native.setDownloads.mockResolvedValue(undefined);
+  checkStatus.mockResolvedValue(currentKitbag());
 });
 
 afterEach(() => {
@@ -573,9 +589,30 @@ describe('Settings, Tools when a newer Kitbag is out (5b)', () => {
   const NEWER_KITBAG = '0.32.0';
   const NEWER_KITBAG_TITLE = 'Kitbag 0.32 is out';
 
+  beforeEach(() => {
+    checkStatus.mockResolvedValue({
+      outcome: KB_TOOL_STATUS_CHECK.unchanged,
+      newerKitbag: NEWER_KITBAG,
+    });
+  });
+
+  it('checks when Settings, Tools gains focus on the GitHub build, and not on F-Droid', async () => {
+    await mount(KB_TOOL_DOWNLOADS.on);
+    await settle();
+    expect(checkStatus).toHaveBeenCalledOnce();
+
+    act(() => {
+      mounted?.unmount();
+    });
+    checkStatus.mockClear();
+    await mount(KB_TOOL_DOWNLOADS.on, FDROID_BUILD);
+    await settle();
+    expect(checkStatus).not.toHaveBeenCalled();
+  });
+
   it('says so above Built in, naming the release by major and minor', async () => {
-    getToolUpdateCheckStore().setState({ newerKitbag: NEWER_KITBAG });
     const root = await mount(KB_TOOL_DOWNLOADS.on);
+    await settle();
     expect(sectionLabels(root).slice(0, 2)).toEqual([
       UPDATES_LABEL,
       BUILT_IN_LABEL,
@@ -586,9 +623,18 @@ describe('Settings, Tools when a newer Kitbag is out (5b)', () => {
   });
 
   it('says nothing when this Kitbag is current', async () => {
+    checkStatus.mockResolvedValue(currentKitbag());
     const root = await mount(KB_TOOL_DOWNLOADS.on);
+    await settle();
     expect(sectionLabels(root)).not.toContain(UPDATES_LABEL);
     expect(rendered()).not.toContain(NEWER_KITBAG_BODY);
+  });
+
+  it('says nothing while Tool downloads are off (7c)', async () => {
+    const root = await mount(KB_TOOL_DOWNLOADS.off);
+    await settle();
+    expect(sectionLabels(root)).not.toContain(UPDATES_LABEL);
+    expect(rendered()).not.toContain(NEWER_KITBAG_TITLE);
   });
 
   it('says nothing on the F-Droid build', async () => {
