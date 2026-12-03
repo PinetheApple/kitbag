@@ -59,13 +59,22 @@ void TuningMode::SetTargetString(int32_t string_index) {
   const bool automatic = string_index == KB_TUNER_AUTO_STRING;
   mode_ = automatic ? Mode::kAuto : Mode::kManual;
   target_string_ = automatic ? KB_TUNER_NO_STRING : string_index;
+  note_target_ = false;
   ClearNote();
   Publish();
+}
+
+void TuningMode::SetTargetNote(int32_t midi) {
+  const int32_t note[] = {midi};
+  SetTuning(KB_TUNER_INSTRUMENT_OTHER, note, 1);
+  SetTargetString(0);
+  note_target_ = true;
 }
 
 void TuningMode::SetChromatic() {
   mode_ = Mode::kChromatic;
   target_string_ = KB_TUNER_NO_STRING;
+  note_target_ = false;
   ClearNote();
   Publish();
 }
@@ -175,10 +184,9 @@ void TuningMode::AnalysisRange(double* low_hz, double* high_hz) const {
       *lowest - tuning_rules::kRangeBelowLowest,
       a4_hz_
   );
-  *high_hz = tuning_rules::HzForMidi(
-      *highest + tuning_rules::kRangeAboveHighest,
-      a4_hz_
-  );
+  const int32_t above = note_target_ ? tuning_rules::kRangeAboveNote
+                                     : tuning_rules::kRangeAboveHighest;
+  *high_hz = tuning_rules::HzForMidi(*highest + above, a4_hz_);
 }
 
 kb_tuner_state TuningMode::RestState() {

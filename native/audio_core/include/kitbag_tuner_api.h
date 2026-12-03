@@ -92,6 +92,12 @@ KB_EXPORT kb_result kb_tuner_set_tuning(
  * KB_ERROR_BUSY as above. */
 KB_EXPORT kb_result
 kb_tuner_set_target_string(kb_engine* engine, int32_t string_index);
+/* Manual mode on one note: installs a one-string tuning of midi (instrument
+ * OTHER) and searches 14 semitones either side of it, where a string tuning
+ * searches 14 below its lowest string and 7 above its highest. Any later
+ * kb_tuner_set_tuning, _set_target_string or _set_chromatic leaves it.
+ * KB_ERROR_INVALID_ARGUMENT for midi outside [0, 127]; KB_ERROR_BUSY as above. */
+KB_EXPORT kb_result kb_tuner_set_target_note(kb_engine* engine, int32_t midi);
 /* Chromatic mode: target the nearest semitone and report no string, until
  * kb_tuner_set_target_string or kb_tuner_set_tuning. */
 KB_EXPORT kb_result kb_tuner_set_chromatic(kb_engine* engine);

@@ -321,6 +321,7 @@ void RunWrongStringTests();  // T23-T25
 void RunModeTests();         // no T-id: P18, chromatic, auto-mode hint
 void RunEdgeTests();         // detector range and gates, chromatic/manual
 void RunCounterTests();      // hint above, P10 costs, P19 hop, pause frame
+void RunOctaveTests();       // one-note target vs octaves and fifths (#893)
 
 }  // namespace tuning_test
 

@@ -27,6 +27,9 @@ constexpr int kReleaseDrain = 1;  // P27: per hop without the note
 // P7: the range a string tuning searches, around its lowest and highest notes.
 constexpr int32_t kRangeBelowLowest = 14;
 constexpr int32_t kRangeAboveHighest = 7;
+// A one-note target searches as far above as below, so a note sung an octave
+// above it is measured rather than dropped.
+constexpr int32_t kRangeAboveNote = kRangeBelowLowest;
 
 // Frames below this RMS, or less periodic than this NSDF clarity, carry no
 // pitch. Chosen for the synthetic harness, not measured on a device.

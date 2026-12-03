@@ -50,6 +50,16 @@ kb_result Tuner::SetTargetString(int32_t string_index) {
   return SendCommand(command);
 }
 
+kb_result Tuner::SetTargetNote(int32_t midi) {
+  if (midi < 0 || midi > TuningMode::kMaxMidi) return KB_ERROR_INVALID_ARGUMENT;
+  TuningCommand command;
+  command.kind = TuningCommand::Kind::kSetTargetNote;
+  command.target = midi;
+  const kb_result result = SendCommand(command);
+  if (result == KB_OK) app_string_count_ = 1;
+  return result;
+}
+
 kb_result Tuner::SetChromatic() {
   TuningCommand command;
   command.kind = TuningCommand::Kind::kSetChromatic;
@@ -104,6 +114,9 @@ void Tuner::ApplyCommand(const TuningCommand& command) {
       return;
     case Kind::kSetTarget:
       tuning_mode_.SetTargetString(command.target);
+      return;
+    case Kind::kSetTargetNote:
+      tuning_mode_.SetTargetNote(command.target);
       return;
     case Kind::kSetChromatic:
       tuning_mode_.SetChromatic();

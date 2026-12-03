@@ -22,6 +22,7 @@ The C ABI is `include/kitbag_tuner_api.h`, included by `kitbag_api.h`.
 | `kb_tuner_start` / `kb_tuner_stop` | Begin / end consuming mic audio. |
 | `kb_tuner_set_tuning` | Install the open-string note list (MIDI, low string first) and the instrument; selects auto mode. |
 | `kb_tuner_set_target_string` | Manual mode on one string, or auto mode for `KB_TUNER_AUTO_STRING`. Changing mode clears smoothing history; the analysis range follows the tuning's lowest and highest string. |
+| `kb_tuner_set_target_note` | Manual mode on one note: a one-string tuning of that note, searched 14 semitones either side, so a note an octave above is measured. |
 | `kb_tuner_set_chromatic` | Chromatic mode (§3.1). |
 | `kb_tuner_set_a4` | Reference pitch, default 440 Hz, clamped to 415–466 Hz. All string targets follow it (equal temperament). |
 | `kb_tuner_reset_note_presence` | Clears note history; with a duration, listening is paused that long (rounded to whole analysis hops). |
