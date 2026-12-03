@@ -8,6 +8,8 @@ import {
 import { continueTarget, HOME_TOOLS, TOOL_ID } from './registry.ts';
 import { toolOnTest } from './toolsOn.ts';
 
+const DOWNLOADED_ID = 'chords';
+
 const ids = (tiles: readonly { readonly toolId: string }[]) =>
   tiles.map((t) => t.toolId);
 
@@ -25,6 +27,11 @@ describe('toolOnTest', () => {
     expect(toolOnTest([TOOL_ID.practiceHistory])(TOOL_ID.practiceHistory)).toBe(
       true,
     );
+  });
+
+  it('switches a downloaded tool on and off by its id', () => {
+    expect(toolOnTest([])(DOWNLOADED_ID)).toBe(true);
+    expect(toolOnTest([DOWNLOADED_ID])(DOWNLOADED_ID)).toBe(false);
   });
 
   it('switches Play along off like any built tool', () => {

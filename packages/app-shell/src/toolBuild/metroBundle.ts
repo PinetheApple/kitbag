@@ -1,8 +1,12 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { TOOL_ENTRY_EXPORT, TOOL_REGISTRY_KEY } from '@kitbag/core-plugin-api';
-import { DOWNLOADABLE_IMPORTS } from 'eslint-plugin-kitbag';
+import {
+  HOST_MODULE_IMPORTS,
+  TOOL_ENTRY_EXPORT,
+  TOOL_REGISTRY_KEY,
+  TOOL_TYPES_IMPORT,
+} from '@kitbag/core-plugin-api';
 
 import { toolGlobalPrefix } from '../toolHost/bundleContract.ts';
 import {
@@ -56,7 +60,6 @@ export interface BundleRequest {
   readonly workDir: string;
 }
 
-const TYPE_ONLY_IMPORTS = new Set(['@kitbag/core-plugin-api']);
 const METRO_REQUIRE = '__r';
 const METRO_WORKERS = 1;
 // The require polyfill reads ErrorUtils and nativeRequire; the rest are native entry points.
@@ -93,17 +96,15 @@ function writeShims(shimDir: string): Map<string, string> {
   mkdirSync(shimDir, { recursive: true });
   const registry = `global[${JSON.stringify(TOOL_REGISTRY_KEY)}]`;
   return new Map(
-    DOWNLOADABLE_IMPORTS.filter((name) => !TYPE_ONLY_IMPORTS.has(name)).map(
-      (name) => {
-        const file = path.join(shimDir, `${name.replace(/[@/]/g, '_')}.js`);
-        writeFileSync(
-          file,
-          `if (!${registry}) throw new Error('${TOOL_REGISTRY_KEY} is not installed by the host');\n` +
-            `module.exports = ${registry}.module(${JSON.stringify(name)});\n`,
-        );
-        return [name, file];
-      },
-    ),
+    HOST_MODULE_IMPORTS.map((name) => {
+      const file = path.join(shimDir, `${name.replace(/[@/]/g, '_')}.js`);
+      writeFileSync(
+        file,
+        `if (!${registry}) throw new Error('${TOOL_REGISTRY_KEY} is not installed by the host');\n` +
+          `module.exports = ${registry}.module(${JSON.stringify(name)});\n`,
+      );
+      return [name, file];
+    }),
   );
 }
 
@@ -120,7 +121,7 @@ function toolResolver(
         : context.resolveRequest(context, name, platform);
     }
     const where = path.relative(request.toolDir, origin);
-    if (TYPE_ONLY_IMPORTS.has(name)) return { type: 'empty' };
+    if (name === TOOL_TYPES_IMPORT) return { type: 'empty' };
     const shim = shims.get(name);
     if (shim !== undefined) return { type: 'sourceFile', filePath: shim };
     if (!isPathImport(name)) {

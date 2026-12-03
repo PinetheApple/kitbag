@@ -191,7 +191,12 @@ async function load(
     : register(id, registerTool, options);
 }
 
-// Hermes cannot unload evaluated code, so a loaded tool is reused, never re-evaluated.
+function retries(result: ToolLoadResult): boolean {
+  return !result.ok && result.error.stage === TOOL_LOAD_STAGE.verify;
+}
+
+// Hermes cannot unload evaluated code, so only a load that failed before
+// evaluation runs again; any other result is kept for the session.
 export function loadTool(
   id: string,
   options: ToolLoadOptions,
@@ -199,7 +204,7 @@ export function loadTool(
   const existing = loads.get(id);
   if (existing !== undefined) return existing;
   const loading = load(id, options).then((result) => {
-    if (!result.ok) loads.delete(id);
+    if (retries(result)) loads.delete(id);
     return result;
   });
   loads.set(id, loading);

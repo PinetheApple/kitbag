@@ -31,7 +31,7 @@ using recovery_test::StartClick;
 using recovery_test::WaitFor;
 using recovery_test::WaitRendered;
 
-constexpr int kExpectedChecks = 37;
+constexpr int kExpectedChecks = 40;
 constexpr uint64_t kWarmFrames = kFramesPerSecond / 2;
 constexpr int kKillCycles = 40;
 constexpr Ms kRecoverWithin{2000};
@@ -310,6 +310,36 @@ void TestPublishDuringRecovery() {
   );
 }
 
+// A setter queued while the callback is frozen must be applied when the
+// reopen fails, not left for the next setter.
+void TestFailedReopenDrainsTone() {
+  constexpr int32_t kNote = 64;
+  Rig rig;
+  ClockWatch watch;
+  Warm(&rig, &watch);
+  rig.server.Freeze();
+  rig.engine.SendTone([](kitbag::Tone& tone) {
+    return tone.SetNote(KB_TONE_VOICE_DRONE, kNote);
+  });
+  const kitbag::Tone& tone = rig.engine.tone();
+  Check(
+      tone.note(KB_TONE_VOICE_DRONE) == KB_TONE_DEFAULT_NOTE,
+      "tone: a frozen callback leaves the setter queued"
+  );
+  TakeServerDown(&rig);
+  Check(
+      WaitFor(
+          [&] {
+            return !rig.engine.is_running() &&
+                   tone.note(KB_TONE_VOICE_DRONE) == kNote;
+          },
+          kStallRecoverWithin
+      ),
+      "tone: a failed reopen applies the queued setter"
+  );
+  rig.engine.Stop();
+}
+
 }  // namespace
 
 int main() {
@@ -321,6 +351,7 @@ int main() {
   TestWiderStreamAfterReopen();
   TestDroppedStreamRestarts();
   TestPublishDuringRecovery();
+  TestFailedReopenDrainsTone();
   if (kitbag_test::g_checks != kExpectedChecks) {
     std::fprintf(
         stderr,

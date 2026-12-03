@@ -97,7 +97,9 @@ A detached signature over raw bytes avoids canonical-JSON rules.
   `packages/app-shell/src/toolBuild/metroBundle.ts`. This is containment against
   accidental collisions and casual access, not a sandbox: a tool can still reach the
   host global through the scope's prototype or `Function('return this')()`. The
-  signature is the trust boundary.
+  signature is the trust boundary. The same holds for the host modules: the frozen
+  `react-native` object is shallow and every shared module is the host's own, so
+  `Object.freeze` is containment, not a boundary.
 
   The loader keeps the spike's global snapshot
   (`packages/app-shell/src/spike/pluginLoader.ts`, `globalDescriptors`), but as a

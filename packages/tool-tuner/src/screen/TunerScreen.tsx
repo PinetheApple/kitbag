@@ -17,6 +17,7 @@ import {
 import { confirmHaptic } from '@kitbag/core-native';
 import {
   tuningFromCustom,
+  useA4,
   useTuner,
   type CustomTuning,
   type TunerTuning,
@@ -115,7 +116,7 @@ export function TunerScreen({ insets, a4Range, onBack }: TunerScreenProps) {
   const open = useTuner((s) => s.open);
   const mode = useTuner((s) => s.mode);
   const tuning = useTuner((s) => s.tuning) ?? DEFAULT_TUNING;
-  const a4Hz = useTuner((s) => s.a4Hz);
+  const a4Hz = useA4((s) => s.a4Hz);
   const tunedStrings = useTuner((s) => s.tunedStrings);
   const permission = useTuner((s) => s.permission);
   const mic = useTuner((s) => s.mic);
@@ -125,7 +126,7 @@ export function TunerScreen({ insets, a4Range, onBack }: TunerScreenProps) {
   const lockString = useTuner((s) => s.lockString);
   const setChromatic = useTuner((s) => s.setChromatic);
   const setTuning = useTuner((s) => s.setTuning);
-  const setA4 = useTuner((s) => s.setA4);
+  const setA4 = useA4((s) => s.setA4);
   const markTuned = useTuner((s) => s.markTuned);
   const retryMic = useTuner((s) => s.retryMic);
   const loadCustomTunings = useTuner((s) => s.loadCustomTunings);

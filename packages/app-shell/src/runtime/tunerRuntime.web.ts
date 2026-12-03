@@ -1,5 +1,6 @@
 import { KB_RESULT } from '@kitbag/core-native';
 import {
+  a4Store,
   configureTunerRuntime,
   configureTunings,
   type AppActivitySource,
@@ -49,3 +50,4 @@ configureTunerRuntime({
   appActivity,
 });
 configureTunings(createMemoryTunings(globalThis.localStorage));
+void a4Store.getState().push();
