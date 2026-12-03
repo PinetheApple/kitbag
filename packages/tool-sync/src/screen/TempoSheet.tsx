@@ -28,6 +28,11 @@ import { useTempoEntry } from './useTempoEntry.ts';
 const TITLE = 'Tempo';
 const UNIT = 'BPM';
 
+function wasDetail(wasBpm: number, sourceWords: string): string {
+  const was = `was ${shownBpm(wasBpm)}`;
+  return sourceWords === '' ? was : `${was} ${sourceWords}`;
+}
+
 const useStyles = createThemedStyles(() => ({
   presets: { flexDirection: 'row', gap: space.controlGap },
 }));
@@ -116,9 +121,7 @@ export function TempoSheet({
     <Sheet
       visible={visible}
       title={TITLE}
-      titleDetail={
-        wasBpm === null ? undefined : `was ${shownBpm(wasBpm)} ${sourceWords}`
-      }
+      titleDetail={wasBpm === null ? undefined : wasDetail(wasBpm, sourceWords)}
       dismissLabel="Close tempo entry"
       bottomInset={bottomInset}
       dim

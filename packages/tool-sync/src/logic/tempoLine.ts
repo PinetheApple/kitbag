@@ -23,6 +23,7 @@ export interface TempoLine {
   readonly rung: string;
   readonly tail: string;
   readonly noTempo: boolean;
+  readonly sourced: boolean;
   readonly credit: SourceCredit | null;
 }
 
@@ -39,6 +40,7 @@ const OFFERED_GRID: TempoLine = {
   rung: RUNG_NAME[BPM_SOURCE.library],
   tail: ' beat grid',
   noTempo: false,
+  sourced: true,
   credit: null,
 };
 
@@ -62,8 +64,13 @@ const plain = (lead: string, noTempo: boolean): TempoLine => ({
   rung: '',
   tail: '',
   noTempo,
+  sourced: false,
   credit: null,
 });
+
+export function sheetSourceWords({ lead, rung, sourced }: TempoLine): string {
+  return sourced ? lead + rung : '';
+}
 
 function notFound(tried: readonly LadderRung[]): string {
   const names = tried.map((rung) => RUNG_NAME[rung]).join(', ');
@@ -75,6 +82,7 @@ const fromTaps = (tapCount: number): TempoLine => ({
   rung: `your ${String(tapCount)} taps`,
   tail: '',
   noTempo: false,
+  sourced: true,
   credit: null,
 });
 
@@ -95,6 +103,7 @@ export function tempoLine({
       ...FOUND_WORDS[source],
       tail: '',
       noTempo: false,
+      sourced: true,
       credit:
         source === BPM_SOURCE.getSongBpm ? BPM_SOURCE_CREDIT.getsongbpm : null,
     };
