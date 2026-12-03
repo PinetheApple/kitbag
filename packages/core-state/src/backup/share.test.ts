@@ -1,6 +1,8 @@
 import { CATEGORIES } from '@kitbag/core-db';
 import { describe, expect, it, vi } from 'vitest';
 
+import { memoryToolData } from '../toolStore/memoryToolData.test-helper.ts';
+import { createPersistedToolStore } from '../toolStore/persistedToolStore.ts';
 import type { BackupDeps } from './runtime.ts';
 import {
   LIBRARY_BACKUP_FILE_NAME,
@@ -98,5 +100,28 @@ describe('saving', () => {
     const d = deps();
     d.save.mockRejectedValueOnce(new Error('E_SAVE_FAILED'));
     await expect(saveLibraryBackup(d)).rejects.toThrow('E_SAVE_FAILED');
+  });
+});
+
+describe('tool settings in a library backup', () => {
+  it.each([
+    ['shared', shareLibraryBackup],
+    ['saved', saveLibraryBackup],
+  ])('writes a pending tool setting before it is %s', async (_how, backUp) => {
+    const { data, rows } = memoryToolData();
+    const tool = createPersistedToolStore(
+      { root: 'A' },
+      { data, key: 'settings', onError: vi.fn() },
+    );
+    await tool.hydrated;
+    tool.setState({ root: 'D' });
+    const d = deps();
+    let exported: string | undefined;
+    d.calls.export.mockImplementationOnce(() => {
+      exported = rows.get('settings');
+      return Promise.resolve('{}');
+    });
+    await backUp(d);
+    expect(exported).toBe('{"root":"D"}');
   });
 });

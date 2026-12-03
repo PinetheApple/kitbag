@@ -302,6 +302,17 @@ export { followDownloadedSwitches } from './tools/downloadedSwitches.ts';
 export { useToolCatalogue } from './tools/useToolCatalogue.ts';
 export { useToolInstall } from './tools/useToolInstall.ts';
 export { createToolStore } from './toolStore/createToolStore.ts';
+export { jsonToolData } from './toolStore/jsonToolData.ts';
+export type {
+  ScopedJson,
+  ScopedToolData,
+  ToolDataOperation,
+} from './toolStore/persistedToolStore.ts';
+export {
+  scopedToolStoreFactory,
+  type ScopedToolStoreFactory,
+} from './toolStore/scopedToolStoreFactory.ts';
+export { flushToolStores } from './toolStore/toolStoreRegistry.ts';
 export { creditLinkText, type SourceCredit } from './creditLink.ts';
 export { useAppearance } from './appearance/useAppearance.ts';
 export { useGetSongBpmKey } from './getSongBpmKey/useGetSongBpmKey.ts';
