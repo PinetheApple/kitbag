@@ -1,0 +1,2 @@
+• Play along no longer keeps the audio device open after a song is started from its notification while the app is closed.
+• With a song and a stem song both loaded, the mini player, queue and library now agree on which one is playing.
