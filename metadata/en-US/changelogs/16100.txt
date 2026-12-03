@@ -1,0 +1,1 @@
+• A downloaded tool that Kitbag paused, withdrew or stopped now shows that state in Settings > Tools instead of looking switched on.
