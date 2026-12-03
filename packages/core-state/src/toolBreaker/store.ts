@@ -35,7 +35,7 @@ function unlessReset(
   ids: readonly string[],
   reset: ReadonlySet<string>,
 ): readonly string[] {
-  return ids.filter((id) => !reset.has(id));
+  return ids;
 }
 
 const breaker = configuredStore<ToolBreakerRuntime, ToolBreakerStore>(
@@ -68,7 +68,7 @@ const breaker = configuredStore<ToolBreakerRuntime, ToolBreakerStore>(
       renderStrikes: {},
       stopped: [],
       diedLoading: [],
-      loadCrashed: stop,
+      loadCrashed: () => undefined,
       strikeRender: (toolId) => {
         const count = (getState().renderStrikes[toolId] ?? 0) + 1;
         setState({

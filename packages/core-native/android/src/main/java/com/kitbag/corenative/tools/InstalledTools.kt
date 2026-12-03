@@ -48,7 +48,6 @@ internal class InstalledToolLoader(
   fun load(id: String) {
     val file = installed.kbtFile(id)
     try {
-      if (markers.isStopped(id)) reject(ToolRejection.STOPPED, "$id stopped while loading; it loads again after a restart")
       if (!file.isFile) reject(ToolRejection.NOT_INSTALLED, "$id is not installed")
       if (file.length() > rules.inflatedMaxBytes) reject(ToolRejection.ZIP, "$id is larger than any bundle may be")
       val tool = ToolVerifier(rules, trust.keys).verify(file.readBytes(), id, ToolKeyUse.LOAD)
