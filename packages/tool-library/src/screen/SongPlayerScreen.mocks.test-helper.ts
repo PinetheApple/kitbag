@@ -424,8 +424,9 @@ export async function coreStateMock(original: <T>() => Promise<T>) {
     GRID_METERS: [3, 4],
     isGridMeter: (meter: number) => [3, 4].includes(meter),
     NO_METER_OVERRIDE: { meterBeatsPerBar: null, barOneSeconds: null },
-    analysisFailure: () => library.failure,
-    rowFilesOf: () => library.files,
+    useRowFailure: (row: { kind: string } | null) =>
+      row?.kind === 'song' ? library.failure : null,
+    useRowFiles: (row: unknown) => (row === null ? null : library.files),
     beatBeside,
     formatClockSeconds,
     correctedBpm,

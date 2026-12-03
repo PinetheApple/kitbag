@@ -76,8 +76,8 @@ vi.mock('@kitbag/core-state', async (original) => {
     useSongLibrary: (select: (state: { codes: unknown }) => unknown) =>
       select({ codes: {} }),
     songBadge: () => 'grid',
-    analysisFailure: () => null,
-    rowFilesOf: () => null,
+    useRowFailure: () => null,
+    useRowFiles: () => null,
     useLibrary: () => () => undefined,
     useLiveSongPlayer: (select: (state: unknown) => unknown) =>
       select(now.song),

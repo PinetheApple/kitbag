@@ -12,7 +12,7 @@ import {
 import { Text } from 'react-native';
 
 import { BACK_TO_SONGS } from '../logic/viewText.ts';
-import { useSongFailure, useSongFiles } from './rowFailureHooks.ts';
+import { useSongFailure, useSongFiles } from './songFailureHooks.ts';
 
 const NOT_PLAYED_TITLE = 'This song would not play';
 const NOT_PLAYED_REASON =

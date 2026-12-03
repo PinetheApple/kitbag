@@ -26,6 +26,8 @@ import {
   useIsQueued,
   useQueueRefresh,
   useQueueSong,
+  useRowFailure,
+  useRowFiles,
   useSetlistPicker,
   useSongLibrary,
   type AnalysisFailure,
@@ -43,7 +45,6 @@ import {
   replaceSheetTitle,
 } from './viewText.ts';
 import { DeletedSongSnackbar } from './DeletedSongSnackbar.tsx';
-import { useRowFailure, useRowFiles } from './rowFailureHooks.ts';
 
 const useStyles = createThemedStyles(() => ({
   stack: { gap: space.controlGap },

@@ -577,6 +577,7 @@ export {
 export type { Setlist, SetlistItem, SongPreset } from '@kitbag/core-db';
 export { queuedSongOf, sameQueuedSong, type QueuedSong } from '@kitbag/core-db';
 export { useSongLibrary } from './songLibrary/useSongLibrary.ts';
+export { useRowFailure, useRowFiles } from './songLibrary/useRowFailure.ts';
 export {
   createSongLibraryStore,
   songLibraryStore,
