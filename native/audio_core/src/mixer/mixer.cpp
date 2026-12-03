@@ -194,15 +194,17 @@ void Mixer::Play() {
 
 void Mixer::Stop(FrameClock clock, bool engine_running) {
   app_playing_ = false;
-  stops_.Cancel();
-  Enqueue({CommandType::kStop});
+  Command command{CommandType::kStop};
+  command.stop_epoch = stops_.Cancel(Halt::kStop);
+  Enqueue(command);
   ReplanStretch({.layout = app_layout_}, clock, engine_running);
 }
 
 void Mixer::Pause() {
   app_playing_ = false;
-  stops_.Cancel();
-  Enqueue({CommandType::kPause});
+  Command command{CommandType::kPause};
+  command.stop_epoch = stops_.Cancel(Halt::kPause);
+  Enqueue(command);
   StopStreams();
 }
 

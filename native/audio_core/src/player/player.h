@@ -123,6 +123,7 @@ class Player {
   // rather than a silent drop.
   void ApplyPendingCommands();
   void ApplyCommand(const Command& command);
+  void HaltPlayback();
   void AdvanceTransport(uint64_t start_frame, uint32_t frame_count);
 
   StreamingTrack stream_;

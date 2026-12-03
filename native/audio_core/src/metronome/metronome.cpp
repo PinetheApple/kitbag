@@ -209,10 +209,29 @@ void Metronome::ReleaseRetired() {
 void Metronome::ApplyPendingCommands() {
   Command command;
   while (commands_.Pop(&command)) ApplyCommand(command);
+  stops_.TakeStop([this](Halt kind) { ApplyHalt(kind); });
   running_flag_.store(running_, std::memory_order_relaxed);
 }
 
+namespace {
+
+bool StampedStart(MetronomeCommandType type) {
+  return type == MetronomeCommandType::kStart ||
+         type == MetronomeCommandType::kStartAt ||
+         type == MetronomeCommandType::kCountInAt ||
+         type == MetronomeCommandType::kAnchorExternal ||
+         type == MetronomeCommandType::kAnchorGrid;
+}
+
+}  // namespace
+
+// A stale grid anchor is void too: the stop that made it stale clears anchors.
 void Metronome::ApplyCommand(const Command& command) {
+  const auto halt = [this](Halt kind) { ApplyHalt(kind); };
+  if (StampedStart(command.type) &&
+      !stops_.AdmitAfterHalt(command.stop_epoch, halt)) {
+    return;
+  }
   const bool claimed = RouteCommand(command);
   assert(claimed && "command routed to a handler that does not own its type");
   (void)claimed;

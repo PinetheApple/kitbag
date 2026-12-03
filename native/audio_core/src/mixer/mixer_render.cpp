@@ -21,8 +21,11 @@ void Mixer::ApplyCommand(const Command& command) {
       return;
     case CommandType::kPlay:
     case CommandType::kPlayAt:
+      ApplyTransportCommand(command);
+      return;
     case CommandType::kStop:
     case CommandType::kPause:
+      stops_.Acknowledge(command.stop_epoch);
       ApplyTransportCommand(command);
       return;
     case CommandType::kSetMasterGain:
@@ -146,6 +149,9 @@ bool Mixer::HoldForBusSwitch() const {
 void Mixer::ApplyPendingCommands() {
   Command command;
   while (commands_.Pop(&command)) ApplyCommand(command);
+  stops_.TakeStop([this](Halt) {
+    ApplyTransportCommand({CommandType::kPause});
+  });
 }
 
 void Mixer::RecomputeAnySolo() {

@@ -10,13 +10,15 @@ namespace kitbag {
 // The exhaustive switch has no `default:` on purpose; see the ApplyCommand
 // declaration in player.h.
 void Player::ApplyCommand(const Command& command) {
+  const auto halt = [this](Halt) { HaltPlayback(); };
   switch (command.type) {
     case CommandType::kPlay:
-      if (stops_.Cancelled(command.stop_epoch)) return;
+      if (!stops_.AdmitAfterHalt(command.stop_epoch, halt)) return;
       playing_.store(true, std::memory_order_relaxed);
       return;
     case CommandType::kPause:
-      playing_.store(false, std::memory_order_relaxed);
+      stops_.Acknowledge(command.stop_epoch);
+      HaltPlayback();
       return;
     case CommandType::kSeek:
       read_frame_.store(command.frame, std::memory_order_relaxed);
@@ -27,6 +29,11 @@ void Player::ApplyCommand(const Command& command) {
 void Player::ApplyPendingCommands() {
   Command command;
   while (commands_.Pop(&command)) ApplyCommand(command);
+  stops_.TakeStop([this](Halt) { HaltPlayback(); });
+}
+
+void Player::HaltPlayback() {
+  playing_.store(false, std::memory_order_relaxed);
 }
 
 void Player::AdvanceTransport(uint64_t start_frame, uint32_t frame_count) {
