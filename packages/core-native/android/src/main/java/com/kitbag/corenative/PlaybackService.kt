@@ -29,6 +29,7 @@ import com.kitbag.corenative.transport.SongAction
 import com.kitbag.corenative.transport.SongCardTag
 import com.kitbag.corenative.transport.SongCommand
 import com.kitbag.corenative.transport.SongOrder
+import com.kitbag.corenative.transport.SongStartHandoff
 import com.kitbag.corenative.transport.TransportAction
 import com.kitbag.corenative.transport.TransportChange
 import com.kitbag.corenative.transport.TransportModel
@@ -153,7 +154,7 @@ class PlaybackService : Service() {
       { songRequestListener },
       fences.song,
       { if (PlayAlongService.following) EngineTransport.stopPlayAlongClick() },
-      { songStartedListener?.invoke() },
+      ::songStarted,
       { songEndedListener?.invoke() },
     ) { songStopped() }.also { song = it }
     songCard.show(
@@ -167,6 +168,19 @@ class PlaybackService : Service() {
       intent.getBooleanExtra(EXTRA_PLAYING, true),
       intent.getBooleanExtra(EXTRA_COUNTING_IN, false),
     )
+  }
+
+  // Without the app there is no unlock to release the hold once the mixer runs, so the follow ends here.
+  private fun songStarted() {
+    val appListener = songStartedListener
+    when (SongStartHandoff.of(PlayAlongService.following, appListener != null)) {
+      SongStartHandoff.NOTIFY_APP -> appListener?.invoke()
+      SongStartHandoff.END_PLAY_ALONG -> {
+        EngineTransport.endPlayAlong()
+        PlayAlongService.hide(this)
+      }
+      SongStartHandoff.NOTHING -> Unit
+    }
   }
 
   private fun songStopped() {
