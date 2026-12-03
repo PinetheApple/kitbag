@@ -217,7 +217,7 @@ class ToolInstallerTest {
 
   @Test
   fun `a build the tool status revokes is refused before it is written or raises the high-water mark`() {
-    val revoked = FixedTrust(ring) { it.manifestSha256 == TestIndex.manifestSha(v1) }
+    val revoked = FixedTrust(ring, revoked = { it.manifestSha256 == TestIndex.manifestSha(v1) })
     val listener = RecordingListener()
 
     installer(TestIndex.of(key, TestIndex.entry(v1)), serving(v1), trust = revoked).install(request(), ToolJob(), listener)
@@ -469,7 +469,8 @@ class ToolInstallerTest {
   @Test
   fun `a withdrawn build keeps loading, but installing it again is refused`() {
     install(v1)
-    val withdrawn = FixedTrust(ring) { it.id == TestTool.ID && it.manifestSha256 == TestIndex.manifestSha(v1) }
+    val withdrawn =
+      FixedTrust(ring, revoked = { it.id == TestTool.ID && it.manifestSha256 == TestIndex.manifestSha(v1) })
     val handOff = KeptHandOff()
     val listener = RecordingListener()
 
