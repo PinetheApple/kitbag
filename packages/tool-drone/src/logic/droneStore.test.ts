@@ -7,14 +7,12 @@ const DRONE = CONSTANTS.voices.drone;
 const A3 = CONSTANTS.defaultNote;
 const C_PITCH_CLASS = 0;
 const OCTAVE = 12;
-const REED = 2;
 const HALF_UP = 0.75;
 const SHARP_A4 = 442;
 const SETTING_KINDS = [
   'setNote',
   'setInterval',
   'setVoicing',
-  'setTimbre',
   'setFineCents',
   'setLevel',
 ];
@@ -32,7 +30,6 @@ describe('the drone at rest', () => {
     expect(state()).toEqual({
       note: A3,
       voicing: 'rootFifth',
-      timbre: CONSTANTS.timbres[0]?.id,
       fineCents: 0,
       level: CONSTANTS.defaultLevel,
       on: false,
@@ -56,7 +53,6 @@ describe('play and stop', () => {
       ['setNote', DRONE, A3],
       ['setInterval', DRONE, UNISON],
       ['setVoicing', DRONE, CONSTANTS.voicings.rootFifth],
-      ['setTimbre', DRONE, CONSTANTS.timbres[0]?.id],
       ['setFineCents', DRONE, 0],
       ['setLevel', DRONE, CONSTANTS.defaultLevel],
       ['start', DRONE],
@@ -102,14 +98,12 @@ describe('live changes', () => {
     fake.calls.length = 0;
     drone.actions.setRoot(C_PITCH_CLASS);
     drone.actions.setVoicing('major');
-    drone.actions.setTimbre(REED);
     drone.actions.stepFineCents(1);
     drone.actions.setLevel(HALF_UP);
     await fake.settle();
     expect(fake.calls).toEqual([
       ['setNote', DRONE, A3 - 9],
       ['setVoicing', DRONE, CONSTANTS.voicings.major],
-      ['setTimbre', DRONE, REED],
       ['setFineCents', DRONE, 1],
       ['setLevel', DRONE, HALF_UP],
     ]);
@@ -188,12 +182,9 @@ describe('octave and fine tune', () => {
     expect(state().level).toBe(CONSTANTS.levelBounds.max);
   });
 
-  it('ignores a timbre the engine does not have', async () => {
-    const { fake, drone, state } = setup();
-    drone.actions.setTimbre(CONSTANTS.timbres.length);
-    await fake.settle();
-    expect(state().timbre).toBe(CONSTANTS.timbres[0]?.id);
-    expect(fake.calls).toEqual([]);
+  it('keeps no instrument of its own: the host holds the one shared value', () => {
+    const { state } = setup();
+    expect(Object.keys(state())).not.toContain('timbre');
   });
 });
 

@@ -1,6 +1,7 @@
 import {
   Button,
   createThemedStyles,
+  DockHint,
   earTrainerKeys,
   SectionHeader,
   SegmentedControl,
@@ -15,6 +16,7 @@ import {
   type Degree,
   type KeyTonic,
   type Mode,
+  type ToneInstrument,
 } from '@kitbag/core-plugin-api';
 import { useCallback, useMemo } from 'react';
 import { View } from 'react-native';
@@ -30,7 +32,7 @@ import {
   type QuestionKind,
   type Reference,
 } from '../logic/settings.ts';
-import { lengthLabel } from './earText.ts';
+import { INSTRUMENT_HINT, INSTRUMENT_LABEL, lengthLabel } from './earText.ts';
 import { ChoiceGrid, type Choice } from './ChoiceGrid.tsx';
 import { keyAt, tonicPitchClass } from './pitch.ts';
 
@@ -87,8 +89,11 @@ export interface ExerciseSheetProps {
   readonly visible: boolean;
   readonly settings: EarSettings;
   readonly droneInstalled: boolean;
+  readonly instruments: readonly ToneInstrument[];
+  readonly instrument: ToneInstrument;
   readonly bottomInset: number;
   readonly onChange: (settings: EarSettings) => void;
+  readonly onPickInstrument: (id: number) => void;
   readonly onDismiss: () => void;
 }
 
@@ -96,8 +101,11 @@ export function ExerciseSheet({
   visible,
   settings,
   droneInstalled,
+  instruments,
+  instrument,
   bottomInset,
   onChange,
+  onPickInstrument,
   onDismiss,
 }: ExerciseSheetProps) {
   const styles = useStyles();
@@ -120,6 +128,11 @@ export function ExerciseSheet({
         on: settings.degrees.includes(degree),
       })),
     [settings.degrees],
+  );
+  const instrumentOptions = useMemo<readonly SegmentOption<string>[]>(
+    () =>
+      instruments.map(({ id, name }) => ({ value: String(id), label: name })),
+    [instruments],
   );
   const references = useMemo(
     () => referenceOptions(droneInstalled),
@@ -175,6 +188,13 @@ export function ExerciseSheet({
       if (length !== undefined) onChange({ ...settings, length });
     },
     [onChange, settings],
+  );
+
+  const pickInstrument = useCallback(
+    (value: string) => {
+      onPickInstrument(Number(value));
+    },
+    [onPickInstrument],
   );
 
   return (
@@ -236,6 +256,16 @@ export function ExerciseSheet({
           accessibilityLabel="Session"
           onSelect={pickLength}
         />
+        <SectionHeader label={INSTRUMENT_LABEL} />
+        <SegmentedControl
+          fill
+          size="tab"
+          options={instrumentOptions}
+          selected={String(instrument.id)}
+          accessibilityLabel={INSTRUMENT_LABEL}
+          onSelect={pickInstrument}
+        />
+        <DockHint>{INSTRUMENT_HINT}</DockHint>
         <Button label="Done" variant="primary" onPress={onDismiss} />
       </View>
     </Sheet>

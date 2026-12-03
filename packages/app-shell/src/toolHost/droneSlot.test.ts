@@ -16,6 +16,7 @@ const drone: ToolDrone = {
   },
   useOn: () => false,
   useRootMidi: () => ROOT_MIDI,
+  useVoicing: () => 'Root',
   useSummary: () => 'A',
 };
 

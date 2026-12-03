@@ -12,7 +12,6 @@ export type DroneHost = Pick<ToolHost, 'store' | 'tone' | 'a4'>;
 export interface DroneState {
   readonly note: number;
   readonly voicing: DroneVoicing;
-  readonly timbre: number;
   readonly fineCents: number;
   readonly level: number;
   readonly on: boolean;
@@ -25,7 +24,6 @@ export interface DroneCommands {
   readonly setRoot: (pitchClass: number) => void;
   readonly stepOctave: (step: number) => void;
   readonly setVoicing: (voicing: DroneVoicing) => void;
-  readonly setTimbre: (timbre: number) => void;
   readonly stepFineCents: (step: number) => void;
   readonly setLevel: (level: number) => void;
   readonly setA4: (hz: number) => void;
@@ -40,8 +38,6 @@ export function createDrone(host: DroneHost): Drone {
   const { tone, a4 } = host;
   const { constants } = tone;
   const voice = constants.voices.drone;
-  const firstTimbre = constants.timbres[0];
-  if (firstTimbre === undefined) throw new Error('The engine has no timbre');
   const unison = constants.intervals.findIndex(
     ({ numerator, denominator }) => numerator === denominator,
   );
@@ -50,7 +46,6 @@ export function createDrone(host: DroneHost): Drone {
   const store = host.store.createToolStore<DroneState>({
     note: constants.defaultNote,
     voicing: DEFAULT_VOICING,
-    timbre: firstTimbre.id,
     fineCents: 0,
     level: constants.defaultLevel,
     on: false,
@@ -64,9 +59,6 @@ export function createDrone(host: DroneHost): Drone {
     queue.send('voicing', () =>
       tone.setVoicing(voice, constants.voicings[voicing]),
     );
-  };
-  const sendTimbre = (timbre: number) => {
-    queue.send('timbre', () => tone.setTimbre(voice, timbre));
   };
   const sendFineCents = (cents: number) => {
     queue.send('fineCents', () => tone.setFineCents(voice, cents));
@@ -87,7 +79,6 @@ export function createDrone(host: DroneHost): Drone {
     sendNote(state.note);
     queue.send('interval', () => tone.setInterval(voice, unison));
     sendVoicing(state.voicing);
-    sendTimbre(state.timbre);
     sendFineCents(state.fineCents);
     sendLevel(state.level);
     queue.sendInOrder('start', async () => {
@@ -124,11 +115,6 @@ export function createDrone(host: DroneHost): Drone {
     setVoicing: (voicing) => {
       store.setState({ voicing });
       sendVoicing(voicing);
-    },
-    setTimbre: (timbre) => {
-      if (!constants.timbres.some((t) => t.id === timbre)) return;
-      store.setState({ timbre });
-      sendTimbre(timbre);
     },
     stepFineCents: (step) => {
       const fineCents = fineCentsAfter(step);

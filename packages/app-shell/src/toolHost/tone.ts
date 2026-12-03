@@ -24,9 +24,18 @@ import {
   type ToneConstants,
   type ToneField,
   type ToneInterval,
+  type ToneValueCommand,
   type ToneVoice,
   type ToolTone,
+  type ToolToneInstrument,
 } from '@kitbag/core-plugin-api';
+import {
+  INSTRUMENTS,
+  instrumentForTimbre,
+  instrumentOf,
+  instrumentStore,
+  useInstrument,
+} from '@kitbag/core-state';
 
 const CENTS_PER_OCTAVE = 1200;
 const CENTS_PER_SEMITONE = CENTS_PER_OCTAVE / SEMITONES_PER_OCTAVE;
@@ -76,6 +85,7 @@ const constants: ToneConstants = {
     id,
     name: KB_TONE_TIMBRE_NAMES[id],
   })),
+  instruments: INSTRUMENTS,
   noteBounds: KB_TONE_NOTE_BOUNDS,
   levelBounds: KB_TONE_LEVEL_BOUNDS,
   fineCentsBounds: KB_TONE_FINE_CENTS_BOUNDS,
@@ -89,6 +99,28 @@ const constants: ToneConstants = {
   ok: KB_RESULT.KB_OK,
 };
 
+const instrument: ToolToneInstrument = {
+  use: () => useInstrument((state) => instrumentOf(state.instrument)),
+  get: () => instrumentOf(instrumentStore.getState().instrument),
+  set: (id) => {
+    void instrumentStore.getState().set(id);
+  },
+  audition: (rootMidi) => {
+    instrumentStore.getState().audition(rootMidi);
+  },
+};
+
+const setSharedTimbre: ToneValueCommand = async (_voice, timbre) => {
+  if (instrumentForTimbre(timbre) === undefined)
+    return KB_RESULT.KB_ERROR_INVALID_ARGUMENT;
+  const store = instrumentStore.getState();
+  await store.set(timbre);
+  const { pushError } = instrumentStore.getState();
+  if (pushError === 'rejected')
+    throw new Error('The engine refused the timbre');
+  return pushError ?? KB_RESULT.KB_OK;
+};
+
 export const tone: ToolTone = {
   start: (voice) => getKitbagCommands().toneStart(voice),
   play: (voice, lengthMs) => getKitbagCommands().tonePlay(voice, lengthMs),
@@ -99,11 +131,11 @@ export const tone: ToolTone = {
     getKitbagCommands().toneSetInterval(voice, interval),
   setVoicing: (voice, voicing) =>
     getKitbagCommands().toneSetVoicing(voice, voicing),
-  setTimbre: (voice, timbre) =>
-    getKitbagCommands().toneSetTimbre(voice, timbre),
+  setTimbre: setSharedTimbre,
   setFineCents: (voice, cents) =>
     getKitbagCommands().toneSetFineCents(voice, cents),
   setLevel: (voice, level) => getKitbagCommands().toneSetLevel(voice, level),
+  instrument,
   reads: { sounding: readSounding, field: readField },
   writeDetune,
   constants,

@@ -186,6 +186,12 @@ export interface ToneTimbre {
   readonly name: string;
 }
 
+export interface ToneInstrument {
+  readonly id: number;
+  readonly name: string;
+  readonly fadesToHold: boolean;
+}
+
 export interface ToneInterval {
   readonly numerator: number;
   readonly denominator: number;
@@ -202,6 +208,7 @@ export interface ToneConstants {
     readonly diminished: number;
   };
   readonly timbres: readonly ToneTimbre[];
+  readonly instruments: readonly ToneInstrument[];
   readonly noteBounds: Bounds;
   readonly levelBounds: Bounds;
   readonly fineCentsBounds: Bounds;
@@ -220,6 +227,13 @@ export interface ToneReads {
   readonly field: WorkletVoiceFieldRead;
 }
 
+export interface ToolToneInstrument {
+  readonly use: () => ToneInstrument;
+  readonly get: () => ToneInstrument;
+  readonly set: (id: number) => void;
+  readonly audition: (rootMidi: number) => void;
+}
+
 // Commands stay off the UI thread: a setter can wait on the engine lock.
 export interface ToolTone {
   readonly start: ToneCommand;
@@ -231,6 +245,7 @@ export interface ToolTone {
   readonly setTimbre: ToneValueCommand;
   readonly setFineCents: ToneValueCommand;
   readonly setLevel: ToneValueCommand;
+  readonly instrument: ToolToneInstrument;
   readonly reads: ToneReads;
   readonly writeDetune: WorkletVoiceWrite;
   readonly constants: ToneConstants;
@@ -280,6 +295,7 @@ export interface ToolDrone {
   readonly actions: DroneActions;
   readonly useOn: () => boolean;
   readonly useRootMidi: () => number;
+  readonly useVoicing: () => string;
   readonly useSummary: () => string;
 }
 

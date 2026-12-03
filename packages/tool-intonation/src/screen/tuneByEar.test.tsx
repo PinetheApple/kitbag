@@ -52,6 +52,7 @@ vi.mock('react-native-worklets', async (original) => ({
 }));
 
 const FIFTH = 7;
+const GUITAR = 6;
 const ENGINE_REFUSED = 1;
 const STRIP_WIDTH = 400;
 const SHARP_OFFSET_RNG = 0.15;
@@ -199,6 +200,24 @@ function unmountScreen() {
 afterEach(() => {
   unmountScreen();
   vi.restoreAllMocks();
+});
+
+describe('the drone row', () => {
+  it('names the voicing, the shared instrument and the state', async () => {
+    const screen = await mount();
+    expect(screen.has('Root · Piano · off')).toBe(true);
+  });
+
+  it('follows an instrument picked in another tool', async () => {
+    const screen = await mount();
+    await act(async () => {
+      screen.tone.instrument.set(GUITAR);
+      await tick();
+    });
+    expect(screen.has('Root · Guitar · off')).toBe(true);
+    await screen.press('Play drone');
+    expect(screen.has('Root · Guitar · playing')).toBe(true);
+  });
 });
 
 describe('Tune by ear', () => {

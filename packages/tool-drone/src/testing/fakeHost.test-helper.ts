@@ -1,5 +1,6 @@
 import type {
   ToneConstants,
+  ToneInstrument,
   ToolStateUpdate,
   ToolStore,
   ToolTone,
@@ -22,9 +23,17 @@ export const CONSTANTS: ToneConstants = {
   voicings: { root: 0, rootFifth: 1, major: 2, minor: 3, diminished: 4 },
   timbres: [
     { id: 0, name: 'Sine' },
-    { id: 1, name: 'Soft' },
-    { id: 2, name: 'Reed' },
-    { id: 3, name: 'Organ' },
+    { id: 4, name: 'Piano' },
+    { id: 5, name: 'Pad' },
+    { id: 6, name: 'Guitar' },
+    { id: 7, name: 'Strings' },
+  ],
+  instruments: [
+    { id: 4, name: 'Piano', fadesToHold: true },
+    { id: 5, name: 'Pad', fadesToHold: false },
+    { id: 6, name: 'Guitar', fadesToHold: true },
+    { id: 7, name: 'Strings', fadesToHold: false },
+    { id: 0, name: 'Sine', fadesToHold: false },
   ],
   noteBounds: { min: 0, max: 127 },
   levelBounds: { min: 0, max: 1 },
@@ -85,6 +94,11 @@ export function fakeHost(): FakeHost {
   let gate = NO_GATE;
   let result: number | 'reject' = OK;
   const a4 = createStore({ hz: A4_DEFAULT });
+  const [firstInstrument] = CONSTANTS.instruments;
+  if (firstInstrument === undefined) throw new Error('no instrument');
+  const shared = createStore<{ instrument: ToneInstrument }>({
+    instrument: firstInstrument,
+  });
   const send =
     (name: string) =>
     async (...args: number[]): Promise<number> => {
@@ -103,6 +117,18 @@ export function fakeHost(): FakeHost {
     setTimbre: send('setTimbre'),
     setFineCents: send('setFineCents'),
     setLevel: send('setLevel'),
+    instrument: {
+      use: () => shared((s) => s.instrument),
+      get: () => shared.getState().instrument,
+      set: (id) => {
+        const picked = CONSTANTS.instruments.find((i) => i.id === id);
+        calls.push(['setInstrument', id]);
+        if (picked !== undefined) shared.setState({ instrument: picked });
+      },
+      audition: (rootMidi) => {
+        calls.push(['audition', rootMidi]);
+      },
+    },
     reads: { sounding: () => false, field: () => CONSTANTS.noSetting },
     writeDetune: () => undefined,
     constants: CONSTANTS,

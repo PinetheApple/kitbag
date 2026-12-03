@@ -17,6 +17,7 @@ import {
 import {
   a4Store,
   configureTunerRuntime,
+  instrumentStore,
   type TunerCommands,
 } from '@kitbag/core-state';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -94,6 +95,9 @@ const BAROQUE_A4 = 415;
 const TARGET_MIDI = 57;
 const ONLY_STRING = 0;
 const OTHER = KB_TUNER_INSTRUMENT.KB_TUNER_INSTRUMENT_OTHER;
+const STRINGS = KB_TONE_TIMBRE.KB_TONE_TIMBRE_STRINGS;
+const SINE = KB_TONE_TIMBRE.KB_TONE_TIMBRE_SINE;
+const NOT_A_TIMBRE = 99;
 const { KB_OK, KB_ERROR_BUSY, KB_ERROR_INVALID_ARGUMENT } = KB_RESULT;
 const TUNER = {
   tuner_error_cents: 7.5,
@@ -131,7 +135,6 @@ describe('toolHost.tone', () => {
       tone.setNote(NOTE, ROOT),
       tone.setInterval(NOTE, FIFTH),
       tone.setVoicing(DRONE, KB_TONE_VOICING.KB_TONE_VOICING_MAJOR),
-      tone.setTimbre(DRONE, KB_TONE_TIMBRE.KB_TONE_TIMBRE_REED),
       tone.setFineCents(DRONE, DETUNE_CENTS),
       tone.setLevel(NOTE, LEVEL),
     ]);
@@ -142,10 +145,39 @@ describe('toolHost.tone', () => {
       ['toneSetNote', NOTE, ROOT],
       ['toneSetInterval', NOTE, FIFTH],
       ['toneSetVoicing', DRONE, KB_TONE_VOICING.KB_TONE_VOICING_MAJOR],
-      ['toneSetTimbre', DRONE, KB_TONE_TIMBRE.KB_TONE_TIMBRE_REED],
       ['toneSetFineCents', DRONE, DETUNE_CENTS],
       ['toneSetLevel', NOTE, LEVEL],
     ]);
+  });
+
+  it('sets the one shared instrument from setTimbre, whatever the voice', async () => {
+    await expect(
+      tone.setTimbre(DRONE, KB_TONE_TIMBRE.KB_TONE_TIMBRE_REED),
+    ).resolves.toBe(KB_OK);
+    expect(commands.calls).toEqual([
+      ['toneLoadInstrument', STRINGS, 'strings'],
+      ['toneSetTimbre', DRONE, STRINGS],
+      ['toneSetTimbre', NOTE, STRINGS],
+    ]);
+    expect(tone.instrument.get().name).toBe('Strings');
+  });
+
+  it('refuses a setTimbre that names no timbre', async () => {
+    await expect(tone.setTimbre(NOTE, NOT_A_TIMBRE)).resolves.toBe(
+      KB_ERROR_INVALID_ARGUMENT,
+    );
+    expect(commands.calls).toEqual([]);
+  });
+
+  it('hands every tool the same instrument', async () => {
+    tone.instrument.set(SINE);
+    expect(tone.instrument.get()).toEqual({
+      id: SINE,
+      name: 'Sine',
+      fadesToHold: false,
+    });
+    await instrumentStore.getState().push();
+    expect(commands.calls.at(-1)).toEqual(['toneSetTimbre', NOTE, SINE]);
   });
 
   it('resolves the engine result', async () => {
@@ -193,11 +225,22 @@ describe('toolHost.tone', () => {
     expect(Object.values(constants.voicings).sort()).toEqual(
       Object.values(KB_TONE_VOICING).sort(),
     );
-    expect(constants.timbres).toEqual([
-      { id: 0, name: 'Sine' },
-      { id: 1, name: 'Soft' },
-      { id: 2, name: 'Reed' },
-      { id: 3, name: 'Organ' },
+    expect(constants.timbres.map(({ name }) => name)).toEqual([
+      'Sine',
+      'Soft',
+      'Reed',
+      'Organ',
+      'Piano',
+      'Pad',
+      'Guitar',
+      'Strings',
+    ]);
+    expect(constants.instruments.map(({ name }) => name)).toEqual([
+      'Piano',
+      'Pad',
+      'Guitar',
+      'Strings',
+      'Sine',
     ]);
   });
 

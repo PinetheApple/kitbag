@@ -64,6 +64,7 @@ export function EarTrainerScreen({
   const settings = store((s) => s.settings);
   const history = store((s) => s.history);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const instrument = host.tone.instrument.use();
 
   const onRecord = useCallback(
     (record: EarSessionRecord) => {
@@ -93,6 +94,13 @@ export function EarTrainerScreen({
   const closeSheet = useCallback(() => {
     setSheetOpen(false);
   }, []);
+  const pickInstrument = useCallback(
+    (id: number) => {
+      host.tone.instrument.set(id);
+      host.tone.instrument.audition(rootNear(settings.key, drone.rootMidi));
+    },
+    [host.tone.instrument, settings.key, drone.rootMidi],
+  );
   const changeSettings = useCallback(
     (next: EarSettings) => {
       store.setState({ settings: next });
@@ -109,10 +117,15 @@ export function EarTrainerScreen({
   );
   const frame = useMemo(() => ({ paddingTop: insets.top }), [insets.top]);
   const title = exerciseTitle(shown);
-  const subtitle = exerciseSubtitle(reference, shown, {
-    note: rootName(shown.key, rootNear(shown.key, drone.rootMidi)),
-    on: drone.on,
-  });
+  const subtitle = exerciseSubtitle(
+    reference,
+    shown,
+    {
+      note: rootName(shown.key, rootNear(shown.key, drone.rootMidi)),
+      on: drone.on,
+    },
+    instrument.name,
+  );
   const showMissing = !drone.installed && settings.reference === 'drone';
 
   return (
@@ -158,8 +171,11 @@ export function EarTrainerScreen({
         visible={sheetOpen}
         settings={settings}
         droneInstalled={drone.installed}
+        instruments={host.tone.constants.instruments}
+        instrument={instrument}
         bottomInset={insets.bottom}
         onChange={changeSettings}
+        onPickInstrument={pickInstrument}
         onDismiss={closeSheet}
       />
       <SummarySheet

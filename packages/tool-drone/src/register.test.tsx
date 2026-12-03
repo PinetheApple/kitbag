@@ -37,6 +37,7 @@ describe('register', () => {
       'useOn',
       'useRootMidi',
       'useSummary',
+      'useVoicing',
     ]);
     expect(Object.keys(drone.actions).sort()).toEqual([
       'play',
@@ -55,6 +56,7 @@ describe('register', () => {
         <Read use={drone.useOn} />
         <Read use={drone.useRootMidi} />
         <Read use={drone.useSummary} />
+        <Read use={drone.useVoicing} />
       </>,
     );
     const reads = () =>
@@ -62,14 +64,16 @@ describe('register', () => {
     expect(reads()).toEqual([
       'false',
       String(CONSTANTS.defaultNote),
-      'A3 · root + 5th',
+      'A3 · root + 5th · Piano',
+      'Root + 5th',
     ]);
     await screen.press('Play drone');
     await screen.tap('Root');
+    await screen.tap('Guitar');
     await screen.run(() => {
       drone.actions.setRoot(C_PITCH_CLASS);
     });
-    expect(reads()).toEqual(['true', String(C3), 'C3 · root']);
+    expect(reads()).toEqual(['true', String(C3), 'C3 · root · Guitar', 'Root']);
   });
 
   it('says whether the drone is on, outside React', () => {
