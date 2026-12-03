@@ -15,6 +15,9 @@ const MIDDLE_HOLD_SECONDS = 3;
 const LONG_HOLD_SECONDS = 5;
 const SHORT_SESSION_MINUTES = 2;
 const LONG_SESSION_MINUTES = 5;
+export const HOLD_GRACE_MS = 150;
+const MS_PER_SECOND = 1000;
+const HOLD_GRACE_SECONDS = HOLD_GRACE_MS / MS_PER_SECOND;
 
 export const HOLD_SECONDS_OPTIONS = [
   SHORT_HOLD_SECONDS,
@@ -41,6 +44,7 @@ export interface HoldSession {
   readonly band: BandCents;
   readonly bandReached: BandCents;
   readonly holdProgressSeconds: number;
+  readonly outOfBandSeconds: number;
   readonly inBandRunSeconds: number;
   readonly longestHoldSeconds: number;
   readonly inBandSeconds: number;
@@ -76,6 +80,7 @@ export function startHoldSession(options: HoldOptions = {}): HoldSession {
     band,
     bandReached: band,
     holdProgressSeconds: 0,
+    outOfBandSeconds: 0,
     inBandRunSeconds: 0,
     longestHoldSeconds: 0,
     inBandSeconds: 0,
@@ -105,6 +110,17 @@ function usableSeconds(session: HoldSession, dtSeconds: number): number | null {
   return left > 0 ? Math.min(dtSeconds, left) : null;
 }
 
+function heldProgress(
+  session: HoldSession,
+  inBand: boolean,
+  dt: number,
+): number {
+  'worklet';
+  if (inBand) return session.holdProgressSeconds + dt;
+  const away = session.outOfBandSeconds + dt;
+  return away < HOLD_GRACE_SECONDS ? session.holdProgressSeconds : 0;
+}
+
 function advanceHold(
   session: HoldSession,
   holdProgressSeconds: number,
@@ -115,6 +131,7 @@ function advanceHold(
   return {
     ...session,
     holdProgressSeconds: 0,
+    outOfBandSeconds: 0,
     band: nextBand(session.band),
     cleanHolds: session.cleanHolds + (isTopBand(session.band) ? 1 : 0),
   };
@@ -135,6 +152,7 @@ export function accumulateHold(
     bandReached: inBand
       ? tighterOf(session.bandReached, session.band)
       : session.bandReached,
+    outOfBandSeconds: inBand ? 0 : session.outOfBandSeconds + dt,
     inBandRunSeconds,
     longestHoldSeconds: Math.max(session.longestHoldSeconds, inBandRunSeconds),
     inBandSeconds: session.inBandSeconds + (inBand ? dt : 0),
@@ -142,7 +160,7 @@ export function accumulateHold(
     pitchedSeconds: session.pitchedSeconds + (cents === null ? 0 : dt),
     signedCentsSeconds: session.signedCentsSeconds + (cents ?? 0) * dt,
   };
-  return advanceHold(counted, inBand ? session.holdProgressSeconds + dt : 0);
+  return advanceHold(counted, heldProgress(session, inBand, dt));
 }
 
 export function holdSummary(session: HoldSession): HoldSummary {

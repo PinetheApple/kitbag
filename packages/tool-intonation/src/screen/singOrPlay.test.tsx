@@ -45,6 +45,8 @@ const FLAT = PURE_FIFTH_CENTS_FROM_EQUAL - 19;
 const HOLD_SECONDS = 3;
 const TWO_MINUTES = 120;
 const PAST_THE_HOLD = 1.1;
+const WOBBLE_SECONDS = 0.1;
+const LONG_EXIT_SECONDS = 0.2;
 const START_BAND = 15;
 const NEAR_THE_EDGES = [
   PURE_FIFTH_CENTS_FROM_EQUAL + START_BAND - 1,
@@ -322,6 +324,22 @@ describe('Sing or play', () => {
     const before = driver.jsHops.count;
     screen.swing(NEAR_THE_EDGES, HALF_A_SECOND);
     expect(driver.jsHops.count - before).toBeLessThanOrEqual(STEADY_HOPS);
+  });
+
+  it('keeps the hold through a wobble under 150 ms and resets it past that', async () => {
+    const screen = await mount();
+    await screen.press('Start');
+    screen.sing(IN_BAND);
+    screen.frames(HOLD_SECONDS / 2);
+    const held = screen.holdBar().now ?? 0;
+    screen.sing(SHARP);
+    screen.frames(WOBBLE_SECONDS);
+    screen.sing(IN_BAND);
+    screen.frames(driver.FRAME_MS / MS_PER_SECOND);
+    expect(screen.holdBar().now).toBeGreaterThanOrEqual(held);
+    screen.sing(SHARP);
+    screen.frames(LONG_EXIT_SECONDS);
+    expect(screen.holdBar().now).toBe(0);
   });
 
   it('fills the hold bar and gives it a value from the frame', async () => {
