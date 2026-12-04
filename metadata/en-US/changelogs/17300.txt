@@ -1,0 +1,2 @@
+• A stem song's click now plays quarter notes in the default sound, whatever the Metronome is set to, and no longer changes the Metronome's settings.
+• Removing a tool that another tool needs now tells you which tools will stop opening.
