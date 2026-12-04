@@ -784,8 +784,10 @@ Each conversion adds its slice and bumps `hostApi` minor (section 6).
 - **Permissions:** `mic`, `camera`, `notificationListener`.
 
 `ToolPlugin` (§9.1) gains optional contributions the core renders: `miniPlayer`,
-`useHomeSubtext` and a Settings section. Until a tool has been loaded, Home shows its
-manifest `summary`. Issue 0 edits §9.1.
+`useHomeSubtext` and a Settings section. Home shows a downloaded tool's manifest
+`summary` until the tool has been opened; then the last subtext it showed, kept across
+restarts and a remove that keeps data, dropped when its data is deleted or a backup is
+restored. Issue 0 edits §9.1.
 
 ### 8.4 Coupling between tools, and what the core keeps
 

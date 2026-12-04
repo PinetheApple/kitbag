@@ -3,6 +3,7 @@ import { pickBackup, saveBackup, shareBackup } from '@kitbag/core-native';
 import {
   clickSoundStore,
   configureBackup,
+  getToolSubtextStore,
   libraryStore,
   releaseStaleSounds,
   reloadAppearanceStore,
@@ -26,6 +27,7 @@ export async function refreshAfterRestore(report: ApplyReport): Promise<void> {
   reloadStandaloneMetronomePersistence();
   reloadAppearanceStore();
   reloadHomeLayoutStore();
+  getToolSubtextStore().getState().forgetAll();
   releaseStaleSounds(report);
   await Promise.all([
     libraryStore.getState().refresh(),

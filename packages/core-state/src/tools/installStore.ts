@@ -8,6 +8,7 @@ import {
 } from '@kitbag/core-native';
 
 import { configuredStore, type StoreAccess } from '../configuredStore.ts';
+import { getToolSubtextStore } from '../lastTool/subtextStore.ts';
 import { toolDataUsage, type ToolDataUsageById } from './catalogue.ts';
 import { createToolInstaller } from './installer.ts';
 import { createRequirementInstaller } from './installRequirements.ts';
@@ -147,7 +148,13 @@ function init(
   }: ToolInstallRuntime,
   { getState, setState }: StoreAccess<ToolInstallStore>,
 ): ToolInstallStore {
-  const installer = createToolInstaller({ native, toolData });
+  const installer = createToolInstaller({
+    native,
+    toolData,
+    forgetSubtext: (toolId) => {
+      getToolSubtextStore().getState().forget(toolId);
+    },
+  });
   const shownAt = new Map<string, number>();
 
   const setJob = (toolId: string, job: ToolJob) => {
