@@ -1,0 +1,1 @@
+• Ear trainer: every row in the Exercise sheet now has the same height and text size.
