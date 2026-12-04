@@ -1,5 +1,4 @@
-import { DONE_LABEL } from '@kitbag/core-design';
-import type { ClickBeatLevel } from '@kitbag/core-design';
+import { type ClickBeatLevel, DONE_LABEL } from '@kitbag/core-design';
 import {
   CLICK_RATE,
   groupBeats,

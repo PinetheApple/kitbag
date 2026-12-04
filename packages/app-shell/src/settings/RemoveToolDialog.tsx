@@ -1,7 +1,9 @@
 import {
   Button,
+  CANCEL_LABEL,
   Card,
   createThemedStyles,
+  DELETE_LABEL,
   EditCheckRow,
   EditGroup,
   EditValue,
@@ -17,10 +19,8 @@ import { Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatBytes } from './bytes.ts';
-import { CANCEL } from './dataFolderText.ts';
 import {
   ALSO_DELETE_DATA,
-  DELETE_DATA,
   DELETED_FOREVER,
   deleteDataBody,
   deleteDataTitle,
@@ -95,7 +95,7 @@ export function RemoveToolDialog({
     <Sheet
       visible={visible}
       title={removeTitle(name)}
-      dismissLabel={CANCEL}
+      dismissLabel={CANCEL_LABEL}
       bottomInset={insets.bottom}
       onDismiss={onCancel}
     >
@@ -118,7 +118,7 @@ export function RemoveToolDialog({
       ) : null}
       {deletingData ? <Text style={own.warning}>{DELETED_FOREVER}</Text> : null}
       <View style={styles.actions}>
-        <Button fill size="sheet" label={CANCEL} onPress={onCancel} />
+        <Button fill size="sheet" label={CANCEL_LABEL} onPress={onCancel} />
         <Button
           fill
           size="sheet"
@@ -152,18 +152,18 @@ export function DeleteToolDataDialog({
     <Sheet
       visible={visible}
       title={deleteDataTitle(name)}
-      dismissLabel={CANCEL}
+      dismissLabel={CANCEL_LABEL}
       bottomInset={insets.bottom}
       onDismiss={onCancel}
     >
       <Text style={styles.body}>{deleteDataBody(data)}</Text>
       <View style={styles.actions}>
-        <Button fill size="sheet" label={CANCEL} onPress={onCancel} />
+        <Button fill size="sheet" label={CANCEL_LABEL} onPress={onCancel} />
         <Button
           fill
           size="sheet"
           variant="destructive"
-          label={DELETE_DATA}
+          label={DELETE_LABEL}
           onPress={onConfirm}
         />
       </View>

@@ -1,8 +1,10 @@
 import {
   Button,
+  CLOSE_LABEL,
   createThemedStyles,
   EditRow,
   EditValue,
+  SAVE_LABEL,
   Sheet,
   SheetHint,
   space,
@@ -23,11 +25,9 @@ import {
   KEY_SET,
   KEY_SHEET_HINT,
   REMOVE_KEY,
-  SAVE_KEY,
   SAVED_KEY_LABEL,
 } from './getSongBpmKeyText.ts';
 import { openUrl } from './openUrl.ts';
-import { CLOSE } from './settingsLabels.ts';
 
 const useStyles = createThemedStyles(() => ({
   stack: { gap: space.controlGap },
@@ -81,7 +81,7 @@ function KeyActions({ draft, hasSavedKey, onDone }: KeyActionsProps) {
       <Button
         fill
         variant="primary"
-        label={SAVE_KEY}
+        label={SAVE_LABEL}
         disabled={!hasGetSongBpmKey(draft.trim())}
         onPress={save}
       />
@@ -113,7 +113,7 @@ export function GetSongBpmKeySheet({
     <Sheet
       visible={visible}
       title={GET_SONG_BPM_KEY_LABEL}
-      dismissLabel={CLOSE}
+      dismissLabel={CLOSE_LABEL}
       bottomInset={insets.bottom}
       onDismiss={dismiss}
     >

@@ -1,4 +1,5 @@
 import {
+  BACK_LABEL,
   Badge,
   Button,
   Card,
@@ -39,7 +40,6 @@ import {
 } from './toolFailure.ts';
 import {
   AFTER_TURN_OFF_LABEL,
-  BACK,
   failureText,
   KEPT_VALUE,
   OPEN_TOOL_PAGE,
@@ -117,7 +117,7 @@ function FailureDock({
           <Button
             size="sheet"
             variant="primary"
-            label={BACK}
+            label={BACK_LABEL}
             onPress={onBack}
           />
           <Button size="sheet" label={turnOffLabel(name)} onPress={onTurnOff} />
@@ -130,7 +130,7 @@ function FailureDock({
             label={OPEN_TOOL_PAGE}
             onPress={onOpenPage}
           />
-          <Button size="sheet" label={BACK} onPress={onBack} />
+          <Button size="sheet" label={BACK_LABEL} onPress={onBack} />
         </>
       )}
     </View>

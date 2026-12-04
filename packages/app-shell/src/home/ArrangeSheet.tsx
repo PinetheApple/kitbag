@@ -1,8 +1,8 @@
 import {
-  DONE_LABEL,
   bodyLineHeight,
   Button,
   createThemedStyles,
+  DONE_LABEL,
   homeArrange,
   homeArrangeText,
   Sheet,

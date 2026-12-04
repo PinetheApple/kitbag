@@ -3,7 +3,12 @@ import {
   KB_TOOL_REJECTION,
   type ToolCatalogueTool,
 } from '@kitbag/core-native';
-import { TRY_AGAIN_LABEL } from '@kitbag/core-design';
+import {
+  CANCEL_LABEL,
+  DELETE_LABEL,
+  REMOVE_LABEL,
+  TRY_AGAIN_LABEL,
+} from '@kitbag/core-design';
 import { getToolBreakerStore } from '@kitbag/core-state';
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -13,7 +18,6 @@ import {
   installedManifest,
 } from './catalogueTool.test-helper.ts';
 import { BUILT_TOOLS } from '../home/registry.ts';
-import { CANCEL } from './dataFolderText.ts';
 import {
   BROKEN,
   button,
@@ -40,14 +44,12 @@ import {
   ALSO_DELETE_DATA,
   BUILT_FOR_LABEL,
   CHECKING,
-  DELETE_DATA,
   DOWNLOAD_SIZE_LABEL,
   DOWNLOADING,
   KEPT_LABEL,
   NOT_AVAILABLE,
   ON_THIS_PHONE_LABEL,
   OPEN_NOW,
-  REMOVE,
   REMOVE_AND_DELETE,
   REMOVE_ANYWAY,
   removeBody,
@@ -85,7 +87,7 @@ describe('installing from the tool page', () => {
     const root = await mount(TOOL);
     await press(button(root, 'Install'));
     emit(STAGE.downloading, { receivedBytes: 1 });
-    await press(button(root, CANCEL));
+    await press(button(root, CANCEL_LABEL));
     expect(native.cancel).toHaveBeenCalledExactlyOnceWith(ID);
   });
 });
@@ -187,7 +189,7 @@ describe('a broken install on the tool page', () => {
     ]);
     const root = await mount(BROKEN);
     expect(hasButton(root, 'Reinstall · 1.6 MB')).toBe(true);
-    expect(hasButton(root, REMOVE)).toBe(true);
+    expect(hasButton(root, REMOVE_LABEL)).toBe(true);
     expect(rowLabels(root)).not.toContain(BUILT_FOR_LABEL);
     expect(rowLabels(root)).not.toContain(KEPT_LABEL);
   });
@@ -196,7 +198,7 @@ describe('a broken install on the tool page', () => {
     const root = await mount({ ...BROKEN, version: null, sizeBytes: 0 });
     expect(rowLabels(root)).not.toContain(VERSION_LABEL);
     expect(rowLabels(root)).not.toContain(DOWNLOAD_SIZE_LABEL);
-    expect(hasButton(root, REMOVE)).toBe(true);
+    expect(hasButton(root, REMOVE_LABEL)).toBe(true);
   });
 });
 
@@ -206,11 +208,11 @@ describe('removing from the tool page', () => {
       { key: 'take', value: '1', updatedAt: new Date(0) },
     ]);
     const root = await mount(INSTALLED);
-    await press(button(root, REMOVE));
+    await press(button(root, REMOVE_LABEL));
     await press(
       root
         .find((n) => isHost(n, 'Sheet'))
-        .find((n) => isHost(n, 'Button') && n.props.label === REMOVE),
+        .find((n) => isHost(n, 'Button') && n.props.label === REMOVE_LABEL),
     );
     expect(native.remove).toHaveBeenCalledExactlyOnceWith(ID);
     expect(clear).not.toHaveBeenCalled();
@@ -220,11 +222,11 @@ describe('removing from the tool page', () => {
   it('says so when the remove fails, and stays on the page', async () => {
     native.remove.mockRejectedValue(new Error(KB_TOOL_REJECTION.io));
     const root = await mount(INSTALLED);
-    await press(button(root, REMOVE));
+    await press(button(root, REMOVE_LABEL));
     await press(
       root
         .find((n) => isHost(n, 'Sheet'))
-        .find((n) => isHost(n, 'Button') && n.props.label === REMOVE),
+        .find((n) => isHost(n, 'Button') && n.props.label === REMOVE_LABEL),
     );
     expect(onRemoved).not.toHaveBeenCalled();
     expect(rendered()).toContain('Could not remove Practice recorder.');
@@ -235,7 +237,7 @@ describe('removing from the tool page', () => {
       { key: 'take', value: '1', updatedAt: new Date(0) },
     ]);
     const root = await mount(INSTALLED);
-    await press(button(root, REMOVE));
+    await press(button(root, REMOVE_LABEL));
     await act(async () => {
       (
         root.find((n) => isHost(n, 'EditCheckRow')).props.onToggle as () => void
@@ -256,12 +258,12 @@ describe('removing from the tool page', () => {
       { key: 'take', value: '1', updatedAt: new Date(0) },
     ]);
     const root = await mount(TOOL);
-    await press(button(root, DELETE_DATA));
+    await press(button(root, DELETE_LABEL));
     expect(clear).not.toHaveBeenCalled();
     const sheet = root.find((n) => isHost(n, 'Sheet'));
     expect(sheet.props.title).toBe("Delete Practice recorder's data?");
     await press(
-      sheet.find((n) => isHost(n, 'Button') && n.props.label === DELETE_DATA),
+      sheet.find((n) => isHost(n, 'Button') && n.props.label === DELETE_LABEL),
     );
     expect(clear).toHaveBeenCalledOnce();
     expect(native.remove).not.toHaveBeenCalled();
@@ -273,10 +275,10 @@ describe('removing from the tool page', () => {
       { key: 'take', value: '1', updatedAt: new Date(0) },
     ]);
     const root = await mount(TOOL);
-    await press(button(root, DELETE_DATA));
+    await press(button(root, DELETE_LABEL));
     const sheet = root.find((n) => isHost(n, 'Sheet'));
     await press(
-      sheet.find((n) => isHost(n, 'Button') && n.props.label === CANCEL),
+      sheet.find((n) => isHost(n, 'Button') && n.props.label === CANCEL_LABEL),
     );
     expect(clear).not.toHaveBeenCalled();
     expect(root.findAll((n) => isHost(n, 'Sheet'))).toHaveLength(0);
@@ -295,7 +297,7 @@ describe('removing a tool another installed tool needs', () => {
 
   it('warns and asks to remove anyway before native remove runs', async () => {
     const root = await mount(INSTALLED, [TRAINER]);
-    await press(button(root, REMOVE));
+    await press(button(root, REMOVE_LABEL));
     const sheet = root.find((n) => isHost(n, 'Sheet'));
     expect(
       sheet
@@ -315,11 +317,11 @@ describe('removing a tool another installed tool needs', () => {
 
   it('never calls native remove when cancelled', async () => {
     const root = await mount(INSTALLED, [TRAINER]);
-    await press(button(root, REMOVE));
+    await press(button(root, REMOVE_LABEL));
     await press(
       root
         .find((n) => isHost(n, 'Sheet'))
-        .find((n) => isHost(n, 'Button') && n.props.label === CANCEL),
+        .find((n) => isHost(n, 'Button') && n.props.label === CANCEL_LABEL),
     );
     expect(native.remove).not.toHaveBeenCalled();
   });
@@ -338,7 +340,7 @@ describe('removing with a dependent present, extra cases', () => {
       installedManifest: installedManifest(REQUIRING),
     });
     const root = await mount(INSTALLED, [trainer]);
-    await press(button(root, REMOVE));
+    await press(button(root, REMOVE_LABEL));
     await act(async () => {
       (
         root.find((n) => isHost(n, 'EditCheckRow')).props.onToggle as () => void
@@ -356,11 +358,13 @@ describe('removing with a dependent present, extra cases', () => {
       requires: [ID],
     });
     const root = await mount(INSTALLED, [listed]);
-    await press(button(root, REMOVE));
+    await press(button(root, REMOVE_LABEL));
     const sheet = root.find((n) => isHost(n, 'Sheet'));
     expect(sheet.findAllByProps({ emphasis: 'warning' })).toHaveLength(0);
     expect(
-      sheet.findAll((n) => isHost(n, 'Button') && n.props.label === REMOVE),
+      sheet.findAll(
+        (n) => isHost(n, 'Button') && n.props.label === REMOVE_LABEL,
+      ),
     ).toHaveLength(1);
   });
 });
@@ -397,7 +401,7 @@ describe('a tool with a Home tile on the tool page', () => {
 
   it('says the tile leaves Home when removing it (6b)', async () => {
     const root = await mount(WITH_TILE);
-    await press(button(root, REMOVE));
+    await press(button(root, REMOVE_LABEL));
     expect(rendered()).toContain(removeBody(0, false, true));
   });
 

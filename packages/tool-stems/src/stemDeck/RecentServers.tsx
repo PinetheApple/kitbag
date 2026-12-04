@@ -1,6 +1,6 @@
 import {
-  CANCEL_LABEL,
   Button,
+  CANCEL_LABEL,
   hitBoxStyle,
   hitExtension,
   Icon,

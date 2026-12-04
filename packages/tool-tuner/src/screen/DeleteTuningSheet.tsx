@@ -1,8 +1,8 @@
 import {
-  CANCEL_LABEL,
-  DELETE_LABEL,
   Button,
+  CANCEL_LABEL,
   createThemedStyles,
+  DELETE_LABEL,
   Sheet,
   SheetHint,
   space,

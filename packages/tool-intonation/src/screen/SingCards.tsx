@@ -1,5 +1,4 @@
 import {
-  DONE_LABEL,
   Button,
   ButtonRow,
   Card,
@@ -109,7 +108,7 @@ export function LevelUpCard({
   readonly holdSeconds: HoldSeconds;
 }) {
   return (
-    <Card emphasis="success" statusIcon="success" statusLabel={DONE_LABEL}>
+    <Card emphasis="success" statusIcon="success" statusLabel="Done">
       <CardText
         title={levelUpTitle(to)}
         body={levelUpBody(from, holdSeconds)}

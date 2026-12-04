@@ -1,7 +1,7 @@
 import {
-  DONE_LABEL,
   Button,
   createThemedStyles,
+  DONE_LABEL,
   EllipsizedText,
   EmptyState,
   Icon,

@@ -1,8 +1,8 @@
 import {
-  DONE_LABEL,
   Button,
   createThemedStyles,
   DockHint,
+  DONE_LABEL,
   earTrainerKeys,
   instrumentIdOf,
   instrumentOptions,

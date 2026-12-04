@@ -1,7 +1,6 @@
 import {
-  CANCEL_LABEL,
-  REMOVE_LABEL,
   Button,
+  CANCEL_LABEL,
   Chip,
   createThemedStyles,
   dataFolder,
@@ -9,6 +8,7 @@ import {
   EditPath,
   EditRow,
   EditValue,
+  REMOVE_LABEL,
   Sheet,
   SheetHint,
   space,

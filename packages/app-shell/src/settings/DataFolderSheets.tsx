@@ -1,4 +1,6 @@
 import {
+  CANCEL_LABEL,
+  OK_LABEL,
   Sheet,
   SheetHint,
   TRY_AGAIN_LABEL,
@@ -34,7 +36,6 @@ import {
   type Places,
 } from './dataFolderMoveText.ts';
 import {
-  CANCEL,
   CANCEL_MOVE,
   CHOOSE_ANOTHER,
   CLOSE_DATA_FOLDER,
@@ -45,7 +46,6 @@ import {
   MOVE,
   movingTitle,
   NOT_NOW,
-  OK,
   pausedTitle,
   RESUME,
   STOP_MOVING,
@@ -58,14 +58,14 @@ const LABELS: Readonly<Record<DataFolderAction, string>> = {
   move: MOVE,
   returnMove: MOVE,
   declineReturn: NOT_NOW,
-  backToChooser: CANCEL,
+  backToChooser: CANCEL_LABEL,
   askStop: CANCEL_MOVE,
   stop: STOP_MOVING,
   keepMoving: KEEP_MOVING,
   resume: RESUME,
   undo: UNDO_LABEL,
   notNow: NOT_NOW,
-  ok: OK,
+  ok: OK_LABEL,
   chooseAnother: CHOOSE_ANOTHER,
 };
 

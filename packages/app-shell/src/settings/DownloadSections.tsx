@@ -1,5 +1,6 @@
 import {
   Button,
+  CANCEL_LABEL,
   EditGroup,
   EditRow,
   EditValue,
@@ -26,7 +27,6 @@ import { Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { toolIcon } from '../toolIcon.ts';
-import { CANCEL } from './dataFolderText.ts';
 import {
   COULD_NOT_CHANGE_DOWNLOADS,
   DOWNLOADS_LABEL,
@@ -223,13 +223,13 @@ function TurnOffSheet({
     <Sheet
       visible={visible}
       title={TURN_OFF_TITLE}
-      dismissLabel={CANCEL}
+      dismissLabel={CANCEL_LABEL}
       bottomInset={insets.bottom}
       onDismiss={onCancel}
     >
       <Text style={styles.body}>{TURN_OFF_BODY}</Text>
       <View style={styles.actions}>
-        <Button fill size="sheet" label={CANCEL} onPress={onCancel} />
+        <Button fill size="sheet" label={CANCEL_LABEL} onPress={onCancel} />
         <Button
           fill
           size="sheet"

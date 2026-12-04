@@ -1,5 +1,4 @@
 import {
-  SAVE_LABEL,
   Button,
   createThemedStyles,
   hitBoxStyle,
@@ -9,6 +8,7 @@ import {
   metronome,
   metronomeSheet,
   minTouchTargetDp,
+  SAVE_LABEL,
   SheetHint,
   size,
   space,

@@ -1,5 +1,8 @@
-import { CANCEL_LABEL } from '@kitbag/core-design';
-import type { EmptyStateOption, IconName } from '@kitbag/core-design';
+import {
+  CANCEL_LABEL,
+  type EmptyStateOption,
+  type IconName,
+} from '@kitbag/core-design';
 import type { LibraryView } from '@kitbag/core-state';
 
 export const REPLACE_SHEET_TEXT = {

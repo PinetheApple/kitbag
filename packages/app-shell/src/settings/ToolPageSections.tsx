@@ -4,6 +4,7 @@ import {
   Button,
   Card,
   createThemedStyles,
+  DELETE_LABEL,
   EditGroup,
   EditRow,
   EditSwitchRow,
@@ -44,7 +45,6 @@ import {
   cardText,
   DATA_LABEL,
   dataValue,
-  DELETE_DATA,
   DETAILS_LABEL,
   DOWNLOAD_SIZE_LABEL,
   INSTALLED_BADGE,
@@ -221,7 +221,7 @@ function KeptData({
           <Button
             size="small"
             icon="delete"
-            label={DELETE_DATA}
+            label={DELETE_LABEL}
             onPress={onDelete}
           />
         </EditRow>

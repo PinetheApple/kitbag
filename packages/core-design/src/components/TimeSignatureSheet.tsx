@@ -1,7 +1,7 @@
-import { CANCEL_LABEL } from '../actionLabels.ts';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { CANCEL_LABEL } from '../actionLabels.ts';
 import { metronomeSheet } from '../metronomeRoles.ts';
 import { radius, size, space, textRoles } from '../roles.ts';
 import { textStyle } from '../textStyle.ts';

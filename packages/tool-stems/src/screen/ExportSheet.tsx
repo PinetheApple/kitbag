@@ -1,6 +1,6 @@
 import {
-  CANCEL_LABEL,
   Button,
+  CANCEL_LABEL,
   createThemedStyles,
   EditDivider,
   EditRow,

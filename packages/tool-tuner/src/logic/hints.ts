@@ -1,7 +1,7 @@
-import { RETRY_LABEL } from '@kitbag/core-design';
 // The one hint card under the strip, most blocking first. Text and an icon,
 // never colour alone (SPEC §12.6); only the mic hints carry an action.
 
+import { RETRY_LABEL } from '@kitbag/core-design';
 import { KB_TUNER_NO_STRING, KB_WRONG_STRING } from '@kitbag/core-native';
 import type { MicStatus, TunerMode, TunerState } from '@kitbag/core-state';
 

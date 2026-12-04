@@ -1,13 +1,12 @@
 import {
-  CANCEL_LABEL,
-  DISMISS_LABEL,
-  DONE_LABEL,
-  RETRY_LABEL,
   Button,
+  CANCEL_LABEL,
   Card,
   createThemedStyles,
+  DISMISS_LABEL,
   Icon,
   LinearProgress,
+  RETRY_LABEL,
   Snackbar,
   snackbar,
   space,
@@ -136,7 +135,7 @@ function ReadyCard({ fileName, bytes }: FileCardProps) {
     body: `${fileName} · ${megabytes(bytes)}`,
   };
   return (
-    <Card emphasis="success" statusIcon="success" statusLabel={DONE_LABEL}>
+    <Card emphasis="success" statusIcon="success" statusLabel="Done">
       <View style={styles.stack}>
         <CardText copy={copy} />
         <View style={styles.actions}>

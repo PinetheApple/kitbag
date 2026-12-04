@@ -1,3 +1,4 @@
+import { REMOVE_LABEL } from '@kitbag/core-design';
 import {
   KB_TOOL_LIFECYCLE,
   KB_TOOL_REJECTION,
@@ -33,7 +34,6 @@ import {
   PERMISSION_ASKED,
   PERMISSIONS_LABEL,
   reinstallLabel,
-  REMOVE,
   SIZE_ON_PHONE_LABEL,
   TOOL_SIZE_LABEL,
 } from './toolPageText.ts';
@@ -186,7 +186,7 @@ describe('an install that no longer fits this Kitbag', () => {
   it('offers Reinstall and Remove', async () => {
     const root = await mount(INCOMPATIBLE);
     expect(hasButton(root, 'Reinstall · 1.6 MB')).toBe(true);
-    expect(hasButton(root, REMOVE)).toBe(true);
+    expect(hasButton(root, REMOVE_LABEL)).toBe(true);
     expect(rowLabels(root)).not.toContain(TOOL_SIZE_LABEL);
   });
 
@@ -210,7 +210,7 @@ describe('a tool Kitbag will not load', () => {
     });
     expect(badges(root)).toEqual([PAUSED_BY_KITBAG, '0.9.0']);
     expect(rowValue(root, SIZE_ON_PHONE_LABEL)).toBe('4.1 MB');
-    expect(hasButton(root, REMOVE)).toBe(true);
+    expect(hasButton(root, REMOVE_LABEL)).toBe(true);
     expect(hasButton(root, reinstallLabel(TOOL.sizeBytes))).toBe(false);
   });
 
@@ -230,7 +230,7 @@ describe('a tool Kitbag will not load', () => {
       lifecycle: KB_TOOL_LIFECYCLE.stopped,
     });
     expect(badges(root)).toEqual([STOPPED, '0.9.0']);
-    expect(hasButton(root, REMOVE)).toBe(true);
+    expect(hasButton(root, REMOVE_LABEL)).toBe(true);
     expect(root.findAll((n) => isHost(n, 'EditSwitchRow'))).toHaveLength(1);
   });
 
