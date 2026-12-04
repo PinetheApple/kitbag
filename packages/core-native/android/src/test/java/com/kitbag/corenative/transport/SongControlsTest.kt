@@ -16,10 +16,11 @@ class SongControlsTest {
     var head = 0L
     var playing = false
     var playFails = false
+    var allFail = false
 
     override fun execute(command: SongCommand): Boolean {
       calls += command
-      return !(playFails && command == SongCommand.Play)
+      return !allFail && !(playFails && command == SongCommand.Play)
     }
 
     override fun position(): Long = head
@@ -86,7 +87,7 @@ class SongControlsTest {
   fun `a pause the engine refuses reports no refused start`() {
     val card = fence.issue()
     engine.playing = true
-    engine.playFails = true
+    engine.allFail = true
     assertFalse((press(card, songA, PAUSE) as SongControls.Outcome.Ran).startRefused)
   }
 
