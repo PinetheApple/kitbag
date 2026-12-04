@@ -12,7 +12,7 @@ import {
 
 import { daysAgoText, weekdayDate } from '../dates.ts';
 import { SEPARATOR } from '../settings/separator.ts';
-import { itemCount } from '../settings/toolPageText.ts';
+import { itemsKept } from '../settings/toolPageText.ts';
 import { joined, toDownload, toolName } from '../settings/toolsText.ts';
 
 import { SONG_NOUNS, STEM_SONG_NOUNS, TOOL_NOUNS } from '../nouns.ts';
@@ -124,5 +124,5 @@ export function practiceTileSubtext(
 export function installToOpenSubtext(kept: ToolDataUsage): string {
   return kept.items === 0
     ? INSTALL_TO_OPEN
-    : joined(INSTALL_TO_OPEN, `${itemCount(kept.items)} kept`);
+    : joined(INSTALL_TO_OPEN, itemsKept(kept.items));
 }

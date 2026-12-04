@@ -81,6 +81,18 @@ export function itemCount(items: number): string {
   return countLabel(items, 'item', 'items');
 }
 
+export function itemsKept(items: number): string {
+  return `${itemCount(items)} kept`;
+}
+
+export function usedBeforeSubtitle(
+  sizeBytes: number,
+  data: ToolDataUsage,
+): string {
+  const size = formatBytes(sizeBytes);
+  return data.items === 0 ? size : joined(size, itemsKept(data.items));
+}
+
 export function needsInstallingTitle(name: string): string {
   return `${name} needs installing`;
 }

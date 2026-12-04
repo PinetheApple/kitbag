@@ -28,6 +28,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { BUILT_TOOLS, IN_THIS_BUILD_TOOLS } from '../home/registry.ts';
+import { formatBytes } from './bytes.ts';
 import {
   catalogueTool,
   installedManifest,
@@ -40,12 +41,14 @@ import {
   FAILED_CHECK,
   IN_THIS_BUILD_HINT,
   IN_THIS_BUILD_LABEL,
+  joined,
   NEEDS_UPDATE,
   NEWER_KITBAG_BODY,
   PAUSED_BY_KITBAG,
   STOPPED,
   TO_DOWNLOAD_LABEL,
   UPDATES_LABEL,
+  USED_BEFORE_LABEL,
   WITHDRAWN,
 } from './toolsText.ts';
 
@@ -111,6 +114,8 @@ const NOT_A_TOOL = catalogueTool('not-a-tool', {
   sizeBytes: 1_600_000,
 });
 
+const keptEntries = new Map<string, { key: string; value: string }[]>();
+
 const native = {
   downloads: vi.fn<NativeToolInstaller['downloads']>(),
   setDownloads: vi.fn<NativeToolInstaller['setDownloads']>(),
@@ -124,7 +129,10 @@ const native = {
 configureToolInstall({
   native,
   toolData: {
-    forTool: () => ({ list: () => Promise.resolve([]) }) as unknown as ToolData,
+    forTool: (toolId: string) =>
+      ({
+        list: () => Promise.resolve(keptEntries.get(toolId) ?? []),
+      }) as unknown as ToolData,
   },
 });
 
@@ -139,6 +147,7 @@ configureToolUpdateCheck({
 const GITHUB_BUILD = true;
 const FDROID_BUILD = false;
 const onOpenOptIn = vi.fn<() => void>();
+const onOpenTool = vi.fn<(toolId: string) => void>();
 let mounted: ReactTestRenderer | undefined;
 
 async function mount(
@@ -150,7 +159,7 @@ async function mount(
     mounted = create(
       createElement(ToolsScreen, {
         onBack: () => undefined,
-        onOpenTool: () => undefined,
+        onOpenTool,
         onOpenOptIn,
         downloadsTools,
       }),
@@ -642,5 +651,58 @@ describe('Settings, Tools when a newer Kitbag is out (5b)', () => {
     const root = await mount(KB_TOOL_DOWNLOADS.on, FDROID_BUILD);
     expect(sectionLabels(root)).not.toContain(UPDATES_LABEL);
     expect(rendered()).not.toContain(NEWER_KITBAG_TITLE);
+  });
+});
+
+const KEPT_ID = 'kept-tool';
+const KEPT_TOOL = catalogueTool(KEPT_ID, { name: 'Kept tool' });
+
+function keptRows(root: ReactTestInstance): ReactTestInstance[] {
+  return root.findAll(
+    (n) => isHost(n, 'ListRow') && n.props.title === KEPT_TOOL.name,
+  );
+}
+
+describe('Settings, Tools, You used these before (9d)', () => {
+  beforeEach(() => {
+    native.catalogue.mockResolvedValue(catalogueOf(KEPT_TOOL, NOT_A_TOOL));
+  });
+
+  afterEach(() => {
+    getToolsStore().setState({ storedSwitch: () => undefined });
+    keptEntries.clear();
+  });
+
+  it('lists a tool the user had that is not on the phone, above Built in and not under To download', async () => {
+    getToolsStore().setState({
+      storedSwitch: (toolId: string) => (toolId === KEPT_ID ? true : undefined),
+    });
+    const root = await mount(KB_TOOL_DOWNLOADS.on);
+    expect(sectionLabels(root).slice(0, 2)).toEqual([
+      USED_BEFORE_LABEL,
+      BUILT_IN_LABEL,
+    ]);
+    expect(keptRows(root)).toHaveLength(1);
+  });
+
+  it('is hidden when the user had none of the absent tools', async () => {
+    const root = await mount(KB_TOOL_DOWNLOADS.on);
+    expect(sectionLabels(root)).not.toContain(USED_BEFORE_LABEL);
+  });
+
+  it("shows the kept item count and opens the tool's page from its row", async () => {
+    keptEntries.set(KEPT_ID, [
+      { key: 'a', value: '1' },
+      { key: 'b', value: '2' },
+    ]);
+    const root = await mount(KB_TOOL_DOWNLOADS.on);
+    const [row] = keptRows(root);
+    if (row === undefined) throw new Error('no row');
+    expect(keptRows(root)).toHaveLength(1);
+    expect(row.props.subtitle).toBe(
+      joined(formatBytes(KEPT_TOOL.sizeBytes), '2 items kept'),
+    );
+    await press(row);
+    expect(onOpenTool).toHaveBeenCalledWith(KEPT_ID);
   });
 });
