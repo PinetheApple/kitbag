@@ -1,0 +1,1 @@
+• A tool that needs a newer Kitbag now says it needs an update instead of calling itself damaged.
