@@ -1,0 +1,1 @@
+• Opening a Kitbag link to a screen no longer shows "Couldn't open that file."
