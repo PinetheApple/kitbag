@@ -111,3 +111,31 @@ describe('removing a downloaded tool', () => {
     expect(tools.getState().off).toEqual([]);
   });
 });
+
+describe('the first catalogue read', () => {
+  it('never stores a listed, not-installed Ear trainer off', async () => {
+    const { native } = fakeInstaller(() => ({
+      hostVersionName: '0.31.0',
+      indexProblem: null,
+      highWaterProblem: null,
+      tools: [tool('ear-trainer')],
+    }));
+    const install = createToolInstallStore({
+      native,
+      toolData: { forTool: fakeToolData().forTool },
+    });
+    const save = vi.fn();
+    const tools = createToolSwitchesStore({
+      load: () => [],
+      loadFor: () => [],
+      save,
+    });
+    followDownloadedSwitches(['tuner'], install, tools);
+
+    await install.getState().refresh();
+
+    const savedOff = save.mock.calls.flatMap(([off]) => off as string[]);
+    expect(savedOff).not.toContain('ear-trainer');
+    expect(tools.getState().off).toEqual([]);
+  });
+});
