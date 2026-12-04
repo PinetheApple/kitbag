@@ -26,6 +26,14 @@ To submit, this tree maps into the fdroiddata repository as
 identical, so the tree can be copied across verbatim once the recipe's
 QUESTION comments are resolved.
 
+## The `fdroid` flavour
+
+The recipe builds the `fdroid` product flavour (`gradle: [fdroid]`). It compiles
+every tool in and carries no tool download code; `scripts/check-fdroid-apk.sh`
+gates its APK in CI and in `release.yml`. GitHub releases publish only the
+`github` APK, the build that downloads tools. Build entries need v0.159.0 or
+later: the flavours arrived in v0.156.0, the fdroid JS bundle in v0.159.0.
+
 ## Submission plan (SPEC.md §13.8)
 
 The recorded strategy: **submit metadata in draft/RFP form early and read
