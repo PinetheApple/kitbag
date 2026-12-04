@@ -1,0 +1,1 @@
+• Intonation trainer: the speaker warning only shows on the phone speaker, and a "Can't hear anything" card appears when the mic hears nothing.
