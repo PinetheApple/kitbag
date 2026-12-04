@@ -1,5 +1,5 @@
 import { createElement, type ReactElement, type ReactNode } from 'react';
-import { expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 
 import type { ThemeMode } from '../tokens.ts';
 
@@ -86,6 +86,10 @@ vi.mock('../ThemeProvider.tsx', async () => {
 });
 
 const { Sheet } = await import('./Sheet.tsx');
+
+beforeEach(() => {
+  back.handlers.length = 0;
+});
 
 type Props = Readonly<{
   accessibilityRole?: string;
@@ -344,7 +348,6 @@ it('closes on the screen reader escape gesture anywhere in the sheet', () => {
 });
 
 it('closes on hardware Back', () => {
-  back.handlers.length = 0;
   const onDismiss = vi.fn();
   openSheet({ onDismiss });
   back.handlers.forEach((handler) => {
@@ -359,8 +362,7 @@ function pressBack(): boolean {
   return handler !== undefined;
 }
 
-it('leaves the second Back to the screen when the first closed the sheet before effects flush', () => {
-  back.handlers.length = 0;
+it('leaves the second Back unhandled once the first closed the sheet', () => {
   const onDismiss = vi.fn();
   openSheet({ onDismiss });
   expect(pressBack()).toBe(true);
