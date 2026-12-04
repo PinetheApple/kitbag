@@ -70,7 +70,7 @@ class ShareIntake(
       if (intent.action !in ACTIONS || intent.getBooleanExtra(TAKEN, false)) return emptyList()
       markTaken(intent)
       if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return emptyList()
-      return uris(intent).filterNot { SharedUris.isScreenLink(intent.action, it.scheme) }
+      return SharedUris.taken(intent.action, uris(intent)) { it.scheme }
     }
 
     private fun uris(intent: Intent): List<Uri> =

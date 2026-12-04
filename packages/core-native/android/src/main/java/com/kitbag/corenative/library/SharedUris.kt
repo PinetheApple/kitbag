@@ -8,5 +8,6 @@ internal object SharedUris {
 
   fun isFile(scheme: String?): Boolean = scheme in FILE_SCHEMES
 
-  fun isScreenLink(action: String?, scheme: String?): Boolean = action == Intent.ACTION_VIEW && !isFile(scheme)
+  fun <T> taken(action: String?, uris: List<T>, scheme: (T) -> String?): List<T> =
+    uris.filterNot { action == Intent.ACTION_VIEW && !isFile(scheme(it)) }
 }
