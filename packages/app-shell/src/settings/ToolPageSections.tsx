@@ -30,9 +30,10 @@ import {
 import { Text, View } from 'react-native';
 
 import { formatBytes } from './bytes.ts';
-import { ToolAbout } from './ToolPageAbout.tsx';
+import { InfoRow, ToolAbout } from './ToolPageAbout.tsx';
 import {
   catalogueToolIcon,
+  type NeedRow,
   type PageCard,
   type ToolPageModel,
 } from './toolPageModel.ts';
@@ -50,6 +51,9 @@ import {
   itemCount,
   KEPT_BRINGS_BACK,
   KEPT_LABEL,
+  NEEDS_LABEL,
+  needDetail,
+  needTone,
   ON_LABEL,
   ON_THIS_PHONE_LABEL,
   SIGNED_BY_LABEL,
@@ -226,6 +230,24 @@ function KeptData({
   );
 }
 
+function Needs({ needs }: { readonly needs: readonly NeedRow[] }) {
+  if (needs.length === 0) return null;
+  return (
+    <>
+      <SectionHeader label={NEEDS_LABEL} />
+      {needs.map((need) => (
+        <InfoRow
+          key={need.toolId}
+          icon={need.icon}
+          title={need.name}
+          subtitle={needDetail(need)}
+          subtitleTone={needTone(need)}
+        />
+      ))}
+    </>
+  );
+}
+
 function builtForThisRelease(
   tool: ToolCatalogueTool,
   catalogue: ToolCatalogue,
@@ -329,6 +351,7 @@ export function PageBody({
       )}
       <Hero tool={tool} state={{ installed: model.installed, stopped }} />
       {summary === null ? null : <Text style={shared.body}>{summary}</Text>}
+      <Needs needs={model.needs} />
       {isInstalled(tool) ? (
         <OnThisPhone tool={tool} on={on} data={data} onSwitch={onSwitch} />
       ) : null}
