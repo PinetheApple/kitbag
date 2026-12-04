@@ -23,8 +23,6 @@ import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useCompiledTools } from '@/tools/compiledToolsContext';
-
 import { MovePausedBanner } from '../dataFolder/MovePausedBanner.tsx';
 import { HomeDock } from '../miniPlayer/HomeDock.tsx';
 import { useAnyMiniPlayerDocked } from '../miniPlayer/useMiniPlayerDocked.ts';
@@ -49,7 +47,6 @@ import {
   songsTileSubtext,
   stemsTileSubtext,
   LIBRARY_UNAVAILABLE_SUBTEXT,
-  PLAY_ALONG_SUBTEXT,
   UPCOMING_SUBTEXT,
   type MetronomeSummary,
 } from './subtext.ts';
@@ -58,6 +55,7 @@ import { useArrangement } from './useArrangement.ts';
 import { useHomeTools } from './useHomeTools.ts';
 import { useMoreToolsDownloads } from './useMoreToolsDownloads.ts';
 import { usePracticeTileText } from './usePracticeTileText.ts';
+import { useToolSubtexts, type LiveText } from './useToolSubtexts.ts';
 
 const useStyles = createThemedStyles((theme) => ({
   screen: {
@@ -71,11 +69,6 @@ const useStyles = createThemedStyles((theme) => ({
     gap: space.sectionGap,
   },
 }));
-
-interface LiveText {
-  readonly tile: string;
-  readonly resume: string;
-}
 
 function useMetronomeSummary(): MetronomeSummary {
   const bpm = useMetronome((s) => s.bpm);
@@ -93,15 +86,10 @@ function useMetronomeSummary(): MetronomeSummary {
 // show as upcoming rather than with a made-up number.
 function useLiveText(practice: string): Readonly<Record<string, LiveText>> {
   const metronome = useMetronomeSummary();
-  const tools = useCompiledTools();
-  const tuning = tools.tuner.useHomeSubtext();
+  const contributed = useToolSubtexts();
   const libraryRows = useSongLibrary((s) => s.rows);
   const libraryFailed = useSongLibrary((s) => s.failed);
-  const playAlong = tools.sync.useHomeSubtext() ?? PLAY_ALONG_SUBTEXT;
-  const drone = tools.drone.useHomeSubtext();
-  const intonation = tools.intonation.useHomeSubtext();
-  const earTrainer = tools.earTrainer.useHomeSubtext();
-  return useMemo(() => {
+  const core = useMemo(() => {
     const library = summarize(libraryRows);
     const songs = libraryFailed
       ? LIBRARY_UNAVAILABLE_SUBTEXT
@@ -114,26 +102,12 @@ function useLiveText(practice: string): Readonly<Record<string, LiveText>> {
         tile: metronomeTileSubtext(metronome),
         resume: metronomeResumeSubtitle(metronome),
       },
-      [TOOL_ID.tuner]: { tile: tuning, resume: tuning },
       [TOOL_ID.library]: { tile: songs, resume: songs },
       [TOOL_ID.stems]: { tile: stems, resume: stems },
-      [TOOL_ID.drone]: { tile: drone, resume: drone },
-      [TOOL_ID.intonation]: { tile: intonation, resume: intonation },
-      [TOOL_ID.earTrainer]: { tile: earTrainer, resume: earTrainer },
-      [TOOL_ID.sync]: { tile: playAlong, resume: playAlong },
       [TOOL_ID.practiceHistory]: { tile: practice, resume: practice },
     };
-  }, [
-    metronome,
-    tuning,
-    libraryRows,
-    libraryFailed,
-    playAlong,
-    drone,
-    intonation,
-    earTrainer,
-    practice,
-  ]);
+  }, [metronome, libraryRows, libraryFailed, practice]);
+  return { ...contributed, ...core };
 }
 
 export function HomeScreen() {

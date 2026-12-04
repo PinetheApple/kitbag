@@ -1,4 +1,4 @@
-import type { ToolDrone } from '@kitbag/core-plugin-api';
+import type { ToolDrone, ToolPlugin } from '@kitbag/core-plugin-api';
 import { polyRatioLabel } from '@kitbag/core-state';
 import { register as registerDrone } from '@kitbag/tool-drone';
 import { register as registerEarTrainer } from '@kitbag/tool-ear-trainer';
@@ -33,14 +33,17 @@ function hostOf(toolId: string): CompiledToolHost {
   return built;
 }
 
-export const compiledTools = {
-  hostOf,
+const tools = {
   drone: withProvidedDrone(registerDrone(hostOf(TOOL_ID.drone))),
   intonation: registerIntonation(hostOf(TOOL_ID.intonation)),
   earTrainer: registerEarTrainer(hostOf(TOOL_ID.earTrainer)),
   stems: registerStems(hostOf(TOOL_ID.stems)),
-  sync: registerSync(),
-  tuner: registerTuner(),
+  sync: registerSync(hostOf(TOOL_ID.sync)),
+  tuner: registerTuner(hostOf(TOOL_ID.tuner)),
 };
+
+const registered: readonly ToolPlugin[] = Object.values(tools);
+
+export const compiledTools = { hostOf, ...tools, registered };
 
 export type CompiledTools = typeof compiledTools;

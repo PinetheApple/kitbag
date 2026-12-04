@@ -1,5 +1,6 @@
 import { space } from '@kitbag/core-design';
 import { KB_TOOL_DOWNLOADS, type ToolCatalogue } from '@kitbag/core-native';
+import type { ToolPlugin } from '@kitbag/core-plugin-api';
 import {
   configureToolUpdateCheck,
   DOWNLOAD_OFFER,
@@ -40,6 +41,8 @@ interface MoreSheet {
   readonly onOpenTools: () => void;
 }
 
+type FakeTool = Pick<ToolPlugin, 'id' | 'useHomeSubtext'>;
+
 interface MoreDownloads {
   readonly offer: DownloadOffer | null;
   readonly data: Readonly<Record<string, never>>;
@@ -72,6 +75,7 @@ const home = vi.hoisted(() => ({
     readonly subtitle?: string | undefined;
   }[],
   lockedSubtext: undefined as string | undefined,
+  registered: [] as readonly FakeTool[],
 }));
 
 const dock = vi.hoisted(() => ({
@@ -152,13 +156,7 @@ vi.mock('@kitbag/core-state', async (original) => {
 });
 
 vi.mock('@/tools/compiledToolsContext', () => ({
-  useCompiledTools: () => ({
-    tuner: { useHomeSubtext: () => 'Standard' },
-    drone: { useHomeSubtext: () => 'A3 · root' },
-    intonation: { useHomeSubtext: () => '5th above A3 · best ±5 ¢' },
-    earTrainer: { useHomeSubtext: () => 'A major · 90% last time' },
-    sync: { useHomeSubtext: () => home.lockedSubtext },
-  }),
+  useCompiledTools: () => ({ registered: home.registered }),
 }));
 
 vi.mock('expo-router', () => ({
@@ -209,8 +207,19 @@ configureToolUpdateCheck({
 });
 
 const { HomeScreen } = await import('./HomeScreen.tsx');
-const { TOOL_ID } = await import('./registry.ts');
-const { PLAY_ALONG_SUBTEXT } = await import('./subtext.ts');
+const { HOME_TOOLS, TOOL_ID } = await import('./registry.ts');
+
+const DRONE_SUBTEXT = 'A3 · root';
+const EAR_TRAINER_SUBTEXT = 'A major · 90% last time';
+
+home.registered = [
+  { id: TOOL_ID.tuner, useHomeSubtext: () => 'Standard' },
+  { id: TOOL_ID.stems },
+  { id: TOOL_ID.drone, useHomeSubtext: () => DRONE_SUBTEXT },
+  { id: TOOL_ID.intonation, useHomeSubtext: () => '5th above A3 · best ±5 ¢' },
+  { id: TOOL_ID.earTrainer, useHomeSubtext: () => EAR_TRAINER_SUBTEXT },
+  { id: TOOL_ID.sync, useHomeSubtext: () => home.lockedSubtext },
+];
 
 describe('HomeScreen safe-area insets', () => {
   beforeAll(() => {
@@ -372,8 +381,36 @@ describe('HomeScreen Play along row', () => {
     expect(syncSubtitle('Locked · Spotify')).toBe('Locked · Spotify');
   });
 
-  it('says what Play along does while nothing is locked', () => {
-    expect(syncSubtitle(undefined)).toBe(PLAY_ALONG_SUBTEXT);
+  it('shows the tool summary while its contribution says nothing', () => {
+    const sync = HOME_TOOLS.find((tool) => tool.id === TOOL_ID.sync);
+    expect(syncSubtitle(undefined)).toBe(sync?.summary);
+  });
+});
+
+describe('HomeScreen tool contributions', () => {
+  afterEach(() => {
+    storeState.off = [];
+  });
+
+  const subtexts = (off: string[]) => {
+    storeState.off = off;
+    home.tiles.length = 0;
+    renderRecorded(createElement(HomeScreen));
+    const tiles = home.tiles[0] ?? [];
+    return Object.fromEntries(tiles.map((tile) => [tile.id, tile.subtext]));
+  };
+
+  it("puts each registered tool's subtext on its own tile", () => {
+    expect(subtexts([])).toMatchObject({
+      [TOOL_ID.drone]: DRONE_SUBTEXT,
+      [TOOL_ID.earTrainer]: EAR_TRAINER_SUBTEXT,
+    });
+  });
+
+  it('shows no tile for a tool switched off, and keeps the others', () => {
+    const shown = subtexts([TOOL_ID.drone]);
+    expect(shown).not.toHaveProperty(TOOL_ID.drone);
+    expect(shown[TOOL_ID.earTrainer]).toBe(EAR_TRAINER_SUBTEXT);
   });
 });
 

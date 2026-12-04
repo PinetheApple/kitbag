@@ -1,8 +1,6 @@
-import { TOOL_ID } from '@/home/registry';
-import { useToolOn } from '@/home/toolsOn';
 import { useMiniPlayerShown } from '@/listening/MiniPlayer';
-import { useCompiledTools } from '@/tools/compiledToolsContext';
 
+import { useDockedTool } from './useDockedTool';
 import { useDockSettled } from './useDockSettled';
 
 export function useSongMiniPlayerDocked(): boolean {
@@ -13,9 +11,7 @@ export function useSongMiniPlayerDocked(): boolean {
 
 export function useAnyMiniPlayerDocked(): boolean {
   const song = useMiniPlayerShown();
-  const playAlongShown = useCompiledTools().sync.miniPlayer.useShown();
-  const playAlongOn = useToolOn()(TOOL_ID.sync);
-  const playAlong = playAlongShown && playAlongOn;
+  const tool = useDockedTool();
   const settled = useDockSettled();
-  return (song || playAlong) && settled;
+  return (song || tool !== undefined) && settled;
 }
