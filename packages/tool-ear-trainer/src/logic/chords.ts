@@ -6,7 +6,7 @@ import {
   spellDegree,
   type Degree,
   type Key,
-} from '@kitbag/core-plugin-api';
+} from '@kitbag/core-theory';
 
 export const CHORD_QUALITIES = ['major', 'minor', 'diminished'] as const;
 export type ChordQuality = (typeof CHORD_QUALITIES)[number];
@@ -33,6 +33,17 @@ function semitonesFromRoot(key: Key, root: Degree, steps: number): number {
 
 export function chordDegrees(root: Degree): readonly Degree[] {
   return CHORD_STEPS.map((steps) => degreeAbove(root, steps));
+}
+
+export function tonesInScale(
+  key: Key,
+  root: Degree,
+  quality: ChordQuality | null,
+): readonly Degree[] {
+  if (quality === null || chordQuality(key, root) === quality) {
+    return chordDegrees(root);
+  }
+  return [root, degreeAbove(root, FIFTH_STEPS)];
 }
 
 export function chordToneNames(key: Key, root: Degree): readonly string[] {

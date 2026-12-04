@@ -9,9 +9,11 @@ import { mount } from '../testing/harness.test-helper.tsx';
 const INSETS = { top: 0, bottom: 0 };
 const DRONE = CONSTANTS.voices.drone;
 const SHARP_A4 = 442;
-const C3 = 48;
 const KEYS = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 const HALF = 0.5;
+const PIANO_HOLD = 'Piano fades to a quiet hold, so the drone never stops.';
+const GUITAR_HOLD = 'Guitar fades to a quiet hold, so the drone never stops.';
+const HOLD_SUFFIX = 'fades to a quiet hold, so the drone never stops.';
 
 function setup() {
   const fake = fakeHost();
@@ -50,7 +52,7 @@ describe('1a: the Drone off', () => {
     expect(selected).toEqual(['Root + 5th']);
   });
 
-  it('draws the twelve roots, the four voicings and the engine timbres', async () => {
+  it('draws the twelve roots, the four voicings and the five instruments', async () => {
     const { Panel } = setup();
     const screen = await mount(<Panel insets={INSETS} />);
     for (const key of KEYS) expect(screen.labelled(key)).toHaveLength(1);
@@ -58,8 +60,51 @@ describe('1a: the Drone off', () => {
     for (const text of ['Root', 'Root + 5th', 'Major', 'Minor'])
       expect(screen.has(text)).toBe(true);
     expect(screen.has('Diminished')).toBe(false);
-    for (const timbre of CONSTANTS.timbres)
-      expect(screen.has(timbre.name)).toBe(true);
+    const instruments = screen
+      .byLabel('Instrument')
+      .findAll(
+        (node) =>
+          typeof node.type === 'string' &&
+          node.props.accessibilityRole === 'radio',
+      )
+      .map((node) => node.props.accessibilityLabel as string);
+    expect(instruments).toEqual(['Piano', 'Pad', 'Guitar', 'Strings', 'Sine']);
+    for (const retired of ['Soft', 'Reed', 'Organ'])
+      expect(screen.has(retired)).toBe(false);
+  });
+
+  it('starts on the shared Piano, with its quiet-hold line', async () => {
+    const { Panel } = setup();
+    const screen = await mount(<Panel insets={INSETS} />);
+    expect(checked(screen.byLabel('Piano'))).toBe(true);
+    expect(screen.has(PIANO_HOLD)).toBe(true);
+  });
+
+  it('auditions the root in a picked instrument while off', async () => {
+    const { fake, Panel } = setup();
+    const screen = await mount(<Panel insets={INSETS} />);
+    await screen.tap('Pad');
+    expect(fake.calls).toEqual([
+      ['setInstrument', CONSTANTS.instruments[1]?.id],
+      ['audition', CONSTANTS.defaultNote],
+    ]);
+    expect(checked(screen.byLabel('Pad'))).toBe(true);
+  });
+
+  it.each([
+    ['Piano', true],
+    ['Pad', false],
+    ['Guitar', true],
+    ['Strings', false],
+    ['Sine', false],
+  ] as const)('shows the quiet-hold line for %s: %s', async (name, shown) => {
+    const { Panel } = setup();
+    const screen = await mount(<Panel insets={INSETS} />);
+    await screen.tap(name);
+    expect(screen.has(`${name} ${HOLD_SUFFIX}`)).toBe(shown);
+    expect(screen.texts().filter((t) => t.endsWith(HOLD_SUFFIX))).toHaveLength(
+      shown ? 1 : 0,
+    );
   });
 
   it('lists octave, fine tune, A4 and volume', async () => {
@@ -89,7 +134,7 @@ describe('1a: the Drone off', () => {
     const screen = await mount(<Panel insets={INSETS} />);
     await screen.press('C');
     expect(screen.has('C3')).toBe(true);
-    expect(fake.calls).toEqual([['setNote', DRONE, C3]]);
+    expect(fake.calls).toEqual([]);
     expect(screen.labelled('Play drone')).toHaveLength(1);
   });
 });
@@ -104,28 +149,32 @@ describe('1b: the Drone playing', () => {
     expect(screen.has('Keeps playing when you leave this screen.')).toBe(true);
   });
 
-  it('applies voicing, timbre, octave and fine tune live', async () => {
+  it('applies voicing, instrument, octave and fine tune live', async () => {
     const { fake, Panel } = setup();
     const screen = await mount(<Panel insets={INSETS} />);
     await screen.press('Play drone');
     fake.calls.length = 0;
     await screen.tap('Major');
-    await screen.tap(CONSTANTS.timbres[2]?.name ?? '');
+    await screen.tap('Guitar');
     await screen.adjust('Octave', 'increment');
     await screen.adjust('Fine tune', 'increment');
     expect(fake.calls).toEqual([
       ['setVoicing', DRONE, CONSTANTS.voicings.major],
-      ['setTimbre', DRONE, CONSTANTS.timbres[2]?.id],
+      ['setInstrument', CONSTANTS.instruments[2]?.id],
+      ['audition', CONSTANTS.defaultNote],
       ['setNote', DRONE, CONSTANTS.defaultNote + 12],
       ['setFineCents', DRONE, 1],
     ]);
     expect(screen.has('+1 ¢')).toBe(true);
     expect(screen.has('4')).toBe(true);
+    expect(screen.has(GUITAR_HOLD)).toBe(true);
   });
 
   it('sends the volume while it is dragged', async () => {
     const { fake, Panel } = setup();
     const screen = await mount(<Panel insets={INSETS} />);
+    await screen.press('Play drone');
+    fake.calls.length = 0;
     const slider = screen.root.findByType(Slider);
     await screen.run(() => {
       (slider.props.onSlide as (at: number) => void)(HALF / 2);
@@ -206,6 +255,19 @@ describe('1d: the drone sheet inside a trainer', () => {
     expect(screen.has('Stop drone')).toBe(true);
     expect(screen.has('A3')).toBe(false);
     expect(screen.labelled('A')).toHaveLength(1);
+  });
+
+  it('draws the instrument row and its hold line, as in the panel', async () => {
+    const { fake, element } = sheet();
+    const screen = await mount(element);
+    expect(checked(screen.byLabel('Piano'))).toBe(true);
+    expect(screen.has(PIANO_HOLD)).toBe(true);
+    await screen.tap('Strings');
+    expect(fake.calls).toEqual([
+      ['setInstrument', CONSTANTS.instruments[3]?.id],
+      ['audition', CONSTANTS.defaultNote],
+    ]);
+    expect(screen.texts().some((t) => t.endsWith(HOLD_SUFFIX))).toBe(false);
   });
 
   it('opens the shared A4 sheet over itself', async () => {

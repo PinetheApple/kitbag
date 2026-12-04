@@ -3,6 +3,7 @@
 
 #include <array>
 #include <cstdint>
+#include <numbers>
 
 #include "kitbag_tone_api.h"
 
@@ -56,21 +57,63 @@ constexpr Partials Normalised(Partials weights) {
   return weights;
 }
 
-constexpr Partials kSinePartials = {1.0};
+constexpr double kMatchedRms = 0.1;
+constexpr Partials kSinePartials = {kMatchedRms * std::numbers::sqrt2};
 constexpr Partials kSoftPartials = {1.0, 0.3, 0.1, 0.04};
 constexpr Partials kReedPartials = {1.0, 0.7, 0.55, 0.4, 0.3, 0.22, 0.15, 0.1};
 constexpr Partials kOrganPartials = {1.0, 0.6, 0.3, 0.5, 0.0, 0.2, 0.0, 0.3};
 
+// Unloaded recorded timbres sound these stand-ins; Pad never plays partials,
+// so its row only keeps the table full.
+constexpr Partials kPianoStandIn = kSoftPartials;
+constexpr Partials kGuitarStandIn = kReedPartials;
+constexpr Partials kStringsStandIn = kReedPartials;
+
+constexpr std::array<int32_t, kTimbres> kSampled = KB_TONE_TIMBRE_SAMPLED;
+
+constexpr bool IsSampled(int32_t timbre) {
+  return timbre >= 0 && timbre < kTimbres && kSampled[timbre] != 0;
+}
+
 constexpr std::array<Partials, kTimbres> MakeTimbres() {
   std::array<Partials, kTimbres> timbres{};
-  timbres[KB_TONE_TIMBRE_SINE] = Normalised(kSinePartials);
+  timbres[KB_TONE_TIMBRE_SINE] = kSinePartials;
   timbres[KB_TONE_TIMBRE_SOFT] = Normalised(kSoftPartials);
   timbres[KB_TONE_TIMBRE_REED] = Normalised(kReedPartials);
   timbres[KB_TONE_TIMBRE_ORGAN] = Normalised(kOrganPartials);
+  timbres[KB_TONE_TIMBRE_PIANO] = Normalised(kPianoStandIn);
+  timbres[KB_TONE_TIMBRE_PAD] = kSinePartials;
+  timbres[KB_TONE_TIMBRE_GUITAR] = Normalised(kGuitarStandIn);
+  timbres[KB_TONE_TIMBRE_STRINGS] = Normalised(kStringsStandIn);
   return timbres;
 }
 
 constexpr std::array<Partials, kTimbres> kTimbreTable = MakeTimbres();
+
+struct Envelope {
+  double attack_seconds;
+  double decay_seconds;
+  double sustain;
+  double release_seconds;
+};
+
+constexpr Envelope kToneEnvelope = {0.015, 1.0, 1.0, 0.06};
+constexpr Envelope kPianoEnvelope = {0.002, 1.0, 1.0, 0.3};
+constexpr Envelope kPadEnvelope = {0.5, 0.3, 1.0, 0.8};
+constexpr Envelope kGuitarEnvelope = {0.002, 1.0, 1.0, 0.25};
+constexpr Envelope kStringsEnvelope = {0.05, 0.4, 0.9, 0.35};
+
+constexpr std::array<Envelope, kTimbres> MakeEnvelopes() {
+  std::array<Envelope, kTimbres> envelopes{};
+  envelopes.fill(kToneEnvelope);
+  envelopes[KB_TONE_TIMBRE_PIANO] = kPianoEnvelope;
+  envelopes[KB_TONE_TIMBRE_PAD] = kPadEnvelope;
+  envelopes[KB_TONE_TIMBRE_GUITAR] = kGuitarEnvelope;
+  envelopes[KB_TONE_TIMBRE_STRINGS] = kStringsEnvelope;
+  return envelopes;
+}
+
+constexpr std::array<Envelope, kTimbres> kEnvelopeTable = MakeEnvelopes();
 
 }  // namespace kitbag::tone
 

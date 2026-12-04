@@ -8,9 +8,6 @@
   "scripts": {
     "typecheck": "tsc --noEmit"
   },
-  "dependencies": {
-    "@kitbag/core-theory": "workspace:*"
-  },
   "devDependencies": {
     "@types/react": "~19.3.0",
     "react-native-reanimated": "4.7.2"

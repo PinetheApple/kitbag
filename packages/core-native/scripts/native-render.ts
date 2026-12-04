@@ -50,8 +50,16 @@ function symmetric(max: number): Bounds {
   return { min: -max, max };
 }
 
+function list(values: readonly (number | boolean)[]): string {
+  return values.map(String).join(', ');
+}
+
+function quoted(values: readonly string[]): string {
+  return values.map((v) => `'${v}'`).join(', ');
+}
+
 function renderTone(t: ToneConstants): string {
-  const names = t.timbreNames.map((n) => `'${n}'`).join(', ');
+  const names = quoted(t.timbreNames);
   const ratios = t.intervalRatios
     .map(
       (r) =>
@@ -66,6 +74,21 @@ ${renderEnum('KB_TONE_VOICING', t.voicing)}
 ${renderEnum('KB_TONE_TIMBRE', t.timbre)}
 /** Display names by KB_TONE_TIMBRE value (KB_TONE_TIMBRE_NAMES). */
 export const KB_TONE_TIMBRE_NAMES = [${names}] as const;
+
+/** Whether each KB_TONE_TIMBRE plays recordings once loaded (KB_TONE_TIMBRE_SAMPLED). */
+export const KB_TONE_TIMBRE_SAMPLED = [${list(t.timbreSampled)}] as const;
+
+/** Each sampled KB_TONE_TIMBRE's folder under the shipped instruments directory; '' when synthesised (KB_TONE_TIMBRE_ASSETS). */
+export const KB_TONE_TIMBRE_ASSETS = [${quoted(t.timbreAssets)}] as const;
+
+/** Whether each KB_TONE_TIMBRE's held note decays to a quiet ring (KB_TONE_TIMBRE_HOLDS_QUIETLY). */
+export const KB_TONE_TIMBRE_HOLDS_QUIETLY = [${list(t.timbreHoldsQuietly)}] as const;
+
+/** The KB_TONE_TIMBRE a stored setting maps to, by KB_TONE_TIMBRE value (KB_TONE_TIMBRE_SUCCESSORS). */
+export const KB_TONE_TIMBRE_SUCCESSORS = [${list(t.timbreSuccessors)}] as const;
+
+/** The KB_TONE_TIMBRE values an instrument choice offers, in order (KB_TONE_PICKER_TIMBRES). */
+export const KB_TONE_PICKER_TIMBRES = [${list(t.pickerTimbres)}] as const;
 
 /** Pure interval ratios by semitones above the root, unison to octave (KB_TONE_INTERVAL_NUMERATORS / KB_TONE_INTERVAL_DENOMINATORS). */
 export const KB_TONE_INTERVAL_RATIOS = [

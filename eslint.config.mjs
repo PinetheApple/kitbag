@@ -14,7 +14,7 @@ import reactNative from 'eslint-plugin-react-native';
 import prettier from 'eslint-config-prettier';
 import path from 'node:path';
 
-import {
+import kitbag, {
   downloadablePackages,
   downloadableZoneConfig,
 } from './packages/eslint-plugin-kitbag/src/index.ts';
@@ -264,6 +264,10 @@ export default tseslint.config(
       ],
 
       // --- react-native: platform hygiene (lean subset) ---------------------
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_' },
+      ],
       'react-native/no-unused-styles': 'error',
       'react-native/no-single-element-style-arrays': 'error',
       // Not enabled: no-inline-styles / no-color-literals — SPEC §13.8.1 puts
@@ -294,24 +298,14 @@ export default tseslint.config(
   // does not list. no-restricted-imports is the cheap stand-in for
   // eslint-plugin-boundaries (SPEC §13.6 names that plugin as the real tool).
 
-  // core-plugin-api — the abstract contract. May import only core-theory,
-  // which it re-exports until #904.
-  // Native ban included too: nothing a plugin carries may enter the core (§9.4).
+  // core-plugin-api — the abstract contract.
   {
     files: [PKG.pluginApi],
     rules: {
       'no-restricted-imports': restrictImports(
-        [
-          PKG.shell,
-          PKG.native,
-          PKG.state,
-          PKG.db,
-          PKG.design,
-          PKG.tool,
-          ['@kitbag/*', '!@kitbag/core-theory'],
-        ],
-        'SPEC §9.4/§13.1: core-plugin-api imports only core-theory, which it ' +
-          're-exports until #904; nothing a plugin carries may enter the core',
+        ['@kitbag/*'],
+        'SPEC §9.4/§13.1: core-plugin-api imports nothing — it is the ' +
+          'contract, and nothing a plugin carries may enter the core',
       ),
     },
   },
@@ -439,6 +433,8 @@ export default tseslint.config(
   },
 
   ...DOWNLOADABLE_ZONE,
+
+  ...kitbag.configs.crossBundle,
 
   // app-shell — may import everything (§13.1), but is NOT core-native, so the
   // native binding ban still applies: even the shell reaches the engine only

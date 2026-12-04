@@ -8,8 +8,12 @@ export const A4_HINT_DETAIL = 'also sets the Tuner';
 export const ROW_LABEL = {
   root: 'Root',
   voicing: 'Voicing',
-  timbre: 'Timbre',
+  instrument: 'Instrument',
   octave: 'Octave',
   fineTune: 'Fine tune',
   volume: 'Volume',
 } as const;
+
+export function holdLine(instrument: string): string {
+  return `${instrument} fades to a quiet hold, so the drone never stops.`;
+}

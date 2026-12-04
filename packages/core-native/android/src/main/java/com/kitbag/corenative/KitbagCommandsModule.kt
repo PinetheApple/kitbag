@@ -18,6 +18,9 @@ import com.kitbag.corenative.library.MixdownExport
 import com.kitbag.corenative.library.UnsafeLibraryPathException
 import com.kitbag.corenative.route.OutputRoute
 import com.kitbag.corenative.route.OutputRouteWatcher
+import com.kitbag.corenative.tone.InstrumentAssets
+import com.kitbag.corenative.tone.InstrumentLoad
+import com.kitbag.corenative.tone.InstrumentLoads
 import com.kitbag.corenative.transport.Song
 import com.kitbag.corenative.transport.SongCommand
 import com.kitbag.corenative.transport.SongOrder
@@ -25,11 +28,18 @@ import com.kitbag.corenative.transport.appAction
 import com.kitbag.corenative.transport.TransportChange
 import com.kitbag.corenative.transport.TransportState
 import com.kitbag.corenative.transport.Playback
+import java.util.concurrent.Executors
 
 class KitbagCommandsModule(reactContext: ReactApplicationContext) :
   NativeKitbagCommandsSpec(reactContext) {
 
   private val mixdown = MixdownExport(reactContext.cacheDir)
+  private val instrumentExecutor = Executors.newSingleThreadExecutor()
+  private val instrumentLoads =
+    InstrumentLoads(
+      instrumentExecutor,
+      InstrumentAssets(reactContext.assets::list, reactContext.assets::open, reactContext.codeCacheDir),
+    )
   private val transportListener: (TransportChange) -> Unit = ::emitTransport
   private val songStoppedListener: () -> Unit = ::emitOnSongStopped
   private val songEndedListener: () -> Unit = ::emitOnSongEnded
@@ -57,12 +67,12 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
   // A reloaded JS has no follow, so a card still up from the old one would hold a click no one ends.
   private fun endOrphanedFollow(context: ReactApplicationContext) {
     if (!PlayAlongService.following) return
-    EngineTransport.endPlayAlong()
-    PlayAlongService.hide(context)
+    PlayAlongService.endFollow(context)
   }
 
   // A reloaded module's init can run before the old one's invalidate.
   override fun invalidate() {
+    instrumentExecutor.shutdown()
     if (PlaybackService.listener === transportListener) PlaybackService.listener = null
     if (PlaybackService.songStoppedListener === songStoppedListener) {
       PlaybackService.songStoppedListener = null
@@ -554,6 +564,10 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
     promise.resolve(nativeTunerSetTargetString(stringIndex.toInt()))
   }
 
+  override fun tunerSetTargetNote(midi: Double, promise: Promise) {
+    promise.resolve(nativeTunerSetTargetNote(midi.toInt()))
+  }
+
   override fun tunerSetChromatic(promise: Promise) {
     promise.resolve(nativeTunerSetChromatic())
   }
@@ -600,6 +614,20 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
 
   override fun toneSetLevel(voice: Double, level: Double, promise: Promise) {
     promise.resolve(nativeToneSetLevel(voice, level))
+  }
+
+  override fun toneLoadInstrument(timbre: Double, instrument: String, promise: Promise) {
+    instrumentLoads.load(instrument, { nativeToneLoadInstrument(timbre, it) }) { outcome ->
+      when (outcome) {
+        is InstrumentLoad.Loaded -> promise.resolve(outcome.result)
+        is InstrumentLoad.Refused ->
+          if (outcome.cause == null) {
+            promise.reject(E_INSTRUMENT_ASSETS, outcome.message)
+          } else {
+            promise.reject(E_INSTRUMENT_ASSETS, outcome.message, outcome.cause)
+          }
+      }
+    }
   }
 
   private external fun nativeInstall(runtimePtr: Long)
@@ -688,6 +716,7 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
   private external fun nativeTunerStop()
   private external fun nativeTunerSetTuning(instrument: Int, stringMidis: IntArray): Int
   private external fun nativeTunerSetTargetString(stringIndex: Int): Int
+  private external fun nativeTunerSetTargetNote(midi: Int): Int
   private external fun nativeTunerSetChromatic(): Int
   private external fun nativeTunerSetA4(a4Hz: Double): Int
   private external fun nativeTunerResetNotePresence(pauseMs: Double): Int
@@ -700,9 +729,11 @@ class KitbagCommandsModule(reactContext: ReactApplicationContext) :
   private external fun nativeToneSetTimbre(voice: Double, timbre: Double): Int
   private external fun nativeToneSetFineCents(voice: Double, cents: Double): Int
   private external fun nativeToneSetLevel(voice: Double, level: Double): Int
+  private external fun nativeToneLoadInstrument(timbre: Double, directory: String): Int
 
   companion object {
     private const val E_UNSAFE_PATH = "E_UNSAFE_PATH"
+    private const val E_INSTRUMENT_ASSETS = "E_INSTRUMENT_ASSETS"
     private const val DISTRIBUTION_KEY = "distribution"
 
     // Owned by KB_NO_OUTPUT_DEVICE_ID in kitbag_engine_hold_api.h.

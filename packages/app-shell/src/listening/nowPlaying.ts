@@ -7,8 +7,8 @@ import {
 import {
   useLiveSongPlayer,
   useLiveStemPlayer,
-  useShownSongId,
-  useShownStemSetId,
+  sameQueuedSong,
+  useShownSong,
   stemAdvancing,
   type LibraryRow,
 } from '@kitbag/core-state';
@@ -29,9 +29,8 @@ function installedHost(): KitbagHostObject | undefined {
 }
 
 export function useIsCurrentRow(row: LibraryRow): boolean {
-  const songId = useShownSongId();
-  const setId = useShownStemSetId();
-  return row.id === (row.kind === 'stems' ? setId : songId);
+  const shown = useShownSong();
+  return shown !== null && sameQueuedSong(shown, row);
 }
 
 function useShownCountEnd(kind: LibraryRow['kind']): number | null {

@@ -19,10 +19,11 @@ import {
 import type { ToolCatalogue, ToolCatalogueTool } from '@kitbag/core-native';
 import {
   addsToMetronome,
+  installedHomeTile,
   isBrokenInstall,
-  isIncompatible,
   isInstalled,
   isListed,
+  isOnPhone,
   type ToolDataUsage,
   type ToolJob,
 } from '@kitbag/core-state';
@@ -62,9 +63,10 @@ import {
 import { useToolScreenStyles } from './toolScreenStyles.ts';
 import {
   FAILED_CHECK,
-  NEEDS_UPDATE,
+  lifecycleBadge,
   NOT_INSTALLED,
   sizeOnPhoneBytes,
+  STOPPED_BADGE,
   toolName,
   toolSummary,
 } from './toolsText.ts';
@@ -83,14 +85,16 @@ function StatusCard({
   card,
   name,
   job,
+  onHome,
 }: {
   readonly card: PageCard;
   readonly name: string;
   readonly job: ToolJob | undefined;
+  readonly onHome: boolean;
 }) {
   const styles = useStyles();
   const shared = useToolScreenStyles();
-  const text = cardText(card, name, job);
+  const text = cardText(card, name, job, onHome);
   return (
     <Card emphasis={text.tone} statusIcon={text.icon} statusLabel={text.title}>
       <Text accessibilityLiveRegion="polite" style={styles.cardTitle}>
@@ -111,11 +115,20 @@ interface StatusBadge {
   readonly withVersion: boolean;
 }
 
-function statusBadge(tool: ToolCatalogueTool, installed: boolean): StatusBadge {
+interface BadgeState {
+  readonly installed: boolean;
+  readonly stopped: boolean;
+}
+
+function statusBadge(
+  tool: ToolCatalogueTool,
+  { installed, stopped }: BadgeState,
+): StatusBadge {
+  if (stopped) return { ...STOPPED_BADGE, withVersion: true };
   if (installed)
     return { tone: 'success', label: INSTALLED_BADGE, withVersion: true };
-  if (isIncompatible(tool))
-    return { tone: 'warning', label: NEEDS_UPDATE, withVersion: true };
+  const lifecycle = lifecycleBadge(tool);
+  if (lifecycle !== null) return { ...lifecycle, withVersion: true };
   if (isBrokenInstall(tool))
     return { tone: 'danger', label: FAILED_CHECK, withVersion: false };
   return { tone: 'default', label: NOT_INSTALLED, withVersion: false };
@@ -123,12 +136,12 @@ function statusBadge(tool: ToolCatalogueTool, installed: boolean): StatusBadge {
 
 function StatusBadges({
   tool,
-  installed,
+  state,
 }: {
   readonly tool: ToolCatalogueTool;
-  readonly installed: boolean;
+  readonly state: BadgeState;
 }) {
-  const badge = statusBadge(tool, installed);
+  const badge = statusBadge(tool, state);
   return (
     <>
       <Badge tone={badge.tone} label={badge.label} />
@@ -139,17 +152,17 @@ function StatusBadges({
 
 function Hero({
   tool,
-  installed,
+  state,
 }: {
   readonly tool: ToolCatalogueTool;
-  readonly installed: boolean;
+  readonly state: BadgeState;
 }) {
   const styles = useStyles();
   return (
     <View style={styles.hero}>
       <RowIcon icon={catalogueToolIcon(tool)} />
       <View style={styles.badges}>
-        <StatusBadges tool={tool} installed={installed} />
+        <StatusBadges tool={tool} state={state} />
         {addsToMetronome(tool) ? <Badge label={ADDS_TO_METRONOME} /> : null}
       </View>
     </View>
@@ -219,8 +232,7 @@ function builtForThisRelease(
 ): string | null {
   const host = catalogue.hostVersionName;
   if (host === null || isBrokenInstall(tool)) return null;
-  const sameBuild =
-    !isInstalled(tool) || tool.installedVersion === tool.version;
+  const sameBuild = !isOnPhone(tool) || tool.installedVersion === tool.version;
   return sameBuild ? builtForValue(host) : null;
 }
 
@@ -287,6 +299,7 @@ interface PageBodyProps {
   readonly job: ToolJob | undefined;
   readonly data: ToolDataUsage;
   readonly on: boolean;
+  readonly stopped: boolean;
   readonly onSwitch: (on: boolean) => void;
   readonly onDeleteData: () => void;
 }
@@ -298,6 +311,7 @@ export function PageBody({
   job,
   data,
   on,
+  stopped,
   onSwitch,
   onDeleteData,
 }: PageBodyProps) {
@@ -306,9 +320,14 @@ export function PageBody({
   return (
     <>
       {model.card === null ? null : (
-        <StatusCard card={model.card} name={toolName(tool)} job={job} />
+        <StatusCard
+          card={model.card}
+          name={toolName(tool)}
+          job={job}
+          onHome={installedHomeTile(tool) !== null}
+        />
       )}
-      <Hero tool={tool} installed={model.installed} />
+      <Hero tool={tool} state={{ installed: model.installed, stopped }} />
       {summary === null ? null : <Text style={shared.body}>{summary}</Text>}
       {isInstalled(tool) ? (
         <OnThisPhone tool={tool} on={on} data={data} onSwitch={onSwitch} />

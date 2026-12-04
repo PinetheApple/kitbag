@@ -303,9 +303,11 @@ Notes:
   the loader checks these fields instead.
 - `routes` and `homeTile` are in the manifest, so Home, Settings and the router can
   list a tool **without evaluating it**. Code is evaluated on first open.
-- `capabilities` names facade features (`engine.drone`, `mic`), not Android
-  permissions. The Get screen states them; the host refuses a capability it does not
-  have.
+- `capabilities` lists permission names the host knows (`BUNDLE_RULES.permissions`:
+  `mic`, `camera`, `notificationListener`). The tool page states them; the build and
+  the host refuse any other name. Feature capabilities would get their own list beside
+  it when a host slice needs gating. An older host refuses a tool naming a permission it
+  does not know as a bad manifest, not as needing a newer Kitbag (#930).
 - `keyId` and `alg` are inside the signed bytes; the signature is `manifest.sig`,
   since a signature cannot sign itself.
 
@@ -327,7 +329,7 @@ own `{major, minor}`; a manifest's `{major, minMinor}` is checked against it (se
       "icon": "chords", "summary": "Chord and scale reference, transposer, capo",
       "asset": "tool-chords-1.0.0.kbt", "size": 198431, "unpackedSize": 196608,
       "kbtSha256": "<64 hex>", "manifestSha256": "<64 hex>",
-      "capabilities": [], "requires": [], "changelog": "First release."
+      "capabilities": [], "requires": [], "hasHomeTile": true, "changelog": "First release."
     }
   ]
 }
@@ -335,7 +337,10 @@ own `{major, minor}`; a manifest's `{major, minMinor}` is checked against it (se
 
 `size` is the `.kbt`'s download size. `unpackedSize` and `requires` copy the manifest's
 `size` and `requires` (`[]` when the manifest has none); both are required, and the
-installer refuses a build whose manifest disagrees with its entry.
+installer refuses a build whose manifest disagrees with its entry. An index signed before
+`hasHomeTile` existed omits it, and the tool page then says nothing about what the tool adds
+until it is installed. tools-gate.sh refuses an index entry without `hasHomeTile`, so a set
+signed by older tooling must be re-signed, not re-gated as it is.
 
 ### 3.3 Signed status (`tools-status.json` + `.sig`)
 
@@ -685,8 +690,8 @@ when written): `git grep` over relative imports in `packages/core-state/src` and
 ### 8.1 Inert stubs
 
 An inert stub is native code that stays in the APK but that nothing in the core calls:
-only a tool reaches it, through a `ToolHost` slice its manifest names in
-`capabilities`. Permissions stay declared (Android reads them only at install time)
+only a tool reaches it, through a `ToolHost` slice. A slice will be gated by a separate
+feature-capability list, not `capabilities`. Permissions stay declared (Android reads them only at install time)
 and are requested only from the tool, through `host.permissions.request(...)`.
 
 | Tool | Native parts left as stubs | Permission, requested only from the tool |
@@ -864,12 +869,18 @@ Build mechanism:
   `loadTool` JSI installer live in a `github` source set (or a module added only by
   `githubImplementation`), so the `fdroid` APK has no class that downloads or
   evaluates a bundle. The status file's baked-in list and the pinned keys go with them.
-- **JavaScript.** The flavour passes a build-time constant to the JS bundle step; the
-  shell imports the generated `compiledTools.ts` (static imports of every tool package,
-  each called through `register(host)`) on `fdroid` and the downloader on `github`,
-  and Metro drops the unused branch (**inferred**: how the React Native Gradle plugin
-  passes a per-variant value is checked in issue 11). Debug builds use the compiled-in
-  path too.
+- **JavaScript.** `expo export:embed` parses `--config` but never uses it; it reads
+  only `EXPO_OVERRIDE_METRO_CONFIG` (an internal Expo hook). The React Native Gradle
+  plugin's bundle task passes no per-task environment, so `build.gradle` prefixes the
+  `fdroid` release bundle tasks' node command with `env` setting that variable to
+  `metro.fdroid.config.js`, and logs the command. That config resolves a workspace module
+  with a `<name>.fdroid.<ext>` sibling to the sibling. `core-native`'s `toolInstaller`
+  and `toolLoader` have `.fdroid.ts` stubs that never reach the `KitbagTools` module;
+  the `github` bundle uses `metro.config.js` unchanged. The APK check requires the
+  installer stub's message in the bundle, so a bundle built without the fdroid config
+  fails it. This is unverified until CI's fdroid APK check passes on a real bundle. Debug
+  builds load from the Metro dev server with the default config, so an `fdroid` debug
+  build still carries the downloader JS.
 - **Proof.** Issue 11 checks the `fdroid` APK's dex for the installer classes and its
   bundle for the downloader's strings, and fails if either is present.
 - **Recipe and metadata.** The F-Droid recipe builds the `fdroid` variant;

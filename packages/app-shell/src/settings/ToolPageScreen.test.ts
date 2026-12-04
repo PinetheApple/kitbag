@@ -1,7 +1,14 @@
-import { KB_TOOL_DOWNLOADS, KB_TOOL_REJECTION } from '@kitbag/core-native';
+import {
+  KB_TOOL_DOWNLOADS,
+  KB_TOOL_REJECTION,
+  type ToolCatalogueTool,
+} from '@kitbag/core-native';
+import { TRY_AGAIN_LABEL } from '@kitbag/core-design';
+import { getToolBreakerStore } from '@kitbag/core-state';
 import { act } from 'react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
+import { installedManifest } from './catalogueTool.test-helper.ts';
 import { CANCEL } from './dataFolderText.ts';
 import {
   BROKEN,
@@ -15,6 +22,7 @@ import {
   list,
   mount,
   native,
+  onOpen,
   onOptIn,
   onRemoved,
   press,
@@ -31,9 +39,10 @@ import {
   DOWNLOAD_SIZE_LABEL,
   DOWNLOADING,
   KEPT_LABEL,
+  OPEN_NOW,
   REMOVE,
   REMOVE_AND_DELETE,
-  TRY_AGAIN,
+  removeBody,
   VERSION_LABEL,
 } from './toolPageText.ts';
 
@@ -61,7 +70,7 @@ describe('installing from the tool page', () => {
 
     emit(STAGE.failed, { failure: KB_TOOL_REJECTION.signature });
     expect(rendered()).toContain('Not installed: the check failed');
-    expect(hasButton(root, TRY_AGAIN)).toBe(true);
+    expect(hasButton(root, TRY_AGAIN_LABEL)).toBe(true);
   });
 
   it('cancels a running download through native', async () => {
@@ -184,5 +193,56 @@ describe('removing from the tool page', () => {
     );
     expect(clear).not.toHaveBeenCalled();
     expect(root.findAll((n) => isHost(n, 'Sheet'))).toHaveLength(0);
+  });
+});
+
+describe('a tool with a Home tile on the tool page', () => {
+  const WITH_TILE: ToolCatalogueTool = {
+    ...INSTALLED,
+    installedManifest: installedManifest(),
+  };
+  const NO_TILE: ToolCatalogueTool = {
+    ...INSTALLED,
+    installedManifest: installedManifest({ homeTile: null }),
+  };
+
+  afterEach(() => {
+    getToolBreakerStore().setState({ stopped: [], diedLoading: [] });
+  });
+
+  it('says where the tile went and opens the tool from Open now (4c)', async () => {
+    const root = await mount(WITH_TILE);
+    emit(STAGE.installed);
+    expect(rendered()).toContain(
+      'Practice recorder is on Home, after your other tiles. Move it with Edit on Home.',
+    );
+    await press(button(root, OPEN_NOW));
+    expect(onOpen).toHaveBeenCalledExactlyOnceWith('/t/recorder');
+  });
+
+  it('offers no Open now for a tool with no Home tile', async () => {
+    const root = await mount(NO_TILE);
+    emit(STAGE.installed);
+    expect(hasButton(root, OPEN_NOW)).toBe(false);
+  });
+
+  it('says the tile leaves Home when removing it (6b)', async () => {
+    const root = await mount(WITH_TILE);
+    await press(button(root, REMOVE));
+    expect(rendered()).toContain(removeBody(0, false, true));
+  });
+
+  it('shows a tool the breaker stopped as off, and switching it on clears the stop', async () => {
+    getToolBreakerStore().setState({ stopped: [ID] });
+    const root = await mount(WITH_TILE);
+    const onRow = () => root.find((n) => isHost(n, 'EditSwitchRow'));
+    expect(onRow().props.value).toBe(false);
+
+    act(() => {
+      (onRow().props.onValueChange as (on: boolean) => void)(true);
+    });
+
+    expect(getToolBreakerStore().getState().stopped).not.toContain(ID);
+    expect(onRow().props.value).toBe(true);
   });
 });

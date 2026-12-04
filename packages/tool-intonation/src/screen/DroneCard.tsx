@@ -100,7 +100,7 @@ export function DroneCard({
     );
   }
   const title = droneTitle(drone.rootMidi);
-  const subtitle = droneSubtitle(drone.summary, drone.on);
+  const subtitle = droneSubtitle(drone.voicing, drone.instrument, drone.on);
   const opens = drone.Sheet !== undefined;
   const spoken = `${title}, ${subtitle}`;
   return (

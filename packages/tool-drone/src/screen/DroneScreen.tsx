@@ -61,7 +61,7 @@ export interface DroneScreenProps {
 export function DroneScreen({ insets, onBack }: DroneScreenProps) {
   const styles = useStyles();
   const { drone, host } = useDrone();
-  const on = drone.store((s) => s.on);
+  const on = drone.power((s) => s.on);
   const a4Hz = host.a4.useHz();
   const [a4Open, setA4Open] = useState(false);
   const openA4 = useCallback(() => {

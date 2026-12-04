@@ -2,10 +2,12 @@ import { NoticeSnackbar, snackbar, useNotice } from '@kitbag/core-design';
 import {
   findTool,
   INSTALL_START,
+  installedHomeTile,
+  isStopped,
   NO_TOOL_DATA,
+  useToolBreaker,
   useToolCatalogue,
   useToolInstall,
-  useTools,
 } from '@kitbag/core-state';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -22,14 +24,15 @@ import {
   couldNotInstall,
   couldNotRemove,
 } from './toolPageText.ts';
-import { TOOLS_TITLE, toolName, toolSwitchStep } from './toolsText.ts';
+import { TOOLS_TITLE, toolName } from './toolsText.ts';
+import { useSwitchTool } from './useSwitchTool.ts';
 
 export interface ToolPageScreenProps {
   readonly toolId: string;
   readonly onBack: () => void;
   readonly onOptIn: (toolId: string) => void;
   readonly onRemoved: (toolId: string) => void;
-  readonly onOpen?: (() => void) | undefined;
+  readonly onOpen?: ((route: string) => void) | undefined;
 }
 
 type Asking = 'none' | 'remove' | 'deleteData';
@@ -121,12 +124,15 @@ export function ToolPageScreen({
   const job = useToolInstall((s) => s.jobs[toolId]);
   const data = useToolInstall((s) => s.data[toolId]) ?? NO_TOOL_DATA;
   const refresh = useToolInstall((s) => s.refresh);
-  const off = useTools((s) => s.off);
-  const setOff = useTools((s) => s.setOff);
+  const switchTool = useSwitchTool();
   const { on } = useToolCatalogue(BUILT_TOOL_IDS);
+  const stopped = useToolBreaker((s) => s.stopped);
   const notice = useNotice();
   const tool = findTool(catalogue, toolId);
   const name = tool === undefined ? toolId : toolName(tool);
+  const homeTile = tool === undefined ? null : installedHomeTile(tool);
+  const tileRoute = homeTile?.route;
+  const canOpen = onOpen !== undefined && tileRoute !== undefined;
   const actions = useToolActions({
     toolId,
     name,
@@ -141,10 +147,13 @@ export function ToolPageScreen({
   );
   const handleSwitch = useCallback(
     (value: boolean) => {
-      setOff(toolSwitchStep(off, toolId, value).off);
+      switchTool(toolId, value);
     },
-    [off, toolId, setOff],
+    [switchTool, toolId],
   );
+  const handleOpen = useCallback(() => {
+    if (tileRoute !== undefined) onOpen?.(tileRoute);
+  }, [onOpen, tileRoute]);
   if (tool === undefined || catalogue === null)
     return (
       <SettingsFrame title={TOOLS_TITLE} onBack={onBack}>
@@ -163,7 +172,7 @@ export function ToolPageScreen({
         onCancel={actions.cancel}
         onDismiss={actions.dismiss}
         onRemove={actions.askRemove}
-        onOpen={onOpen}
+        onOpen={canOpen ? handleOpen : undefined}
       />
       <NoticeSnackbar
         notice={notice}
@@ -180,6 +189,7 @@ export function ToolPageScreen({
         job={job}
         data={data}
         on={on.includes(toolId)}
+        stopped={isStopped(tool, stopped)}
         onSwitch={handleSwitch}
         onDeleteData={actions.askDeleteData}
       />
@@ -187,6 +197,7 @@ export function ToolPageScreen({
         visible={actions.asking === 'remove'}
         name={name}
         data={data}
+        hasTile={homeTile !== null}
         onConfirm={actions.confirmRemove}
         onCancel={actions.stopAsking}
       />

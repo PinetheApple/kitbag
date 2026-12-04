@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Degree } from '@kitbag/core-plugin-api';
+import type { Degree } from '@kitbag/core-theory';
 
 import {
   advance,
@@ -21,6 +21,7 @@ const SETTINGS: EarSettings = {
   degrees: [1, 2, 3, 4, 5, 6],
   labels: 'numbers',
   length: 20,
+  intro: 'degrees',
 };
 
 function rngFor(degree: Degree, degrees = SETTINGS.degrees): () => number {

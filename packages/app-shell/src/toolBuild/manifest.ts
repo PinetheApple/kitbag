@@ -92,6 +92,7 @@ export interface ToolIndexEntry {
   readonly kbtSha256: string;
   readonly manifestSha256: string;
   readonly capabilities: readonly string[];
+  readonly hasHomeTile: boolean;
   readonly changelog?: string;
 }
 
@@ -116,6 +117,7 @@ export interface ToolKeys {
 }
 
 const MANIFEST_KEYS = new Set<string>(BUNDLE_RULES.manifestFields);
+const PERMISSIONS = new Set<string>(BUNDLE_RULES.permissions);
 
 type Json = Readonly<Record<string, unknown>>;
 
@@ -219,6 +221,18 @@ function checkRoutes(m: Json, problems: Problems): void {
   );
 }
 
+function checkCapabilities(capabilities: unknown, problems: Problems): void {
+  if (!isTextList(capabilities)) {
+    problems.add('capabilities must be a list of names');
+    return;
+  }
+  for (const name of capabilities)
+    problems.check(
+      PERMISSIONS.has(name),
+      `unknown permission ${name} in capabilities`,
+    );
+}
+
 function checkIdentity(m: Json, problems: Problems): void {
   problems.check(
     m.schema === SCHEMA_VERSION,
@@ -245,10 +259,7 @@ function checkIdentity(m: Json, problems: Problems): void {
     optional(m.changelog, (c) => isText(c, undefined, CHANGELOG_MAX)),
     'changelog is too long',
   );
-  problems.check(
-    isTextList(m.capabilities),
-    'capabilities must be a list of names',
-  );
+  checkCapabilities(m.capabilities, problems);
   problems.check(
     optional(
       m.requires,

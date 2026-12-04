@@ -43,6 +43,12 @@ Java_com_kitbag_corenative_KitbagCommandsModule_nativeTunerSetTargetString(JNIEn
 }
 
 JNIEXPORT jint JNICALL
+Java_com_kitbag_corenative_KitbagCommandsModule_nativeTunerSetTargetNote(JNIEnv*, jobject,
+                                                                         jint midi) {
+  return static_cast<jint>(kitbag::commandTunerSetTargetNote(static_cast<int32_t>(midi)));
+}
+
+JNIEXPORT jint JNICALL
 Java_com_kitbag_corenative_KitbagCommandsModule_nativeTunerSetChromatic(JNIEnv*, jobject) {
   return static_cast<jint>(kitbag::commandTunerSetChromatic());
 }

@@ -1,3 +1,4 @@
+import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { INITIAL_STATE } from '../context.ts';
@@ -40,6 +41,16 @@ const WRONG_ANSWERS = 2;
 const LAST_WEEK = { right: 21, asked: 25 };
 const DAYS_BEFORE = 3;
 const RIGHT_LABEL = '5, E';
+const STRINGS = 7;
+const GUITAR = 6;
+const INSTRUMENT_HINT =
+  'Shared with Drone and the Intonation trainer. Tap one to hear the root.';
+
+function checkedIn(node: { props: Record<string, unknown> }): boolean {
+  return (
+    (node.props.accessibilityState as { checked?: boolean }).checked === true
+  );
+}
 const WRONG_LABEL = '4, D';
 
 function pick(value: number) {
@@ -48,8 +59,13 @@ function pick(value: number) {
 
 type Screen = Awaited<ReturnType<typeof mount>>;
 
-async function startAndListen(screen: Screen) {
+async function begin(screen: Screen) {
   await screen.press('Start');
+  await screen.press('Skip intro');
+}
+
+async function startAndListen(screen: Screen) {
+  await begin(screen);
   await flush(DRONE_LEAD_MS);
 }
 
@@ -73,9 +89,11 @@ describe('Ear trainer', () => {
     expect(
       screen.has('A note plays over the drone. Tap its degree in A major.'),
     ).toBe(true);
-    expect(screen.has('Plays the drone, then the first note.')).toBe(true);
+    expect(screen.has('Plays the drone, the intro, then the first note.')).toBe(
+      true,
+    );
     expect(screen.has('A major · notes')).toBe(true);
-    expect(screen.has('Drone on A3 · degrees 1–7 · off')).toBe(true);
+    expect(screen.has('Drone on A3 · Piano · degrees 1–7 · off')).toBe(true);
     expect(screen.has('0 of 0')).toBe(true);
     expect(screen.drone?.setRoot).not.toHaveBeenCalled();
     expect(screen.disabled('Hear again')).toBe(true);
@@ -91,7 +109,7 @@ describe('Ear trainer', () => {
 
   it('plays the drone, then the question over it', async () => {
     const screen = await mount();
-    await screen.press('Start');
+    await begin(screen);
     expect(screen.drone?.setRoot).toHaveBeenCalledWith(A_PITCH_CLASS);
     expect(screen.drone?.play).toHaveBeenCalledOnce();
     expect(screen.has('QUESTION 1 · LISTEN')).toBe(true);
@@ -106,12 +124,13 @@ describe('Ear trainer', () => {
       VOICINGS.root,
     );
     expect(screen.tone.play).toHaveBeenCalledWith(NOTE_VOICE, NOTE_MS);
-    expect(screen.has('Drone on A3 · degrees 1–7 · playing')).toBe(true);
+    expect(screen.has('Drone on A3 · Piano · degrees 1–7 · playing')).toBe(
+      true,
+    );
   });
 
-  it('leaves the note voice on its own timbre', async () => {
+  it('sets no timbre itself: its notes play in the shared instrument', async () => {
     const screen = await mount();
-    expect(screen.tone.constants.timbres.length).toBeGreaterThan(0);
     await startAndListen(screen);
     await screen.press(WRONG_LABEL);
     await flush(NOTE_MS + REPLAY_GAP_MS);
@@ -213,14 +232,14 @@ describe('Ear trainer', () => {
     expect(screen.tone.stop).toHaveBeenCalledWith(NOTE_VOICE);
     expect(screen.tuner.start).not.toHaveBeenCalled();
     await screen.press('Again');
-    expect(screen.has('QUESTION 1 · LISTEN')).toBe(true);
+    expect(screen.has('Hear the key')).toBe(true);
     expect(screen.has('0 of 0')).toBe(true);
   });
 
   it('ends early, records nothing unanswered and compares with last week', async () => {
     const lastWeek = record('last-week', daysAgo(DAYS_BEFORE), LAST_WEEK);
     const screen = await mount({ state: { history: [lastWeek] } });
-    await screen.press('Start');
+    await begin(screen);
     await screen.press('End session');
     expect(screen.has('Name the degree')).toBe(true);
     expect(screen.store.getState().history).toHaveLength(1);
@@ -259,16 +278,31 @@ describe('Ear trainer', () => {
         'A cadence sets the key, then a note plays. Tap its degree in A major.',
       ),
     ).toBe(true);
-    expect(screen.has('Plays a cadence, then the first note.')).toBe(true);
-    expect(screen.has('Cadence · degrees 1–7')).toBe(true);
+    expect(screen.has('Plays the intro, a cadence, then the first note.')).toBe(
+      true,
+    );
+    expect(screen.has('Cadence · Piano · degrees 1–7')).toBe(true);
     await screen.press('Install Drone');
     expect(install).toHaveBeenCalledOnce();
     await screen.press('Start');
+    const intro = screen.intervals().length;
+    await screen.press('Skip intro');
     await flush(QUESTION_AFTER_CADENCE_MS - 1);
-    expect(screen.intervals()).toEqual([UNISON, FOURTH, FIFTH, UNISON]);
+    expect(screen.intervals().slice(intro)).toEqual([
+      UNISON,
+      FOURTH,
+      FIFTH,
+      UNISON,
+    ]);
     await flush(1);
-    expect(screen.intervals()).toEqual([UNISON, FOURTH, FIFTH, UNISON, FIFTH]);
-    expect(screen.voicings()).toEqual([
+    expect(screen.intervals().slice(intro)).toEqual([
+      UNISON,
+      FOURTH,
+      FIFTH,
+      UNISON,
+      FIFTH,
+    ]);
+    expect(screen.voicings().slice(intro)).toEqual([
       VOICINGS.major,
       VOICINGS.major,
       VOICINGS.major,
@@ -290,7 +324,7 @@ describe('Ear trainer', () => {
   it('shows Drone missing when it is switched off before the screen opens', async () => {
     const screen = await mount({ withDrone: false, droneAtRegister: true });
     expect(screen.has('Drone is not installed')).toBe(true);
-    expect(screen.has('Cadence · degrees 1–7')).toBe(true);
+    expect(screen.has('Cadence · Piano · degrees 1–7')).toBe(true);
   });
 
   it('offers to turn a switched-off Drone on while Cadence keeps working', async () => {
@@ -301,14 +335,14 @@ describe('Ear trainer', () => {
     });
     expect(screen.has('Drone is off')).toBe(true);
     expect(screen.has('Drone is not installed')).toBe(false);
-    expect(screen.has('Cadence · degrees 1–7')).toBe(true);
+    expect(screen.has('Cadence · Piano · degrees 1–7')).toBe(true);
     await screen.press('Turn on Drone');
     expect(turnOn).toHaveBeenCalledOnce();
   });
 
   it('plays nothing more once the session ends during the cadence', async () => {
     const screen = await mount({ withDrone: false });
-    await screen.press('Start');
+    await begin(screen);
     await flush(CADENCE_STEP_MS);
     const plays = screen.tone.play.mock.calls.length;
     expect(plays).toBeGreaterThan(0);
@@ -329,7 +363,7 @@ describe('Ear trainer', () => {
 
   it('plays nothing more once the screen closes during the cadence', async () => {
     const screen = await mount({ withDrone: false });
-    await screen.press('Start');
+    await begin(screen);
     await flush(CADENCE_STEP_MS);
     const plays = screen.tone.play.mock.calls.length;
     expect(plays).toBeGreaterThan(0);
@@ -350,8 +384,10 @@ describe('Ear trainer', () => {
       },
     });
     await screen.press('Start');
+    const intro = screen.voicings().length;
+    await screen.press('Skip intro');
     await flush(QUESTION_AFTER_CADENCE_MS);
-    expect(screen.voicings()).toEqual([
+    expect(screen.voicings().slice(intro)).toEqual([
       VOICINGS.minor,
       VOICINGS.minor,
       VOICINGS.major,
@@ -401,7 +437,35 @@ describe('Ear trainer', () => {
       kind: 'chords',
       labels: 'solfege',
     });
-    expect(screen.has('Drone on C♯4 · degrees 1–6 · off')).toBe(true);
+    expect(screen.has('Drone on C♯4 · Piano · degrees 1–6 · off')).toBe(true);
+  });
+
+  it('picks the shared instrument at the end of the sheet and auditions the root', async () => {
+    const screen = await mount();
+    await screen.press('Exercise: A major · notes. Change exercise');
+    const texts = screen.texts();
+    expect(texts.indexOf('Instrument')).toBeGreaterThan(
+      texts.indexOf('Session'),
+    );
+    expect(texts.indexOf('Instrument')).toBeLessThan(texts.indexOf('Done'));
+    expect(screen.has(INSTRUMENT_HINT)).toBe(true);
+    expect(checkedIn(screen.byLabel('Piano'))).toBe(true);
+    await screen.press('Strings');
+    expect(screen.tone.instrument.set).toHaveBeenCalledWith(STRINGS);
+    expect(screen.tone.instrument.audition).toHaveBeenCalledWith(A3);
+    expect(checkedIn(screen.byLabel('Strings'))).toBe(true);
+    expect(screen.has('Drone on A3 · Strings · degrees 1–7 · off')).toBe(true);
+  });
+
+  it('reads an instrument another tool picked', async () => {
+    const screen = await mount({
+      state: { settings: { ...INITIAL_STATE.settings, reference: 'cadence' } },
+    });
+    await act(async () => {
+      screen.tone.instrument.set(GUITAR);
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(screen.has('Cadence · Guitar · degrees 1–7')).toBe(true);
   });
 
   it('renders the idle screen in the light theme', async () => {

@@ -110,6 +110,7 @@ export * from './components/RowMore.tsx';
 export * from './components/usePlayingEdge.ts';
 export * from './components/SectionHeader.tsx';
 export * from './components/SegmentedControl.tsx';
+export * from './instrumentOptions.ts';
 export * from './components/Stepper.tsx';
 export * from './components/IconGlyph.tsx';
 export * from './components/Sheet.tsx';

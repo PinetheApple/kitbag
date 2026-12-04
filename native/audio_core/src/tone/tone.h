@@ -7,8 +7,12 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 
+#include "rt/frame_clock.h"
+#include "rt/rt_publisher.h"
 #include "rt/spsc_ring.h"
+#include "tone/sample_bank.h"
 #include "tone/tone_voice.h"
 
 namespace kitbag {
@@ -30,6 +34,13 @@ class Tone {
   kb_result SetDetuneCents(int32_t voice, double cents);
   kb_result SetLevel(int32_t voice, double level);
   kb_result SetA4(double a4_hz);
+  kb_result PublishInstrument(
+      int32_t timbre,
+      std::unique_ptr<SampleBank> bank,
+      FrameClock clock,
+      bool rt_reader_active
+  );
+  bool instrument_loaded(int32_t timbre) const;
 
   bool idle() const;
   bool is_sounding(int32_t voice) const;
@@ -80,6 +91,7 @@ class Tone {
   void Mirror(const Command& command);
   static void ApplyToVoice(ToneVoice& voice, const Command& command);
   void Publish(int32_t voice);
+  ToneSources::Banks CurrentBanks() const;
 
   double sample_rate_;
   SpscRing<Command, kCommandCapacity> commands_;
@@ -97,6 +109,7 @@ class Tone {
     std::atomic<double> level{KB_TONE_DEFAULT_LEVEL};
   };
   std::array<Settings, kVoices> settings_{};
+  std::array<RtPublisher<SampleBank>, tone::kTimbres> banks_;
 };
 
 }  // namespace kitbag

@@ -217,6 +217,7 @@ export {
   getLastToolStore,
   type LastToolPersistence,
   type LastToolStore,
+  type LastToolTile,
 } from './lastTool/store.ts';
 export { useHomeLayout } from './home/useHomeLayout.ts';
 export {
@@ -262,14 +263,18 @@ export {
   type ToolInstallerDeps,
 } from './tools/installer.ts';
 export {
+  addsHomeTile,
   addsToMetronome,
   DOWNLOAD_OFFER,
   downloadOffer,
   findTool,
+  installedHomeTile,
   isBrokenInstall,
-  isIncompatible,
   isInstalled,
   isListed,
+  isOnPhone,
+  isRefusedToLoad,
+  isStopped,
   NO_TOOL_DATA,
   onToolIds,
   toolCounts,
@@ -322,15 +327,8 @@ export { followToolBreakerResets } from './toolBreaker/follow.ts';
 export { useToolBreaker } from './toolBreaker/useToolBreaker.ts';
 export { createToolStore } from './toolStore/createToolStore.ts';
 export { jsonToolData } from './toolStore/jsonToolData.ts';
-export type {
-  ScopedJson,
-  ScopedToolData,
-  ToolDataOperation,
-} from './toolStore/persistedToolStore.ts';
-export {
-  scopedToolStoreFactory,
-  type ScopedToolStoreFactory,
-} from './toolStore/scopedToolStoreFactory.ts';
+export type { ToolDataOperation } from './toolStore/persistedToolStore.ts';
+export { scopedToolStoreFactory } from './toolStore/scopedToolStoreFactory.ts';
 export { flushToolStores } from './toolStore/toolStoreRegistry.ts';
 export { creditLinkText, type SourceCredit } from './creditLink.ts';
 export { useAppearance } from './appearance/useAppearance.ts';
@@ -359,16 +357,35 @@ export {
 } from './appearance/store.ts';
 export { useTuner } from './tuner/useTuner.ts';
 export { useA4 } from './a4/useA4.ts';
+export { useInstrument } from './instrument/useInstrument.ts';
+export {
+  AUDITION_MS,
+  configureInstrumentPersistence,
+  createInstrumentStore,
+  instrumentStore,
+  type InstrumentActions,
+  type InstrumentCommands,
+  type InstrumentPersistence,
+  type InstrumentState,
+  type InstrumentStore,
+  type InstrumentStoreDeps,
+} from './instrument/store.ts';
+export {
+  defaultInstrument,
+  instrumentForTimbre,
+  instruments,
+  instrumentOf,
+} from './instrument/catalogue.ts';
 export {
   a4InForce,
   a4Store,
   createA4Store,
   type A4Actions,
-  type A4Commands,
   type A4State,
   type A4Store,
   type A4StoreDeps,
 } from './a4/store.ts';
+export { configureA4Commands, type A4Commands } from './a4/runtime.ts';
 export {
   allStringsTuned,
   createTunerStore,
@@ -399,8 +416,8 @@ export {
   createCommandQueue,
   MAX_BUSY_RETRIES,
   sendWithBusyRetry,
-  type TunerCommands,
-} from './tuner/commands.ts';
+} from './engineCommands/commands.ts';
+export type { TunerCommands } from './tuner/commands.ts';
 export {
   configureTunerRuntime,
   configureTunings,

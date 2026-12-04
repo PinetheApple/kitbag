@@ -144,6 +144,13 @@ export function gateToolSet(request: GateRequest): string[] {
     return problems.list;
   }
   const bytes = readFileSync(indexPath);
+  const { indexMaxBytes } = BUNDLE_RULES.limits;
+  if (bytes.length > indexMaxBytes) {
+    problems.add(
+      `${INDEX_FILE} is larger than ${String(indexMaxBytes)} bytes, which an older Kitbag will not read`,
+    );
+    return problems.list;
+  }
   const index = checkIndex(
     JSON.parse(bytes.toString('utf8')),
     request,

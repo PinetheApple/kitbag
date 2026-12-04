@@ -65,4 +65,6 @@ export const evalConfig: Linter.Config[] = [
   },
 
   ...downloadableZoneConfig(downloadableFiles),
+
+  ...kitbag.configs.crossBundle,
 ];

@@ -13,7 +13,6 @@ import {
   pausedMove,
   summarize,
   useDataFolder,
-  useHomeLayout,
   useLastTool,
   useMetronome,
   useSongLibrary,
@@ -24,8 +23,6 @@ import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useCompiledTools } from '@/tools/compiledToolsContext';
-
 import { MovePausedBanner } from '../dataFolder/MovePausedBanner.tsx';
 import { HomeDock } from '../miniPlayer/HomeDock.tsx';
 import { useAnyMiniPlayerDocked } from '../miniPlayer/useMiniPlayerDocked.ts';
@@ -34,22 +31,14 @@ import { useSettingsRoutes } from '../settings/settingsRoutes.ts';
 import { ArrangeSheet } from './ArrangeSheet.tsx';
 import { MoreToolsRow } from './MoreToolsRow.tsx';
 import { MoreToolsSheet, type MoreToolsItem } from './MoreToolsSheet.tsx';
-import {
-  arrangedWithOff,
-  moreTools,
-  shownArrangement,
-  toolFor,
-  type HomeArrangement,
-} from './arrangement.ts';
+import { moreTools, toolFor } from './arrangement.ts';
 import {
   continueTarget,
-  HOME_TOOLS,
   hasHomeTile,
   TOOL_ID,
   toolStatus,
   type BuiltTool,
   type HomeToolEntry,
-  type ToolOnTest,
 } from './registry.ts';
 import {
   metronomeResumeSubtitle,
@@ -58,13 +47,15 @@ import {
   songsTileSubtext,
   stemsTileSubtext,
   LIBRARY_UNAVAILABLE_SUBTEXT,
-  PLAY_ALONG_SUBTEXT,
   UPCOMING_SUBTEXT,
   type MetronomeSummary,
 } from './subtext.ts';
 import { useResumeTest, useToolOn } from './toolsOn.ts';
+import { useArrangement } from './useArrangement.ts';
+import { useHomeTools } from './useHomeTools.ts';
 import { useMoreToolsDownloads } from './useMoreToolsDownloads.ts';
 import { usePracticeTileText } from './usePracticeTileText.ts';
+import { useToolSubtexts, type LiveText } from './useToolSubtexts.ts';
 
 const useStyles = createThemedStyles((theme) => ({
   screen: {
@@ -78,11 +69,6 @@ const useStyles = createThemedStyles((theme) => ({
     gap: space.sectionGap,
   },
 }));
-
-interface LiveText {
-  readonly tile: string;
-  readonly resume: string;
-}
 
 function useMetronomeSummary(): MetronomeSummary {
   const bpm = useMetronome((s) => s.bpm);
@@ -100,15 +86,10 @@ function useMetronomeSummary(): MetronomeSummary {
 // show as upcoming rather than with a made-up number.
 function useLiveText(practice: string): Readonly<Record<string, LiveText>> {
   const metronome = useMetronomeSummary();
-  const tools = useCompiledTools();
-  const tuning = tools.tuner.useHomeSubtext();
+  const contributed = useToolSubtexts();
   const libraryRows = useSongLibrary((s) => s.rows);
   const libraryFailed = useSongLibrary((s) => s.failed);
-  const playAlong = tools.sync.useHomeSubtext() ?? PLAY_ALONG_SUBTEXT;
-  const drone = tools.drone.useHomeSubtext();
-  const intonation = tools.intonation.useHomeSubtext();
-  const earTrainer = tools.earTrainer.useHomeSubtext();
-  return useMemo(() => {
+  const core = useMemo(() => {
     const library = summarize(libraryRows);
     const songs = libraryFailed
       ? LIBRARY_UNAVAILABLE_SUBTEXT
@@ -121,42 +102,12 @@ function useLiveText(practice: string): Readonly<Record<string, LiveText>> {
         tile: metronomeTileSubtext(metronome),
         resume: metronomeResumeSubtitle(metronome),
       },
-      [TOOL_ID.tuner]: { tile: tuning, resume: tuning },
       [TOOL_ID.library]: { tile: songs, resume: songs },
       [TOOL_ID.stems]: { tile: stems, resume: stems },
-      [TOOL_ID.drone]: { tile: drone, resume: drone },
-      [TOOL_ID.intonation]: { tile: intonation, resume: intonation },
-      [TOOL_ID.earTrainer]: { tile: earTrainer, resume: earTrainer },
-      [TOOL_ID.sync]: { tile: playAlong, resume: playAlong },
       [TOOL_ID.practiceHistory]: { tile: practice, resume: practice },
     };
-  }, [
-    metronome,
-    tuning,
-    libraryRows,
-    libraryFailed,
-    playAlong,
-    drone,
-    intonation,
-    earTrainer,
-    practice,
-  ]);
-}
-
-function useArrangement(isOn: ToolOnTest) {
-  const saved = useHomeLayout((s) => s.arrangement);
-  const arrange = useHomeLayout((s) => s.arrange);
-  const arrangement = useMemo(
-    () => shownArrangement(saved, isOn),
-    [saved, isOn],
-  );
-  const onArrange = useCallback(
-    (next: HomeArrangement) => {
-      if (next !== arrangement) arrange(arrangedWithOff(saved, next, isOn));
-    },
-    [arrangement, arrange, saved, isOn],
-  );
-  return { arrangement, onArrange };
+  }, [metronome, libraryRows, libraryFailed, practice]);
+  return { ...contributed, ...core };
 }
 
 export function HomeScreen() {
@@ -164,10 +115,13 @@ export function HomeScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const lastToolId = useLastTool((s) => s.toolId);
+  const lastTile = useLastTool((s) => s.tile);
   const { openSettings, openToolPage, openTools } = useSettingsRoutes();
   const isOn = useToolOn();
   const canResume = useResumeTest(isOn);
-  const { arrangement, onArrange } = useArrangement(isOn);
+  const home = useHomeTools();
+  const { tools, ready } = home;
+  const { arrangement, onArrange } = useArrangement(home, isOn);
   const [moreOpen, setMoreOpen] = useState(false);
   const openMore = useCallback(() => {
     setMoreOpen(true);
@@ -175,7 +129,7 @@ export function HomeScreen() {
   const closeMore = useCallback(() => {
     setMoreOpen(false);
   }, []);
-  const more = moreTools(arrangement);
+  const more = moreTools(arrangement, tools);
   const practiceListed = [
     ...visibleTiles(arrangement).map((tile) => tile.toolId),
     ...more.map((tool) => tool.id),
@@ -213,24 +167,33 @@ export function HomeScreen() {
     hasHomeTile(tool) ? openBuilt(tool) : undefined;
 
   const subtextOf = (tool: HomeToolEntry) =>
-    liveText[tool.id]?.tile ?? UPCOMING_SUBTEXT;
+    liveText[tool.id]?.tile ??
+    tool.summary ??
+    (hasHomeTile(tool) ? undefined : UPCOMING_SUBTEXT);
 
-  const resume = continueTarget(lastToolId, HOME_TOOLS, canResume);
-  const resumeText = resume === undefined ? undefined : liveText[resume.id];
+  const resumeOf = (tool: HomeToolEntry) =>
+    liveText[tool.id]?.resume ?? tool.summary;
+
+  const resume = continueTarget(
+    lastToolId,
+    tools,
+    canResume,
+    ready ? undefined : lastTile,
+  );
   const resumeRow =
-    resume === undefined || resumeText === undefined ? null : (
+    resume === undefined ? null : (
       <ToolRow
         variant="resume"
         icon={resume.icon}
         title={`Continue · ${resume.name}`}
-        subtitle={resumeText.resume}
+        subtitle={resumeOf(resume)}
         status="ready"
         onPress={open(resume)}
       />
     );
 
   const tiles: ToolGridItem[] = visibleTiles(arrangement).flatMap((tile) => {
-    const tool = toolFor(tile);
+    const tool = toolFor(tile, tools);
     if (tool === undefined) return [];
     return [
       {
@@ -245,9 +208,7 @@ export function HomeScreen() {
       },
     ];
   });
-  const rows = HOME_TOOLS.filter(
-    (tool) => tool.layout === 'row' && isOn(tool.id),
-  );
+  const rows = tools.filter((tool) => tool.layout === 'row' && isOn(tool.id));
   const moreItems: MoreToolsItem[] = more.map((tool) => ({
     tool,
     subtitle: subtextOf(tool),
@@ -309,6 +270,7 @@ export function HomeScreen() {
         <ArrangeSheet
           visible={arranging}
           arrangement={arrangement}
+          tools={tools}
           bottomInset={insets.bottom}
           onArrange={onArrange}
           onDone={closeArrange}

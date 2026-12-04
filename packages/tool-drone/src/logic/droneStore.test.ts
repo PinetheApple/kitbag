@@ -7,14 +7,12 @@ const DRONE = CONSTANTS.voices.drone;
 const A3 = CONSTANTS.defaultNote;
 const C_PITCH_CLASS = 0;
 const OCTAVE = 12;
-const REED = 2;
 const HALF_UP = 0.75;
 const SHARP_A4 = 442;
 const SETTING_KINDS = [
-  'setNote',
   'setInterval',
+  'setNote',
   'setVoicing',
-  'setTimbre',
   'setFineCents',
   'setLevel',
 ];
@@ -23,7 +21,11 @@ const UNISON = 1;
 function setup() {
   const fake = fakeHost();
   const drone = createDrone(fake.host);
-  return { fake, drone, state: () => drone.store.getState() };
+  return {
+    fake,
+    drone,
+    state: () => ({ ...drone.store.getState(), ...drone.power.getState() }),
+  };
 }
 
 describe('the drone at rest', () => {
@@ -32,7 +34,6 @@ describe('the drone at rest', () => {
     expect(state()).toEqual({
       note: A3,
       voicing: 'rootFifth',
-      timbre: CONSTANTS.timbres[0]?.id,
       fineCents: 0,
       level: CONSTANTS.defaultLevel,
       on: false,
@@ -53,10 +54,9 @@ describe('play and stop', () => {
     expect(state().on).toBe(true);
     await fake.settle();
     expect(fake.calls).toEqual([
-      ['setNote', DRONE, A3],
       ['setInterval', DRONE, UNISON],
+      ['setNote', DRONE, A3],
       ['setVoicing', DRONE, CONSTANTS.voicings.rootFifth],
-      ['setTimbre', DRONE, CONSTANTS.timbres[0]?.id],
       ['setFineCents', DRONE, 0],
       ['setLevel', DRONE, CONSTANTS.defaultLevel],
       ['start', DRONE],
@@ -102,32 +102,44 @@ describe('live changes', () => {
     fake.calls.length = 0;
     drone.actions.setRoot(C_PITCH_CLASS);
     drone.actions.setVoicing('major');
-    drone.actions.setTimbre(REED);
     drone.actions.stepFineCents(1);
     drone.actions.setLevel(HALF_UP);
     await fake.settle();
     expect(fake.calls).toEqual([
       ['setNote', DRONE, A3 - 9],
       ['setVoicing', DRONE, CONSTANTS.voicings.major],
-      ['setTimbre', DRONE, REED],
       ['setFineCents', DRONE, 1],
       ['setLevel', DRONE, HALF_UP],
     ]);
   });
 
-  it('only set the drone while it is off, without starting it', async () => {
+  it('only store the setting while it is off, sending nothing', async () => {
     const { fake, drone, state } = setup();
     drone.actions.setVoicing('minor');
     await fake.settle();
     expect(state().voicing).toBe('minor');
     expect(state().on).toBe(false);
+    expect(fake.calls).toEqual([]);
+  });
+
+  it('reach the engine when the stored setting changes underneath', async () => {
+    const { fake, drone } = setup();
+    drone.actions.play();
+    await fake.settle();
+    fake.calls.length = 0;
+    drone.store.setState({ note: A3 + OCTAVE, voicing: 'minor' });
+    await fake.settle();
     expect(fake.calls).toEqual([
+      ['setNote', DRONE, A3 + OCTAVE],
       ['setVoicing', DRONE, CONSTANTS.voicings.minor],
     ]);
   });
 
   it('send only the latest level of a drag while the engine is busy', async () => {
     const { fake, drone, state } = setup();
+    drone.actions.play();
+    await fake.settle();
+    fake.calls.length = 0;
     const release = fake.hold();
     for (const level of [0.05, 0.1, 0.2, 0.3]) drone.actions.setLevel(level);
     release();
@@ -188,12 +200,9 @@ describe('octave and fine tune', () => {
     expect(state().level).toBe(CONSTANTS.levelBounds.max);
   });
 
-  it('ignores a timbre the engine does not have', async () => {
-    const { fake, drone, state } = setup();
-    drone.actions.setTimbre(CONSTANTS.timbres.length);
-    await fake.settle();
-    expect(state().timbre).toBe(CONSTANTS.timbres[0]?.id);
-    expect(fake.calls).toEqual([]);
+  it('keeps no instrument of its own: the host holds the one shared value', () => {
+    const { state } = setup();
+    expect(Object.keys(state())).not.toContain('timbre');
   });
 });
 

@@ -5,6 +5,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 #include <vector>
 
 namespace tone_test {
@@ -52,6 +53,11 @@ double CycleHzAt(const std::vector<float>& mono, size_t from);
 double MaxStep(const std::vector<float>& mono, size_t from, size_t to);
 double Peak(const std::vector<float>& mono, size_t from, size_t to);
 
+bool Sampled(int32_t timbre);
+std::string InstrumentFolder(int32_t timbre);
+void LoadInstrument(kb_engine* engine, int32_t timbre);
+void LoadInstruments(kb_engine* engine);
+
 void RunPitchTests();
 void RunClickTests();
 void RunLifecycleTests();
@@ -59,6 +65,15 @@ void RunDetuneTests();
 void RunArticulationTests();
 void RunQueueTests();
 void RunAllocationTests();
+void RunEnvelopeShapeTests();
+void RunInstrumentTests();
+void RunPadTests();
+void RunSamplePitchTests();
+void RunSampleSoundTests();
+void RunSampleExactTests();
+void RunSampleRejectTests();
+void RunSourceTests();
+void RunTableTests();
 
 }  // namespace tone_test
 

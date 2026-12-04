@@ -1,5 +1,9 @@
 import type { CardText } from '@/settings/toolPageText';
-import { FAILED_CHECK } from '@/settings/toolsText';
+import {
+  FAILED_CHECK,
+  PAUSED_BY_KITBAG,
+  WITHDRAWN,
+} from '@/settings/toolsText';
 
 import { TOOL_FAILURE, type ToolFailure } from './toolFailure.ts';
 
@@ -9,8 +13,6 @@ export const YOUR_DATA_LABEL = 'Your data';
 export const AFTER_TURN_OFF_LABEL = 'After Turn off';
 export const KEPT_VALUE = 'Kept';
 export const NEEDS_UPDATE_TO_RUN = 'Needs an update to run';
-export const PAUSED_BY_KITBAG = 'Paused by Kitbag';
-export const WITHDRAWN = 'Withdrawn';
 
 const ITS_DATA_KEPT = 'Its data is kept.';
 const SETTINGS_TOOLS = 'Settings, Tools';

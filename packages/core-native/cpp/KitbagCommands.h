@@ -97,6 +97,7 @@ int32_t commandTunerStart();
 void commandTunerStop();
 int32_t commandTunerSetTuning(int32_t instrument, const int32_t* stringMidis, int32_t count);
 int32_t commandTunerSetTargetString(int32_t stringIndex);
+int32_t commandTunerSetTargetNote(int32_t midi);
 int32_t commandTunerSetChromatic();
 int32_t commandTunerSetA4(double a4Hz);
 int32_t commandTunerResetNotePresence(double pauseMs);
@@ -110,6 +111,7 @@ int32_t commandToneSetVoicing(double voice, double voicing);
 int32_t commandToneSetTimbre(double voice, double timbre);
 int32_t commandToneSetFineCents(double voice, double cents);
 int32_t commandToneSetLevel(double voice, double level);
+int32_t commandToneLoadInstrument(double timbre, const char* directory);
 
 }  // namespace kitbag
 

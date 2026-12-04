@@ -246,6 +246,7 @@ export interface Spec extends TurboModule {
     stringMidis: readonly CodegenTypes.Int32[],
   ): Promise<number>;
   tunerSetTargetString(stringIndex: CodegenTypes.Int32): Promise<number>;
+  tunerSetTargetNote(midi: CodegenTypes.Int32): Promise<number>;
   tunerSetChromatic(): Promise<number>;
   tunerSetA4(a4Hz: CodegenTypes.Double): Promise<number>;
   tunerResetNotePresence(pauseMs: CodegenTypes.Double): Promise<number>;
@@ -281,6 +282,10 @@ export interface Spec extends TurboModule {
   toneSetLevel(
     voice: CodegenTypes.Int32,
     level: CodegenTypes.Double,
+  ): Promise<number>;
+  toneLoadInstrument(
+    timbre: CodegenTypes.Int32,
+    instrument: string,
   ): Promise<number>;
 
   transportShow(state: TransportShowState): void;

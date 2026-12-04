@@ -1,7 +1,9 @@
 /* eslint-disable @typescript-eslint/no-deprecated */
 import { SheetHost, ThemeProvider, type ThemeMode } from '@kitbag/core-design';
 import type {
+  PersistedToolStore,
   ToneCommand,
+  ToneInstrument,
   ToneValueCommand,
   ToolDrone,
   ToolHost,
@@ -43,8 +45,39 @@ const INSETS = { top: 0, bottom: 0 };
 const PURE_UNISON = { numerator: 1, denominator: 1, centsFromEqual: 0 };
 const TIMBRES = [
   { id: 0, name: 'Sine' },
-  { id: 1, name: 'Organ' },
+  { id: 4, name: 'Piano' },
 ];
+export const INSTRUMENTS: readonly ToneInstrument[] = [
+  { id: 4, name: 'Piano', fadesToHold: true },
+  { id: 5, name: 'Pad', fadesToHold: false },
+  { id: 6, name: 'Guitar', fadesToHold: true },
+  { id: 7, name: 'Strings', fadesToHold: false },
+  { id: 0, name: 'Sine', fadesToHold: false },
+];
+
+export function fakeInstrument() {
+  const [first] = INSTRUMENTS;
+  if (first === undefined) throw new Error('no instrument');
+  let current: ToneInstrument = first;
+  const listeners = new Set<() => void>();
+  const subscribe = (listener: () => void) => {
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  };
+  return {
+    use: () => useSyncExternalStore(subscribe, () => current),
+    get: () => current,
+    set: vi.fn((id: number) => {
+      current = INSTRUMENTS.find((i) => i.id === id) ?? current;
+      listeners.forEach((listener) => {
+        listener();
+      });
+    }),
+    audition: vi.fn(),
+  };
+}
 
 export function fakeTone() {
   const command = () => vi.fn<ToneCommand>(() => Promise.resolve(OK));
@@ -59,12 +92,14 @@ export function fakeTone() {
     setTimbre: setter(),
     setFineCents: setter(),
     setLevel: setter(),
+    instrument: fakeInstrument(),
     reads: { sounding: () => false, field: () => 0 },
     writeDetune: vi.fn(),
     constants: {
       voices: { drone: 0, note: NOTE_VOICE },
       voicings: VOICINGS,
       timbres: TIMBRES,
+      instruments: INSTRUMENTS,
       noteBounds: { min: 0, max: 127 },
       levelBounds: { min: 0, max: 1 },
       fineCentsBounds: { min: -50, max: 50 },
@@ -129,7 +164,8 @@ export function fakeDrone() {
     actions,
     useOn: () => useSyncExternalStore(subscribe, () => on),
     useRootMidi: () => A3,
-    useSummary: () => 'Root · Sine',
+    useVoicing: () => 'Root',
+    useSummary: () => 'A3 · root · Piano',
   };
   return { drone, actions };
 }
@@ -137,7 +173,7 @@ export function fakeDrone() {
 export function fakeStores() {
   const made: ToolStore<EarTrainerState>[] = [];
   const factory: ToolStoreFactory = {
-    createToolStore: <S extends object>(initial: S): ToolStore<S> => {
+    createToolStore: <S extends object>(initial: S): PersistedToolStore<S> => {
       let state = initial;
       const listeners = new Set<(now: S, before: S) => void>();
       const subscribe = (listener: (now: S, before: S) => void) => {
@@ -151,6 +187,7 @@ export function fakeStores() {
           return useSyncExternalStore(subscribe, () => selector(state));
         },
         {
+          hydrated: Promise.resolve(),
           getState: () => state,
           setState: (update: Partial<S> | ((s: S) => Partial<S>)) => {
             const before = state;
@@ -179,6 +216,7 @@ export function fakeHost(withDrone: boolean) {
   const host = {
     engine: {} as ToolHost['engine'],
     store: stores.factory,
+    data: {} as ToolHost['data'],
     listening: {} as ToolHost['listening'],
     metronome: {} as ToolHost['metronome'],
     tone,

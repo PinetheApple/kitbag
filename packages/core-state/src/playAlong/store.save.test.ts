@@ -33,6 +33,7 @@ const UNIT_SPEED = 1;
 const TRACK_MS = 200_000;
 const TRACK_SEC = TRACK_MS / MS_PER_SECOND;
 const ALBUM_MS = 240_000;
+const SHIFT_MS = 1000;
 const SAVED_ACCENTS = [2, 0, 0];
 const OTHER_TRACK = { title: 'Other', artist: 'Someone' };
 const OTHER_APP = 'other.app';
@@ -365,6 +366,64 @@ describe('recall for the chosen track', () => {
     fake.ladder.found(MATCH);
     await settle();
     expect(fake.store.getState().pattern.subdivision).toBe(DUPLET);
+  });
+
+  it('keeps the recalled preset through a pause report with no duration', async () => {
+    const fake = watched(
+      fakePlayAlong({ shelf: presetShelf([savedPreset()]) }),
+    );
+    await settle();
+    fake.store.getState().setSubdivision(DUPLET);
+    fake.report([snapshot({ playing: false, durationMs: null })]);
+    await settle();
+    expect(fake.store.getState().hasSavedPreset).toBe(true);
+    fake.report([snapshot()]);
+    await settle();
+    expect(fake.store.getState().pattern.subdivision).toBe(DUPLET);
+  });
+
+  it('keeps an edit made after recall when the reported duration shifts slightly', async () => {
+    const fake = watched(
+      fakePlayAlong({ shelf: presetShelf([savedPreset()]) }),
+    );
+    await settle();
+    fake.store.getState().setSubdivision(DUPLET);
+    fake.report([snapshot({ durationMs: TRACK_MS + SHIFT_MS })]);
+    await settle();
+    expect(fake.store.getState().pattern.subdivision).toBe(DUPLET);
+    expect(fake.store.getState().hasSavedPreset).toBe(true);
+  });
+
+  it('keeps an edit made after recall while a playing report drops the duration', async () => {
+    const fake = watched(
+      fakePlayAlong({ shelf: presetShelf([savedPreset()]) }),
+    );
+    await settle();
+    fake.store.getState().setSubdivision(DUPLET);
+    fake.report([snapshot({ durationMs: null })]);
+    await settle();
+    fake.report([snapshot({ durationMs: TRACK_MS })]);
+    await settle();
+    expect(fake.store.getState().pattern.subdivision).toBe(DUPLET);
+    expect(fake.store.getState().hasSavedPreset).toBe(true);
+  });
+
+  it('recalls once the duration arrives and drops it for another cut', async () => {
+    const fake = watched(
+      fakePlayAlong({
+        sessions: [snapshot({ durationMs: null })],
+        shelf: presetShelf([savedPreset()]),
+      }),
+    );
+    await settle();
+    expect(fake.store.getState().hasSavedPreset).toBe(false);
+    fake.report([snapshot()]);
+    await settle();
+    expect(fake.store.getState().pattern.beatsPerBar).toBe(SAVED_BEATS);
+    expect(fake.store.getState().hasSavedPreset).toBe(true);
+    fake.report([snapshot({ durationMs: ALBUM_MS })]);
+    await settle();
+    expect(fake.store.getState().hasSavedPreset).toBe(false);
   });
 
   it('applies the linked preset the library match finds', async () => {

@@ -14,6 +14,7 @@ import {
   noteName,
   octaveOf,
   pitchClassOf as midiPitchClass,
+  romanNumeral,
   scaleOf,
   SEMITONES_PER_OCTAVE,
   SHARP_NAMES,
@@ -248,6 +249,7 @@ describe('note names', () => {
     expect(noteName(63, SHARP_NAMES)).toBe('D♯4');
     expect(noteName(63)).toBe('E♭4');
     expect(noteName(56.4, SHARP_NAMES)).toBe('G♯3');
+    expect(noteName(61, KEY_TONICS.major)).toBe('D♭4');
   });
 
   it('name A4 as A4', () => {
@@ -309,5 +311,19 @@ describe('the shared values', () => {
     expect(() => {
       (record as Record<string, unknown>).major = 'X';
     }).toThrow(TypeError);
+  });
+});
+
+describe('romanNumeral', () => {
+  it('names each degree in upper-case Roman numerals', () => {
+    expect(DEGREES.map(romanNumeral)).toEqual([
+      'I',
+      'II',
+      'III',
+      'IV',
+      'V',
+      'VI',
+      'VII',
+    ]);
   });
 });

@@ -54,12 +54,11 @@ vi.mock('@kitbag/core-design', async (original) => {
 
 vi.mock('@kitbag/core-state', async (original) => {
   const pure = await original<typeof import('@kitbag/core-state')>();
+  const { shownSongFrom } = await import('./shownPlaying.test-helper.ts');
   return {
     ...pure,
-    useShownSongId: () =>
-      pure.songShown(now.song as never) ? (now.song.songId ?? null) : null,
-    useShownStemSetId: () =>
-      pure.stemShown(now.stem as never) ? (now.stem.setId ?? null) : null,
+    sameQueuedSong: (await import('@kitbag/core-db')).sameQueuedSong,
+    useShownSong: () => shownSongFrom(now.song, now.stem),
     useSongLibrary: (select: (state: { codes: unknown }) => unknown) =>
       select({ codes: {} }),
     songBadge: () => 'grid',

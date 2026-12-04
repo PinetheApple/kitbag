@@ -2,7 +2,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <memory>
 #include <ratio>
+#include <string>
 
 #include "tone/tone_tables.h"
 #include "tuner/tuning_mode.h"
@@ -25,7 +27,9 @@ bool InRange(int32_t value, int32_t count) {
 }  // namespace
 
 Tone::Tone(uint32_t sample_rate) : sample_rate_(sample_rate) {
-  for (ToneVoice& voice : voices_) voice.Init(sample_rate_);
+  for (int32_t voice = 0; voice < kVoices; ++voice) {
+    voices_[voice].Init(sample_rate_, voice);
+  }
 }
 
 kb_result Tone::Start(int32_t voice) {
@@ -113,6 +117,33 @@ kb_result Tone::SetA4(double a4_hz) {
   const double clamped =
       std::clamp(a4_hz, TuningMode::kMinA4Hz, TuningMode::kMaxA4Hz);
   return Send({.kind = Command::Kind::kA4, .amount = clamped});
+}
+
+kb_result Tone::PublishInstrument(
+    int32_t timbre,
+    std::unique_ptr<SampleBank> bank,
+    FrameClock clock,
+    bool rt_reader_active
+) {
+  if (!tone::IsSampled(timbre) || bank == nullptr) {
+    return KB_ERROR_INVALID_ARGUMENT;
+  }
+  if (instrument_loaded(timbre)) return KB_OK;
+  banks_[timbre].Publish(std::move(bank), clock, rt_reader_active);
+  return KB_OK;
+}
+
+bool Tone::instrument_loaded(int32_t timbre) const {
+  return InRange(timbre, tone::kTimbres) && banks_[timbre].Get() != nullptr;
+}
+
+ToneSources::Banks Tone::CurrentBanks() const {
+  ToneSources::Banks banks{};
+  for (int32_t timbre = 0; timbre < tone::kTimbres; ++timbre) {
+    const auto* node = banks_[timbre].Get();
+    if (node != nullptr) banks[timbre] = {&node->value, node->generation};
+  }
+  return banks;
 }
 
 kb_result Tone::SendValue(Command::Kind kind, int32_t voice, int32_t value) {
@@ -205,7 +236,11 @@ void Tone::Mirror(const Command& command) {
   }
 }
 
+// Banks are read before the commands, so a start right after a load sounds the
+// recording from its first frame rather than crossfading in from the stand-in.
 void Tone::ApplyCommands() {
+  const ToneSources::Banks banks = CurrentBanks();
+  for (ToneVoice& voice : voices_) voice.UseBanks(banks);
   Command command;
   while (commands_.Pop(&command)) Apply(command);
 }

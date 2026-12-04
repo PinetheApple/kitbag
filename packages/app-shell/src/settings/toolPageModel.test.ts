@@ -1,6 +1,7 @@
 import {
   KB_TOOL_DOWNLOADS,
   KB_TOOL_INSTALL_STAGE,
+  KB_TOOL_LIFECYCLE,
   KB_TOOL_REJECTION,
   type KB_TOOL_INSTALL_STAGE as Stage,
   type ToolCatalogueTool,
@@ -13,12 +14,7 @@ import {
 import { describe, expect, it } from 'vitest';
 
 import { catalogueTool } from './catalogueTool.test-helper.ts';
-import {
-  INSTALLED_CARD,
-  PAGE_DOCK,
-  toolIcon,
-  toolPageModel,
-} from './toolPageModel.ts';
+import { INSTALLED_CARD, PAGE_DOCK, toolPageModel } from './toolPageModel.ts';
 
 const ON = KB_TOOL_DOWNLOADS.on;
 const STAGE = KB_TOOL_INSTALL_STAGE;
@@ -169,15 +165,33 @@ describe('tool page frames', () => {
     expect(toolPageModel(BROKEN, undefined, ON, KEPT).keptData).toBeNull();
   });
 
+  it('offers only Remove for a tool paused by Kitbag, and no kept data', () => {
+    const paused = {
+      ...INSTALLED,
+      lifecycle: KB_TOOL_LIFECYCLE.pausedByKitbag,
+    };
+    expect(toolPageModel(paused, undefined, ON, KEPT)).toEqual({
+      installed: false,
+      card: null,
+      dock: PAGE_DOCK.remove,
+      keptData: null,
+    });
+  });
+
+  it('offers Reinstall for a withdrawn build the index replaces', () => {
+    const withdrawn = {
+      ...INSTALLED,
+      lifecycle: KB_TOOL_LIFECYCLE.withdrawn,
+      replacementAvailable: true,
+    };
+    expect(toolPageModel(withdrawn, undefined, ON, KEPT)).toMatchObject({
+      installed: false,
+      dock: PAGE_DOCK.reinstall,
+      keptData: null,
+    });
+  });
+
   it('shows the data a removed tool left behind (6e)', () => {
     expect(toolPageModel(TOOL, undefined, ON, KEPT).keptData).toBe(KEPT);
-  });
-});
-
-describe('toolIcon', () => {
-  it('uses the catalogue icon when the app has it, and a neutral one otherwise', () => {
-    expect(toolIcon('mic')).toBe('mic');
-    expect(toolIcon('no-such-icon')).toBe('moreTools');
-    expect(toolIcon(null)).toBe('moreTools');
   });
 });

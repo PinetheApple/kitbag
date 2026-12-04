@@ -1,6 +1,10 @@
 // react-test-renderer is deprecated, but it alone exposes host props with no DOM.
 /* eslint-disable @typescript-eslint/no-deprecated */
-import type { ToolCatalogue, ToolLoadResult } from '@kitbag/core-native';
+import {
+  KB_TOOL_LIFECYCLE,
+  type ToolCatalogue,
+  type ToolLoadResult,
+} from '@kitbag/core-native';
 import type { ToolPlugin } from '@kitbag/core-plugin-api';
 import { act, createElement, type ComponentType } from 'react';
 import { create, type ReactTestRenderer } from 'react-test-renderer';
@@ -96,7 +100,7 @@ let renderer: ReactTestRenderer | undefined;
 async function open(tool: string, path?: string[]): Promise<ReactTestRenderer> {
   router.params = path === undefined ? { tool } : { tool, path };
   const { CompiledToolsContext } = await import('./compiledToolsContext.ts');
-  const tools = { host: HOST } as unknown as CompiledTools;
+  const tools = { hostOf: () => HOST } as unknown as CompiledTools;
   await act(async () => {
     renderer = create(
       createElement(
@@ -266,6 +270,43 @@ describe('the downloaded-tool route', () => {
     expect(loader.endToolLoading).toHaveBeenCalledWith(ID);
   });
 
+  it('marks the tool used once its screen has mounted, for Continue', async () => {
+    await open(ID);
+
+    expect(state.getLastToolStore().getState().toolId).toBe(ID);
+  });
+
+  it('remembers its name, icon and route for a Continue before the list is read', async () => {
+    await open(ID);
+
+    expect(state.getLastToolStore().getState().tile).toEqual({
+      name: 'Practice recorder',
+      icon: 'mic',
+      route: '/t/recorder',
+    });
+  });
+
+  it('does not make a metronome extra, which has no Home tile, the tool to continue', async () => {
+    const extra = catalogueTool(ID, {
+      installedVersion: '1.0.0',
+      installedManifest: installedManifest({
+        routes: [ROOT, SCALE],
+        homeTile: null,
+      }),
+    });
+    state.getToolInstallStore().setState({ catalogue: catalogueWith(extra) });
+    await open(ID);
+
+    expect(shown()).toMatchObject({ type: SCREEN });
+    expect(state.getLastToolStore().getState().toolId).toBeUndefined();
+  });
+
+  it('does not mark a tool used when its route sends Home', async () => {
+    await open(ID, ['chord', 'c']);
+
+    expect(state.getLastToolStore().getState().toolId).toBeUndefined();
+  });
+
   it('ends the loading mark when nothing is shown', async () => {
     await open(ID, ['chord', 'c']);
 
@@ -331,6 +372,20 @@ describe('the downloaded-tool route', () => {
 
   it('does not load a tool the breaker stopped, and goes Home', async () => {
     state.getToolBreakerStore().getState().loadCrashed(ID);
+    await open(ID);
+
+    expect(shown()).toBeNull();
+    expect(loader.loadTool).not.toHaveBeenCalled();
+    expect(router.dismissTo).toHaveBeenCalledWith('/');
+  });
+
+  it('does not load a tool its lifecycle stopped, and goes Home', async () => {
+    state.getToolInstallStore().setState({
+      catalogue: catalogueWith({
+        ...installed(),
+        lifecycle: KB_TOOL_LIFECYCLE.stopped,
+      }),
+    });
     await open(ID);
 
     expect(shown()).toBeNull();

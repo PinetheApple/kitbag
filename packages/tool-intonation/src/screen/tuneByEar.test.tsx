@@ -52,6 +52,8 @@ vi.mock('react-native-worklets', async (original) => ({
 }));
 
 const FIFTH = 7;
+const GUITAR = 6;
+const OLDER_SUMMARY = 'A3 · root';
 const ENGINE_REFUSED = 1;
 const STRIP_WIDTH = 400;
 const SHARP_OFFSET_RNG = 0.15;
@@ -74,14 +76,20 @@ interface MountOptions {
   readonly withDrone?: boolean;
   readonly droneAtRegister?: boolean;
   readonly props?: Partial<TuneByEarScreenProps>;
+  readonly withoutVoicing?: boolean;
 }
 
 async function mount({
   withDrone = true,
   droneAtRegister = withDrone,
   props = {},
+  withoutVoicing = false,
 }: MountOptions = {}) {
   const fakes = fakeHost(droneAtRegister);
+  if (withoutVoicing) {
+    Reflect.deleteProperty(fakes.drone, 'useVoicing');
+    Reflect.set(fakes.drone, 'useSummary', () => OLDER_SUMMARY);
+  }
   const plugin = register(fakes.host);
   fakes.switchDrone(withDrone);
   const route = plugin.routes[0];
@@ -201,6 +209,29 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe('the drone row', () => {
+  it('names the voicing, the shared instrument and the state', async () => {
+    const screen = await mount();
+    expect(screen.has('Root · Piano · off')).toBe(true);
+  });
+
+  it('falls back to the summary of a drone with no voicing read', async () => {
+    const screen = await mount({ withoutVoicing: true });
+    expect(screen.has('A3 · root · Piano · off')).toBe(true);
+  });
+
+  it('follows an instrument picked in another tool', async () => {
+    const screen = await mount();
+    await act(async () => {
+      screen.tone.instrument.set(GUITAR);
+      await tick();
+    });
+    expect(screen.has('Root · Guitar · off')).toBe(true);
+    await screen.press('Play drone');
+    expect(screen.has('Root · Guitar · playing')).toBe(true);
+  });
+});
+
 describe('Tune by ear', () => {
   it('shows the idle target with Flatter and Sharper off', async () => {
     const screen = await mount();
@@ -212,6 +243,18 @@ describe('Tune by ear', () => {
     ).toBe(true);
     expect(disabled(screen.byLabel('Flatter, 1 cent'))).toBe(true);
     expect(disabled(screen.byLabel('Sharper, 1 cent'))).toBe(true);
+  });
+
+  it('sets the note voice to a single root before it starts', async () => {
+    const screen = await mount();
+    await screen.press('Start');
+    expect(screen.tone.setVoicing).toHaveBeenCalledWith(
+      NOTE_VOICE,
+      screen.tone.constants.voicings.root,
+    );
+    const [voiced] = screen.tone.setVoicing.mock.invocationCallOrder;
+    const [started] = screen.tone.start.mock.invocationCallOrder;
+    expect(voiced).toBeLessThan(started ?? 0);
   });
 
   it('plays the drone, then the target detuned from the middle of the strip', async () => {

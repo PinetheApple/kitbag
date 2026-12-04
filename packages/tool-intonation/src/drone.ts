@@ -2,6 +2,7 @@ import type {
   DroneSheetProps,
   ToolDrone,
   ToolHost,
+  ToolToneInstrument,
 } from '@kitbag/core-plugin-api';
 import { useMemo, type ComponentType } from 'react';
 
@@ -9,7 +10,8 @@ export interface TrainerDrone {
   readonly installed: boolean;
   readonly on: boolean;
   readonly rootMidi: number;
-  readonly summary: string;
+  readonly voicing: string;
+  readonly instrument: string;
   readonly play: () => void;
   readonly stop: () => void;
   readonly Sheet: ComponentType<DroneSheetProps> | undefined;
@@ -24,42 +26,57 @@ export type IntonationHost = Pick<
 
 const ignore = (): void => undefined;
 
-function missingDrone(rootMidi: number): UseTrainerDrone {
-  const drone: TrainerDrone = {
-    installed: false,
-    on: false,
-    rootMidi,
-    summary: '',
-    play: ignore,
-    stop: ignore,
-    Sheet: undefined,
+function missingDrone(
+  rootMidi: number,
+  instrument: ToolToneInstrument,
+): UseTrainerDrone {
+  return function useMissingDrone(): TrainerDrone {
+    const { name } = instrument.use();
+    return useMemo(
+      () => ({
+        installed: false,
+        on: false,
+        rootMidi,
+        voicing: '',
+        instrument: name,
+        play: ignore,
+        stop: ignore,
+        Sheet: undefined,
+      }),
+      [name],
+    );
   };
-  return () => drone;
 }
 
-function hostDrone(drone: ToolDrone): UseTrainerDrone {
-  const { Sheet, actions, useOn, useRootMidi, useSummary } = drone;
+function hostDrone(
+  drone: ToolDrone,
+  instrument: ToolToneInstrument,
+): UseTrainerDrone {
+  const { Sheet, actions, useOn, useRootMidi } = drone;
+  const useVoicing = drone.useVoicing ?? drone.useSummary;
   return function useHostDrone(): TrainerDrone {
     const on = useOn();
     const rootMidi = useRootMidi();
-    const summary = useSummary();
+    const voicing = useVoicing();
+    const { name } = instrument.use();
     return useMemo(
       () => ({
         installed: true,
         on,
         rootMidi,
-        summary,
+        voicing,
+        instrument: name,
         play: actions.play,
         stop: actions.stop,
         Sheet,
       }),
-      [on, rootMidi, summary],
+      [on, rootMidi, voicing, name],
     );
   };
 }
 
 export function trainerDrone(host: IntonationHost): UseTrainerDrone {
   return host.drone === undefined
-    ? missingDrone(host.tone.constants.defaultNote)
-    : hostDrone(host.drone);
+    ? missingDrone(host.tone.constants.defaultNote, host.tone.instrument)
+    : hostDrone(host.drone, host.tone.instrument);
 }

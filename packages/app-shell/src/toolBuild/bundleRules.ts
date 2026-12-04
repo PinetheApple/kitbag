@@ -2,9 +2,11 @@ import { TOOL_ID as ID } from '@kitbag/core-plugin-api';
 
 import {
   ROUTE_PARAM_SEGMENT,
+  TOOL_PERMISSIONS,
   TOOL_ROUTE_PREFIX,
 } from '../toolHost/bundleContract.ts';
 import { HOST_API } from '../toolHost/hostApi.ts';
+import { RELEASE_SOURCE } from '../toolHost/releaseSource.ts';
 
 const PATH_SEGMENT = '[A-Za-z0-9_-][A-Za-z0-9._-]*';
 const ROUTE_SEGMENT = `(${PATH_SEGMENT}|${ROUTE_PARAM_SEGMENT})`;
@@ -19,10 +21,9 @@ const MIB = 1_048_576;
 const MAX_INFLATED_MIB = 64;
 const KIB = 1_024;
 const STATUS_MAX_KIB = 32;
+const INDEX_MAX_KIB = 128;
 const ES256_DER_SIGNATURE_MAX_BYTES = 72;
 const DAY_MS = 86_400_000;
-const RELEASE_HOST = 'github.com';
-const RELEASE_REPO = 'PinetheApple/kitbag';
 
 export const BUNDLE_RULES = {
   schemaVersion: 1,
@@ -50,8 +51,8 @@ export const BUNDLE_RULES = {
   routePrefix: TOOL_ROUTE_PREFIX,
   hostApi: HOST_API,
   release: {
-    host: RELEASE_HOST,
-    repo: RELEASE_REPO,
+    host: RELEASE_SOURCE.host,
+    repo: RELEASE_SOURCE.repo,
     downloadPath: 'releases/download',
     latestDownloadPath: 'releases/latest/download',
     tagPrefix: 'v',
@@ -117,12 +118,15 @@ export const BUNDLE_RULES = {
     'changelog',
     'signature',
   ],
+  permissions: TOOL_PERMISSIONS,
   limits: {
     nameMax: 40,
     summaryMax: 80,
     changelogMax: 500,
     labelMax: 40,
     inflatedMaxBytes: MAX_INFLATED_MIB * MIB,
+    indexMaxBytes: INDEX_MAX_KIB * KIB,
+    indexSigMaxBytes: ES256_DER_SIGNATURE_MAX_BYTES,
   },
   keys: {
     testPrefix: 'test-',

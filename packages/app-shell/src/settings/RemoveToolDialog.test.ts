@@ -50,13 +50,14 @@ const onConfirm = vi.fn<(deleteData: boolean) => void>();
 const onCancel = vi.fn<() => void>();
 let mounted: ReactTestRenderer | undefined;
 
-function mount(data: ToolDataUsage): ReactTestInstance {
+function mount(data: ToolDataUsage, hasTile = true): ReactTestInstance {
   act(() => {
     mounted = create(
       createElement(RemoveToolDialog, {
         visible: true,
         name: 'Practice recorder',
         data,
+        hasTile,
         onConfirm,
         onCancel,
       }),
@@ -100,7 +101,7 @@ describe('remove dialog', () => {
       label: ALSO_DELETE_DATA,
       checked: false,
     });
-    expect(rendered()).toContain(removeBody(KEPT.items, false));
+    expect(rendered()).toContain(removeBody(KEPT.items, false, true));
     expect(rendered()).not.toContain(DELETED_FOREVER);
     act(() => {
       (button(root, REMOVE).props.onPress as () => void)();
@@ -111,12 +112,18 @@ describe('remove dialog', () => {
   it('changes the text, the button and warns once the box is ticked (6c)', () => {
     const root = mount(KEPT);
     tick(root);
-    expect(rendered()).toContain(removeBody(KEPT.items, true));
+    expect(rendered()).toContain(removeBody(KEPT.items, true, true));
     expect(rendered()).toContain(DELETED_FOREVER);
     act(() => {
       (button(root, REMOVE_AND_DELETE).props.onPress as () => void)();
     });
     expect(onConfirm).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
+  it('says nothing about Home for a tool with no tile', () => {
+    mount(KEPT, false);
+    expect(rendered()).toContain(removeBody(KEPT.items, false, false));
+    expect(rendered()).not.toContain('leaves Home');
   });
 
   it('offers no data box for a tool with no data', () => {

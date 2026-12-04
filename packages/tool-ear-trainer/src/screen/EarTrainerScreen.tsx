@@ -1,5 +1,6 @@
 import {
   AppBar,
+  Button,
   createThemedStyles,
   ListRow,
   space,
@@ -18,15 +19,18 @@ import { DroneMissingCard } from './DroneMissingCard.tsx';
 import {
   exerciseSubtitle,
   exerciseTitle,
+  PLAY_INTRO_AGAIN,
   startHint,
   TITLE,
 } from './earText.ts';
 import { ExerciseSheet } from './ExerciseSheet.tsx';
+import { hasLadder } from '../logic/intro.ts';
+import { IntroLadder } from './IntroLadder.tsx';
 import { isLive } from './phase.ts';
 import { rootName, rootNear } from './pitch.ts';
 import { QuizDock } from './QuizDock.tsx';
 import { QuizReadout } from './QuizReadout.tsx';
-import { padViews, readoutOf } from './quizView.ts';
+import { hearAgainState, padViews, readoutOf } from './quizView.ts';
 import { StatLine } from './StatLine.tsx';
 import { SummarySheet } from './SummarySheet.tsx';
 import { referenceOf, useEarQuiz } from './useEarQuiz.ts';
@@ -39,8 +43,10 @@ const useStyles = createThemedStyles((theme) => ({
     flexGrow: 1,
     gap: space.sectionGap,
     paddingHorizontal: space.screenInset,
+    paddingBottom: space.screenInset,
   },
   spacer: { flex: 1 },
+  centred: { alignItems: 'center' },
 }));
 
 export interface EarTrainerScreenProps {
@@ -64,6 +70,7 @@ export function EarTrainerScreen({
   const settings = store((s) => s.settings);
   const history = store((s) => s.history);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const instrument = host.tone.instrument.use();
 
   const onRecord = useCallback(
     (record: EarSessionRecord) => {
@@ -80,8 +87,10 @@ export function EarTrainerScreen({
     onRecord,
   });
   const { state } = quiz;
-  const { session } = state;
+  const { session, introRun } = state;
   const live = isLive(session);
+  const introducing = introRun !== null;
+  const canReplayIntro = session.phase === 'asking' && !introducing;
   const shown = session.phase === 'idle' ? settings : session.settings;
   const idleReference = referenceOf(settings, drone);
   const reference = session.phase === 'idle' ? idleReference : state.reference;
@@ -93,6 +102,13 @@ export function EarTrainerScreen({
   const closeSheet = useCallback(() => {
     setSheetOpen(false);
   }, []);
+  const pickInstrument = useCallback(
+    (id: number) => {
+      host.tone.instrument.set(id);
+      host.tone.instrument.audition(rootNear(settings.key, drone.rootMidi));
+    },
+    [host.tone.instrument, settings.key, drone.rootMidi],
+  );
   const changeSettings = useCallback(
     (next: EarSettings) => {
       store.setState({ settings: next });
@@ -110,8 +126,10 @@ export function EarTrainerScreen({
   const frame = useMemo(() => ({ paddingTop: insets.top }), [insets.top]);
   const title = exerciseTitle(shown);
   const subtitle = exerciseSubtitle(reference, shown, {
-    note: rootName(shown.key, rootNear(shown.key, drone.rootMidi)),
-    on: drone.on,
+    droneNote: rootName(shown.key, rootNear(shown.key, drone.rootMidi)),
+    droneOn: drone.on,
+    instrument: instrument.name,
+    introducing,
   });
   const showMissing = !drone.installed && settings.reference === 'drone';
 
@@ -137,29 +155,51 @@ export function EarTrainerScreen({
         ) : null}
         <View style={styles.spacer} />
         <QuizReadout readout={readoutOf(state, shown, idleReference)} />
+        {introRun !== null && hasLadder(introRun.steps) ? (
+          <IntroLadder steps={introRun.steps} at={introRun.at} />
+        ) : null}
+        {canReplayIntro ? (
+          <View style={styles.centred}>
+            <Button
+              size="small"
+              variant="ghost"
+              icon="reset"
+              iconSize="field"
+              label={PLAY_INTRO_AGAIN}
+              neighbourGapDp={space.sectionGap}
+              onPress={quiz.replayIntro}
+            />
+          </View>
+        ) : null}
         <View style={styles.spacer} />
         <StatLine tally={session.tally} />
         <AnswerPad
-          cells={padViews(session, shown)}
-          canHearAgain={live}
+          cells={padViews(session, shown, introRun)}
+          hearAgain={hearAgainState(session, introRun)}
           onDegree={onDegree}
           onHearAgain={quiz.hearAgain}
         />
       </ScrollView>
       <QuizDock
         phase={session.phase}
+        introducing={introducing}
         hint={startHint(idleReference, settings.kind)}
         bottomInset={insets.bottom}
         onStart={quiz.start}
         onEnd={quiz.end}
         onNext={quiz.next}
+        onSkipIntro={quiz.skipIntro}
       />
       <ExerciseSheet
         visible={sheetOpen}
         settings={settings}
         droneInstalled={drone.installed}
+        reference={idleReference}
+        instruments={host.tone.constants.instruments}
+        instrument={instrument}
         bottomInset={insets.bottom}
         onChange={changeSettings}
+        onPickInstrument={pickInstrument}
         onDismiss={closeSheet}
       />
       <SummarySheet

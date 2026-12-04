@@ -1,15 +1,18 @@
-import { endToolLoading, type ToolLoadResult } from '@kitbag/core-native';
-import { useToolInstall } from '@kitbag/core-state';
+import {
+  endToolLoading,
+  type ToolCatalogue,
+  type ToolCatalogueTool,
+  type ToolInstalledManifest,
+  type ToolLoadResult,
+} from '@kitbag/core-native';
+import { isStopped, useLastTool, useToolInstall } from '@kitbag/core-state';
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { HomeRedirect } from '@/home/HomeRedirect';
-import { BUILT_TOOL_IDS } from '@/home/registry';
+import { BUILT_TOOL_IDS, lastToolTile } from '@/home/registry';
 
-import {
-  downloadedToolHost,
-  useCompiledTools,
-} from './compiledToolsContext.ts';
+import { useCompiledTools } from './compiledToolsContext.ts';
 import { catalogueFailure, loadFailure } from './toolFailure.ts';
 import { ToolErrorBoundary } from './ToolErrorBoundary.tsx';
 import { ToolFailureScreen } from './ToolFailureScreen.tsx';
@@ -57,6 +60,14 @@ function useCatalogue() {
   return { catalogue, unreadable };
 }
 
+function loadableManifest(
+  tool: ToolCatalogueTool | undefined,
+): ToolInstalledManifest | undefined {
+  return tool === undefined || isStopped(tool)
+    ? undefined
+    : installedManifestOf(tool);
+}
+
 function useLoadEnded(
   id: string,
   result: ToolLoadResult | undefined,
@@ -67,21 +78,36 @@ function useLoadEnded(
   }, [id, result, screenShown]);
 }
 
+function useMarkUsed(
+  id: string,
+  catalogue: ToolCatalogue | null,
+  shown: boolean,
+): void {
+  const markUsed = useLastTool((s) => s.markUsed);
+  const tile = useMemo(
+    () => (catalogue === null ? undefined : lastToolTile(catalogue, id)),
+    [catalogue, id],
+  );
+  useEffect(() => {
+    if (shown && tile !== undefined) markUsed(id, tile);
+  }, [id, shown, tile, markUsed]);
+}
+
 export function ToolRoute() {
   const id = useRouteToolId();
   const segments = useRouteSegments();
-  const host = downloadedToolHost(useCompiledTools().host);
+  const tools = useCompiledTools();
   const { catalogue, unreadable } = useCatalogue();
   const tool =
     catalogue === null
       ? undefined
       : findDownloadedTool(catalogue, BUILT_TOOL_IDS, id);
-  const manifest = installedManifestOf(tool);
+  const manifest = loadableManifest(tool);
   const shownFailure = tool === undefined ? null : catalogueFailure(tool);
   const result = useToolLoad(
     id,
     manifest !== undefined && shownFailure === null,
-    host,
+    tools,
   );
   const screen =
     result?.ok === true &&
@@ -91,6 +117,7 @@ export function ToolRoute() {
       : undefined;
   const failure = shownFailure ?? loadFailure(result);
   useLoadEnded(id, result, screen !== undefined);
+  useMarkUsed(id, catalogue, screen !== undefined);
 
   if (unreadable) return <HomeRedirect />;
   if (catalogue === null) return null;

@@ -1752,6 +1752,7 @@ the core renders and tools reuse), the metronome slice (`countInLabel`,
 `polyRatioLabel`, `useCustomSoundViews`), the tone slice (the tone voices'
 commands, worklet reads and worklet detune write), the tuner's worklet reads
 (cents, measured and target note, can-hear), the shared A4 (read, hook and set),
+the shared tone instrument (read, hook, set and audition),
 its own data rows, navigation scoped to its routes,
 its bundle's assets, and the permissions and domain services its manifest names.
 
@@ -2077,6 +2078,7 @@ One migration note that is not obvious from the table:
 | `kitbag-tools.html` | **Downloadable tools** (owner-approved 2026-11-27; #657). Draws Home and the More tools row and sheet with tools to download, Settings → Tools, a tool's page before and after install, installing and its failures, the downloads opt-in and its off confirm, removal with data kept, offline and downloads-off states, the `fdroid` build's Tools screen, tools that need an update after an app update, and the upgrade that moves today's tools out of the app (the one-time notice and the fallback card). Supersedes the More tools row and sheet in `kitbag-home-arrange.html` B1 and B5 and in `kitbag-ui.html` §04, and the Tools manager in `kitbag-settings.html` and `kitbag-ui.html` §04. Versions, sizes and counts in it are illustrative. Recorded in `docs/decisions.md`, 2026-11-27. |
 | `kitbag-undo-replace.html` | **Undo a Replace** (owner-approved 2026-11-28; #718). Adds to `kitbag-settings.html` the Replace done screen's Undo replace button and kept-copy line, the Settings → Data row Undo last replace (shown only while a copy exists), and the kept copy opened in the Restore review as a Replace; draws the failed outcome when the copy cannot be kept. Counts, dates and sizes in it are illustrative. |
 | `kitbag-pitch-trainer.html` | **Pitch trainers and the Drone** (owner-approved 2026-12-02; #819, #656). Draws the Drone panel (root, A4 shared with the Tuner, timbre), the Intonation trainer in two modes (Sing or play, scored by the tuner detector against a ±15 → ±10 → ±5 ¢ band; Tune by ear, a no-microphone slider drill over a detuned tone), the Ear trainer (notes and chords by scale degree over the drone), their session summaries, history and progress, and the permission, speaker-route and missing-Drone states. Targets are pure intervals over the drone root, from the file's ratio table. Intonation trainer and Ear trainer are separate downloadable tools; their entries in `kitbag-tools.html` follow it. |
+| `kitbag-instrument-picker.html` | **Instrument and session intro** (owner-approved 2026-12-04; #912, #913). One instrument setting in the shared tone engine (Piano, Pad, Guitar, Strings, Sine), picked in the Drone panel, the Intonation trainer's Drone sheet and the Ear trainer's Exercise sheet. Draws the Ear trainer session intro (Root, Degrees, Cadence) while it plays, and Play intro again. Where it draws the timbre control, it supersedes `kitbag-pitch-trainer.html`. |
 
 ### 12.1 Principles (kitbag-ui §01)
 
@@ -2481,7 +2483,7 @@ Flutter ones, because §9.4 was never about Dart.
 | Package | Role | May import |
 |---|---|---|
 | `app-shell` | Expo entrypoint, router, plugin registry, home hub, the `ToolHost` object, the listening UI | everything; only `src/app`, `src/compiledTools.ts`, `src/toolManifests.ts` (data-only manifests, so `HOME_TOOLS`' readers load no UI) and `runtime/transportRuntime.ts` (for the Metronome) import tool packages |
-| `core-plugin-api` | Abstract plugin contract and `ToolHost` — types only | `core-theory`, which it re-exports until #904 |
+| `core-plugin-api` | Abstract plugin contract and `ToolHost` — types only | nothing |
 | `core-theory` | Music theory: note names, octaves, key spelling. Every `core-*` package and tool may import it; downloadable tools get the host's copy | nothing |
 | `core-native` | **The only** package that touches JSI/TurboModules | `core-plugin-api`, `core-theory` |
 | `core-state` | Zustand stores, tool-owned ones through `createToolStore` (§13.4); the concrete DI layer | `core-native`, `core-db`, `core-plugin-api`, `core-theory` |
@@ -2583,7 +2585,9 @@ Rules:
   keep a shadow copy it believes over a poll.
 - Play along holds its own metronome state (§8.9).
 - **Tool-owned stores** are created through `host.store.createToolStore(initial)`,
-  which core-state implements, so a tool package never calls `create()` (§9.1).
+  which core-state implements, so a tool package never calls `create()` (§9.1);
+  an optional `{ persist: { key } }` saves the store to the tool's `tool_data`
+  under `key` and exposes `hydrated`, which resolves once the saved value loads.
   The stores a converted tool takes with it (`tuner`, `stemDeck`, `playAlong`,
   `tempoLadder`, `mediaSessions`) keep the preference keys they persist under.
   Realtime values stay out of these too: a tool reads the engine in its own frame

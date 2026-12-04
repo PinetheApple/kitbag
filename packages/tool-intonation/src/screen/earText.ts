@@ -1,11 +1,14 @@
+import type { DroneAbsence } from '@kitbag/core-plugin-api';
 import {
   KEY_TONICS,
   LETTER_PITCH_CLASSES,
   modulo,
+  noteName as spelledNoteName,
+  octaveOf,
+  pitchClassOf,
   SEMITONES_PER_OCTAVE,
-  type DroneAbsence,
   type Letter,
-} from '@kitbag/core-plugin-api';
+} from '@kitbag/core-theory';
 
 import {
   bestBandForTarget,
@@ -55,7 +58,6 @@ const ACCIDENTAL: Readonly<Record<number, string>> = {
   0: '',
   1: '♯',
 };
-const MIDI_OCTAVE_SHIFT = 1;
 export const MINUS = '−';
 const CENTS = '¢';
 const PERCENT = 100;
@@ -63,20 +65,12 @@ const MISS_DECIMALS = 1;
 const FROM_EQUAL_DECIMALS = 1;
 export const SEP = ' · ';
 
-function octaveOf(naturalMidi: number): number {
-  return Math.floor(naturalMidi / SEMITONES_PER_OCTAVE) - MIDI_OCTAVE_SHIFT;
-}
-
-function pitchClassName(midi: number): string {
-  return KEY_TONICS.major[modulo(midi, SEMITONES_PER_OCTAVE)] ?? '';
-}
-
 export function noteName(midi: number): string {
-  return `${pitchClassName(midi)}${String(octaveOf(midi))}`;
+  return spelledNoteName(midi, KEY_TONICS.major);
 }
 
 function letterIndex(midi: number): number {
-  const name = pitchClassName(midi);
+  const name = KEY_TONICS.major[pitchClassOf(midi)] ?? '';
   return LETTERS.findIndex((letter) => name.startsWith(letter));
 }
 
@@ -172,8 +166,14 @@ export function droneTitle(rootMidi: number): string {
   return `Drone${SEP}${noteName(rootMidi)}`;
 }
 
-export function droneSubtitle(summary: string, on: boolean): string {
-  return [summary, on ? 'playing' : 'off'].filter(Boolean).join(SEP);
+export function droneSubtitle(
+  voicing: string,
+  instrument: string,
+  on: boolean,
+): string {
+  return [voicing, instrument, on ? 'playing' : 'off']
+    .filter(Boolean)
+    .join(SEP);
 }
 
 export function targetCaption(rootMidi: number, intervalIndex: number): string {

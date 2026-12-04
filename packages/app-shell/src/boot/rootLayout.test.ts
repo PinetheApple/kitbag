@@ -3,9 +3,15 @@ import { createElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+const { TOOLS_RUNTIME, TOOL_BREAKER_RUNTIME } = vi.hoisted(() => ({
+  TOOLS_RUNTIME: 'tools runtime',
+  TOOL_BREAKER_RUNTIME: 'tool breaker runtime',
+}));
+
 const root = vi.hoisted(() => ({
   databaseError: undefined as DatabaseOpenError | undefined,
   rendered: [] as string[],
+  runtimes: [] as string[],
   stackOptions: undefined as { readonly contentStyle?: unknown } | undefined,
   passThrough: ({ children }: { readonly children?: ReactNode }) => children,
   downloadsTools: vi.fn(() => true),
@@ -24,6 +30,8 @@ vi.mock('@/runtime/stemPlayerRuntime', () => ({}));
 vi.mock('@/runtime/songPlayerRuntime', () => ({}));
 vi.mock('@/runtime/dataFolderRuntime', () => ({}));
 vi.mock('@/runtime/tunerRuntime', () => ({}));
+vi.mock('@/runtime/a4Runtime', () => ({}));
+vi.mock('@/runtime/instrumentRuntime', () => ({}));
 vi.mock('@/runtime/mediaSessionsRuntime', () => ({
   startMediaSessions: () => undefined,
 }));
@@ -42,9 +50,15 @@ vi.mock('@/runtime/transportRuntime', () => ({}));
 vi.mock('@/runtime/keepAwakeRuntime', () => ({}));
 vi.mock('@/runtime/readerFocusRuntime', () => ({}));
 vi.mock('@/settings/rigRuntime', () => ({}));
-vi.mock('@/settings/toolsRuntime', () => ({}));
+vi.mock('@/settings/toolsRuntime', () => {
+  root.runtimes.push(TOOLS_RUNTIME);
+  return {};
+});
 vi.mock('@/settings/toolStoppersRuntime', () => ({}));
-vi.mock('@/runtime/toolBreakerRuntime', () => ({}));
+vi.mock('@/runtime/toolBreakerRuntime', () => {
+  root.runtimes.push(TOOL_BREAKER_RUNTIME);
+  return {};
+});
 vi.mock('@/global.css', () => ({}));
 vi.mock('@/compiledTools', () => ({
   compiledTools: { sync: { mediaSession: { choose: () => undefined } } },
@@ -140,6 +154,10 @@ beforeEach(() => {
 });
 
 describe('root layout', () => {
+  it('configures the tool stores before the crash breaker reads them', () => {
+    expect(root.runtimes).toEqual([TOOLS_RUNTIME, TOOL_BREAKER_RUNTIME]);
+  });
+
   it('blocks the app with the error screen when the database did not open', () => {
     root.databaseError = new DatabaseOpenError('newer-version');
 

@@ -1,4 +1,5 @@
-import type { Degree, Key, ToneConstants } from '@kitbag/core-plugin-api';
+import type { ToneConstants } from '@kitbag/core-plugin-api';
+import type { Degree, Key } from '@kitbag/core-theory';
 
 import {
   cadencePlayback,
@@ -13,6 +14,9 @@ export const CADENCE_CHORD_MS = 700;
 export const CADENCE_STEP_MS = 800;
 export const AFTER_CADENCE_MS = 400;
 export const DRONE_LEAD_MS = 800;
+export const INTRO_STEP_MS = 600;
+export const INTRO_NOTE_MS = 500;
+export const AFTER_INTRO_MS = 400;
 
 export interface Sound {
   readonly interval: number;
@@ -24,6 +28,7 @@ export interface Sound {
 export interface Cue {
   readonly cadence: boolean;
   readonly leadMs: number;
+  readonly intro?: readonly Playback[];
 }
 
 export type Voicings = ToneConstants['voicings'];
@@ -39,9 +44,40 @@ function soundOf(
   return { interval: playback.interval, voicing, atMs, lengthMs };
 }
 
-function cadenceSounds(key: Key, voicings: Voicings): readonly Sound[] {
+export function introStepMs(leadMs: number, step: number): number {
+  return leadMs + step * INTRO_STEP_MS;
+}
+
+export function introLastNoteEndMs(leadMs: number, steps: number): number {
+  return introStepMs(leadMs, steps - 1) + INTRO_NOTE_MS;
+}
+
+export function introEndMs(leadMs: number, steps: number): number {
+  return introStepMs(leadMs, steps) + AFTER_INTRO_MS;
+}
+
+function introSounds(
+  intro: readonly Playback[],
+  voicings: Voicings,
+  leadMs: number,
+): readonly Sound[] {
+  return intro.map((playback, step) =>
+    soundOf(playback, voicings, introStepMs(leadMs, step), INTRO_NOTE_MS),
+  );
+}
+
+function cadenceSounds(
+  key: Key,
+  voicings: Voicings,
+  startMs: number,
+): readonly Sound[] {
   return cadencePlayback(key).map((playback, step) =>
-    soundOf(playback, voicings, step * CADENCE_STEP_MS, CADENCE_CHORD_MS),
+    soundOf(
+      playback,
+      voicings,
+      startMs + step * CADENCE_STEP_MS,
+      CADENCE_CHORD_MS,
+    ),
   );
 }
 
@@ -69,10 +105,22 @@ export function questionSounds(
   voicings: Voicings,
   cue: Cue,
 ): readonly Sound[] {
+  const intro = cue.intro ?? [];
+  const lead = introSounds(intro, voicings, cue.leadMs);
+  const afterIntroMs =
+    intro.length === 0 ? cue.leadMs : introEndMs(cue.leadMs, intro.length);
   if (!cue.cadence) {
-    return degreeSounds(key, kind, degrees, voicings, cue.leadMs);
+    return [
+      ...lead,
+      ...degreeSounds(key, kind, degrees, voicings, afterIntroMs),
+    ];
   }
-  const cadence = cadenceSounds(key, voicings);
-  const startMs = cadence.length * CADENCE_STEP_MS + AFTER_CADENCE_MS;
-  return [...cadence, ...degreeSounds(key, kind, degrees, voicings, startMs)];
+  const cadence = cadenceSounds(key, voicings, afterIntroMs);
+  const questionMs =
+    afterIntroMs + cadence.length * CADENCE_STEP_MS + AFTER_CADENCE_MS;
+  return [
+    ...lead,
+    ...cadence,
+    ...degreeSounds(key, kind, degrees, voicings, questionMs),
+  ];
 }

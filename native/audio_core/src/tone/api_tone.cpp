@@ -1,8 +1,17 @@
 #include "kitbag_api.h"
 
+#include <memory>
+#include <utility>
+
 #include "api/api_engine.h"
+#include "tone/sample_bank.h"
+#include "tone/tone_tables.h"
 
 using kitbag::ToEngine;
+
+struct kb_tone_bank {
+  kitbag::SampleBank bank;
+};
 
 namespace {
 
@@ -85,9 +94,67 @@ kb_result kb_tone_set_level(kb_engine* engine, int32_t voice, double level) {
   });
 }
 
+kb_result kb_tone_decode_instrument(
+    const kb_engine* engine,
+    const char* directory,
+    kb_tone_bank** out
+) {
+  if (out == nullptr) return KB_ERROR_INVALID_ARGUMENT;
+  *out = nullptr;
+  if (engine == nullptr || directory == nullptr) {
+    return KB_ERROR_INVALID_ARGUMENT;
+  }
+  auto decoded = std::make_unique<kb_tone_bank>();
+  const double rate = ToEngine(engine)->sample_rate();
+  if (!kitbag::LoadSampleBank(directory, rate, &decoded->bank)) {
+    return KB_ERROR_INVALID_ARGUMENT;
+  }
+  *out = decoded.release();
+  return KB_OK;
+}
+
+kb_result kb_tone_publish_instrument(
+    kb_engine* engine,
+    int32_t timbre,
+    kb_tone_bank* bank
+) {
+  const std::unique_ptr<kb_tone_bank> owned(bank);
+  if (engine == nullptr || owned == nullptr) return KB_ERROR_INVALID_ARGUMENT;
+  return ToEngine(engine)->PublishInstrument(
+      timbre,
+      std::make_unique<kitbag::SampleBank>(std::move(owned->bank))
+  );
+}
+
+void kb_tone_free_instrument(kb_tone_bank* bank) {
+  delete bank;
+}
+
+kb_result kb_tone_load_instrument(
+    kb_engine* engine,
+    int32_t timbre,
+    const char* directory
+) {
+  if (engine == nullptr || !kitbag::tone::IsSampled(timbre)) {
+    return KB_ERROR_INVALID_ARGUMENT;
+  }
+  if (ToEngine(engine)->tone().instrument_loaded(timbre)) return KB_OK;
+  kb_tone_bank* bank = nullptr;
+  const kb_result decoded = kb_tone_decode_instrument(engine, directory, &bank);
+  if (decoded != KB_OK) return decoded;
+  return kb_tone_publish_instrument(engine, timbre, bank);
+}
+
+int32_t kb_tone_instrument_loaded(const kb_engine* engine, int32_t timbre) {
+  return static_cast<int32_t>(
+      engine != nullptr && ToEngine(engine)->tone().instrument_loaded(timbre)
+  );
+}
+
 int32_t kb_tone_is_sounding(const kb_engine* engine, int32_t voice) {
-  return engine != nullptr && ToEngine(engine)->tone().is_sounding(voice) ? 1
-                                                                          : 0;
+  return static_cast<int32_t>(
+      engine != nullptr && ToEngine(engine)->tone().is_sounding(voice)
+  );
 }
 
 int32_t kb_tone_get_note(const kb_engine* engine, int32_t voice) {

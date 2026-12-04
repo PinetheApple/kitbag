@@ -87,8 +87,38 @@ export interface ToolStore<S> {
   readonly subscribe: (listener: (state: S, previous: S) => void) => () => void;
 }
 
+export type Json =
+  | null
+  | boolean
+  | number
+  | string
+  | readonly Json[]
+  | { readonly [key: string]: Json };
+
+export interface ToolData {
+  get<T extends Json>(key: string): Promise<T | null>;
+  set(key: string, value: Json): Promise<void>;
+  remove(key: string): Promise<void>;
+}
+
+export interface PersistedToolStore<S> extends ToolStore<S> {
+  readonly hydrated: Promise<void>;
+}
+
+export interface PersistedToolStoreOptions {
+  readonly persist: { readonly key: string };
+}
+
+export interface CreateToolStore {
+  <S extends object>(
+    initial: S,
+    options: PersistedToolStoreOptions,
+  ): PersistedToolStore<S>;
+  <S extends object>(initial: S): ToolStore<S>;
+}
+
 export interface ToolStoreFactory {
-  readonly createToolStore: <S extends object>(initial: S) => ToolStore<S>;
+  readonly createToolStore: CreateToolStore;
 }
 
 export interface MixerFrameValues {
@@ -186,6 +216,12 @@ export interface ToneTimbre {
   readonly name: string;
 }
 
+export interface ToneInstrument {
+  readonly id: number;
+  readonly name: string;
+  readonly fadesToHold: boolean;
+}
+
 export interface ToneInterval {
   readonly numerator: number;
   readonly denominator: number;
@@ -202,6 +238,7 @@ export interface ToneConstants {
     readonly diminished: number;
   };
   readonly timbres: readonly ToneTimbre[];
+  readonly instruments: readonly ToneInstrument[];
   readonly noteBounds: Bounds;
   readonly levelBounds: Bounds;
   readonly fineCentsBounds: Bounds;
@@ -220,6 +257,13 @@ export interface ToneReads {
   readonly field: WorkletVoiceFieldRead;
 }
 
+export interface ToolToneInstrument {
+  readonly use: () => ToneInstrument;
+  readonly get: () => ToneInstrument;
+  readonly set: (id: number) => void;
+  readonly audition: (rootMidi: number) => void;
+}
+
 // Commands stay off the UI thread: a setter can wait on the engine lock.
 export interface ToolTone {
   readonly start: ToneCommand;
@@ -231,6 +275,7 @@ export interface ToolTone {
   readonly setTimbre: ToneValueCommand;
   readonly setFineCents: ToneValueCommand;
   readonly setLevel: ToneValueCommand;
+  readonly instrument: ToolToneInstrument;
   readonly reads: ToneReads;
   readonly writeDetune: WorkletVoiceWrite;
   readonly constants: ToneConstants;
@@ -280,6 +325,7 @@ export interface ToolDrone {
   readonly actions: DroneActions;
   readonly useOn: () => boolean;
   readonly useRootMidi: () => number;
+  readonly useVoicing?: () => string;
   readonly useSummary: () => string;
 }
 
@@ -293,6 +339,7 @@ export interface ToolHaptics {
 export interface ToolHost<Listening = ToolListening> {
   readonly engine: ToolEngine;
   readonly store: ToolStoreFactory;
+  readonly data: ToolData;
   readonly listening: Listening;
   readonly metronome: ToolMetronome;
   readonly tone: ToolTone;
@@ -352,5 +399,3 @@ export interface ToolRegistry {
   readonly module: (specifier: string) => unknown;
   readonly register: (id: string, register: RegisterTool) => void;
 }
-
-export * from '@kitbag/core-theory';

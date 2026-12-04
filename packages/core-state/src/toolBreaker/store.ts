@@ -10,6 +10,7 @@ export interface ToolBreakerRuntime {
 export interface ToolBreakerStore {
   readonly stopped: readonly string[];
   readonly diedLoading: readonly string[];
+  readonly loaded: boolean;
   readonly loadCrashed: (toolId: string) => void;
   readonly reset: (toolId: string) => void;
 }
@@ -52,13 +53,17 @@ const breaker = configuredStore<ToolBreakerRuntime, ToolBreakerStore>(
               diedLoading,
               unlessReset(start.diedLoading, resetThisSession),
             ),
+            loaded: true,
           });
         },
-        () => undefined,
+        () => {
+          setState({ loaded: true });
+        },
       );
     return {
       stopped: [],
       diedLoading: [],
+      loaded: false,
       loadCrashed: (toolId) => {
         setState({ stopped: union(getState().stopped, [toolId]) });
       },

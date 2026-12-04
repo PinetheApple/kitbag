@@ -14,9 +14,26 @@ const recommended: Linter.Config[] = [
   },
 ];
 
-const plugin = { meta, rules, configs: { recommended } };
+const crossBundle: Linter.Config[] = [
+  {
+    files: ['**/packages/core-state/src/**'],
+    ignores: [
+      '**/packages/core-state/src/index.ts',
+      '**/*.test.{ts,tsx}',
+      '**/*.test-helper.{ts,tsx}',
+    ],
+    plugins: { kitbag: kitbagPlugin },
+    rules: { 'kitbag/no-cross-bundle-import': 'error' },
+  },
+];
 
-export { boundariesElements, boundariesElementTypes } from './boundaries.ts';
+const plugin = { meta, rules, configs: { recommended, crossBundle } };
+
+export {
+  boundariesElements,
+  boundariesElementTypes,
+  coreStateBundles,
+} from './boundaries.ts';
 export {
   downloadablePackages,
   downloadableZoneConfig,

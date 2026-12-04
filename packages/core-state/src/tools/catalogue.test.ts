@@ -1,5 +1,6 @@
 import {
   KB_TOOL_DOWNLOADS,
+  KB_TOOL_LIFECYCLE,
   KB_TOOL_REJECTION,
   type ToolCatalogue,
   type ToolCatalogueTool,
@@ -9,13 +10,18 @@ import { describe, expect, it } from 'vitest';
 import { manifest, tool } from './catalogue.test-helper.ts';
 
 import {
+  addsHomeTile,
   addsToMetronome,
   DOWNLOAD_OFFER,
   downloadOffer,
   findTool,
+  installedHomeTile,
   isBrokenInstall,
   isInstalled,
   isListed,
+  isOnPhone,
+  isRefusedToLoad,
+  isStopped,
   onToolIds,
   toolCounts,
   toolDataUsage,
@@ -63,6 +69,15 @@ describe('tool sections', () => {
     const sections = toolSections(BUILT, MIXED);
     expect(toolCounts(sections, [])).toEqual({ on: 3, toDownload: 2 });
     expect(toolCounts(sections, ['drone'])).toEqual({ on: 2, toDownload: 2 });
+  });
+
+  it('counts a tool the breaker stopped as off', () => {
+    const sections = toolSections(BUILT, MIXED);
+    expect(onToolIds(sections, [], ['drone'])).toEqual(BUILT);
+    expect(toolCounts(sections, [], ['drone'])).toEqual({
+      on: 2,
+      toDownload: 2,
+    });
   });
 
   it('applies the one-tool-on rule to built-in tools only', () => {
@@ -124,6 +139,83 @@ describe('an install that no longer fits this Kitbag', () => {
   });
 });
 
+describe('a tool Kitbag will not load', () => {
+  const drone: ToolCatalogueTool = {
+    ...tool('drone', '1.0.2'),
+    installedManifest: manifest(),
+  };
+
+  it.each([
+    ['paused by Kitbag', { lifecycle: KB_TOOL_LIFECYCLE.pausedByKitbag }],
+    [
+      'withdrawn with a replacement',
+      { lifecycle: KB_TOOL_LIFECYCLE.withdrawn, replacementAvailable: true },
+    ],
+    [
+      'needing an update',
+      {
+        lifecycle: KB_TOOL_LIFECYCLE.needsUpdate,
+        installedProblem: KB_TOOL_REJECTION.incompatible,
+      },
+    ],
+  ])(
+    'is neither installed, on nor on Home while %s, and stays under Downloaded',
+    (_, state) => {
+      const refused = { ...drone, ...state };
+      const sections = toolSections(
+        BUILT,
+        catalogue([refused, tool('chords')]),
+      );
+      expect(isRefusedToLoad(refused)).toBe(true);
+      expect(isInstalled(refused)).toBe(false);
+      expect(isOnPhone(refused)).toBe(true);
+      expect(installedHomeTile(refused)).toBeNull();
+      expect(addsToMetronome(refused)).toBe(false);
+      expect(sections.downloaded.map((t) => t.toolId)).toEqual(['drone']);
+      expect(onToolIds(sections, [])).toEqual(BUILT);
+      expect(toolCounts(sections, [])).toEqual({ on: 2, toDownload: 1 });
+    },
+  );
+
+  it('is still installed and on while withdrawn with no replacement, which Kitbag still loads', () => {
+    const kept = {
+      ...drone,
+      lifecycle: KB_TOOL_LIFECYCLE.withdrawn,
+      replacementAvailable: false,
+    };
+    const sections = toolSections(BUILT, catalogue([kept]));
+    expect(isRefusedToLoad(kept)).toBe(false);
+    expect(isInstalled(kept)).toBe(true);
+    expect(installedHomeTile(kept)).toEqual({
+      label: 'Drone',
+      route: '/t/drone',
+    });
+    expect(onToolIds(sections, [])).toEqual([...BUILT, 'drone']);
+  });
+
+  it('stays installed while stopped, so its switch can clear the stop, and the breaker keeps it off', () => {
+    const stopped = { ...drone, lifecycle: KB_TOOL_LIFECYCLE.stopped };
+    const sections = toolSections(BUILT, catalogue([stopped]));
+    expect(isRefusedToLoad(stopped)).toBe(false);
+    expect(isInstalled(stopped)).toBe(true);
+    expect(onToolIds(sections, [], ['drone'])).toEqual(BUILT);
+  });
+
+  it('is stopped by the breaker for the session or by its lifecycle', () => {
+    expect(isStopped(drone, ['drone'])).toBe(true);
+    expect(isStopped({ ...drone, lifecycle: KB_TOOL_LIFECYCLE.stopped })).toBe(
+      true,
+    );
+    expect(isStopped(drone, ['chords'])).toBe(false);
+  });
+
+  it('ignores a lifecycle code this build does not know', () => {
+    expect(isInstalled({ ...drone, lifecycle: 'TOOL_LIFECYCLE_NAPPING' })).toBe(
+      true,
+    );
+  });
+});
+
 describe('a metronome extra', () => {
   it('is an installed tool whose manifest has no Home tile', () => {
     const extra = {
@@ -148,6 +240,83 @@ describe('a metronome extra', () => {
         installedManifest: manifest({ homeTile: null }),
       }),
     ).toBe(false);
+  });
+});
+
+describe('the Home tile of a downloaded tool', () => {
+  it('is the one an installed manifest declares', () => {
+    expect(
+      installedHomeTile({
+        ...tool('drone', '1.0.2'),
+        installedManifest: manifest(),
+      }),
+    ).toEqual({ label: 'Drone', route: '/t/drone' });
+  });
+
+  it('is none for a metronome extra, a listed tool or an install that no longer fits', () => {
+    expect(
+      installedHomeTile({
+        ...tool('clicks', '1.0.0'),
+        installedManifest: manifest({ homeTile: null }),
+      }),
+    ).toBeNull();
+    expect(installedHomeTile(tool('drone'))).toBeNull();
+    expect(
+      installedHomeTile({
+        ...tool('drone', '1.0.2'),
+        installedProblem: KB_TOOL_REJECTION.incompatible,
+        installedManifest: manifest(),
+      }),
+    ).toBeNull();
+  });
+});
+
+describe('whether a downloaded tool adds a Home tile', () => {
+  it("follows an installed manifest over the index's listing", () => {
+    expect(
+      addsHomeTile({
+        ...tool('drone', '1.0.2'),
+        hasHomeTile: false,
+        installedManifest: manifest(),
+      }),
+    ).toBe(true);
+    expect(
+      addsHomeTile({
+        ...tool('clicks', '1.0.0'),
+        hasHomeTile: true,
+        installedManifest: manifest({ homeTile: null }),
+      }),
+    ).toBe(false);
+  });
+
+  it('follows the index for a tool that is not installed', () => {
+    expect(addsHomeTile({ ...tool('drone'), hasHomeTile: true })).toBe(true);
+    expect(addsHomeTile({ ...tool('clicks'), hasHomeTile: false })).toBe(false);
+  });
+
+  it.each([
+    [
+      'an install that no longer fits',
+      { installedProblem: KB_TOOL_REJECTION.incompatible },
+    ],
+    [
+      'an install that needs an update',
+      { lifecycle: KB_TOOL_LIFECYCLE.needsUpdate },
+    ],
+  ])('follows the index for %s', (_, state) => {
+    expect(
+      addsHomeTile({
+        ...tool('drone', '1.0.2'),
+        hasHomeTile: true,
+        installedManifest: manifest({ homeTile: null }),
+        ...state,
+      }),
+    ).toBe(true);
+  });
+
+  it('is unknown, so no, when the index predates the field', () => {
+    expect(addsHomeTile(tool('drone'))).toBe(false);
+    expect(addsHomeTile({ ...tool('drone'), hasHomeTile: null })).toBe(false);
   });
 });
 

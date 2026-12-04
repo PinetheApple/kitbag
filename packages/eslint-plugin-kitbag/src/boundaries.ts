@@ -58,8 +58,7 @@ export const boundariesElementTypes: ElementTypesOptions = {
         'tool',
       ],
     },
-    // core-plugin-api re-exports core-theory until #904.
-    { from: ['core-plugin-api'], allow: ['core-theory'] },
+    { from: ['core-plugin-api'], allow: [] },
     { from: ['core-theory'], allow: [] },
     { from: ['core-native'], allow: ['core-plugin-api', 'core-theory'] },
     {
@@ -81,4 +80,16 @@ export const boundariesElementTypes: ElementTypesOptions = {
       ],
     },
   ],
+};
+
+const TOOL_TUNER = 'tool-tuner';
+const TOOL_STEMS = 'tool-stems';
+const TOOL_SYNC = 'tool-sync';
+
+export const coreStateBundles: Readonly<Partial<Record<string, string>>> = {
+  tuner: TOOL_TUNER,
+  stemDeck: TOOL_STEMS,
+  playAlong: TOOL_SYNC,
+  tempoLadder: TOOL_SYNC,
+  mediaSessions: TOOL_SYNC,
 };

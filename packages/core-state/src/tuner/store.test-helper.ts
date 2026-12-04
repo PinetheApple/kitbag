@@ -6,6 +6,7 @@ import type { TunerCommands } from './commands.ts';
 import type { PermissionAnswer } from '../permission.ts';
 
 import { createA4Store } from '../a4/store.ts';
+import { settle } from '../testing/settle.test-helper.ts';
 import type { AppActivity, TunerRuntime } from './runtime.ts';
 import { createTunerStore } from './store.ts';
 import type { TunerStore, TunerTuning } from './types.ts';
@@ -20,6 +21,8 @@ export const DROP_D: TunerTuning = {
   name: 'Drop D',
   notes: [38, 45, 50, 55, 59, 64],
 };
+
+export { settle };
 
 export const OK = KB_RESULT.KB_OK;
 export const BUSY = KB_RESULT.KB_ERROR_BUSY;
@@ -113,16 +116,6 @@ export function makeRepo() {
   };
   const repository: TuningRepository = spies;
   return { rows, spies, repository };
-}
-
-// Drain every pending promise and queued task. The fakes resolve immediately
-// and `wait` is a resolved promise, so a few macrotask turns settle everything.
-export async function settle() {
-  for (let i = 0; i < 5; i++) {
-    await new Promise<void>((resolve) => {
-      setTimeout(resolve, 0);
-    });
-  }
 }
 
 export interface Harness {

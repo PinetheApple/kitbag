@@ -153,6 +153,15 @@ describe('the library offer', () => {
     expect(fake.store.getState().offer).toBeUndefined();
   });
 
+  it('keeps the offer through a pause report with no duration', async () => {
+    const fake = offered();
+    await settle();
+    const shown = fake.store.getState().offer;
+    fake.report([snapshot({ playing: false, durationMs: null })]);
+    await settle();
+    expect(fake.store.getState().offer).toBe(shown);
+  });
+
   it('clears the offer when the track changes', () => {
     const fake = offered();
     fake.report([snapshot({ title: 'Next song' })]);

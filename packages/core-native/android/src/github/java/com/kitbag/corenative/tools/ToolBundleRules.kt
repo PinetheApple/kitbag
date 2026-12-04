@@ -44,6 +44,7 @@ internal class ToolBundleRules(json: JSONObject) {
   val releaseLatestDownloadPath: String = release.getString("latestDownloadPath")
   val releaseTagPrefix: String = release.getString("tagPrefix")
   val manifestFields: Set<String> = json.getJSONArray("manifestFields").strings().toSet()
+  val permissions: Set<String> = json.getJSONArray("permissions").strings().toSet()
   val bytecodeVersionField: String = runtimeFields.getString("bytecodeVersion")
   val runtimePackageFields: List<String> = runtimeFields.getJSONObject("packages").keys().asSequence().toList()
 
@@ -74,6 +75,8 @@ internal class ToolBundleRules(json: JSONObject) {
   val changelogMax = limits.getInt("changelogMax")
   val labelMax = limits.getInt("labelMax")
   val inflatedMaxBytes = limits.getLong("inflatedMaxBytes")
+  val indexMaxBytes = limits.getInt("indexMaxBytes")
+  val indexSigMaxBytes = limits.getInt("indexSigMaxBytes")
 
   val testKeyPrefix: String = keys.getString("testPrefix")
   val toolRole: String = keys.getString("toolRole")

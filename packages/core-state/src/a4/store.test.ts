@@ -1,53 +1,43 @@
 import { KB_RESULT, KB_TUNER_A4_HZ } from '@kitbag/core-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { MAX_BUSY_RETRIES } from '../tuner/commands.ts';
-import { createTunerStore } from '../tuner/store.ts';
-import { BUSY, GUITAR, makeFakes, settle } from '../tuner/store.test-helper.ts';
+import { MAX_BUSY_RETRIES } from '../engineCommands/commands.ts';
+import { settle } from '../testing/settle.test-helper.ts';
+import { makeA4Fakes } from './store.test-helper.ts';
 import { a4InForce, createA4Store } from './store.ts';
 
 const ORCHESTRAL_A4 = 442;
 const BAROQUE_A4 = 415;
 
-let fakes: ReturnType<typeof makeFakes>;
+let fakes: ReturnType<typeof makeA4Fakes>;
 let wait: ReturnType<typeof vi.fn<() => Promise<void>>>;
 let a4: ReturnType<typeof createA4Store>;
 
 beforeEach(() => {
-  fakes = makeFakes();
+  fakes = makeA4Fakes();
   wait = vi.fn(() => Promise.resolve());
-  a4 = createA4Store({ commands: () => fakes.runtime.commands, wait });
+  a4 = createA4Store({ commands: () => fakes.commands, wait });
 });
 
 describe('the shared A4', () => {
   it('pushes the engine default at startup until the user picks one', async () => {
     await a4.getState().push();
-    expect(fakes.calls).toEqual([['tunerSetA4', KB_TUNER_A4_HZ.default]]);
+    expect(fakes.sent).toEqual([KB_TUNER_A4_HZ.default]);
   });
 
   it('pushes the picked A4 at startup', async () => {
     a4.getState().setA4(ORCHESTRAL_A4);
     await settle();
-    fakes.calls.length = 0;
+    fakes.sent.length = 0;
     await a4.getState().push();
-    expect(fakes.calls).toEqual([['tunerSetA4', ORCHESTRAL_A4]]);
+    expect(fakes.sent).toEqual([ORCHESTRAL_A4]);
   });
 
   it('sends a change with no tuner open, so the drone retunes', async () => {
     a4.getState().setA4(BAROQUE_A4);
     await settle();
     expect(a4.getState().a4Hz).toBe(BAROQUE_A4);
-    expect(fakes.calls).toEqual([['tunerSetA4', BAROQUE_A4]]);
-  });
-
-  it('sends one push for a change made while the tuner is open', async () => {
-    const tuner = createTunerStore({ runtime: () => fakes.runtime, wait });
-    tuner.getState().enter(GUITAR);
-    await settle();
-    fakes.calls.length = 0;
-    a4.getState().setA4(ORCHESTRAL_A4);
-    await settle();
-    expect(fakes.calls).toEqual([['tunerSetA4', ORCHESTRAL_A4]]);
+    expect(fakes.sent).toEqual([BAROQUE_A4]);
   });
 
   it('ignores an A4 that is not a positive number', async () => {
@@ -56,31 +46,34 @@ describe('the shared A4', () => {
     }
     await settle();
     expect(a4.getState().a4Hz).toBeNull();
-    expect(fakes.calls).toEqual([]);
+    expect(fakes.sent).toEqual([]);
   });
 
   it('retries a busy push within the bound', async () => {
-    fakes.script('tunerSetA4', [BUSY, BUSY]);
+    fakes.results.push(KB_RESULT.KB_ERROR_BUSY, KB_RESULT.KB_ERROR_BUSY);
     a4.getState().setA4(ORCHESTRAL_A4);
     await settle();
-    expect(fakes.names()).toEqual(['tunerSetA4', 'tunerSetA4', 'tunerSetA4']);
+    expect(fakes.sent).toEqual([ORCHESTRAL_A4, ORCHESTRAL_A4, ORCHESTRAL_A4]);
+    expect(wait).toHaveBeenCalledTimes(2);
     expect(a4.getState().pushError).toBeNull();
   });
 
   it('records a push that stays busy past the bound', async () => {
-    fakes.script('tunerSetA4', Array<number>(MAX_BUSY_RETRIES + 1).fill(BUSY));
+    fakes.results.push(
+      ...Array<number>(MAX_BUSY_RETRIES + 1).fill(KB_RESULT.KB_ERROR_BUSY),
+    );
     a4.getState().setA4(ORCHESTRAL_A4);
     await settle();
-    expect(a4.getState().pushError).toBe(BUSY);
+    expect(a4.getState().pushError).toBe(KB_RESULT.KB_ERROR_BUSY);
   });
 
   it('records a rejection and clears it on the next success', async () => {
-    fakes.runtime.commands.tunerSetA4 = () => Promise.reject(new Error('boom'));
+    fakes.commands.tunerSetA4 = () => Promise.reject(new Error('boom'));
     a4.getState().setA4(ORCHESTRAL_A4);
     await settle();
     expect(a4.getState().pushError).toBe('rejected');
 
-    fakes.runtime.commands.tunerSetA4 = () => Promise.resolve(KB_RESULT.KB_OK);
+    fakes.commands.tunerSetA4 = () => Promise.resolve(KB_RESULT.KB_OK);
     a4.getState().setA4(BAROQUE_A4);
     await settle();
     expect(a4.getState().pushError).toBeNull();
@@ -90,7 +83,7 @@ describe('the shared A4', () => {
     a4.getState().setA4(ORCHESTRAL_A4);
     a4.getState().setA4(BAROQUE_A4);
     await settle();
-    expect(fakes.calls.at(-1)).toEqual(['tunerSetA4', BAROQUE_A4]);
+    expect(fakes.sent.at(-1)).toBe(BAROQUE_A4);
   });
 });
 

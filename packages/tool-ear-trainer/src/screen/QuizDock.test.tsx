@@ -60,11 +60,13 @@ function dock(phase: Phase): ReactTestRenderer {
   return render(
     <QuizDock
       phase={phase}
+      introducing={false}
       hint={HINT}
       bottomInset={0}
       onStart={ignore}
       onEnd={ignore}
       onNext={ignore}
+      onSkipIntro={ignore}
     />,
   );
 }

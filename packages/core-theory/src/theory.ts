@@ -117,7 +117,8 @@ export const SHARP_NAMES = Object.freeze([
   'A♯',
   'B',
 ] as const);
-export type NoteSpelling = typeof CHROMATIC_NAMES | typeof SHARP_NAMES;
+export type NoteSpelling =
+  typeof CHROMATIC_NAMES | typeof SHARP_NAMES | (typeof KEY_TONICS)['major'];
 
 export const A4_MIDI = 69;
 export const OCTAVE_OF_MIDI_ZERO = -1;
@@ -185,6 +186,20 @@ export function spellDegree(key: Key, degree: Degree): string {
     );
   }
   return `${letter}${accidental}`;
+}
+
+const ROMAN_NUMERALS: Readonly<Record<Degree, string>> = {
+  1: 'I',
+  2: 'II',
+  3: 'III',
+  4: 'IV',
+  5: 'V',
+  6: 'VI',
+  7: 'VII',
+};
+
+export function romanNumeral(degree: Degree): string {
+  return ROMAN_NUMERALS[degree];
 }
 
 export function scaleOf(key: Key): readonly string[] {

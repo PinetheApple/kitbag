@@ -46,12 +46,14 @@ void TestStop() {
   kb_engine* engine = Drone(KB_TONE_TIMBRE_SINE, KB_TONE_VOICING_ROOT);
   if (engine == nullptr) return;
   kb_tone_start(engine, kDrone);
+  const std::vector<float> held = RenderMono(engine, kSteadySeconds);
+  const double full = Peak(held, 0, held.size());
   const Steady steady = SteadyState(engine);
   kb_tone_stop(engine, kDrone);
   const std::vector<float> mono = After(steady, engine);
   CheckStep(MaxStep(mono, 0, mono.size()), kStepMargin * steady.step, "stop");
   Check(
-      Peak(mono, Frames(0.005), Frames(0.015)) > 0.25,
+      Peak(mono, Frames(0.005), Frames(0.015)) > 0.5 * full,
       "click: stop fades out rather than cutting"
   );
   Check(
