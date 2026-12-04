@@ -264,6 +264,10 @@ export default tseslint.config(
       ],
 
       // --- react-native: platform hygiene (lean subset) ---------------------
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_' },
+      ],
       'react-native/no-unused-styles': 'error',
       'react-native/no-single-element-style-arrays': 'error',
       // Not enabled: no-inline-styles / no-color-literals — SPEC §13.8.1 puts

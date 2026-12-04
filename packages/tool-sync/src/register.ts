@@ -1,11 +1,13 @@
 import type {
   HomeSubtextContribution,
   MiniPlayerContribution,
+  ToolHost,
   ToolPlugin,
 } from '@kitbag/core-plugin-api';
 import type { SessionChooser } from '@kitbag/core-state';
 
 import { chooseSession } from './logic/chooseSession.ts';
+import { homeSubtext } from './logic/homeSubtext.ts';
 import { manifest } from './manifest.ts';
 import {
   PlayAlongMiniPlayer,
@@ -24,7 +26,11 @@ export interface SyncPlugin extends ToolPlugin {
   readonly mediaSession: MediaSessionContribution;
 }
 
-export function register(): SyncPlugin {
+function usePlayAlongSubtext(): string {
+  return homeSubtext(useLockedSubtext());
+}
+
+export function register(_host: ToolHost<unknown>): SyncPlugin {
   const { id, name, icon } = manifest;
   return {
     id,
@@ -35,7 +41,7 @@ export function register(): SyncPlugin {
       Player: PlayAlongMiniPlayer,
       useShown: usePlayAlongMiniShown,
     },
-    useHomeSubtext: useLockedSubtext,
+    useHomeSubtext: usePlayAlongSubtext,
     mediaSession: { choose: chooseSession },
   };
 }

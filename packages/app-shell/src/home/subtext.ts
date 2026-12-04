@@ -23,7 +23,6 @@ export const DOWNLOADS_SOURCE_HINT =
 export const DOWNLOADS_OFF_SUBTEXT = 'Downloads are off. See them in Settings.';
 const NAMED_DOWNLOADS = 2;
 export const LIBRARY_UNAVAILABLE_SUBTEXT = 'Library unavailable';
-export const PLAY_ALONG_SUBTEXT = 'Sync to Spotify & more';
 
 export interface MetronomeSummary {
   readonly bpm: number;
