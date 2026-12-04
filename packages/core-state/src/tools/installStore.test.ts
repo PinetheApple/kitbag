@@ -7,6 +7,7 @@ import {
 } from '@kitbag/core-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { tool } from './catalogue.test-helper.ts';
 import { createToolInstallStore, INSTALL_START } from './installStore.ts';
 import {
   fakeInstaller,
@@ -245,6 +246,135 @@ describe('install progress', () => {
     native.install.mockResolvedValue(false);
     expect(await tools.getState().install(ID)).toBe(INSTALL_START.busy);
     expect(tools.getState().jobs[ID]?.receivedBytes).toBe(TOTAL / 2);
+  });
+});
+
+describe('install with requirements', () => {
+  const DRONE = 'drone';
+  const CHORDS = 'chords';
+  const BUILT = ['metronome'];
+  const INSTALLED_VERSION = '1.0.0';
+  let catalogue: ToolCatalogue;
+
+  function requiring(requires: readonly string[], ...installed: string[]) {
+    const required = [DRONE, CHORDS].map((toolId) =>
+      tool(toolId, installed.includes(toolId) ? INSTALLED_VERSION : null),
+    );
+    catalogue = {
+      ...CATALOGUE,
+      tools: [{ ...tool(ID), requires }, ...required],
+    };
+  }
+
+  function withRequirements() {
+    return createToolInstallStore({
+      native,
+      toolData: { forTool },
+      builtIds: BUILT,
+      now: () => clock,
+    });
+  }
+
+  function end(
+    toolId: string,
+    stage: ToolInstallUpdate['stage'],
+    fields: Partial<ToolInstallUpdate> = {},
+  ) {
+    send(installUpdate(toolId, stage, fields));
+  }
+
+  function startedLast(toolId: string) {
+    return vi.waitFor(() => {
+      expect(native.install).toHaveBeenLastCalledWith(toolId, false);
+    });
+  }
+
+  beforeEach(() => {
+    ({ native, send } = fakeInstaller(() => catalogue));
+  });
+
+  it('installs each missing requirement in order, and the tool only once they are installed', async () => {
+    requiring([DRONE, CHORDS]);
+    const tools = withRequirements();
+    const started = tools.getState().install(ID);
+    await startedLast(DRONE);
+    expect(tools.getState().jobs[ID]?.stage).toBe(STAGE.downloading);
+    end(DRONE, STAGE.installed);
+    await startedLast(CHORDS);
+    end(CHORDS, STAGE.installed);
+
+    expect(await started).toBe(INSTALL_START.started);
+    expect(native.install.mock.calls).toEqual([
+      [DRONE, false],
+      [CHORDS, false],
+      [ID, false],
+    ]);
+  });
+
+  it('skips a requirement that is built in or already installed', async () => {
+    requiring([...BUILT, DRONE, CHORDS], DRONE, CHORDS);
+    expect(await withRequirements().getState().install(ID)).toBe(
+      INSTALL_START.started,
+    );
+    expect(native.install).toHaveBeenCalledExactlyOnceWith(ID, false);
+  });
+
+  it('stops at a requirement that fails, and shows its failure on the tool', async () => {
+    requiring([DRONE, CHORDS]);
+    const tools = withRequirements();
+    const started = tools.getState().install(ID);
+    await startedLast(DRONE);
+    end(DRONE, STAGE.failed, { failure: KB_TOOL_REJECTION.offline });
+
+    expect(await started).toBe(INSTALL_START.requirementFailed);
+    expect(native.install).toHaveBeenCalledExactlyOnceWith(DRONE, false);
+    expect(tools.getState().jobs[ID]).toMatchObject({
+      stage: STAGE.failed,
+      failure: KB_TOOL_REJECTION.offline,
+    });
+  });
+
+  it('stops when a requirement is cancelled, and the tool goes back to idle', async () => {
+    requiring([DRONE]);
+    const tools = withRequirements();
+    const started = tools.getState().install(ID);
+    await startedLast(DRONE);
+    end(DRONE, STAGE.cancelled, { failure: KB_TOOL_REJECTION.cancelled });
+
+    expect(await started).toBe(INSTALL_START.cancelled);
+    expect(native.install).toHaveBeenCalledExactlyOnceWith(DRONE, false);
+    expect(tools.getState().jobs[ID]).toBeUndefined();
+  });
+
+  it('cancels the running requirement when the tool is cancelled', async () => {
+    requiring([DRONE, CHORDS]);
+    const tools = withRequirements();
+    const started = tools.getState().install(ID);
+    await startedLast(DRONE);
+    tools.getState().cancel(ID);
+    expect(native.cancel).toHaveBeenCalledExactlyOnceWith(DRONE);
+    end(DRONE, STAGE.cancelled, { failure: KB_TOOL_REJECTION.cancelled });
+
+    expect(await started).toBe(INSTALL_START.cancelled);
+    expect(native.install).toHaveBeenCalledExactlyOnceWith(DRONE, false);
+    expect(tools.getState().jobs[ID]).toBeUndefined();
+  });
+
+  it('refuses, starting nothing, while a requirement is not in the index', async () => {
+    requiring([DRONE, 'gone']);
+    const tools = withRequirements();
+    expect(await tools.getState().install(ID)).toBe(INSTALL_START.unavailable);
+    expect(native.install).not.toHaveBeenCalled();
+    expect(tools.getState().jobs).toEqual({});
+  });
+
+  it('asks for the opt-in before looking at requirements', async () => {
+    requiring(['gone']);
+    native.downloads.mockResolvedValue(KB_TOOL_DOWNLOADS.unasked);
+    expect(await withRequirements().getState().install(ID)).toBe(
+      INSTALL_START.optIn,
+    );
+    expect(native.catalogue).not.toHaveBeenCalled();
   });
 });
 

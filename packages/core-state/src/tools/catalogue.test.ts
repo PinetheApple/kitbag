@@ -12,20 +12,24 @@ import { manifest, tool } from './catalogue.test-helper.ts';
 import {
   addsHomeTile,
   addsToMetronome,
+  dependentsOf,
   DOWNLOAD_OFFER,
   downloadOffer,
   findTool,
   installedHomeTile,
+  installWithRequirementsBytes,
   isBrokenInstall,
   isInstalled,
   isListed,
   isOnPhone,
   isRefusedToLoad,
   isStopped,
+  missingRequirements,
   onToolIds,
   toolCounts,
   toolDataUsage,
   toolSections,
+  unavailableRequirements,
 } from './catalogue.ts';
 
 const BUILT = ['metronome', 'tuner'];
@@ -397,4 +401,63 @@ it('finds a tool in the catalogue by id', () => {
   expect(findTool(MIXED, 'chords')?.toolId).toBe('chords');
   expect(findTool(MIXED, 'nope')).toBeUndefined();
   expect(findTool(null, 'chords')).toBeUndefined();
+});
+
+describe('tool requirements', () => {
+  const NEEDS = ['metronome', 'drone', 'chords', 'gone', 'delisted', 'broken'];
+  const needy = { ...tool('looper'), sizeBytes: 5000, requires: NEEDS };
+  const REQUIRED = catalogue([
+    needy,
+    tool('drone', '1.0.2'),
+    { ...tool('chords'), sizeBytes: 700 },
+    { ...tool('delisted'), version: null },
+    {
+      ...tool('broken', '1.0.0'),
+      sizeBytes: 300,
+      installedProblem: KB_TOOL_REJECTION.manifest,
+    },
+  ]);
+
+  it('is missing when neither built in nor installed, in the order required', () => {
+    expect(missingRequirements(REQUIRED, needy, BUILT)).toEqual([
+      'chords',
+      'gone',
+      'delisted',
+      'broken',
+    ]);
+  });
+
+  it('is unavailable when missing and not listed in the index', () => {
+    expect(unavailableRequirements(REQUIRED, needy, BUILT)).toEqual([
+      'gone',
+      'delisted',
+    ]);
+  });
+
+  it('is nothing for a tool that requires nothing', () => {
+    expect(missingRequirements(REQUIRED, tool('chords'), BUILT)).toEqual([]);
+  });
+
+  it('adds the download size of each missing requirement to the tool', () => {
+    expect(installWithRequirementsBytes(REQUIRED, needy, BUILT)).toBe(
+      5000 + 700 + 300,
+    );
+  });
+
+  it('counts as dependents only installed tools whose manifest requires it', () => {
+    const requiresDrone = manifest({ requires: ['drone'] });
+    const dependents = catalogue([
+      { ...tool('looper', '1.0.0'), installedManifest: requiresDrone },
+      { ...tool('listed'), requires: ['drone'] },
+      {
+        ...tool('broken', '1.0.0'),
+        installedManifest: requiresDrone,
+        installedProblem: KB_TOOL_REJECTION.manifest,
+      },
+      { ...tool('other', '1.0.0'), installedManifest: manifest() },
+    ]);
+    expect(dependentsOf(dependents, 'drone').map((t) => t.toolId)).toEqual([
+      'looper',
+    ]);
+  });
 });

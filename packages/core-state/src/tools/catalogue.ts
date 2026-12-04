@@ -181,3 +181,48 @@ export function findTool(
 ): ToolCatalogueTool | undefined {
   return catalogue?.tools.find((tool) => tool.toolId === toolId);
 }
+
+export function missingRequirements(
+  catalogue: ToolCatalogue | null,
+  tool: ToolCatalogueTool,
+  builtIds: readonly string[],
+): readonly string[] {
+  return tool.requires.filter((toolId) => {
+    if (builtIds.includes(toolId)) return false;
+    const required = findTool(catalogue, toolId);
+    return required === undefined || !isInstalled(required);
+  });
+}
+
+export function unavailableRequirements(
+  catalogue: ToolCatalogue | null,
+  tool: ToolCatalogueTool,
+  builtIds: readonly string[],
+): readonly string[] {
+  return missingRequirements(catalogue, tool, builtIds).filter((toolId) => {
+    const required = findTool(catalogue, toolId);
+    return required === undefined || !isListed(required);
+  });
+}
+
+export function dependentsOf(
+  catalogue: ToolCatalogue | null,
+  toolId: string,
+): readonly ToolCatalogueTool[] {
+  return (catalogue?.tools ?? []).filter(
+    (tool) =>
+      isInstalled(tool) &&
+      (tool.installedManifest?.requires.includes(toolId) ?? false),
+  );
+}
+
+export function installWithRequirementsBytes(
+  catalogue: ToolCatalogue | null,
+  tool: ToolCatalogueTool,
+  builtIds: readonly string[],
+): number {
+  return missingRequirements(catalogue, tool, builtIds).reduce(
+    (sum, toolId) => sum + (findTool(catalogue, toolId)?.sizeBytes ?? 0),
+    tool.sizeBytes,
+  );
+}

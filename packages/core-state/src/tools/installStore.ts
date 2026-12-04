@@ -10,6 +10,10 @@ import {
 import { configuredStore, type StoreAccess } from '../configuredStore.ts';
 import { toolDataUsage, type ToolDataUsageById } from './catalogue.ts';
 import { createToolInstaller } from './installer.ts';
+import { createRequirementInstaller } from './installRequirements.ts';
+import { INSTALL_START, type InstallStart } from './installStart.ts';
+
+export { INSTALL_START, type InstallStart } from './installStart.ts';
 
 export type ToolJob = Pick<
   ToolInstallUpdate,
@@ -21,17 +25,10 @@ export type ToolJob = Pick<
   | 'freeBytes'
 >;
 
-export const INSTALL_START = {
-  started: 'started',
-  optIn: 'optIn',
-  busy: 'busy',
-} as const;
-
-export type InstallStart = (typeof INSTALL_START)[keyof typeof INSTALL_START];
-
 export interface ToolInstallRuntime {
   readonly native: NativeToolInstaller;
   readonly toolData: ToolDataRepository;
+  readonly builtIds?: readonly string[];
   readonly now?: () => number;
 }
 
@@ -81,6 +78,8 @@ const EMPTY_CATALOGUE: ToolCatalogue = {
   highWaterProblem: null,
   tools: [],
 };
+
+const NOTHING_BUILT: readonly string[] = [];
 
 const NO_INSTALLER: ToolInstallRuntime = {
   native: {
@@ -140,7 +139,12 @@ function withoutJob(
 }
 
 function init(
-  { native, toolData, now = Date.now }: ToolInstallRuntime,
+  {
+    native,
+    toolData,
+    builtIds = NOTHING_BUILT,
+    now = Date.now,
+  }: ToolInstallRuntime,
   { getState, setState }: StoreAccess<ToolInstallStore>,
 ): ToolInstallStore {
   const installer = createToolInstaller({ native, toolData });
@@ -197,18 +201,6 @@ function init(
     void readAgain();
   };
 
-  native.onUpdate((update) => {
-    const shown = getState().jobs[update.toolId];
-    if (TERMINAL.has(update.stage)) {
-      finish(update);
-      return;
-    }
-    if (shown !== undefined && TERMINAL.has(shown.stage)) return;
-    const sinceShown = now() - (shownAt.get(update.toolId) ?? 0);
-    if (shown === undefined || movedEnough(shown, update, sinceShown))
-      setJob(update.toolId, jobOf(update));
-  });
-
   const restore = (toolId: string, before: ToolJob | undefined) => {
     if (getState().jobs[toolId] !== STARTING) return;
     if (before === undefined) dropJob(toolId);
@@ -224,10 +216,7 @@ function init(
     return installer.install(toolId);
   };
 
-  const install = async (toolId: string): Promise<InstallStart> => {
-    const downloads = await native.downloads();
-    setState({ downloads });
-    if (downloads !== KB_TOOL_DOWNLOADS.on) return INSTALL_START.optIn;
+  const startOne = async (toolId: string): Promise<InstallStart> => {
     const before = getState().jobs[toolId];
     setJob(toolId, STARTING);
     try {
@@ -240,6 +229,51 @@ function init(
     restore(toolId, before);
     return INSTALL_START.busy;
   };
+
+  const requirements = createRequirementInstaller({
+    builtIds,
+    catalogue: async () => {
+      await refresh();
+      return getState().catalogue;
+    },
+    start: startOne,
+    hold: (toolId) => {
+      const before = getState().jobs[toolId];
+      setJob(toolId, STARTING);
+      return () => {
+        restore(toolId, before);
+      };
+    },
+    drop: dropJob,
+    fail: (toolId, update) => {
+      setJob(toolId, jobOf(update));
+    },
+    cancel: installer.cancel,
+  });
+
+  const install = async (toolId: string): Promise<InstallStart> => {
+    const downloads = await native.downloads();
+    setState({ downloads });
+    if (downloads !== KB_TOOL_DOWNLOADS.on) return INSTALL_START.optIn;
+    return requirements.install(toolId);
+  };
+
+  const cancel = (toolId: string) => {
+    if (!requirements.cancel(toolId)) installer.cancel(toolId);
+  };
+
+  native.onUpdate((update) => {
+    const shown = getState().jobs[update.toolId];
+    if (TERMINAL.has(update.stage)) {
+      finish(update);
+      requirements.settle(update);
+      return;
+    }
+    if (shown !== undefined && TERMINAL.has(shown.stage)) return;
+    const sinceShown = now() - (shownAt.get(update.toolId) ?? 0);
+    if (shown === undefined || movedEnough(shown, update, sinceShown))
+      setJob(update.toolId, jobOf(update));
+  });
 
   return {
     downloads: null,
@@ -257,7 +291,7 @@ function init(
       setState({ downloads: KB_TOOL_DOWNLOADS.off });
     },
     install,
-    cancel: installer.cancel,
+    cancel,
     remove: async (toolId, options) => {
       await installer.remove(toolId, options);
       dropJob(toolId);
