@@ -15,6 +15,7 @@ import { ToolFailureScreen } from './ToolFailureScreen.tsx';
 interface ToolErrorBoundaryProps {
   readonly toolId: string;
   readonly screen: PluginScreen;
+  readonly name?: string;
 }
 
 interface ToolErrorBoundaryState {
@@ -48,10 +49,14 @@ export class ToolErrorBoundary extends Component<
   }
 
   override render(): ReactNode {
-    const { toolId, screen } = this.props;
+    const { toolId, screen, name } = this.props;
     if (this.state.crashed)
       return (
-        <ToolFailureScreen toolId={toolId} failure={TOOL_FAILURE.stopped} />
+        <ToolFailureScreen
+          toolId={toolId}
+          failure={TOOL_FAILURE.stopped}
+          name={name}
+        />
       );
     return (
       <>

@@ -59,6 +59,7 @@ const useStyles = createThemedStyles((theme) => ({
 export interface ToolFailureScreenProps {
   readonly toolId: string;
   readonly failure: ToolFailure;
+  readonly name?: string | undefined;
 }
 
 function turnOff(toolId: string): void {
@@ -136,7 +137,11 @@ function FailureDock({
   );
 }
 
-export function ToolFailureScreen({ toolId, failure }: ToolFailureScreenProps) {
+export function ToolFailureScreen({
+  toolId,
+  failure,
+  name: knownName,
+}: ToolFailureScreenProps) {
   const styles = useStyles();
   const shared = useToolScreenStyles();
   const catalogue = useToolInstall((s) => s.catalogue);
@@ -152,7 +157,7 @@ export function ToolFailureScreen({ toolId, failure }: ToolFailureScreenProps) {
     openToolPage(toolId);
   }, [openToolPage, toolId]);
   const tool = findTool(catalogue, toolId);
-  const name = tool === undefined ? toolId : toolName(tool);
+  const name = tool === undefined ? (knownName ?? toolId) : toolName(tool);
   const summary = tool === undefined ? null : toolSummary(tool);
   const text = failureText(failure, {
     name,

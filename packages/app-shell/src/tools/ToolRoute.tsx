@@ -104,7 +104,12 @@ function CompiledToolRoute({ plugin }: { readonly plugin: ToolPlugin }) {
 
   if (screen === undefined) return <HomeRedirect />;
   return (
-    <ToolErrorBoundary key={plugin.id} toolId={plugin.id} screen={screen} />
+    <ToolErrorBoundary
+      key={plugin.id}
+      toolId={plugin.id}
+      screen={screen}
+      name={plugin.name}
+    />
   );
 }
 
