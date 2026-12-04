@@ -1,10 +1,15 @@
 /* eslint-disable @typescript-eslint/no-deprecated */
+import type { DroneAbsent } from '@kitbag/core-plugin-api';
 import { getToolsStore } from '@kitbag/core-state';
 import { act, createElement, useState } from 'react';
 import { create, type ReactTestRenderer } from 'react-test-renderer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useTrainerDrone, type TrainerDroneWiring } from './useTrainerDrone.ts';
+import {
+  useDroneAbsent,
+  useTrainerDrone,
+  type TrainerDroneWiring,
+} from './useTrainerDrone.ts';
 
 const router = vi.hoisted(() => ({
   canGoBack: vi.fn(() => true),
@@ -40,6 +45,13 @@ function Probe() {
   return createElement(Child, { key: wiring.key });
 }
 
+const reported: (DroneAbsent | null)[] = [];
+
+function AbsentProbe() {
+  reported.push(useDroneAbsent());
+  return null;
+}
+
 let mounted: ReactTestRenderer | undefined;
 
 function mount(): void {
@@ -65,6 +77,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   child.wiring = [];
   child.mounts = 0;
+  reported.length = 0;
   getToolsStore().getState().setOff(['drone']);
 });
 
@@ -95,5 +108,20 @@ describe('useTrainerDrone', () => {
     expect(router.push).not.toHaveBeenCalled();
     expect(router.replace).not.toHaveBeenCalled();
     expect(child.mounts).toBe(2);
+  });
+});
+
+describe('useDroneAbsent', () => {
+  it('offers to turn a switched-off Drone on, then reports it available', () => {
+    act(() => {
+      mounted = create(createElement(AbsentProbe));
+    });
+    const absent = reported.at(-1);
+    expect(absent?.absence).toBe('switchedOff');
+    act(() => {
+      absent?.onAction();
+    });
+    expect(getToolsStore().getState().off).not.toContain('drone');
+    expect(reported.at(-1)).toBeNull();
   });
 });

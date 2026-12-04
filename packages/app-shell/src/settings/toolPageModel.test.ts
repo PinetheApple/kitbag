@@ -13,8 +13,14 @@ import {
 } from '@kitbag/core-state';
 import { describe, expect, it } from 'vitest';
 
-import { catalogueTool } from './catalogueTool.test-helper.ts';
-import { INSTALLED_CARD, PAGE_DOCK, toolPageModel } from './toolPageModel.ts';
+import { catalogue, catalogueTool } from './catalogueTool.test-helper.ts';
+import {
+  INSTALLED_CARD,
+  NEED_STATE,
+  needRows,
+  PAGE_DOCK,
+  toolPageModel,
+} from './toolPageModel.ts';
 
 const ON = KB_TOOL_DOWNLOADS.on;
 const STAGE = KB_TOOL_INSTALL_STAGE;
@@ -56,6 +62,11 @@ describe('tool page frames', () => {
       card: null,
       dock: PAGE_DOCK.install,
       keptData: null,
+      needs: [],
+      requirement: null,
+      dockJob: undefined,
+      toInstall: [],
+      installBytes: 1_600_000,
     });
   });
 
@@ -133,6 +144,11 @@ describe('tool page frames', () => {
       card: null,
       dock: PAGE_DOCK.remove,
       keptData: null,
+      needs: [],
+      requirement: null,
+      dockJob: undefined,
+      toInstall: [],
+      installBytes: 1_600_000,
     });
   });
 
@@ -142,6 +158,11 @@ describe('tool page frames', () => {
       card: null,
       dock: PAGE_DOCK.reinstall,
       keptData: null,
+      needs: [],
+      requirement: null,
+      dockJob: undefined,
+      toInstall: [],
+      installBytes: 1_600_000,
     });
   });
 
@@ -175,6 +196,11 @@ describe('tool page frames', () => {
       card: null,
       dock: PAGE_DOCK.remove,
       keptData: null,
+      needs: [],
+      requirement: null,
+      dockJob: undefined,
+      toInstall: [],
+      installBytes: 1_600_000,
     });
   });
 
@@ -193,5 +219,194 @@ describe('tool page frames', () => {
 
   it('shows the data a removed tool left behind (6e)', () => {
     expect(toolPageModel(TOOL, undefined, ON, KEPT).keptData).toBe(KEPT);
+  });
+});
+
+const TRAINER = catalogueTool('intonation', {
+  name: 'Intonation trainer',
+  sizeBytes: 1_200_000,
+  requires: ['drone'],
+});
+const DRONE = catalogueTool('drone', {
+  name: 'Drone',
+  icon: 'sound',
+  sizeBytes: 1_100_000,
+  hasHomeTile: true,
+});
+const RECORDER = catalogueTool('recorder', {
+  name: 'Practice recorder',
+  sizeBytes: 1_600_000,
+});
+const DRONE_ON_PHONE: ToolCatalogueTool = {
+  ...DRONE,
+  installedVersion: '1.0.0',
+  installedBytes: 3_000_000,
+};
+const TANPURA = catalogueTool('tanpura', {
+  name: 'Tanpura',
+  sizeBytes: 900_000,
+});
+const DRONE_NEEDS_TANPURA = { ...DRONE, requires: [TANPURA.toolId] };
+const NO_JOBS = {};
+
+function trainerPage(
+  needs: ReturnType<typeof needRows>,
+  trainerJob?: ToolJob,
+  downloads: KB_TOOL_DOWNLOADS = ON,
+) {
+  return toolPageModel(TRAINER, trainerJob, downloads, NO_TOOL_DATA, needs);
+}
+
+describe('a tool that needs another tool', () => {
+  it('lists a missing requirement and offers to install both (3c)', () => {
+    const needs = needRows(catalogue(TRAINER, [DRONE]), TRAINER, [], NO_JOBS);
+    expect(needs).toEqual([
+      expect.objectContaining({
+        toolId: 'drone',
+        name: 'Drone',
+        state: NEED_STATE.missing,
+        sizeBytes: 1_100_000,
+        hasTile: true,
+      }),
+    ]);
+    expect(trainerPage(needs)).toMatchObject({
+      dock: PAGE_DOCK.install,
+      needs,
+      requirement: null,
+      toInstall: needs,
+      installBytes: 2_300_000,
+    });
+  });
+
+  it('shows the requirement downloading in the dock while it installs first (C1)', () => {
+    const droneJob = job(STAGE.downloading);
+    const jobs = { drone: droneJob, intonation: job(STAGE.downloading) };
+    const needs = needRows(catalogue(TRAINER, [DRONE]), TRAINER, [], jobs);
+    const page = trainerPage(needs, jobs.intonation);
+    expect(needs[0]).toMatchObject({
+      state: NEED_STATE.running,
+      job: droneJob,
+    });
+    expect(page.dock).toBe(PAGE_DOCK.downloading);
+    expect(page.requirement).toBe(needs[0]);
+    expect(page.dockJob).toBe(droneJob);
+  });
+
+  it('follows the requirement into its check (C1)', () => {
+    const jobs = { drone: job(STAGE.checking) };
+    const needs = needRows(catalogue(TRAINER, [DRONE]), TRAINER, [], jobs);
+    expect(trainerPage(needs, job(STAGE.downloading)).dock).toBe(
+      PAGE_DOCK.checking,
+    );
+  });
+
+  it('leaves a requirement installing on its own out of an idle page', () => {
+    const jobs = { drone: job(STAGE.downloading) };
+    const needs = needRows(catalogue(TRAINER, [DRONE]), TRAINER, [], jobs);
+    expect(trainerPage(needs)).toMatchObject({
+      dock: PAGE_DOCK.install,
+      requirement: null,
+      toInstall: [],
+      installBytes: 1_200_000,
+    });
+  });
+
+  it('counts a requirement whose install just ended as on this phone', () => {
+    const jobs = { drone: job(STAGE.installed) };
+    const needs = needRows(catalogue(TRAINER, [DRONE]), TRAINER, [], jobs);
+    expect(needs[0]?.state).toBe(NEED_STATE.onPhone);
+    expect(trainerPage(needs)).toMatchObject({
+      toInstall: [],
+      installBytes: 1_200_000,
+    });
+  });
+
+  it('lists the requirement of a requirement first, and installs all three', () => {
+    const tools = catalogue(TRAINER, [DRONE_NEEDS_TANPURA, TANPURA]);
+    const needs = needRows(tools, TRAINER, [], NO_JOBS);
+    expect(needs.map((need) => [need.name, need.state])).toEqual([
+      ['Tanpura', NEED_STATE.missing],
+      ['Drone', NEED_STATE.missing],
+    ]);
+    expect(trainerPage(needs)).toMatchObject({
+      dock: PAGE_DOCK.install,
+      installBytes: 3_200_000,
+    });
+    expect(trainerPage(needs).toInstall).toHaveLength(2);
+  });
+
+  it('turns Install off when a requirement of a requirement is not available', () => {
+    const unlisted = { ...TANPURA, version: null };
+    const tools = catalogue(TRAINER, [DRONE_NEEDS_TANPURA, unlisted]);
+    const needs = needRows(tools, TRAINER, [], NO_JOBS);
+    expect(needs.map((need) => [need.name, need.state])).toEqual([
+      ['Tanpura', NEED_STATE.unavailable],
+      ['Drone', NEED_STATE.missing],
+    ]);
+    expect(trainerPage(needs).dock).toBe(PAGE_DOCK.unavailable);
+  });
+
+  it('says a requirement already installed is on this phone (C2)', () => {
+    const needs = needRows(
+      catalogue(TRAINER, [DRONE_ON_PHONE]),
+      TRAINER,
+      [],
+      NO_JOBS,
+    );
+    expect(needs[0]?.state).toBe(NEED_STATE.onPhone);
+    expect(trainerPage(needs).dock).toBe(PAGE_DOCK.install);
+  });
+
+  it('names a built-in requirement the index does not list, as on this phone (C2)', () => {
+    const built = [{ id: 'drone', name: 'Drone', icon: 'sound' as const }];
+    expect(
+      needRows(catalogue(TRAINER), TRAINER, built, NO_JOBS)[0],
+    ).toMatchObject({
+      name: 'Drone',
+      icon: 'sound',
+      state: NEED_STATE.onPhone,
+    });
+  });
+
+  it('disables Install while a requirement is not available (C3)', () => {
+    const unlisted = { ...DRONE, version: null };
+    const needs = needRows(
+      catalogue(TRAINER, [unlisted]),
+      TRAINER,
+      [],
+      NO_JOBS,
+    );
+    expect(needs[0]?.state).toBe(NEED_STATE.unavailable);
+    expect(trainerPage(needs).dock).toBe(PAGE_DOCK.unavailable);
+  });
+
+  it('still asks for downloads first when a requirement is not available', () => {
+    const needs = needRows(catalogue(TRAINER), TRAINER, [], NO_JOBS);
+    expect(needs[0]?.state).toBe(NEED_STATE.unavailable);
+    expect(trainerPage(needs, undefined, KB_TOOL_DOWNLOADS.off).dock).toBe(
+      PAGE_DOCK.optIn,
+    );
+  });
+
+  it('lists every missing requirement (C4)', () => {
+    const ear = { ...TRAINER, requires: ['drone', 'recorder'] };
+    const needs = needRows(catalogue(ear, [DRONE, RECORDER]), ear, [], NO_JOBS);
+    expect(needs.map((need) => [need.name, need.state])).toEqual([
+      ['Drone', NEED_STATE.missing],
+      ['Practice recorder', NEED_STATE.missing],
+    ]);
+  });
+
+  it('drops the Needs section once the tool is installed', () => {
+    const needs = needRows(catalogue(TRAINER, [DRONE]), TRAINER, [], NO_JOBS);
+    expect(
+      toolPageModel(
+        { ...TRAINER, installedVersion: '1.0.0', installedBytes: 1 },
+        undefined,
+        ON,
+        NO_TOOL_DATA,
+        needs,
+      ).needs,
+    ).toEqual([]);
   });
 });

@@ -1,7 +1,6 @@
-export interface ScreenInsets {
-  readonly top: number;
-  readonly bottom: number;
-}
+import type { ScreenInsets } from '@kitbag/core-plugin-api';
+
+export type { ScreenInsets };
 
 export interface ScreenFrameInsets {
   readonly paddingTop: number;

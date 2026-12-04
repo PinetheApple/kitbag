@@ -3,6 +3,7 @@ import {
   KB_ACCENT,
   KB_COUNT_IN_BARS,
   KB_SOUND_NAMES,
+  KB_SUBDIVISION_BOUNDS,
 } from '@kitbag/core-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -241,5 +242,49 @@ describe("the standalone's values back on the engine", () => {
     expect(stems.getState().click).toBe(true);
     expect(fake.standalone.commands.setSounds).not.toHaveBeenCalled();
     expect(fake.standalone.commands.setAccent).not.toHaveBeenCalled();
+  });
+});
+
+describe("a song's click beside a Metronome set to sixteenths and bar mute", () => {
+  const SIXTEENTHS = 4;
+  const MUTE = { enabled: true, playBars: 2, muteBars: 1 };
+
+  async function songBesideSixteenths() {
+    const fake = fakeSongRuntime(songRecord());
+    const standalone = fake.standalone.store.getState();
+    standalone.setSubdivision(SIXTEENTHS);
+    standalone.setBarMute(MUTE);
+    const store = songStore(fake);
+    await store.getState().open(SONG_ID, BARS).loaded;
+    vi.clearAllMocks();
+    return { fake, metronome: fake.standalone, store };
+  }
+
+  it('plays quarters with no bar mute', async () => {
+    const { fake, metronome, store } = await songBesideSixteenths();
+    await store.getState().toggleClick();
+    const { setSubdivision, setBarMute } = metronome.commands;
+    expect(setSubdivision).toHaveBeenLastCalledWith(KB_SUBDIVISION_BOUNDS.min);
+    expect(setBarMute.mock.lastCall?.[0]).toBe(false);
+    const [started] = fake.commands.metronomeStart.mock.invocationCallOrder;
+    expect(setSubdivision.mock.invocationCallOrder[0]).toBeLessThan(
+      started ?? 0,
+    );
+    expect(setBarMute.mock.invocationCallOrder[0]).toBeLessThan(started ?? 0);
+  });
+
+  it("puts the Metronome's subdivision and bar mute back after click off", async () => {
+    const { metronome, store } = await songBesideSixteenths();
+    await store.getState().toggleClick();
+    vi.clearAllMocks();
+    await store.getState().toggleClick();
+    expect(metronome.commands.setSubdivision).toHaveBeenLastCalledWith(
+      SIXTEENTHS,
+    );
+    expect(metronome.commands.setBarMute).toHaveBeenLastCalledWith(
+      MUTE.enabled,
+      MUTE.playBars,
+      MUTE.muteBars,
+    );
   });
 });
