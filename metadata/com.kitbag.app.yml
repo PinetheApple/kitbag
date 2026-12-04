@@ -34,8 +34,8 @@ Builds:
     versionCode: 17600
     commit: caa44d52e9fcb345ca740f2caaf404e54f96e54f
     subdir: packages/app-shell/android
-    # Tools compiled in, no download code. build.gradle points this flavour's release
-    # bundle task at metro.fdroid.config.js, so the recipe sets no Metro env of its own.
+    # build.gradle points this flavour's release bundle task at metro.fdroid.config.js,
+    # so the recipe sets no Metro env of its own.
     gradle:
       - fdroid
     gradleprops:
