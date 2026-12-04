@@ -1,0 +1,1 @@
+• Deleting the selected custom tuning now switches the Tuner to the instrument's default tuning straight away.
