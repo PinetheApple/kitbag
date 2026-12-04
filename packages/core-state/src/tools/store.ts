@@ -4,12 +4,14 @@ export interface ToolsPersistence {
   readonly load: () => readonly string[];
   readonly loadFor: (toolIds: readonly string[]) => readonly string[];
   readonly save: (off: readonly string[]) => void;
+  readonly storedSwitch?: (toolId: string) => string | undefined;
 }
 
 export interface ToolsStore {
   readonly off: readonly string[];
   readonly setOff: (off: readonly string[]) => void;
   readonly loadSwitches: (toolIds: readonly string[]) => void;
+  readonly storedSwitch: (toolId: string) => string | undefined;
 }
 
 const tools = persistedStore<ToolsPersistence, ToolsStore>(
@@ -19,6 +21,7 @@ const tools = persistedStore<ToolsPersistence, ToolsStore>(
     const loaded = new Set<string>();
     return {
       off: persistence.load(),
+      storedSwitch: (toolId) => persistence.storedSwitch?.(toolId),
       setOff: (off) => {
         const before = getState().off;
         for (const toolId of [...before, ...off])

@@ -34,7 +34,8 @@ import { useOneLineFit } from '../useOneLineFit.tsx';
 import { InlineIcon } from './IconGlyph.tsx';
 
 // An upcoming tool is shown but cannot open: there is nothing behind it yet.
-export type ToolStatus = 'ready' | 'upcoming';
+// An absent one was used before and opens its page to install it again.
+export type ToolStatus = 'ready' | 'upcoming' | 'absent';
 
 const TILE_TITLE_FLOOR = textRoles.tileTitle.size * homeTile.titleMinScale;
 
@@ -77,6 +78,9 @@ const useStyles = createThemedStyles((theme) => ({
   },
   upcoming: {
     opacity: opacity.upcoming,
+  },
+  absentSubtext: {
+    color: theme.color.amberInk,
   },
   row: {
     flexDirection: 'row',
@@ -182,6 +186,7 @@ export function ToolTile({
       ? titleFit.style
       : cappedTitleStyle(titleFit.style, titleSizeCap);
   const upcoming = status === 'upcoming';
+  const absent = status === 'absent';
   return (
     <Pressable
       accessibilityRole="button"
@@ -192,8 +197,14 @@ export function ToolTile({
       onLongPress={onLongPress}
       style={[styles.tile, upcoming && styles.upcoming]}
     >
-      <Glyph name={icon} style={styles.tileGlyph} />
-      <View style={styles.tileTitleBox} onLayout={titleFit.onAvailableLayout}>
+      <Glyph
+        name={icon}
+        style={[styles.tileGlyph, absent && styles.upcoming]}
+      />
+      <View
+        style={[styles.tileTitleBox, absent && styles.upcoming]}
+        onLayout={titleFit.onAvailableLayout}
+      >
         {titleFit.measurer}
         <Text
           style={[styles.tileTitle, titleStyle]}
@@ -204,7 +215,9 @@ export function ToolTile({
         </Text>
       </View>
       {subtext === undefined ? null : (
-        <Text style={styles.tileSubtext}>{subtext}</Text>
+        <Text style={[styles.tileSubtext, absent && styles.absentSubtext]}>
+          {subtext}
+        </Text>
       )}
     </Pressable>
   );

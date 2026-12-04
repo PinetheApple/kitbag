@@ -47,12 +47,15 @@ import {
   DELETE_DATA,
   DETAILS_LABEL,
   DOWNLOAD_SIZE_LABEL,
+  DATA_KEPT_BADGE,
   INSTALLED_BADGE,
   itemCount,
+  keptBody,
   KEPT_BRINGS_BACK,
   KEPT_LABEL,
   NEEDS_LABEL,
   needDetail,
+  needsInstallingTitle,
   needTone,
   ON_LABEL,
   ON_THIS_PHONE_LABEL,
@@ -78,6 +81,13 @@ import {
 const useStyles = createThemedStyles((theme) => ({
   hero: { flexDirection: 'row', alignItems: 'center', gap: space.sectionGap },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space.chipGap },
+  keptRow: { flexDirection: 'row', alignItems: 'center', gap: space.chipGap },
+  keptText: {
+    ...textStyle(textRoles.fieldLabel),
+    color: theme.color.text,
+    flexShrink: 1,
+  },
+  keptTitle: textStyle(textRoles.bannerEmphasis),
   cardTitle: {
     ...textStyle(textRoles.rowTitle),
     lineHeight: rowLineHeight.title,
@@ -122,6 +132,7 @@ interface StatusBadge {
 interface BadgeState {
   readonly installed: boolean;
   readonly stopped: boolean;
+  readonly kept: boolean;
 }
 
 function statusBadge(
@@ -167,9 +178,33 @@ function Hero({
       <RowIcon icon={catalogueToolIcon(tool)} />
       <View style={styles.badges}>
         <StatusBadges tool={tool} state={state} />
+        {state.kept ? <Badge tone="success" label={DATA_KEPT_BADGE} /> : null}
         {addsToMetronome(tool) ? <Badge label={ADDS_TO_METRONOME} /> : null}
       </View>
     </View>
+  );
+}
+
+function KeptCard({
+  name,
+  data,
+}: {
+  readonly name: string;
+  readonly data: ToolDataUsage;
+}) {
+  const styles = useStyles();
+  const title = needsInstallingTitle(name);
+  const body = keptBody(name, data.items);
+  return (
+    <Card emphasis="active" activeLabel={`${title} ${body}`}>
+      <View style={styles.keptRow}>
+        <Icon name="info" size="control" color="text" />
+        <Text style={styles.keptText}>
+          <Text style={styles.keptTitle}>{title}</Text>
+          {` ${body}`}
+        </Text>
+      </View>
+    </Card>
   );
 }
 
@@ -349,7 +384,17 @@ export function PageBody({
           onHome={installedHomeTile(tool) !== null}
         />
       )}
-      <Hero tool={tool} state={{ installed: model.installed, stopped }} />
+      {model.card === null && model.keptData !== null ? (
+        <KeptCard name={toolName(tool)} data={model.keptData} />
+      ) : null}
+      <Hero
+        tool={tool}
+        state={{
+          installed: model.installed,
+          stopped,
+          kept: model.keptData !== null,
+        }}
+      />
       {summary === null ? null : <Text style={shared.body}>{summary}</Text>}
       <Needs needs={model.needs} />
       {isInstalled(tool) ? (

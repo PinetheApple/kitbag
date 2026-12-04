@@ -65,5 +65,7 @@ export function toolsPersistence(
     save(off);
     return off;
   };
-  return { load, loadFor: offAmong, save };
+  const storedSwitch = (toolId: string) =>
+    switches.get(toolId)?.read() ?? stored(toolEnabledKey(toolId)).read();
+  return { load, loadFor: offAmong, save, storedSwitch };
 }

@@ -101,6 +101,8 @@ const storeState = vi.hoisted(() => ({
   arrange: () => undefined,
   off: [] as string[],
   catalogue: null as ToolCatalogue | null,
+  data: {},
+  storedSwitch: () => undefined,
   stopped: [] as string[],
   diedLoading: [] as string[],
   loaded: true,
@@ -582,5 +584,47 @@ describe('HomeScreen and the tool update check', () => {
     });
 
     expect(statusCheck).not.toHaveBeenCalled();
+  });
+});
+
+describe('HomeScreen with a tool the user had that is not installed', () => {
+  const KEPT_ID = 'chords';
+
+  afterEach(() => {
+    Object.assign(storeState, {
+      catalogue: null,
+      data: {},
+      storedSwitch: () => undefined,
+    });
+  });
+
+  const keptTile = () => {
+    storeState.catalogue = {
+      hostVersionName: null,
+      indexProblem: null,
+      highWaterProblem: null,
+      tools: [catalogueTool(KEPT_ID)],
+    };
+    Object.assign(storeState, {
+      data: { [KEPT_ID]: { bytes: 40, items: 3 } },
+      storedSwitch: (toolId: string) =>
+        toolId === KEPT_ID ? 'true' : undefined,
+    });
+    home.tiles.length = 0;
+    renderRecorded(createElement(HomeScreen));
+    return (home.tiles[0] ?? []).find((tile) => tile.id === KEPT_ID);
+  };
+
+  it('keeps its tile, marked install to open with its data count', () => {
+    expect(keptTile()?.subtext).toBe('Install to open · 3 items kept');
+  });
+
+  it("opens the tool's page from the tile", () => {
+    const tile = keptTile();
+    home.push.mockClear();
+    tile?.onPress?.();
+    expect(home.push.mock.calls).toEqual([
+      [{ pathname: '/settings/tools/[id]', params: { id: KEPT_ID } }],
+    ]);
   });
 });

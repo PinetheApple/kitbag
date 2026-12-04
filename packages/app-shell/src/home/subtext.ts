@@ -7,15 +7,18 @@ import {
   HISTORY_GROUPING,
   type DownloadOffer,
   type LibrarySummary,
+  type ToolDataUsage,
 } from '@kitbag/core-state';
 
 import { daysAgoText, weekdayDate } from '../dates.ts';
 import { SEPARATOR } from '../settings/separator.ts';
+import { itemCount } from '../settings/toolPageText.ts';
 import { joined, toDownload, toolName } from '../settings/toolsText.ts';
 
 import { SONG_NOUNS, STEM_SONG_NOUNS, TOOL_NOUNS } from '../nouns.ts';
 
 export const UPCOMING_SUBTEXT = 'Coming soon';
+export const INSTALL_TO_OPEN = 'Install to open';
 export const MORE_TOOLS_TITLE = 'More tools';
 export const MORE_TOOLS_HINT = 'To make one a Home tile, tap Edit on Home.';
 export const DOWNLOADS_SOURCE_HINT =
@@ -116,4 +119,10 @@ export function practiceTileSubtext(
   if (latest === undefined) return NO_PRACTICE_SUBTEXT;
   const day = daysAgoText(latest.start, now) ?? weekdayDate(latest.start);
   return `${day} ${SEPARATOR} ${formatClockSeconds(latest.totalSeconds)}`;
+}
+
+export function installToOpenSubtext(kept: ToolDataUsage): string {
+  return kept.items === 0
+    ? INSTALL_TO_OPEN
+    : joined(INSTALL_TO_OPEN, `${itemCount(kept.items)} kept`);
 }

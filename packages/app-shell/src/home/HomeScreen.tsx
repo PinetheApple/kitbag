@@ -41,6 +41,7 @@ import {
   type HomeToolEntry,
 } from './registry.ts';
 import {
+  installToOpenSubtext,
   metronomeResumeSubtitle,
   metronomeTileSubtext,
   moreToolsSubtext,
@@ -163,10 +164,16 @@ export function HomeScreen() {
       router.push(href);
     };
   };
-  const open = (tool: HomeToolEntry) =>
-    hasHomeTile(tool) ? openBuilt(tool) : undefined;
+  const openPage = (toolId: string) => () => {
+    openToolPage(toolId);
+  };
+  const open = (tool: HomeToolEntry) => {
+    if (tool.kept !== undefined) return openPage(tool.id);
+    return hasHomeTile(tool) ? openBuilt(tool) : undefined;
+  };
 
   const subtextOf = (tool: HomeToolEntry) =>
+    (tool.kept === undefined ? undefined : installToOpenSubtext(tool.kept)) ??
     liveText[tool.id]?.tile ??
     tool.summary ??
     (hasHomeTile(tool) ? undefined : UPCOMING_SUBTEXT);

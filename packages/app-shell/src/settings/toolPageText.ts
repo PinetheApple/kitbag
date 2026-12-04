@@ -21,6 +21,7 @@ import {
 import { joined, NOT_INSTALLED } from './toolsText.ts';
 
 export const INSTALLED_BADGE = 'Installed';
+export const DATA_KEPT_BADGE = 'Data kept';
 export const ON_THIS_PHONE_LABEL = 'On this phone';
 export const DETAILS_LABEL = 'Details';
 export const KEPT_LABEL = 'Kept from before';
@@ -78,6 +79,15 @@ function clauses(parts: readonly string[]): string {
 
 export function itemCount(items: number): string {
   return countLabel(items, 'item', 'items');
+}
+
+export function needsInstallingTitle(name: string): string {
+  return `${name} needs installing`;
+}
+
+export function keptBody(name: string, items: number): string {
+  const one = items === 1;
+  return `Your ${itemCount(items)} ${one ? 'is' : 'are'} kept. Install ${name} to open ${one ? 'it' : 'them'} again.`;
 }
 
 export function dataValue(data: ToolDataUsage): string {
