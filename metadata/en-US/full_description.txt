@@ -38,4 +38,6 @@ Settings
 
 Not in this build: play-along with other apps.
 
+Every tool is built in; this app downloads no code.
+
 Kitbag needs no account and contains no ads, analytics or trackers.

@@ -30,16 +30,16 @@ Repo: https://github.com/PinetheApple/kitbag.git
 # kitbagVersionName carries the tag's version (app.json is only the floor); versionCode is
 # `scripts/version.sh code`. commit: is `git rev-parse vX.Y.Z^{commit}`, the bot commit off main.
 Builds:
-  # QUESTION: v0.26.2 predates the release-note pipeline, so its tree has no changelog.
-  # The first submittable entry is the first release that pipeline cuts.
-  - versionName: 0.26.2
-    versionCode: 2602
-    commit: fd4fd070234967838bbe5772f70700d20383e5f3
+  - versionName: 0.176.0
+    versionCode: 17600
+    commit: caa44d52e9fcb345ca740f2caaf404e54f96e54f
     subdir: packages/app-shell/android
+    # build.gradle points this flavour's release bundle task at metro.fdroid.config.js,
+    # so the recipe sets no Metro env of its own.
     gradle:
-      - yes
+      - fdroid
     gradleprops:
-      - kitbagVersionName=0.26.2
+      - kitbagVersionName=0.176.0
     init:
       - corepack enable
       - pnpm install --frozen-lockfile
@@ -63,5 +63,5 @@ Builds:
 # CurrentVersion/Code and the build entry are refreshed to the latest tag at submission.
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 0.26.2
-CurrentVersionCode: 2602
+CurrentVersion: 0.176.0
+CurrentVersionCode: 17600
