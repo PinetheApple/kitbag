@@ -62,6 +62,13 @@ function manifestEntry(
   return withSummary(entry, manifest.summary);
 }
 
+function ifCompiled(
+  manifest: (CompiledToolManifest & { readonly icon: IconName }) | undefined,
+  layout: HomeLayout,
+): BuiltTool[] {
+  return manifest === undefined ? [] : [manifestEntry(manifest, layout)];
+}
+
 export const HOME_TOOLS: readonly HomeToolEntry[] = [
   {
     id: TOOL_ID.metronome,
@@ -77,7 +84,7 @@ export const HOME_TOOLS: readonly HomeToolEntry[] = [
   manifestEntry(TOOL_MANIFESTS.stems, '1x1'),
   manifestEntry(TOOL_MANIFESTS.drone, '1x1'),
   manifestEntry(TOOL_MANIFESTS.intonation, '1x1'),
-  manifestEntry(TOOL_MANIFESTS.earTrainer, '1x1'),
+  ...ifCompiled(TOOL_MANIFESTS.earTrainer, '1x1'),
   manifestEntry(TOOL_MANIFESTS.sync, 'row'),
   {
     id: TOOL_ID.practiceHistory,

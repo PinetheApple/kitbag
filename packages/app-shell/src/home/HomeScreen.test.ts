@@ -8,6 +8,7 @@ import {
   type LastToolTile,
   type SavedArrangement,
 } from '@kitbag/core-state';
+import { manifest as earTrainerManifest } from '@kitbag/tool-ear-trainer/manifest';
 import { createElement } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -217,7 +218,7 @@ home.registered = [
   { id: TOOL_ID.stems },
   { id: TOOL_ID.drone, useHomeSubtext: () => DRONE_SUBTEXT },
   { id: TOOL_ID.intonation, useHomeSubtext: () => '5th above A3 · best ±5 ¢' },
-  { id: TOOL_ID.earTrainer, useHomeSubtext: () => EAR_TRAINER_SUBTEXT },
+  { id: earTrainerManifest.id, useHomeSubtext: () => EAR_TRAINER_SUBTEXT },
   { id: TOOL_ID.sync, useHomeSubtext: () => home.lockedSubtext },
 ];
 
@@ -291,7 +292,7 @@ describe('HomeScreen tiles and More tools', () => {
         TOOL_ID.stems,
         TOOL_ID.drone,
         TOOL_ID.intonation,
-        TOOL_ID.earTrainer,
+        earTrainerManifest.id,
       ],
       subtitle: '1 tool',
       more: [TOOL_ID.practiceHistory],
@@ -306,7 +307,7 @@ describe('HomeScreen tiles and More tools', () => {
         TOOL_ID.stems,
         TOOL_ID.drone,
         TOOL_ID.intonation,
-        TOOL_ID.earTrainer,
+        earTrainerManifest.id,
       ],
       subtitle: '1 tool',
       more: [TOOL_ID.practiceHistory],
@@ -403,14 +404,14 @@ describe('HomeScreen tool contributions', () => {
   it("puts each registered tool's subtext on its own tile", () => {
     expect(subtexts([])).toMatchObject({
       [TOOL_ID.drone]: DRONE_SUBTEXT,
-      [TOOL_ID.earTrainer]: EAR_TRAINER_SUBTEXT,
+      [earTrainerManifest.id]: EAR_TRAINER_SUBTEXT,
     });
   });
 
   it('shows no tile for a tool switched off, and keeps the others', () => {
     const shown = subtexts([TOOL_ID.drone]);
     expect(shown).not.toHaveProperty(TOOL_ID.drone);
-    expect(shown[TOOL_ID.earTrainer]).toBe(EAR_TRAINER_SUBTEXT);
+    expect(shown[earTrainerManifest.id]).toBe(EAR_TRAINER_SUBTEXT);
   });
 });
 
@@ -425,7 +426,7 @@ describe('HomeScreen downloaded tool tiles', () => {
     TOOL_ID.stems,
     TOOL_ID.drone,
     TOOL_ID.intonation,
-    TOOL_ID.earTrainer,
+    earTrainerManifest.id,
   ];
   const CATALOGUE: ToolCatalogue = {
     hostVersionName: null,

@@ -3,6 +3,7 @@ import {
   KB_TOOL_LIFECYCLE,
   KB_TOOL_REJECTION,
 } from '@kitbag/core-native';
+import { manifest as earTrainerManifest } from '@kitbag/tool-ear-trainer/manifest';
 import { describe, expect, it } from 'vitest';
 
 import { TOOL_ID } from '../home/registry.ts';
@@ -201,7 +202,7 @@ describe('toolSwitchStep', () => {
     TOOL_ID.stems,
     TOOL_ID.drone,
     TOOL_ID.intonation,
-    TOOL_ID.earTrainer,
+    earTrainerManifest.id,
     TOOL_ID.sync,
   ];
 

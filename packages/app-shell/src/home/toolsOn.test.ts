@@ -1,3 +1,4 @@
+import { manifest as earTrainerManifest } from '@kitbag/tool-ear-trainer/manifest';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -61,7 +62,7 @@ describe('Home and Arrange with a tool off', () => {
       TOOL_ID.stems,
       TOOL_ID.drone,
       TOOL_ID.intonation,
-      TOOL_ID.earTrainer,
+      earTrainerManifest.id,
       TOOL_ID.practiceHistory,
     ]);
   });
@@ -71,7 +72,7 @@ describe('Home and Arrange with a tool off', () => {
     const edited = [...shown].reverse();
     const saved = arrangedWithOff(undefined, edited, HOME_TOOLS, isOn);
     expect(ids(saved)).toEqual([
-      TOOL_ID.earTrainer,
+      earTrainerManifest.id,
       TOOL_ID.tuner,
       TOOL_ID.intonation,
       TOOL_ID.drone,

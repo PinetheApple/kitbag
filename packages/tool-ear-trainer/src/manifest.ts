@@ -1,7 +1,7 @@
 import type { CompiledToolManifest } from '@kitbag/core-plugin-api';
 
 const ROUTES = {
-  home: '/ear-trainer',
+  home: '/t/ear-trainer',
 } as const;
 
 export const manifest = {

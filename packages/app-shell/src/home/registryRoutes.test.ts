@@ -3,7 +3,12 @@ import { join, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { TOOL_ROUTE_PREFIX } from '../toolHost/bundleContract.ts';
-import { BUILT_TOOL_IDS, HOME_TOOLS, TOOL_ID } from './registry.ts';
+import {
+  BUILT_TOOL_IDS,
+  HOME_TOOLS,
+  TOOL_ID,
+  type HomeToolEntry,
+} from './registry.ts';
 import { TOOL_ROUTES } from './toolRoutes.ts';
 
 const APP = join(import.meta.dirname, '..', 'app');
@@ -60,6 +65,10 @@ function expectedGate(path: string): string | undefined {
     : undefined;
 }
 
+const servedByToolRoute = (path: string) => path.startsWith(TOOL_ROUTE_PREFIX);
+const onToolRoute = (tool: HomeToolEntry) =>
+  tool.routes.some((r) => servedByToolRoute(r.path));
+
 const FILES = routeFiles();
 const PATHS = FILES.map(routePath);
 const DECLARED = HOME_TOOLS.flatMap((t) => t.routes.map((r) => r.path));
@@ -86,7 +95,10 @@ describe('tool routes', () => {
 
   it('builds each registry entry from its own route group', () => {
     const entries = Object.fromEntries(
-      HOME_TOOLS.map((t) => [t.id, t.routes.map((r) => r.path)]),
+      HOME_TOOLS.filter((t) => !onToolRoute(t)).map((t) => [
+        t.id,
+        t.routes.map((r) => r.path),
+      ]),
     );
     const groups = Object.fromEntries(
       Object.entries(TOOL_ROUTES).map(([id, g]) => [id, Object.values(g)]),
@@ -94,15 +106,26 @@ describe('tool routes', () => {
     expect(entries).toEqual(groups);
   });
 
-  it('leaves /t/ to downloaded tools, mounted by one host route', () => {
-    expect(DECLARED.filter((p) => p.startsWith(TOOL_ROUTE_PREFIX))).toEqual([]);
-    expect(PATHS.filter((p) => p.startsWith(TOOL_ROUTE_PREFIX)).sort()).toEqual(
+  it('mounts every /t/ route through one host route', () => {
+    expect(PATHS.filter(servedByToolRoute).sort()).toEqual(
       [...DOWNLOADED_TOOL_ROUTES].sort(),
     );
   });
 
-  it('names only routes that have a route file', () => {
-    expect(DECLARED.filter((p) => !PATHS.includes(p))).toEqual([]);
+  it('keeps a compiled-in downloadable tool on /t/ under its own id only', () => {
+    const strays = HOME_TOOLS.filter(onToolRoute).flatMap((t) => {
+      const root = `${TOOL_ROUTE_PREFIX}${t.id}`;
+      return t.routes
+        .map((r) => r.path)
+        .filter((p) => p !== root && !p.startsWith(`${root}/`));
+    });
+    expect(strays).toEqual([]);
+  });
+
+  it('names only routes that have a route file or the host route', () => {
+    expect(
+      DECLARED.filter((p) => !PATHS.includes(p) && !servedByToolRoute(p)),
+    ).toEqual([]);
   });
 
   it('gives each route one owner', () => {

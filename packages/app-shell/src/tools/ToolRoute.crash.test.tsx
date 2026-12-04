@@ -70,7 +70,10 @@ let renderer: ReactTestRenderer | undefined;
 async function open(): Promise<void> {
   router.params = { tool: ID };
   const { CompiledToolsContext } = await import('./compiledToolsContext.ts');
-  const tools = { hostOf: () => HOST } as unknown as CompiledTools;
+  const tools = {
+    hostOf: () => HOST,
+    registered: [],
+  } as unknown as CompiledTools;
   await act(async () => {
     renderer = create(
       createElement(

@@ -1,4 +1,5 @@
 import { configureToolsPersistence, getToolsStore } from '@kitbag/core-state';
+import { manifest as earTrainerManifest } from '@kitbag/tool-ear-trainer/manifest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { TOOL_ID } from '@/home/registry';
@@ -92,7 +93,7 @@ describe('compiledTools', () => {
     expect(compiledTools.hostOf(TOOL_ID.intonation).drone).toBe(
       compiledTools.drone.drone,
     );
-    expect(compiledTools.hostOf(TOOL_ID.earTrainer).drone).toBe(
+    expect(compiledTools.hostOf(earTrainerManifest.id).drone).toBe(
       compiledTools.drone.drone,
     );
   });
@@ -109,8 +110,8 @@ describe('compiledTools', () => {
   });
 
   it('registers the Ear trainer on its own host, built once', () => {
-    expect(earTrainer.host).toBe(compiledTools.hostOf(TOOL_ID.earTrainer));
-    expect(compiledTools.earTrainer.id).toBe(TOOL_ID.earTrainer);
+    expect(earTrainer.host).toBe(compiledTools.hostOf(earTrainerManifest.id));
+    expect(compiledTools.earTrainer?.id).toBe(earTrainerManifest.id);
   });
 
   it.each([TOOL_ID.stems, TOOL_ID.sync, TOOL_ID.tuner])(
@@ -123,7 +124,7 @@ describe('compiledTools', () => {
   it('lists every compiled-in tool once, by id', () => {
     expect(compiledTools.registered.map((tool) => tool.id)).toEqual([
       TOOL_ID.drone,
-      TOOL_ID.earTrainer,
+      earTrainerManifest.id,
       TOOL_ID.intonation,
       TOOL_ID.stems,
       TOOL_ID.sync,
@@ -134,7 +135,7 @@ describe('compiledTools', () => {
   it("scopes each tool's data to its own id", async () => {
     await compiledTools.hostOf(TOOL_ID.intonation).data.set(KEY, SAVED);
     expect(
-      await compiledTools.hostOf(TOOL_ID.earTrainer).data.get(KEY),
+      await compiledTools.hostOf(earTrainerManifest.id).data.get(KEY),
     ).toBeNull();
     const stored = getDatabase().toolData.forTool(TOOL_ID.intonation);
     expect(await stored.get(KEY)).toBe(JSON.stringify(SAVED));

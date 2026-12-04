@@ -1,3 +1,4 @@
+import type { ToolPlugin } from '@kitbag/core-plugin-api';
 import {
   endToolLoading,
   type ToolCatalogue,
@@ -93,8 +94,21 @@ function useMarkUsed(
   }, [id, shown, tile, markUsed]);
 }
 
-export function ToolRoute() {
-  const id = useRouteToolId();
+function CompiledToolRoute({ plugin }: { readonly plugin: ToolPlugin }) {
+  const screen = screenFor(plugin, useRouteSegments());
+  const markUsed = useLastTool((s) => s.markUsed);
+  const shown = screen !== undefined;
+  useEffect(() => {
+    if (shown) markUsed(plugin.id);
+  }, [plugin.id, shown, markUsed]);
+
+  if (screen === undefined) return <HomeRedirect />;
+  return (
+    <ToolErrorBoundary key={plugin.id} toolId={plugin.id} screen={screen} />
+  );
+}
+
+function DownloadedToolRoute({ id }: { readonly id: string }) {
   const segments = useRouteSegments();
   const tools = useCompiledTools();
   const { catalogue, unreadable } = useCatalogue();
@@ -127,4 +141,16 @@ export function ToolRoute() {
   if (result === undefined) return null;
   if (screen === undefined) return <HomeRedirect />;
   return <ToolErrorBoundary key={id} toolId={id} screen={screen} />;
+}
+
+export function ToolRoute() {
+  const id = useRouteToolId();
+  const compiled = useCompiledTools().registered.find(
+    (plugin) => plugin.id === id,
+  );
+  return compiled === undefined ? (
+    <DownloadedToolRoute id={id} />
+  ) : (
+    <CompiledToolRoute plugin={compiled} />
+  );
 }

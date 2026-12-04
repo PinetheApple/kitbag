@@ -1,4 +1,5 @@
 import type { ToolsHistory } from '@kitbag/core-state';
+import { manifest as earTrainerManifest } from '@kitbag/tool-ear-trainer/manifest';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -128,7 +129,7 @@ describe('a tool built into a later version', () => {
     };
     expect(
       toolsPersistence(memory().stored, BUILT_TOOL_IDS, shipped).load(),
-    ).toContain(TOOL_ID.earTrainer);
+    ).toContain(earTrainerManifest.id);
   });
 
   it('keeps the switch the user set across a restart', () => {

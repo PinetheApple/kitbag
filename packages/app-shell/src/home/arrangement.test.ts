@@ -1,5 +1,6 @@
 import { KB_TOOL_REJECTION, type ToolCatalogue } from '@kitbag/core-native';
 import type { SavedArrangement } from '@kitbag/core-state';
+import { manifest as earTrainerManifest } from '@kitbag/tool-ear-trainer/manifest';
 import { describe, expect, it } from 'vitest';
 
 import { catalogueTool } from '../settings/catalogueTool.test-helper.ts';
@@ -40,7 +41,7 @@ describe('homeArrangement', () => {
       TOOL_ID.stems,
       TOOL_ID.drone,
       TOOL_ID.intonation,
-      TOOL_ID.earTrainer,
+      earTrainerManifest.id,
       TOOL_ID.practiceHistory,
     ]);
     expect(visibleIds(homeArrangement(undefined, HOME_TOOLS))).not.toContain(
@@ -64,7 +65,7 @@ describe('homeArrangement', () => {
       { toolId: TOOL_ID.library, size: '1x1', hidden: false },
       { toolId: TOOL_ID.drone, size: '1x1', hidden: false },
       { toolId: TOOL_ID.intonation, size: '1x1', hidden: false },
-      { toolId: TOOL_ID.earTrainer, size: '1x1', hidden: false },
+      { toolId: earTrainerManifest.id, size: '1x1', hidden: false },
       { toolId: TOOL_ID.practiceHistory, size: '1x1', hidden: true },
       { toolId: TOOL_ID.tuner, size: '1x1', hidden: true },
     ]);
@@ -88,7 +89,7 @@ describe('arrange accessibility actions', () => {
 
   it('offers move up but not move down on the last tile', () => {
     expect(
-      arrangeActions(DEFAULT_ARRANGEMENT, tile(TOOL_ID.earTrainer)).map(
+      arrangeActions(DEFAULT_ARRANGEMENT, tile(earTrainerManifest.id)).map(
         (a) => a.name,
       ),
     ).toEqual([
@@ -122,7 +123,7 @@ describe('arrange accessibility actions', () => {
       TOOL_ID.stems,
       TOOL_ID.drone,
       TOOL_ID.intonation,
-      TOOL_ID.earTrainer,
+      earTrainerManifest.id,
       TOOL_ID.practiceHistory,
     ]);
     expect(
@@ -160,7 +161,7 @@ describe('arrange accessibility actions', () => {
       TOOL_ID.stems,
       TOOL_ID.drone,
       TOOL_ID.intonation,
-      TOOL_ID.earTrainer,
+      earTrainerManifest.id,
       TOOL_ID.metronome,
     ]);
   });
@@ -195,7 +196,7 @@ describe('Home tiles and More tools', () => {
         TOOL_ID.stems,
         TOOL_ID.drone,
         TOOL_ID.intonation,
-        TOOL_ID.earTrainer,
+        earTrainerManifest.id,
       ],
       more: [TOOL_ID.practiceHistory],
     });
@@ -208,7 +209,7 @@ describe('Home tiles and More tools', () => {
         TOOL_ID.library,
         TOOL_ID.drone,
         TOOL_ID.intonation,
-        TOOL_ID.earTrainer,
+        earTrainerManifest.id,
       ],
       more: [TOOL_ID.practiceHistory, TOOL_ID.stems],
     });
@@ -219,7 +220,7 @@ describe('Home tiles and More tools', () => {
         TOOL_ID.stems,
         TOOL_ID.drone,
         TOOL_ID.intonation,
-        TOOL_ID.earTrainer,
+        earTrainerManifest.id,
       ],
       more: [TOOL_ID.practiceHistory],
     });

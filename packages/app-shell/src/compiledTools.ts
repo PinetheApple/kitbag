@@ -20,7 +20,7 @@ import {
 
 export type CompiledRegistrations = Readonly<{
   drone: CompiledRegistration<typeof registerDrone>;
-  earTrainer: CompiledRegistration<typeof registerEarTrainer>;
+  earTrainer?: CompiledRegistration<typeof registerEarTrainer>;
   intonation: CompiledRegistration<typeof registerIntonation>;
   stems: CompiledRegistration<typeof registerStems>;
   sync: CompiledRegistration<typeof registerSync>;

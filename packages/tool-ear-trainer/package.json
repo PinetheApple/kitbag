@@ -1,9 +1,26 @@
 {
   "name": "@kitbag/tool-ear-trainer",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
   "main": "src/index.ts",
   "types": "src/index.ts",
+  "kitbag": {
+    "downloadable": true,
+    "tool": {
+      "id": "ear-trainer",
+      "name": "Ear trainer",
+      "icon": "earTrainer",
+      "summary": "Name notes and chords by degree",
+      "routes": [
+        "/t/ear-trainer"
+      ],
+      "homeTile": {
+        "label": "Ear trainer",
+        "route": "/t/ear-trainer"
+      },
+      "capabilities": []
+    }
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run"

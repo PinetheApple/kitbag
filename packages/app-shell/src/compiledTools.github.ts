@@ -2,8 +2,6 @@
 // The github release bundles the .github lists, which leave out downloadable tools.
 import { register as registerDrone } from '@kitbag/tool-drone';
 import { manifest as droneManifest } from '@kitbag/tool-drone/manifest';
-import { register as registerEarTrainer } from '@kitbag/tool-ear-trainer';
-import { manifest as earTrainerManifest } from '@kitbag/tool-ear-trainer/manifest';
 import { register as registerIntonation } from '@kitbag/tool-intonation';
 import { manifest as intonationManifest } from '@kitbag/tool-intonation/manifest';
 import { register as registerStems } from '@kitbag/tool-stems';
@@ -18,7 +16,6 @@ import { assembleCompiledTools } from './compiledToolsAssembly.ts';
 
 const registrations: CompiledRegistrations = {
   drone: [droneManifest.id, registerDrone],
-  earTrainer: [earTrainerManifest.id, registerEarTrainer],
   intonation: [intonationManifest.id, registerIntonation],
   stems: [stemsManifest.id, registerStems],
   sync: [syncManifest.id, registerSync],

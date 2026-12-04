@@ -58,6 +58,9 @@ const HOST = { engine: {}, store: {} };
 const SCREEN = 'ChordsScreen';
 const SCALE_SCREEN = 'ScaleScreen';
 const VERIFY_CODE = 'E_TOOL_SIGNATURE';
+const COMPILED_ID = 'scales';
+const COMPILED_ROOT = `/t/${COMPILED_ID}`;
+const COMPILED_SCALE = `${COMPILED_ROOT}/scale/[id]`;
 
 function screen(name: string) {
   return function Screen() {
@@ -74,6 +77,11 @@ const PLUGIN: ToolPlugin = {
     { path: SCALE, screen: screen(SCALE_SCREEN) },
   ],
 };
+
+const COMPILED_ROUTES: ToolPlugin['routes'] = [
+  { path: COMPILED_ROOT, screen: screen(SCREEN) },
+  { path: COMPILED_SCALE, screen: screen(SCALE_SCREEN) },
+];
 
 function catalogueWith(
   ...tools: ReturnType<typeof catalogueTool>[]
@@ -97,10 +105,14 @@ let state: typeof import('@kitbag/core-state');
 let Route: ComponentType;
 let renderer: ReactTestRenderer | undefined;
 
-async function open(tool: string, path?: string[]): Promise<ReactTestRenderer> {
+async function open(
+  tool: string,
+  path?: string[],
+  registered: readonly ToolPlugin[] = [],
+): Promise<ReactTestRenderer> {
   router.params = path === undefined ? { tool } : { tool, path };
   const { CompiledToolsContext } = await import('./compiledToolsContext.ts');
-  const tools = { hostOf: () => HOST } as unknown as CompiledTools;
+  const tools = { hostOf: () => HOST, registered } as unknown as CompiledTools;
   await act(async () => {
     renderer = create(
       createElement(
@@ -401,5 +413,63 @@ describe('the downloaded-tool route', () => {
     expect(refresh).toHaveBeenCalledOnce();
     expect(loader.loadTool).not.toHaveBeenCalled();
     expect(router.dismissTo).toHaveBeenCalledWith('/');
+  });
+});
+
+describe('a compiled-in tool on its own /t/ route', () => {
+  const COMPILED = { ...PLUGIN, id: COMPILED_ID, routes: COMPILED_ROUTES };
+  const neverRead = vi.fn(() => new Promise<boolean>(() => undefined));
+
+  beforeEach(() => {
+    neverRead.mockClear();
+    state
+      .getToolInstallStore()
+      .setState({ catalogue: null, refresh: neverRead });
+  });
+
+  it('mounts its root screen without reading the catalogue or loading', async () => {
+    await open(COMPILED_ID, undefined, [COMPILED]);
+
+    expect(shown()).toMatchObject({ type: SCREEN });
+    expect(neverRead).not.toHaveBeenCalled();
+    expect(loader.loadTool).not.toHaveBeenCalled();
+    expect(router.dismissTo).not.toHaveBeenCalled();
+  });
+
+  it('mounts the screen whose [param] route matches the path', async () => {
+    await open(COMPILED_ID, ['scale', 'c-major'], [COMPILED]);
+    expect(shown()).toMatchObject({ type: SCALE_SCREEN });
+  });
+
+  it('marks it used for Continue', async () => {
+    await open(COMPILED_ID, undefined, [COMPILED]);
+    expect(state.getLastToolStore().getState().toolId).toBe(COMPILED_ID);
+  });
+
+  it('sends an unknown path Home without marking it used', async () => {
+    await open(COMPILED_ID, ['chord', 'c'], [COMPILED]);
+
+    expect(shown()).toBeNull();
+    expect(router.dismissTo).toHaveBeenCalledWith('/');
+    expect(state.getLastToolStore().getState().toolId).toBeUndefined();
+  });
+
+  it('sends it Home without mounting it while it is switched off', async () => {
+    state.getToolsStore().setState({ off: [COMPILED_ID] });
+    await open(COMPILED_ID, undefined, [COMPILED]);
+
+    expect(shown()).toBeNull();
+    expect(router.dismissTo).toHaveBeenCalledWith('/');
+    expect(state.getLastToolStore().getState().toolId).toBeUndefined();
+  });
+
+  it('serves the compiled copy over an installed one of the same id', async () => {
+    state
+      .getToolInstallStore()
+      .setState({ catalogue: catalogueWith(installed(COMPILED_ID)) });
+    await open(COMPILED_ID, undefined, [COMPILED]);
+
+    expect(shown()).toMatchObject({ type: SCREEN });
+    expect(loader.loadTool).not.toHaveBeenCalled();
   });
 });
