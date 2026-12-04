@@ -8,17 +8,20 @@ import {
   type DownloadOffer,
   type LibrarySummary,
   type ToolDataUsage,
+  type ToolJob,
 } from '@kitbag/core-state';
 
 import { daysAgoText, weekdayDate } from '../dates.ts';
 import { SEPARATOR } from '../settings/separator.ts';
-import { itemsKept } from '../settings/toolPageText.ts';
+import { formatBytesOf } from '../settings/bytes.ts';
+import { INSTALLING, itemsKept } from '../settings/toolPageText.ts';
 import { joined, toDownload, toolName } from '../settings/toolsText.ts';
 
 import { SONG_NOUNS, STEM_SONG_NOUNS, TOOL_NOUNS } from '../nouns.ts';
 
 export const UPCOMING_SUBTEXT = 'Coming soon';
 export const INSTALL_TO_OPEN = 'Install to open';
+export const WAITING_TO_INSTALL = 'Waiting to install';
 export const MORE_TOOLS_TITLE = 'More tools';
 export const MORE_TOOLS_HINT = 'To make one a Home tile, tap Edit on Home.';
 export const DOWNLOADS_SOURCE_HINT =
@@ -125,4 +128,23 @@ export function installToOpenSubtext(kept: ToolDataUsage): string {
   return kept.items === 0
     ? INSTALL_TO_OPEN
     : joined(INSTALL_TO_OPEN, itemsKept(kept.items));
+}
+
+export interface QueuedInstall {
+  readonly active: string | null;
+  readonly waiting: readonly string[];
+  readonly job: ToolJob | undefined;
+}
+
+function installingSubtext(job: ToolJob | undefined): string {
+  if (job === undefined || job.totalBytes <= 0) return INSTALLING;
+  return joined(INSTALLING, formatBytesOf(job.receivedBytes, job.totalBytes));
+}
+
+export function queuedInstallSubtext(
+  toolId: string,
+  { active, waiting, job }: QueuedInstall,
+): string | undefined {
+  if (toolId === active) return installingSubtext(job);
+  return waiting.includes(toolId) ? WAITING_TO_INSTALL : undefined;
 }

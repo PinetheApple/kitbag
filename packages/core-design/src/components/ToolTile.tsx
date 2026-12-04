@@ -32,6 +32,7 @@ import { packTileRows, type ToolTileSize } from '../toolGrid.ts';
 import { radii } from '../tokens.ts';
 import { useOneLineFit } from '../useOneLineFit.tsx';
 import { InlineIcon } from './IconGlyph.tsx';
+import { LinearProgress } from './LinearProgress.tsx';
 
 // An upcoming tool is shown but cannot open: there is nothing behind it yet.
 export type ToolStatus = 'ready' | 'upcoming' | 'absent';
@@ -157,6 +158,7 @@ export interface ToolTileProps {
   readonly onLongPress?: (() => void) | undefined;
   readonly titleSizeCap?: number | undefined;
   readonly onTitleFit?: ((size: number) => void) | undefined;
+  readonly progress?: number | null | undefined;
 }
 
 export function ToolTile({
@@ -168,6 +170,7 @@ export function ToolTile({
   onLongPress,
   titleSizeCap,
   onTitleFit,
+  progress,
 }: ToolTileProps) {
   const styles = useStyles();
   const titleFit = useOneLineFit({
@@ -215,6 +218,9 @@ export function ToolTile({
           {subtext}
         </Text>
       )}
+      {progress === undefined ? null : (
+        <LinearProgress percent={progress} accessibilityLabel={title} />
+      )}
     </Pressable>
   );
 }
@@ -250,6 +256,7 @@ function GridTile({ tile, titleSizeCap, onTitleFit }: GridTileProps) {
       status={tile.status}
       onPress={tile.onPress}
       onLongPress={tile.onLongPress}
+      progress={tile.progress}
       titleSizeCap={titleSizeCap}
       onTitleFit={reportFit}
     />

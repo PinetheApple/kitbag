@@ -11,7 +11,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { formatBytes } from './bytes.ts';
 import { catalogueTool } from './catalogueTool.test-helper.ts';
-import { joined, USED_BEFORE_LABEL } from './toolsText.ts';
+import { INSTALL } from './toolPageText.ts';
+import { installAllLabel, joined, USED_BEFORE_LABEL } from './toolsText.ts';
 
 type Props = Record<string, unknown> & { readonly children?: ReactNode };
 
@@ -21,6 +22,7 @@ vi.mock('@kitbag/core-design', async (original) => {
   const host = (name: string) => (props: Props) => h(name, props);
   return {
     ...(await original<Record<string, unknown>>()),
+    Button: host('Button'),
     ListRow: host('ListRow'),
     SectionHeader: host('SectionHeader'),
   };
@@ -35,13 +37,24 @@ const { UsedBeforeSection } = await import('./UsedBeforeSection.tsx');
 const KEPT_TOOL = catalogueTool('kept-tool', { name: 'Kept tool' });
 const KEPT_ITEMS = 2;
 
+type ToolAction = (toolId: string) => void;
+
 function render(
   tools: readonly AbsentTool[],
-  onOpen: (toolId: string) => void = vi.fn(),
+  onOpen: ToolAction = vi.fn(),
+  onInstall: ToolAction = vi.fn(),
+  onInstallAll: () => void = vi.fn(),
 ): ReactTestInstance {
   let renderer: ReactTestRenderer | undefined;
   act(() => {
-    renderer = create(createElement(UsedBeforeSection, { tools, onOpen }));
+    renderer = create(
+      createElement(UsedBeforeSection, {
+        tools,
+        onOpen,
+        onInstall,
+        onInstallAll,
+      }),
+    );
   });
   if (renderer === undefined) throw new Error('not mounted');
   return renderer.root;
@@ -86,5 +99,46 @@ describe('You used these before (9d)', () => {
     expect(root.find((n) => isHost(n, 'ListRow')).props.subtitle).toBe(
       formatBytes(KEPT_TOOL.sizeBytes),
     );
+  });
+
+  it('offers Install all with the total size in its header', () => {
+    const onInstallAll = vi.fn();
+    const other = catalogueTool('other-tool', { name: 'Other tool' });
+    const root = render(
+      [
+        { tool: KEPT_TOOL, data: NO_TOOL_DATA },
+        { tool: other, data: NO_TOOL_DATA },
+      ],
+      vi.fn(),
+      vi.fn(),
+      onInstallAll,
+    );
+    const header = root.find((n) => isHost(n, 'SectionHeader'));
+    const action = header.props.action as { props: Record<string, unknown> };
+    expect(action.props.label).toBe(
+      installAllLabel(KEPT_TOOL.sizeBytes + other.sizeBytes),
+    );
+    expect(action.props.variant).toBe('primary');
+    act(() => {
+      (action.props.onPress as () => void)();
+    });
+    expect(onInstallAll).toHaveBeenCalledOnce();
+  });
+
+  it('installs one tool from its row', () => {
+    const onInstall = vi.fn<ToolAction>();
+    const root = render(
+      [{ tool: KEPT_TOOL, data: NO_TOOL_DATA }],
+      vi.fn(),
+      onInstall,
+    );
+    const row = root.find((n) => isHost(n, 'ListRow'));
+    const button = row.props.trailing as { props: Record<string, unknown> };
+    expect(button.props.label).toBe(INSTALL);
+    expect(button.props.variant).toBe('tonal');
+    act(() => {
+      (button.props.onPress as () => void)();
+    });
+    expect(onInstall).toHaveBeenCalledWith(KEPT_TOOL.toolId);
   });
 });
