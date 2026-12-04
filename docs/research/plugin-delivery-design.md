@@ -397,9 +397,10 @@ Custody decided 2026-11-27 (coordinator, on the owner's behalf).
   (format in 4.5), in the `github` source set only (section 10). Same idea as the APK's
   pinned certificate (`packages/app-shell/android/app/release-cert.sha256`, checked by
   `scripts/release-gate.sh`).
-- CI decodes `TOOLS_SIGNING_KEY` to `$RUNNER_TEMP` with `umask 077` and deletes it in
-  an `if: always()` step, as `.github/workflows/release.yml` handles
-  `ANDROID_KEYSTORE_BASE64`.
+- CI never writes `TOOLS_SIGNING_KEY` to disk: `scripts/sign-tools.sh` decodes it into a
+  pipe that `openssl` reads, and the tool builds and the gate run without it in their
+  environment. The work directory under `$RUNNER_TEMP` is created under `umask 077`
+  and deleted in an `if: always()` step.
 - The revocation key ranks above every tool key. Tool keys never sign status files, so
   no tool key can revoke itself or the revocation key. A compromised revocation key is
   replaced only by an APK update.

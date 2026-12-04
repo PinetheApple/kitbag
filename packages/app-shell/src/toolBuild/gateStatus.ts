@@ -28,6 +28,8 @@ export interface RevokedToolBuild {
 
 export interface ToolStatusFile {
   readonly file: string;
+  readonly signerKeyId: string;
+  readonly issuedAtMs: number;
   readonly revokedKeys: ReadonlySet<string>;
   readonly revokedTools: readonly RevokedToolBuild[];
 }
@@ -97,9 +99,22 @@ export function readToolStatus(file: string): ToolStatusFile {
   }
   return {
     file,
+    signerKeyId: (status[FIELD.signature] as { keyId: string }).keyId,
+    issuedAtMs: Date.parse(status[FIELD.issuedAt] as string),
     revokedKeys: new Set(revokedKeys as string[]),
     revokedTools: revokedTools as RevokedToolBuild[],
   };
+}
+
+export function checkIssuedAt(
+  status: ToolStatusFile,
+  nowMs: number,
+  problems: Problems,
+): void {
+  problems.check(
+    status.issuedAtMs <= nowMs + STATUS.issuedAheadMaxMs,
+    `${status.file}: ${FIELD.issuedAt} is more than ${String(STATUS.issuedAheadMaxMs)} ms ahead of now`,
+  );
 }
 
 export function revokesBuild(
