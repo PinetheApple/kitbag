@@ -10,7 +10,6 @@ import {
 } from './catalogue.test-helper.ts';
 import {
   dependentsOf,
-  installWithRequirementsBytes,
   missingRequirements,
   unavailableRequirements,
 } from './catalogue.ts';
@@ -57,12 +56,6 @@ describe('tool requirements', () => {
     expect(missingRequirements(REQUIRED, tool('chords'), BUILT)).toEqual([]);
   });
 
-  it('adds the download size of each missing requirement to the tool', () => {
-    expect(installWithRequirementsBytes(REQUIRED, needy, BUILT)).toBe(
-      5000 + 700 + 300,
-    );
-  });
-
   it('counts as dependents only installed tools whose manifest requires it', () => {
     const requiresDrone = manifest({ requires: ['drone'] });
     const dependents = catalogue([
@@ -99,9 +92,6 @@ describe('tool requirements', () => {
         'reverb',
         'chords',
       ]);
-      expect(installWithRequirementsBytes(required, looper, BUILT)).toBe(
-        1000 + 300 + 700,
-      );
     });
 
     it('make the tool unavailable when one is not in the index', () => {

@@ -270,7 +270,6 @@ export {
   downloadOffer,
   findTool,
   installedHomeTile,
-  installWithRequirementsBytes,
   isBrokenInstall,
   isInstalled,
   isListed,

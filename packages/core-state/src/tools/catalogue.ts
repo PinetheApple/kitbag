@@ -246,14 +246,3 @@ export function dependentsOf(
       (tool.installedManifest?.requires.includes(toolId) ?? false),
   );
 }
-
-export function installWithRequirementsBytes(
-  catalogue: ToolCatalogue | null,
-  tool: ToolCatalogueTool,
-  builtIds: readonly string[],
-): number {
-  return missingRequirements(catalogue, tool, builtIds).reduce(
-    (sum, toolId) => sum + (findTool(catalogue, toolId)?.sizeBytes ?? 0),
-    tool.sizeBytes,
-  );
-}
