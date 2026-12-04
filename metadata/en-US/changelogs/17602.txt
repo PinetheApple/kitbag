@@ -1,0 +1,1 @@
+• Tuner: a note at the very edge of a string's range is now heard on every string, and notes two octaves above a string fold onto it again in auto mode.
