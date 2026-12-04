@@ -20,9 +20,8 @@ void TuningMode::OnHop() {
   if (filled_ == frame_size_ && rms >= tuning_rules::kMinRms) {
     double low_hz = 0.0;
     double high_hz = 0.0;
-    AnalysisRange(&low_hz, &high_hz);
-    estimate =
-        detector_.Detect(frame_.data(), low_hz, high_hz, mode_ == Mode::kAuto);
+    const PitchDetector::Edge edge = AnalysisRange(&low_hz, &high_hz);
+    estimate = detector_.Detect(frame_.data(), low_hz, high_hz, edge);
   }
   if (estimate.hz > 0.0 && estimate.clarity >= tuning_rules::kMinClarity) {
     hop_clarity_ = estimate.clarity;
