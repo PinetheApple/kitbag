@@ -1,6 +1,6 @@
 kitbag-instrument 1
 rate 32000
-zone 36 6.415 29604 160706 strings-036.flac
+zone 36 0 29604 160706 strings-036.flac
 zone 39 -0.435 26631 156491 strings-039.flac
 zone 42 -5.174 26688 164511 strings-042.flac
 zone 45 0.06 26701 132406 strings-045.flac
