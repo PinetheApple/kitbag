@@ -1,7 +1,6 @@
 package com.kitbag.corenative.library
 
 import android.app.Activity
-import android.content.ContentResolver
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -34,7 +33,7 @@ class ShareIntake(
     val items = Arguments.createArray()
     var unreadable = 0
     uris.forEach { uri ->
-      if (uri.scheme !in FILE_SCHEMES) {
+      if (!SharedUris.isFile(uri.scheme)) {
         unreadable += 1
         return@forEach
       }
@@ -56,7 +55,6 @@ class ShareIntake(
     private const val ITEMS = "items"
     private const val UNREADABLE = "unreadable"
     private val ACTIONS = setOf(Intent.ACTION_VIEW, Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE)
-    private val FILE_SCHEMES = setOf(ContentResolver.SCHEME_CONTENT, ContentResolver.SCHEME_FILE)
     private val held = ConcurrentLinkedQueue<Intent>()
 
     fun hold(intent: Intent) {
@@ -72,7 +70,7 @@ class ShareIntake(
       if (intent.action !in ACTIONS || intent.getBooleanExtra(TAKEN, false)) return emptyList()
       markTaken(intent)
       if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return emptyList()
-      return uris(intent)
+      return SharedUris.taken(intent.action, uris(intent)) { it.scheme }
     }
 
     private fun uris(intent: Intent): List<Uri> =
