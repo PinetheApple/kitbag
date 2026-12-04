@@ -589,6 +589,7 @@ if(KITBAG_BUILD_TOOLS)
     KITBAG_INSTRUMENT_ASSETS="${CMAKE_CURRENT_SOURCE_DIR}/assets/instruments"
     KITBAG_TEST_SCRATCH="${CMAKE_CURRENT_BINARY_DIR}/tone_scratch")
   add_executable(tone_bench tools/tone/tone_bench.cpp)
+  target_include_directories(tone_bench PRIVATE src tools)
   target_link_libraries(tone_bench PRIVATE kitbag_core)
   target_compile_definitions(tone_bench PRIVATE
     KITBAG_INSTRUMENT_ASSETS="${CMAKE_CURRENT_SOURCE_DIR}/assets/instruments")
