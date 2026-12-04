@@ -10,7 +10,7 @@ import {
   deleteHeldSongFiles,
   deleteUnusedHeldSongFiles,
 } from './heldSongFiles.ts';
-import { songRemovals, type Removal } from './logic.ts';
+import { songRemovals, type Removal, type SongRemoval } from './logic.ts';
 import { requeueAndRefresh, type OutdatedGridQueue } from './outdatedGrids.ts';
 import { stemSetRemovals } from './stemBundleLogic.ts';
 import type { SongLibraryDeps } from './store.ts';
@@ -25,14 +25,13 @@ import {
 export interface DeletedLibrarySong {
   readonly title: string;
   readonly song: DeletedSong;
-  readonly removals: readonly Removal[];
+  readonly removals: readonly SongRemoval[];
   readonly at: number;
 }
 
-interface DeletedRecord {
-  readonly removals: Removal[];
-  readonly song?: DeletedSong;
-}
+type DeletedRecord =
+  | { readonly removals: Removal[]; readonly song?: undefined }
+  | { readonly removals: SongRemoval[]; readonly song: DeletedSong };
 
 const UNFINISHED: ReadonlySet<string> = new Set([
   ANALYSIS_STATUS.pending,

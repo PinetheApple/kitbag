@@ -41,7 +41,8 @@ async function killedBeforeFilesWent(env: Env, uuid: string, filePath: string) {
 async function replaceRestores(env: Env) {
   const deleted = env.store.getState().deletedSong;
   if (deleted === null) throw new Error('no Undo offered');
-  await env.records.restoreSong(deleted.song);
+  const { uuid, filePath, id } = deleted.song.row;
+  expect(await addSong(env, uuid, filePath)).not.toBe(id);
 }
 
 describe('files of a deleted song', () => {
@@ -152,9 +153,24 @@ describe('files of a deleted song', () => {
     await env.store.getState().dismissDeletedSong();
     expect(env.files.deleteSongFolder).not.toHaveBeenCalled();
     expect(env.files.deleteLibraryFile).not.toHaveBeenCalled();
+    expect(await env.records.listHeldSongFiles()).toEqual([]);
   });
 
-  it('stay on disk when Undo fails after a Replace restored their row', async () => {
+  it('stay on disk, and stay held, when the Library cannot be read as Undo closes', async () => {
+    const env = setup();
+    const row = await importOne(env.store);
+    await env.store.getState().deleteRowWithUndo(row);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(env.records, 'listSongFiles').mockRejectedValueOnce(
+      new Error('locked'),
+    );
+    await env.store.getState().dismissDeletedSong();
+    expect(env.files.deleteSongFolder).not.toHaveBeenCalled();
+    expect(env.files.deleteLibraryFile).not.toHaveBeenCalled();
+    expect(await env.records.listHeldSongFiles()).toHaveLength(1);
+  });
+
+  it("stay on disk when Undo's restore fails while a restored row points at them", async () => {
     const env = setup();
     const row = await importOne(env.store);
     await env.store.getState().deleteRowWithUndo(row);
