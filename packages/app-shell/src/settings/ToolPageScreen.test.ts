@@ -298,7 +298,10 @@ describe('removing a tool another installed tool needs', () => {
     await press(button(root, REMOVE));
     const sheet = root.find((n) => isHost(n, 'Sheet'));
     expect(
-      JSON.stringify(sheet.findByProps({ emphasis: 'warning' }).props.children),
+      sheet
+        .findByProps({ emphasis: 'warning' })
+        .findAll((n) => typeof n.props.children === 'string')
+        .map((n) => n.props.children as string),
     ).toContain(
       'Intonation trainer needs Practice recorder. It won’t open until Practice recorder is back.',
     );

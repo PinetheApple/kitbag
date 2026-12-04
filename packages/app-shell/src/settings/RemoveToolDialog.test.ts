@@ -149,6 +149,12 @@ describe('remove dialog', () => {
 });
 
 describe('removing a tool other installed tools need', () => {
+  function textsIn(node: ReactTestInstance | undefined): string[] {
+    return (
+      node?.findAll((n) => typeof n.props.children === 'string') ?? []
+    ).map((n) => n.props.children as string);
+  }
+
   function warningCards(root: ReactTestInstance): ReactTestInstance[] {
     return root.findAll(
       (n) => isHost(n, 'Card') && n.props.emphasis === 'warning',
@@ -165,7 +171,7 @@ describe('removing a tool other installed tools need', () => {
 
   it('names the one tool that stops opening and asks to remove anyway (A)', () => {
     const root = mount(KEPT, true, ['Intonation trainer']);
-    expect(JSON.stringify(warningCards(root)[0]?.props.children)).toContain(
+    expect(textsIn(warningCards(root)[0])).toContain(
       'Intonation trainer needs Practice recorder. It won’t open until Practice recorder is back.',
     );
     expect(rendered()).toContain(removeBody(KEPT.items, false, true));
