@@ -187,29 +187,53 @@ export function fakeDrone() {
 
 export type SavedData = Map<string, Json>;
 
+interface Persistence {
+  readonly saved: SavedData;
+  readonly load: Promise<void>;
+}
+
+function changedKeys<S extends object>(now: S, before: S): string[] {
+  return Object.keys(now).filter(
+    (key) => !Object.is(Reflect.get(now, key), Reflect.get(before, key)),
+  );
+}
+
 function persistTo<S extends object>(
   store: PersistedToolStore<S>,
-  saved: SavedData,
+  { saved, load }: Persistence,
   key: string,
 ): Promise<void> {
-  store.subscribe((state) => {
-    saved.set(key, JSON.parse(JSON.stringify(state)) as Json);
+  const touched = new Set<string>();
+  let loading = true;
+  const save = () => {
+    saved.set(key, JSON.parse(JSON.stringify(store.getState())) as Json);
+  };
+  store.subscribe((now, before) => {
+    if (!loading) save();
+    else for (const changed of changedKeys(now, before)) touched.add(changed);
   });
-  const stored = saved.get(key);
-  return Promise.resolve().then(() => {
-    if (typeof stored === 'object' && stored !== null && !Array.isArray(stored))
-      store.setState(stored as Partial<S>);
+  return load.then(() => {
+    const stored = saved.get(key);
+    loading = false;
+    if (typeof stored !== 'object' || stored === null || Array.isArray(stored))
+      return;
+    const kept = Object.entries(stored).filter(
+      ([field]) => !touched.has(field),
+    );
+    store.setState(Object.fromEntries(kept) as Partial<S>);
   });
 }
 
-export function fakeStores(saved: SavedData) {
+export function fakeStores(persistence: Persistence) {
   const made: ToolStore<IntonationState>[] = [];
-  const persisted = new Map<string, ToolStore<object>>();
+  const persisted = new Map<string, PersistedToolStore<object>>();
   const factory: ToolStoreFactory = {
     createToolStore: <S extends object>(
       initial: S,
       options?: PersistedToolStoreOptions,
     ): PersistedToolStore<S> => {
+      const shared = options && persisted.get(options.persist.key);
+      if (shared) return shared as PersistedToolStore<S>;
       let state = initial;
       const listeners = new Set<(now: S, before: S) => void>();
       const subscribe = (listener: (now: S, before: S) => void) => {
@@ -242,23 +266,27 @@ export function fakeStores(saved: SavedData) {
       }
       persisted.set(options.persist.key, store);
       return Object.assign(store, {
-        hydrated: persistTo(store, saved, options.persist.key),
+        hydrated: persistTo(store, persistence, options.persist.key),
       });
     },
   };
   const history = () => {
     const store = persisted.get(HISTORY_KEY);
     if (store === undefined) throw new Error('no history store');
-    return store as ToolStore<SavedHistory>;
+    return store as PersistedToolStore<SavedHistory>;
   };
   return { factory, made, history };
 }
 
-export function fakeHost(withDrone = true, saved: SavedData = new Map()) {
+export function fakeHost(
+  withDrone = true,
+  saved: SavedData = new Map(),
+  load: Promise<void> = Promise.resolve(),
+) {
   const tone = fakeTone();
   const pitch: FakePitch = { heard: false, cents: 0 };
   const tuner = fakeTuner(pitch);
-  const stores = fakeStores(saved);
+  const stores = fakeStores({ saved, load });
   const drone = fakeDrone();
   let installed = withDrone;
   const host = {

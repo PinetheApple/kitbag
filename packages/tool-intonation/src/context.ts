@@ -9,6 +9,7 @@ import {
   type BandCents,
   type HoldSeconds,
   type IntonationMode,
+  type IntonationSessionRecord,
   type SavedHistory,
   type SessionMinutes,
 } from './logic.ts';
@@ -48,6 +49,7 @@ export interface IntonationTool {
   readonly host: IntonationHost;
   readonly store: ToolStore<IntonationState>;
   readonly history: PersistedToolStore<SavedHistory>;
+  readonly recordSession: (record: IntonationSessionRecord) => void;
   readonly useDrone: UseTrainerDrone;
 }
 

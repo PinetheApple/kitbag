@@ -7,7 +7,7 @@ import {
   type IntonationTool,
 } from './context.ts';
 import { trainerDrone, type IntonationHost } from './drone.ts';
-import { createHistoryStore } from './historyStore.ts';
+import { createHistoryStore, sessionRecorder } from './historyStore.ts';
 import type { IntonationMode } from './logic.ts';
 import { manifest } from './manifest.ts';
 import { lastTargetText } from './screen/earText.ts';
@@ -30,6 +30,7 @@ export function register(host: IntonationHost): IntonationPlugin {
   const { id, name, icon } = manifest;
   const store = host.store.createToolStore(INITIAL_STATE);
   const history = createHistoryStore(host);
+  const recordSession = sessionRecorder(history);
   const useHomeSubtext = () =>
     history((state) => lastTargetText(state.history)) ?? manifest.summary;
   function IntonationScreen(props: IntonationScreenProps) {
@@ -37,6 +38,7 @@ export function register(host: IntonationHost): IntonationPlugin {
       host,
       store,
       history,
+      recordSession,
       useDrone: trainerDrone(host),
     }));
     const mode = store((state) => state.mode);

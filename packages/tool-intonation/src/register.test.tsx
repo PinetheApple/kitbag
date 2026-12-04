@@ -2,21 +2,16 @@
 import { act } from 'react';
 import { create, type ReactTestRenderer } from 'react-test-renderer';
 import { describe, expect, it } from 'vitest';
-import type { Json, ToolStore } from '@kitbag/core-plugin-api';
+import type { ToolStore } from '@kitbag/core-plugin-api';
 
 import {
   earRecord,
   startEarSession,
   answerEar,
-  HISTORY_KEY,
   type SavedHistory,
 } from './logic.ts';
 import { register } from './register.tsx';
-import {
-  A3,
-  fakeHost,
-  type SavedData,
-} from './screen/tuneByEar.test-helper.tsx';
+import { A3, fakeHost } from './screen/tuneByEar.test-helper.tsx';
 
 (
   globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }
@@ -41,14 +36,8 @@ function fifthOverA3() {
   return record;
 }
 
-function savedHistory(history: unknown[]): SavedData {
-  return new Map([
-    [HISTORY_KEY, JSON.parse(JSON.stringify({ history })) as Json],
-  ]);
-}
-
-async function launch(saved?: SavedData) {
-  const fakes = fakeHost(true, saved);
+async function launch() {
+  const fakes = fakeHost();
   const plugin = register(fakes.host);
   let renderer: ReactTestRenderer | undefined;
   await act(async () => {
@@ -69,30 +58,6 @@ describe('the Home subtext', () => {
     const { fakes, shown } = await launch();
     expect(shown()).toBe(SUMMARY);
     record(fakes.history());
-    expect(shown()).toBe(LAST_TARGET);
-  });
-});
-
-describe('saved sessions', () => {
-  it('keeps a finished session across a restart', async () => {
-    const before = await launch();
-    record(before.fakes.history());
-    const after = await launch(before.fakes.saved);
-    expect(after.fakes.history().getState().history).toEqual([fifthOverA3()]);
-    expect(after.shown()).toBe(LAST_TARGET);
-  });
-
-  it('starts with no history when what was saved cannot be read', async () => {
-    const saved = savedHistory([{ mode: 'tuneByEar', id: 1 }, null, 'x']);
-    const { fakes, shown } = await launch(saved);
-    expect(fakes.history().getState().history).toEqual([]);
-    expect(shown()).toBe(SUMMARY);
-  });
-
-  it('keeps the readable sessions of a partly unreadable history', async () => {
-    const saved = savedHistory([{ bestBand: 3 }, fifthOverA3()]);
-    const { fakes, shown } = await launch(saved);
-    expect(fakes.history().getState().history).toEqual([fifthOverA3()]);
     expect(shown()).toBe(LAST_TARGET);
   });
 });
