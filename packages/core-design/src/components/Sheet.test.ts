@@ -1,5 +1,5 @@
 import { createElement, type ReactElement, type ReactNode } from 'react';
-import { expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 
 import type { ThemeMode } from '../tokens.ts';
 
@@ -22,6 +22,9 @@ vi.mock('react', async (importOriginal) => ({
   useId: () => 'sheet',
   useRef: <T>(current: T) => ({ current }),
   useEffect: (effect: () => void) => {
+    effect();
+  },
+  useLayoutEffect: (effect: () => void) => {
     effect();
   },
 }));
@@ -58,7 +61,10 @@ vi.mock('./IconGlyph.tsx', () => ({ InlineIcon: 'InlineIcon' }));
 vi.mock('./hardwareBack', () => ({
   onHardwareBack: (handler: () => void) => {
     back.handlers.push(handler);
-    return () => undefined;
+    return () => {
+      const at = back.handlers.indexOf(handler);
+      if (at >= 0) back.handlers.splice(at, 1);
+    };
   },
 }));
 vi.mock('../readerFocus', () => ({ focusReaderOn }));
@@ -80,6 +86,10 @@ vi.mock('../ThemeProvider.tsx', async () => {
 });
 
 const { Sheet } = await import('./Sheet.tsx');
+
+beforeEach(() => {
+  back.handlers.length = 0;
+});
 
 type Props = Readonly<{
   accessibilityRole?: string;
@@ -338,11 +348,24 @@ it('closes on the screen reader escape gesture anywhere in the sheet', () => {
 });
 
 it('closes on hardware Back', () => {
-  back.handlers.length = 0;
   const onDismiss = vi.fn();
   openSheet({ onDismiss });
   back.handlers.forEach((handler) => {
     handler();
   });
+  expect(onDismiss).toHaveBeenCalledOnce();
+});
+
+function pressBack(): boolean {
+  const handler = back.handlers.at(-1);
+  handler?.();
+  return handler !== undefined;
+}
+
+it('leaves the second Back unhandled once the first closed the sheet', () => {
+  const onDismiss = vi.fn();
+  openSheet({ onDismiss });
+  expect(pressBack()).toBe(true);
+  expect(pressBack()).toBe(false);
   expect(onDismiss).toHaveBeenCalledOnce();
 });

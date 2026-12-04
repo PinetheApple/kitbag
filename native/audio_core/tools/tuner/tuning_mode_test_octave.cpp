@@ -38,11 +38,11 @@ class PartialOsc {
 };
 
 Log Measure(int32_t target, int32_t offset, const Partials& timbre) {
-  Begin(KB_TUNER_INSTRUMENT_OTHER, &target, 1);
-  if (kb_tuner_set_target_note(g_engine, target) != KB_OK) {
-    std::fprintf(stderr, "SETUP FAILED: one-note target rejected\n");
-    ++kitbag_test::g_failures;
-  }
+  BeginTarget({
+      .instrument = KB_TUNER_INSTRUMENT_OTHER,
+      .midis = {&target, 1},
+      .note_target = true,
+  });
   Log log;
   PartialOsc osc(timbre);
   const double hz = MidiHz(target + offset);

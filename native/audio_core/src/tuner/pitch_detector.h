@@ -18,18 +18,30 @@ class PitchDetector {
   // a power of two.
   void Init(int frame_size, double sample_rate);
 
-  // frame: frame_size samples, oldest first. Reports pitches in [min_hz,
-  // max_hz]; lags past half the frame are never searched. A pitch above max_hz
-  // is rejected, or with fold_octaves reported octaves down when it divides
-  // the in-range period by a power of two (spec §4.4).
-  Estimate
-  Detect(const float* frame, double min_hz, double max_hz, bool fold_octaves);
+  // How a pitch near or above max_hz is treated.
+  enum class Edge {
+    kLag,     // kept while its integer lag reaches ceil(rate / max_hz)
+    kPeriod,  // kept while its refined period reaches rate / max_hz
+    kFold,    // as kPeriod, else folded whole octaves down (spec §4.4)
+  };
+
+  // frame: frame_size samples, oldest first; lags past half the frame are
+  // never searched. kLag may report above max_hz by under half a lag; every
+  // edge may refine below min_hz, to a period about half a sample past it.
+  Estimate Detect(const float* frame, double min_hz, double max_hz, Edge edge);
 
  private:
   void Autocorrelate(const float* frame);
   void Normalise(const float* frame, int max_lag);
   int PickPeak(int min_lag, int max_lag) const;
   bool IsOctaveFold(const float* frame, int above_lag, double period) const;
+  Estimate Fold(
+      const float* frame,
+      int true_lag,
+      double true_period,
+      double min_period,
+      int max_lag
+  ) const;
   double RefinePeriod(const float* frame, int lag) const;
   double InterpolatedPeak(const float* frame, int lag) const;
   double ExactNsdf(const float* frame, int lag) const;

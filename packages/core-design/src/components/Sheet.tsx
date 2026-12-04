@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   type ReactNode,
@@ -288,10 +289,19 @@ export function Sheet({
   );
 
   useEffect(() => {
+    if (visible) onShow?.();
+    // onShow runs per opening, not per new callback identity.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
+  // Back landing before passive effects flush must reach the screen once closed.
+  useLayoutEffect(() => {
     if (!visible) return undefined;
-    onShow?.();
-    return onHardwareBack(onDismiss);
-    // onShow and onDismiss run per opening, not per new callback identity.
+    const release = onHardwareBack(() => {
+      release();
+      onDismiss();
+    });
+    return release;
+    // onDismiss is captured once per opening, not per new callback identity.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
 

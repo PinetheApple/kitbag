@@ -47,9 +47,10 @@ class ToolInstallerTest {
     bytecode: ByteArray = TestTool.BYTECODE,
     minVersionCode: Long = TestIndex.HOST_VERSION_CODE,
     hostApiMajor: Int = RULES.hostApiMajor,
+    capabilities: List<String> = emptyList(),
   ): ByteArray {
     val files = listOf(ZipItem(RULES.entryFile, bytecode), TestTool.files()[1])
-    val manifest = TestTool.manifest(key.keyId, files).put("version", version)
+    val manifest = TestTool.manifest(key.keyId, files).put("version", version).put("capabilities", JSONArray(capabilities))
     manifest.getJSONObject("host").put("minVersionCode", minVersionCode)
     manifest.getJSONObject("hostApi").put("major", hostApiMajor)
     return TestTool.signed(key, manifest, files)
@@ -511,6 +512,16 @@ class ToolInstallerTest {
   }
 
   @Test
+  fun `a build for a newer Kitbag that names a permission unknown here is incompatible, not damaged`() {
+    val newer = build(TestTool.VERSION, minVersionCode = TestIndex.HOST_VERSION_CODE + 1, capabilities = listOf(NEWER_PERMISSION))
+    val current = build(TestTool.VERSION, capabilities = listOf(NEWER_PERMISSION))
+
+    assertEquals(ToolRejection.INCOMPATIBLE, install(newer).last.failure)
+    assertEquals(ToolRejection.MANIFEST, install(current).last.failure)
+    assertNull(installedBytes())
+  }
+
+  @Test
   fun `the catalogue lists the index, what is installed, its check result and the high-water mark`() {
     install(v2, "2.0.0")
     val index = TestIndex.of(key, TestIndex.entry(v1))
@@ -561,5 +572,6 @@ class ToolInstallerTest {
     const val FREE_BYTES = 10L
     const val WAIT_SECONDS = 10L
     const val SHA_HEX = 64
+    const val NEWER_PERMISSION = "bluetooth"
   }
 }

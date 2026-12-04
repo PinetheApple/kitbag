@@ -6,9 +6,12 @@ import {
   flushStandaloneMetronomePersistence,
   configureAppearancePersistence,
   configureHomeLayoutPersistence,
+  configureInstrumentPersistence,
   getAppearanceStore,
   getBackup,
   getHomeLayoutStore,
+  getToolSubtextStore,
+  instrumentStore,
   libraryStore,
   metronomeStore,
   songLibraryStore,
@@ -18,7 +21,13 @@ import {
   type MetronomeSettingsInput,
   type StandaloneMetronomePersistence,
 } from '@kitbag/core-state';
-import { customSoundId, KB_DEFAULT_SOUNDS } from '@kitbag/core-native';
+import {
+  customSoundId,
+  KB_DEFAULT_SOUNDS,
+  KB_RESULT,
+  KB_TONE_PICKER_TIMBRES,
+  KB_TONE_TIMBRE,
+} from '@kitbag/core-native';
 import { expect, it, vi } from 'vitest';
 
 const service = vi.hoisted(() => ({ plan: vi.fn() }));
@@ -34,6 +43,8 @@ const engine = vi.hoisted(() => ({
   setSounds: vi.fn(),
   setRamp: vi.fn(),
   setBarMute: vi.fn(),
+  toneLoadInstrument: vi.fn(),
+  toneSetTimbre: vi.fn(),
 }));
 
 const rig = vi.hoisted(() => {
@@ -132,6 +143,33 @@ configureHomeLayoutPersistence({
   save: () => undefined,
 });
 
+const RESTORED_INSTRUMENT = KB_TONE_PICKER_TIMBRES.find(
+  (id) => id !== KB_TONE_TIMBRE.KB_TONE_TIMBRE_PIANO,
+);
+let storedInstrument: number | undefined;
+configureInstrumentPersistence({
+  load: () => storedInstrument,
+  save: () => undefined,
+});
+
+it('applies the restored instrument to the engine without a restart', async () => {
+  stubRefreshes();
+  engine.toneLoadInstrument.mockResolvedValue(KB_RESULT.KB_OK);
+  engine.toneSetTimbre.mockResolvedValue(KB_RESULT.KB_OK);
+  expect(instrumentStore.getState().instrument).toBe(
+    KB_TONE_TIMBRE.KB_TONE_TIMBRE_PIANO,
+  );
+  storedInstrument = RESTORED_INSTRUMENT;
+
+  await getBackup().afterRestore(NO_SOUND_CHANGES);
+
+  expect(instrumentStore.getState().instrument).toBe(RESTORED_INSTRUMENT);
+  expect(engine.toneSetTimbre).toHaveBeenCalledWith(
+    expect.any(Number),
+    RESTORED_INSTRUMENT,
+  );
+});
+
 it('applies restored theme, Home layout and rig settings without a restart', async () => {
   stubRefreshes();
   expect(getAppearanceStore().getState().theme).toBe('light');
@@ -145,6 +183,12 @@ it('applies restored theme, Home layout and rig settings without a restart', asy
   expect(getAppearanceStore().getState().theme).toBe('dark');
   expect(getHomeLayoutStore().getState().arrangement).toEqual(RESTORED_LAYOUT);
   expect(rig.reloadRigSettings).toHaveBeenCalledOnce();
+});
+
+it("forgets downloaded tools' last Home subtexts on a restore", async () => {
+  getToolSubtextStore().getState().remember('chords', 'C major');
+  await getBackup().afterRestore(NO_SOUND_CHANGES);
+  expect(getToolSubtextStore().getState().subtexts).toEqual({});
 });
 
 it('stores a pending route latency change before a restore applies', async () => {

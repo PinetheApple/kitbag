@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <functional>
+#include <span>
 #include <vector>
 
 #include "check.h"
@@ -33,6 +34,7 @@ constexpr int32_t kUkulele[] = {67, 60, 64, 69};  // re-entrant G4 C4 E4 A4
 constexpr int32_t kStringE2 = 0;
 constexpr int32_t kStringG3 = 3;
 constexpr int32_t kStringE4 = 5;
+constexpr int32_t kStringA4Ukulele = 3;
 
 inline kb_engine* g_engine = nullptr;
 
@@ -155,12 +157,26 @@ inline void Begin(
     ++kitbag_test::g_failures;
   }
 }
-inline void BeginManual(int32_t target_string) {
-  Begin(KB_TUNER_INSTRUMENT_GUITAR, kGuitar, 6);
-  if (kb_tuner_set_target_string(g_engine, target_string) != KB_OK) {
-    std::fprintf(stderr, "SETUP FAILED: target string rejected\n");
+struct Target {
+  int32_t instrument = KB_TUNER_INSTRUMENT_GUITAR;
+  std::span<const int32_t> midis = kGuitar;
+  int32_t string = 0;
+  bool note_target = false;
+};
+
+inline void BeginTarget(const Target& t) {
+  Begin(t.instrument, t.midis.data(), static_cast<int32_t>(t.midis.size()));
+  const auto string = static_cast<size_t>(t.string);
+  const int32_t set = t.note_target
+                          ? kb_tuner_set_target_note(g_engine, t.midis[string])
+                          : kb_tuner_set_target_string(g_engine, t.string);
+  if (set != KB_OK) {
+    std::fprintf(stderr, "SETUP FAILED: target rejected\n");
     ++kitbag_test::g_failures;
   }
+}
+inline void BeginManual(int32_t target_string) {
+  BeginTarget({.string = target_string});
 }
 inline void BeginGuitar(double a4_hz = kA4Hz) {
   Begin(KB_TUNER_INSTRUMENT_GUITAR, kGuitar, 6, a4_hz);

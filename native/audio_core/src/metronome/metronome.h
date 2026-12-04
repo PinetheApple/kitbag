@@ -3,7 +3,6 @@
 
 #include <atomic>
 #include <cstdint>
-#include <memory>
 #include <span>
 
 #include "kitbag_metronome_poly_api.h"
@@ -11,6 +10,7 @@
 #include "metronome/click_voices.h"
 #include "metronome/count_in_schedule.h"
 #include "metronome/grid_click.h"
+#include "metronome/grid_feed.h"
 #include "metronome/grid_state.h"
 #include "metronome/metronome_command.h"
 #include "metronome/metronome_types.h"
@@ -19,14 +19,13 @@
 #include "metronome/tempo_ramp.h"
 #include "metronome/trainer_mirrors.h"
 #include "rt/cancel_epoch.h"
-#include "rt/rt_publisher.h"
 #include "rt/spsc_ring.h"
 
 namespace kitbag {
 
 // Position is a fractional beat index advanced per sample, so a tempo change
 // alters the increment and never the phase. SPEC.md §4.2.
-class Metronome {
+class Metronome : public GridFeed {
  public:
   static constexpr int kMaxBeats = 16;
   static constexpr int kMinSubdivision = 1;
@@ -121,22 +120,8 @@ class Metronome {
   void SetBarMute(bool enabled, int play_bars, int mute_bars);
   void SetFollowMixer(bool enabled);
 
-  void SetGrid(
-      std::unique_ptr<BeatGrid> grid,
-      FrameClock clock,
-      bool engine_running
-  );
-  [[nodiscard]] bool SetGridDownbeats(
-      std::span<const int32_t> downbeats,
-      FrameClock clock,
-      bool engine_running
-  );
-  // Return to constant-tempo mode, keeping the click's phase: the first bpm_
-  // click falls one whole beat after the last grid beat (SPEC.md §4.2.1).
-  void ClearGrid(FrameClock clock, bool engine_running);
   // The audio callback must be stopped.
   void ReleaseRetired();
-  size_t retired_grids() const;
   void DropQueuedPreviews();
 
   // App thread, the ring's only producer: a push after this cannot fail.
@@ -366,12 +351,10 @@ class Metronome {
   double pending_anchor_bpm_ = kDefaultBpm;
   uint64_t pending_anchor_frame_ = 0;
 
-  // The publishers are the app→RT seam; everything below them is RT-owned.
-  RtPublisher<BeatGrid> grid_;
+  // custom_sounds_ is an app→RT seam; everything below it is RT-owned.
   SampleVoices custom_sounds_;
   GridState grid_state_;
   GridClick grid_click_;
-  uint32_t click_epoch_ = 0;  // app thread
   // Bar counter, -1 until the first downbeat after Start. Incremented at
   // constant tempo, derived from the grid in grid mode — SPEC.md §4.2.1.
   int64_t current_bar_ = -1;

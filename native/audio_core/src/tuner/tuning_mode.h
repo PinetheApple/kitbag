@@ -66,7 +66,7 @@ class TuningMode {
   int PauseHops(double pause_ms) const;
   double UnwrapFrame();
   void RecordLevel(double rms);
-  void AnalysisRange(double* low_hz, double* high_hz) const;
+  PitchDetector::Edge AnalysisRange(double* low_hz, double* high_hz) const;
   void OnPitch(double midi, double rms);
   bool SameNote(int32_t string_a, int32_t string_b) const;
   void OnAutoPitch(double midi);

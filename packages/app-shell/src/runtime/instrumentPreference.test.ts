@@ -1,4 +1,4 @@
-import type { Preferences } from '@kitbag/core-db';
+import { TONE_INSTRUMENT_KEY, type Preferences } from '@kitbag/core-db';
 import { describe, expect, it } from 'vitest';
 
 import { instrumentPreference } from './instrumentPreference.ts';
@@ -26,7 +26,7 @@ describe('the shared instrument on the database', () => {
   it('has nothing to restore on a fresh install or an unreadable value', async () => {
     const preferences = memoryPreferences();
     expect(instrumentPreference(() => preferences).load()).toBeUndefined();
-    await preferences.set('tone_instrument', 'piano');
+    await preferences.set(TONE_INSTRUMENT_KEY, 'piano');
     expect(instrumentPreference(() => preferences).load()).toBeUndefined();
   });
 });

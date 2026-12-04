@@ -19,7 +19,7 @@ class ToolRuntimeTest {
     val key = TestToolKey.generate("runtime")
     val ring = TestPins.ring(TestPins.tool(key, TestPins.CURRENT))
 
-    val tool = ToolVerifier(RULES, ring).verify(TestTool.signed(key), TestTool.ID, ToolKeyUse.LOAD)
+    val tool = ToolVerifier(RULES, ring, null).verify(TestTool.signed(key), TestTool.ID, ToolKeyUse.LOAD)
 
     assertEquals(TestTool.RUNTIME, tool.manifest.runtime)
   }

@@ -76,7 +76,8 @@ void T20() {
 }
 
 // Spec P11: E3 is 200 c above D3, inside 350 c, so it reads
-// as D3 too high. A4 is 500 c above E4, nearer no string, and reads nothing.
+// as D3 too high. A4 and B4, 500 c and 700 c above E4, are no string; B4
+// must not fold an octave down onto B3.
 void T22() {
   constexpr int32_t kStringD3 = 2;
   BeginGuitar();
@@ -89,6 +90,8 @@ void T22() {
   });
   Expect(d3, log, "T22 E3 164.81 Hz -> D3 string, +200c, too high");
   ExpectNoStringFor("T22 A4 440 Hz, 500c above E4", MidiHz(69));
+  constexpr int32_t kB4Midi = 71;
+  ExpectNoStringFor("T22 B4 493.88 Hz, 700c above E4", MidiHz(kB4Midi));
 }
 
 }  // namespace
