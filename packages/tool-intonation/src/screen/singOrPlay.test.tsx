@@ -63,7 +63,7 @@ const PERCENT = 100;
 const SPEAKER_TITLE = 'Headphones work best';
 const NO_SOUND_TEXT =
   "Can't hear anything. Hold the phone closer to the instrument.";
-const A_FEW_FRAMES = 0.1;
+const BRIEF_SECONDS = 0.1;
 
 function tick(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
@@ -282,14 +282,14 @@ describe('Sing or play', () => {
   it('shows the Can’t hear anything card once the tuner hears nothing, and clears it when a note returns', async () => {
     const screen = await mount();
     await screen.press('Start');
-    screen.frames(A_FEW_FRAMES);
+    screen.frames(BRIEF_SECONDS);
     expect(screen.has(NO_SOUND_TEXT)).toBe(false);
     screen.hearNothing(true);
-    screen.frames(A_FEW_FRAMES);
+    screen.frames(BRIEF_SECONDS);
     expect(screen.has(NO_SOUND_TEXT)).toBe(true);
     screen.hearNothing(false);
     screen.sing(IN_BAND);
-    screen.frames(A_FEW_FRAMES);
+    screen.frames(BRIEF_SECONDS);
     expect(screen.has(NO_SOUND_TEXT)).toBe(false);
   });
 
@@ -297,7 +297,7 @@ describe('Sing or play', () => {
     const screen = await mount();
     await screen.press('Start');
     screen.hearNothing(true);
-    screen.frames(A_FEW_FRAMES);
+    screen.frames(BRIEF_SECONDS);
     await screen.press('Stop');
     expect(screen.has(NO_SOUND_TEXT)).toBe(false);
   });

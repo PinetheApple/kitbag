@@ -96,7 +96,7 @@ export function useHoldDrill(options: HoldDrillOptions): HoldDrill {
   const frame = useHoldFrame(options.tone, options.tuner);
   const mic = useMicSession(options.tuner, options.tone.constants.ok);
   const card = useLevelUpCard(options.haptics, setState);
-  const heardNothing = useHeardNothing(frame.quiet);
+  const heardNothing = useHeardNothing(frame.noSound);
   const starting = useRef(false);
   const ownsDrone = useRef(false);
   const startedAt = useRef(0);
