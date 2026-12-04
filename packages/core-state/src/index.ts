@@ -366,11 +366,7 @@ export {
   type A4Store,
   type A4StoreDeps,
 } from './a4/store.ts';
-export {
-  configureA4Commands,
-  getA4Commands,
-  type A4Commands,
-} from './a4/runtime.ts';
+export { configureA4Commands, type A4Commands } from './a4/runtime.ts';
 export {
   allStringsTuned,
   createTunerStore,

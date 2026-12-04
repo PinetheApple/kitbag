@@ -11,8 +11,9 @@ const IMPORT_FROM_TOOL =
   /\b(?:from|import)\s*\(?\s*['"]@kitbag\/(tool-[a-z-]+)/;
 const REQUIRE_OF_TOOL = /\brequire\(\s*['"]@kitbag\/(tool-[a-z-]+)/;
 const IMPORT_FROM_TUNER_DIR =
-  /\b(?:from|import)\s*\(?\s*['"](?:\.\.\/)+tuner\//;
+  /\b(?:from|import)\s*\(?\s*['"](?:\.{1,2}\/)+tuner\//;
 const CORE_STATE_SRC = join(PACKAGES, 'core-state', 'src');
+const CORE_STATE_BARREL = 'index.ts';
 const TOOL_IMPORT_PATTERNS = [IMPORT_FROM_TOOL, REQUIRE_OF_TOOL];
 
 const TOOL_IMPORTERS: readonly string[] = [
@@ -102,6 +103,7 @@ describe('tool imports', () => {
   it('never reach core-state/tuner from a core-state directory that stays core', () => {
     const importers = filesUnder(CORE_STATE_SRC).filter(
       (file) =>
+        file !== CORE_STATE_BARREL &&
         !inMovedDir(file) &&
         IMPORT_FROM_TUNER_DIR.test(
           readFileSync(join(CORE_STATE_SRC, file), 'utf8'),

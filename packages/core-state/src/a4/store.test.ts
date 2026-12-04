@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MAX_BUSY_RETRIES } from '../engineCommands/commands.ts';
 import { settle } from '../testing/settle.test-helper.ts';
-import { BUSY, makeA4Fakes } from './store.test-helper.ts';
+import { makeA4Fakes } from './store.test-helper.ts';
 import { a4InForce, createA4Store } from './store.ts';
 
 const ORCHESTRAL_A4 = 442;
@@ -50,7 +50,7 @@ describe('the shared A4', () => {
   });
 
   it('retries a busy push within the bound', async () => {
-    fakes.results.push(BUSY, BUSY);
+    fakes.results.push(KB_RESULT.KB_ERROR_BUSY, KB_RESULT.KB_ERROR_BUSY);
     a4.getState().setA4(ORCHESTRAL_A4);
     await settle();
     expect(fakes.sent).toEqual([ORCHESTRAL_A4, ORCHESTRAL_A4, ORCHESTRAL_A4]);
@@ -59,10 +59,12 @@ describe('the shared A4', () => {
   });
 
   it('records a push that stays busy past the bound', async () => {
-    fakes.results.push(...Array<number>(MAX_BUSY_RETRIES + 1).fill(BUSY));
+    fakes.results.push(
+      ...Array<number>(MAX_BUSY_RETRIES + 1).fill(KB_RESULT.KB_ERROR_BUSY),
+    );
     a4.getState().setA4(ORCHESTRAL_A4);
     await settle();
-    expect(a4.getState().pushError).toBe(BUSY);
+    expect(a4.getState().pushError).toBe(KB_RESULT.KB_ERROR_BUSY);
   });
 
   it('records a rejection and clears it on the next success', async () => {

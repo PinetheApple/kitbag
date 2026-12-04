@@ -1,13 +1,13 @@
 import { KB_RESULT, KB_TUNER_IDLE_SLEEP_MICROS } from '@kitbag/core-native';
 
-// A full setter queue answers KB_ERROR_BUSY. The analysis thread drains it once
-// per loop and idles up to KB_TUNER_IDLE_SLEEP_MICROS, so a retry waits that long.
 export const MAX_BUSY_RETRIES = 3;
 
 const MICROS_PER_MS = 1000;
 
 export type Wait = () => Promise<void>;
 
+// A full setter queue answers KB_ERROR_BUSY. The analysis thread drains it once
+// per loop and idles up to KB_TUNER_IDLE_SLEEP_MICROS, so a retry waits that long.
 export const busyRetryDelay: Wait = () =>
   new Promise<void>((resolve) => {
     setTimeout(resolve, Math.ceil(KB_TUNER_IDLE_SLEEP_MICROS / MICROS_PER_MS));

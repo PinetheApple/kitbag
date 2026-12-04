@@ -2,8 +2,6 @@ import { KB_RESULT } from '@kitbag/core-native';
 
 import type { A4Commands } from './runtime.ts';
 
-export const BUSY = KB_RESULT.KB_ERROR_BUSY;
-
 export function makeA4Fakes() {
   const sent: number[] = [];
   const results: number[] = [];
