@@ -1,9 +1,8 @@
-import type { Preferences } from '@kitbag/core-db';
+import { TONE_INSTRUMENT_KEY, type Preferences } from '@kitbag/core-db';
 import type { InstrumentPersistence } from '@kitbag/core-state';
 
 import { storedPreference, type StoredPreference } from './storedPreference';
 
-const KEY = 'tone_instrument';
 const RADIX = 10;
 
 export function instrumentPersistence(
@@ -24,6 +23,6 @@ export function instrumentPreference(
   preferences: () => Preferences,
 ): InstrumentPersistence {
   return instrumentPersistence(
-    storedPreference(preferences, KEY, 'tone instrument'),
+    storedPreference(preferences, TONE_INSTRUMENT_KEY, 'tone instrument'),
   );
 }
