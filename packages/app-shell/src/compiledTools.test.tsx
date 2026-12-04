@@ -24,7 +24,6 @@ vi.mock('@/toolHost/toolHost', async () => {
   return { toolHost: fakeHost().host };
 });
 vi.mock('@/listening/listening', () => ({ listening: {} }));
-vi.mock('@/toolHost/screen', () => ({ screen: {} }));
 vi.mock('@kitbag/tool-metronome', () => ({
   countInLabel: vi.fn(),
   useCustomSoundViews: vi.fn(),
