@@ -15,6 +15,7 @@ import {
 } from './screen/EarTrainerScreen.tsx';
 
 export const TRAINER_STORE_OPTIONS = { persist: { key: 'trainer' } } as const;
+const REMOUNT_ON_DRONE = { available: 'droneOn', absent: 'droneOff' } as const;
 
 export interface EarTrainerPlugin extends ToolPlugin {
   readonly screens: {
@@ -43,11 +44,30 @@ export function register(host: EarTrainerHost): EarTrainerPlugin {
       </EarTrainerContext.Provider>
     );
   }
+  function EarTrainerHome() {
+    const insets = host.screen.useInsets();
+    const onBack = host.screen.useBack();
+    const absent = host.useDroneAbsent();
+    const droneProps =
+      absent === null
+        ? {}
+        : { droneAbsence: absent.absence, onDroneAction: absent.onAction };
+    return (
+      <EarTrainerRoute
+        key={
+          absent === null ? REMOUNT_ON_DRONE.available : REMOUNT_ON_DRONE.absent
+        }
+        insets={insets}
+        onBack={onBack}
+        {...droneProps}
+      />
+    );
+  }
   return {
     id,
     name,
     icon,
-    routes: [{ path: manifest.routes.home, screen: EarTrainerRoute }],
+    routes: [{ path: manifest.routes.home, screen: EarTrainerHome }],
     screens: { trainer: EarTrainerRoute },
     useHomeSubtext,
   };

@@ -331,6 +331,21 @@ export interface ToolDrone {
 
 export type DroneAbsence = 'switchedOff' | 'notInstalled';
 
+export interface DroneAbsent {
+  readonly absence: DroneAbsence;
+  readonly onAction: () => void;
+}
+
+export interface ScreenInsets {
+  readonly top: number;
+  readonly bottom: number;
+}
+
+export interface ToolScreen {
+  readonly useInsets: () => ScreenInsets;
+  readonly useBack: () => () => void;
+}
+
 export interface ToolHaptics {
   readonly confirm: () => void;
   readonly reject: () => void;
@@ -347,6 +362,8 @@ export interface ToolHost<Listening = ToolListening> {
   readonly a4: ToolA4;
   readonly haptics: ToolHaptics;
   readonly drone?: ToolDrone;
+  readonly screen: ToolScreen;
+  readonly useDroneAbsent: () => DroneAbsent | null;
 }
 
 export type RegisterTool = (host: ToolHost) => ToolPlugin;

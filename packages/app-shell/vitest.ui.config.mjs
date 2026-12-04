@@ -32,6 +32,8 @@ export default defineConfig({
             'react-native-keyboard-controller': stateStub('nativeLeaves'),
             'react-native-svg': stateStub('nativeLeaves'),
             '@expo/vector-icons/MaterialCommunityIcons': stateStub('iconLeaf'),
+            'react-native-safe-area-context': stateStub('safeAreaContext'),
+            'expo-router': stateStub('expoRouter'),
           },
         },
       },

@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-deprecated */
 import { SheetHost, ThemeProvider, type ThemeMode } from '@kitbag/core-design';
 import type {
+  DroneAbsent,
   PersistedToolStore,
   PersistedToolStoreOptions,
   ToneCommand,
@@ -191,11 +192,33 @@ export function fakeStores(saved = new Map<string, string>()) {
   return { factory, made, saved, errors };
 }
 
+function fakeDroneAbsent() {
+  let absent: DroneAbsent | null = null;
+  const listeners = new Set<() => void>();
+  const subscribe = (listener: () => void) => {
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  };
+  return {
+    use: () => useSyncExternalStore(subscribe, () => absent),
+    set: (next: DroneAbsent | null) => {
+      absent = next;
+      listeners.forEach((listener) => {
+        listener();
+      });
+    },
+  };
+}
+
 export function fakeHost(withDrone: boolean, saved?: Map<string, string>) {
   const tone = fakeTone();
   const tuner = fakeTuner();
   const stores = fakeStores(saved);
   const drone = fakeDrone();
+  const absent = fakeDroneAbsent();
+  const back = vi.fn();
   let installed = withDrone;
   const host = {
     engine: {} as ToolHost['engine'],
@@ -212,6 +235,8 @@ export function fakeHost(withDrone: boolean, saved?: Map<string, string>) {
       range: { min: 415, max: 466, default: 440 },
     },
     haptics: { confirm: vi.fn(), reject: vi.fn() },
+    screen: { useInsets: () => INSETS, useBack: () => back },
+    useDroneAbsent: absent.use,
   } satisfies ToolHost;
   Object.defineProperty(host, 'drone', {
     get: () => (installed ? drone.drone : undefined),
@@ -225,6 +250,9 @@ export function fakeHost(withDrone: boolean, saved?: Map<string, string>) {
     switchDrone: (on: boolean) => {
       installed = on;
     },
+    setDroneAbsent: absent.set,
+    droneActions: drone.actions,
+    back,
     haptics: host.haptics,
     stores,
   };
@@ -247,6 +275,8 @@ export interface MountOptions {
   readonly mode?: ThemeMode;
   readonly state?: Partial<EarTrainerState>;
   readonly props?: Partial<EarTrainerScreenProps>;
+  readonly asDownloaded?: boolean;
+  readonly droneAbsent?: DroneAbsent;
 }
 
 let mounted: ReactTestRenderer | undefined;
@@ -266,19 +296,24 @@ export async function mount(options: MountOptions = {}) {
   const fakes = fakeHost(options.droneAtRegister ?? withDrone);
   const plugin = register(fakes.host);
   fakes.switchDrone(withDrone);
+  if (options.droneAbsent !== undefined)
+    fakes.setDroneAbsent(options.droneAbsent);
   const route = plugin.routes[0];
   if (route === undefined) throw new Error('no route');
   const store = fakes.stores.made[0];
   if (store === undefined) throw new Error('no store');
   if (options.state !== undefined) store.setState(options.state);
-  const screen = route.screen as ComponentType<EarTrainerScreenProps>;
+  const shown = options.asDownloaded
+    ? createElement(route.screen as ComponentType)
+    : createElement(plugin.screens.trainer, {
+        insets: INSETS,
+        ...options.props,
+      });
   let renderer: ReactTestRenderer | undefined;
   await act(async () => {
     renderer = create(
       <ThemeProvider mode={options.mode ?? 'dark'}>
-        <SheetHost topInset={0}>
-          {createElement(screen, { insets: INSETS, ...options.props })}
-        </SheetHost>
+        <SheetHost topInset={0}>{shown}</SheetHost>
       </ThemeProvider>,
     );
     await vi.advanceTimersByTimeAsync(0);
