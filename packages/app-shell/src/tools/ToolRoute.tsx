@@ -15,11 +15,13 @@ import {
   useToolInstall,
   useToolSubtextCache,
 } from '@kitbag/core-state';
-import { useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 
 import { HomeRedirect } from '@/home/HomeRedirect';
 import { BUILT_TOOL_IDS, lastToolTile } from '@/home/registry';
+import { useAbsentTools } from '@/home/useHomeTools';
+import { TOOL_PAGE_ROUTE, TOOL_PARAM } from '@/settings/settingsRoutes';
 
 import { useCompiledTools } from './compiledToolsContext.ts';
 import { catalogueFailure, loadFailure } from './toolFailure.ts';
@@ -192,11 +194,18 @@ function DownloadedToolRoute({ id }: { readonly id: string }) {
       ? screenFor(result.plugin, segments)
       : undefined;
   const failure = shownFailure ?? loadFailure(result);
+  const absent = useAbsentTools().some(({ tool }) => tool.toolId === id);
   useLoadEnded(id, result, screen !== undefined);
   useMarkUsed(id, catalogue, screen !== undefined);
 
   if (unreadable) return <HomeRedirect />;
   if (catalogue === null) return null;
+  if (absent)
+    return (
+      <Redirect
+        href={{ pathname: TOOL_PAGE_ROUTE, params: { [TOOL_PARAM]: id } }}
+      />
+    );
   if (failure !== null)
     return <ToolFailureScreen toolId={id} failure={failure} />;
   if (manifest === undefined) return <HomeRedirect />;

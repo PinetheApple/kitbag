@@ -17,6 +17,7 @@ vi.mock('@kitbag/core-state', async (original) => ({
       off: tools.off,
       setOff: () => undefined,
       loadSwitches: () => undefined,
+      storedSwitch: () => undefined,
     }),
 }));
 

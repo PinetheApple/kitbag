@@ -34,7 +34,7 @@ import { useOneLineFit } from '../useOneLineFit.tsx';
 import { InlineIcon } from './IconGlyph.tsx';
 
 // An upcoming tool is shown but cannot open: there is nothing behind it yet.
-export type ToolStatus = 'ready' | 'upcoming';
+export type ToolStatus = 'ready' | 'upcoming' | 'absent';
 
 const TILE_TITLE_FLOOR = textRoles.tileTitle.size * homeTile.titleMinScale;
 
@@ -75,8 +75,11 @@ const useStyles = createThemedStyles((theme) => ({
     lineHeight: textRoles.tileSubtext.size * lineRatio.compactBody,
     color: theme.color.text2,
   },
-  upcoming: {
+  muted: {
     opacity: opacity.upcoming,
+  },
+  absentSubtext: {
+    color: theme.color.amberInk,
   },
   row: {
     flexDirection: 'row',
@@ -182,6 +185,7 @@ export function ToolTile({
       ? titleFit.style
       : cappedTitleStyle(titleFit.style, titleSizeCap);
   const upcoming = status === 'upcoming';
+  const absent = status === 'absent';
   return (
     <Pressable
       accessibilityRole="button"
@@ -190,10 +194,13 @@ export function ToolTile({
       disabled={upcoming}
       onPress={onPress}
       onLongPress={onLongPress}
-      style={[styles.tile, upcoming && styles.upcoming]}
+      style={[styles.tile, upcoming && styles.muted]}
     >
-      <Glyph name={icon} style={styles.tileGlyph} />
-      <View style={styles.tileTitleBox} onLayout={titleFit.onAvailableLayout}>
+      <Glyph name={icon} style={[styles.tileGlyph, absent && styles.muted]} />
+      <View
+        style={[styles.tileTitleBox, absent && styles.muted]}
+        onLayout={titleFit.onAvailableLayout}
+      >
         {titleFit.measurer}
         <Text
           style={[styles.tileTitle, titleStyle]}
@@ -204,7 +211,9 @@ export function ToolTile({
         </Text>
       </View>
       {subtext === undefined ? null : (
-        <Text style={styles.tileSubtext}>{subtext}</Text>
+        <Text style={[styles.tileSubtext, absent && styles.absentSubtext]}>
+          {subtext}
+        </Text>
       )}
     </Pressable>
   );
@@ -313,11 +322,7 @@ export function ToolRow({
       accessibilityState={{ disabled: upcoming }}
       disabled={upcoming}
       onPress={onPress}
-      style={[
-        styles.row,
-        resume && styles.rowActive,
-        upcoming && styles.upcoming,
-      ]}
+      style={[styles.row, resume && styles.rowActive, upcoming && styles.muted]}
     >
       <View style={styles.rowIcon}>
         <Glyph name={icon} style={styles.rowIconGlyph} />

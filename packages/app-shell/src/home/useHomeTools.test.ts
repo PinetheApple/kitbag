@@ -5,7 +5,7 @@ import {
   catalogueTool,
   installedManifest,
 } from '../settings/catalogueTool.test-helper.ts';
-import { HOME_TOOL_IDS, HOME_TOOLS } from './registry.ts';
+import { HOME_TOOL_IDS, HOME_TOOLS, toolStatus } from './registry.ts';
 import { homeTools } from './useHomeTools.ts';
 
 const CATALOGUE: ToolCatalogue = {
@@ -53,5 +53,18 @@ describe('homeTools', () => {
       'recorder',
       'not-a-tool',
     ]);
+  });
+});
+
+describe('homeTools with a tool the user had', () => {
+  const KEPT = { bytes: 40, items: 3 };
+  const absent = [{ tool: catalogueTool('chords'), data: KEPT }];
+
+  it('lists it after the downloaded tools, absent, and keeps it on the phone', () => {
+    const { tools, onPhone } = homeTools(CATALOGUE, true, absent);
+    const kept = tools.at(-1);
+    expect(kept).toMatchObject({ id: 'chords', kept: KEPT });
+    expect(kept === undefined ? null : toolStatus(kept)).toBe('absent');
+    expect(onPhone.at(-1)).toBe('chords');
   });
 });

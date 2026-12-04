@@ -315,6 +315,12 @@ export {
   type ToolInstallStore,
   type ToolJob,
 } from './tools/installStore.ts';
+export {
+  absentTools,
+  hadTool,
+  type AbsentTool,
+  type ToolUseHistory,
+} from './tools/absent.ts';
 export { followDownloadedSwitches } from './tools/downloadedSwitches.ts';
 export { newToolsOff, type ToolsHistory } from './tools/newTools.ts';
 export { useToolCatalogue } from './tools/useToolCatalogue.ts';

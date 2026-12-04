@@ -19,6 +19,8 @@ import { DeleteToolDataDialog, RemoveToolDialog } from './RemoveToolDialog.tsx';
 import { SettingsFrame } from './SettingsFrame.tsx';
 import { ToolInstallBar } from './ToolInstallBar.tsx';
 import { needRows, toolPageModel } from './toolPageModel.ts';
+import { useAbsentTools } from '@/home/useHomeTools';
+
 import { PageBody } from './ToolPageSections.tsx';
 import {
   COULD_NOT_DELETE_DATA,
@@ -129,6 +131,7 @@ export function ToolPageScreen({
   const switchTool = useSwitchTool();
   const { on } = useToolCatalogue(BUILT_TOOL_IDS);
   const stopped = useToolBreaker((s) => s.stopped);
+  const absent = useAbsentTools().some(({ tool }) => tool.toolId === toolId);
   const notice = useNotice();
   const tool = findTool(catalogue, toolId);
   const name = tool === undefined ? toolId : toolName(tool);
@@ -195,6 +198,7 @@ export function ToolPageScreen({
         stopped={isStopped(tool, stopped)}
         onSwitch={handleSwitch}
         onDeleteData={actions.askDeleteData}
+        absent={absent}
       />
       <RemoveToolDialog
         visible={actions.asking === 'remove'}

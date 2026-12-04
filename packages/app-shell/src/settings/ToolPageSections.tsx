@@ -30,6 +30,7 @@ import {
 import { Text, View } from 'react-native';
 
 import { formatBytes } from './bytes.ts';
+import { KeptCard } from './KeptCard.tsx';
 import { InfoRow, ToolAbout } from './ToolPageAbout.tsx';
 import {
   catalogueToolIcon,
@@ -47,6 +48,7 @@ import {
   DELETE_DATA,
   DETAILS_LABEL,
   DOWNLOAD_SIZE_LABEL,
+  DATA_KEPT_BADGE,
   INSTALLED_BADGE,
   itemCount,
   KEPT_BRINGS_BACK,
@@ -122,6 +124,7 @@ interface StatusBadge {
 interface BadgeState {
   readonly installed: boolean;
   readonly stopped: boolean;
+  readonly kept: boolean;
 }
 
 function statusBadge(
@@ -167,6 +170,7 @@ function Hero({
       <RowIcon icon={catalogueToolIcon(tool)} />
       <View style={styles.badges}>
         <StatusBadges tool={tool} state={state} />
+        {state.kept ? <Badge tone="success" label={DATA_KEPT_BADGE} /> : null}
         {addsToMetronome(tool) ? <Badge label={ADDS_TO_METRONOME} /> : null}
       </View>
     </View>
@@ -324,6 +328,7 @@ interface PageBodyProps {
   readonly stopped: boolean;
   readonly onSwitch: (on: boolean) => void;
   readonly onDeleteData: () => void;
+  readonly absent: boolean;
 }
 
 export function PageBody({
@@ -336,9 +341,11 @@ export function PageBody({
   stopped,
   onSwitch,
   onDeleteData,
+  absent,
 }: PageBodyProps) {
   const shared = useToolScreenStyles();
   const summary = toolSummary(tool);
+  const kept = absent ? model.keptData : null;
   return (
     <>
       {model.card === null ? null : (
@@ -349,7 +356,17 @@ export function PageBody({
           onHome={installedHomeTile(tool) !== null}
         />
       )}
-      <Hero tool={tool} state={{ installed: model.installed, stopped }} />
+      {model.card === null && kept !== null ? (
+        <KeptCard name={toolName(tool)} data={kept} />
+      ) : null}
+      <Hero
+        tool={tool}
+        state={{
+          installed: model.installed,
+          stopped,
+          kept: kept !== null,
+        }}
+      />
       {summary === null ? null : <Text style={shared.body}>{summary}</Text>}
       <Needs needs={model.needs} />
       {isInstalled(tool) ? (

@@ -23,6 +23,8 @@ import {
   progressPercent,
   removeBody,
   unavailableHint,
+  keptBody,
+  needsInstallingTitle,
 } from './toolPageText.ts';
 
 const NAME = 'Practice recorder';
@@ -237,6 +239,20 @@ describe('needs text', () => {
     expect(needTone(need())).toBeUndefined();
     expect(unavailableHint(TRAINER, ['Drone'])).toBe(
       'Intonation trainer needs Drone, which isn’t available for this Kitbag.',
+    );
+  });
+});
+
+describe('the page of a tool the user had', () => {
+  it('says the tool needs installing and its data is kept', () => {
+    expect(needsInstallingTitle('Ear trainer')).toBe(
+      'Ear trainer needs installing',
+    );
+    expect(keptBody('Ear trainer', 3)).toBe(
+      'Your 3 items are kept. Install Ear trainer to open them again.',
+    );
+    expect(keptBody('Ear trainer', 1)).toBe(
+      'Your 1 item is kept. Install Ear trainer to open it again.',
     );
   });
 });

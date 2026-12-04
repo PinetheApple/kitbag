@@ -8,9 +8,12 @@ import type {
 import {
   installedHomeTile,
   toolSections,
+  type AbsentTool,
   type LastToolTile,
+  type ToolDataUsage,
 } from '@kitbag/core-state';
 
+import { toolName } from '../settings/toolsText.ts';
 import { toolIcon } from '../toolIcon.ts';
 import { TOOL_MANIFESTS } from '../toolManifests.ts';
 import { TOOL_ID, TOOL_ROUTES } from './toolRoutes.ts';
@@ -34,6 +37,7 @@ export interface HomeToolEntry extends Pick<ToolPlugin, 'id' | 'name'> {
   readonly layout: HomeLayout;
   readonly summary?: string;
   readonly shortcut?: boolean;
+  readonly kept?: ToolDataUsage;
 }
 
 const CORE_SUMMARY = 'Core';
@@ -162,6 +166,19 @@ export function downloadedHomeTools(
   });
 }
 
+export function absentHomeTools(
+  absent: readonly AbsentTool[],
+): HomeToolEntry[] {
+  return absent.map(({ tool, data }) => ({
+    id: tool.toolId,
+    name: toolName(tool),
+    icon: toolIcon(tool.icon),
+    routes: [],
+    layout: DOWNLOADED_LAYOUT,
+    kept: data,
+  }));
+}
+
 export function lastToolTile(
   catalogue: ToolCatalogue,
   toolId: string,
@@ -192,6 +209,7 @@ export function hasHomeTile(tool: HomeToolEntry): tool is BuiltTool {
 }
 
 export function toolStatus(tool: HomeToolEntry): ToolStatus {
+  if (tool.kept !== undefined) return 'absent';
   return tool.homeTile === undefined ? 'upcoming' : 'ready';
 }
 

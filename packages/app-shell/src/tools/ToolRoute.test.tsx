@@ -35,6 +35,8 @@ vi.mock('expo-router', () => ({
   useFocusEffect: (effect: () => void) => {
     effect();
   },
+  Redirect: (props: Record<string, unknown>) =>
+    createElement('Redirect', props),
 }));
 
 vi.mock('@kitbag/core-native', async (original) => ({
@@ -161,6 +163,31 @@ afterEach(() => {
 });
 
 describe('the downloaded-tool route', () => {
+  it("opens the tool's page for a tool the user had that is not installed", async () => {
+    state
+      .getToolInstallStore()
+      .setState({ catalogue: catalogueWith(catalogueTool(ID)), data: {} });
+    state.getToolsStore().setState({ storedSwitch: () => true });
+
+    await open(ID);
+
+    expect(shown()).toMatchObject({
+      type: 'Redirect',
+      props: { href: { pathname: '/settings/tools/[id]', params: { id: ID } } },
+    });
+    expect(router.dismissTo).not.toHaveBeenCalled();
+  });
+
+  it('goes Home for a tool the user never had', async () => {
+    state
+      .getToolInstallStore()
+      .setState({ catalogue: catalogueWith(catalogueTool(ID)), data: {} });
+
+    await open(ID);
+
+    expect(router.dismissTo).toHaveBeenCalled();
+  });
+
   it('loads the tool through the host module list and mounts its root screen', async () => {
     await open(ID);
 
