@@ -123,33 +123,36 @@ describe('groupByDay', () => {
   });
 });
 
-const OPEN_SESSION_COUNT = 9_999;
-const WORST_SETTINGS: EarSettings = {
+const WORST_CASE_COUNT = 9_999;
+const WORST_RECORD_SETTINGS: Omit<EarSettings, 'intro'> = {
   key: { tonic: 'E♭', mode: 'minor' },
   reference: 'cadence',
   kind: 'chords',
   degrees: DEGREES,
   labels: 'solfege',
   length: LONG_SESSION_QUESTIONS,
+};
+const WORST_SETTINGS: EarSettings = {
+  ...WORST_RECORD_SETTINGS,
   intro: 'cadence',
 };
 
 function worstRecord(index: number) {
   return record(String(Date.UTC(2026, 0, 1) + index), daysAgo(index), {
-    ...WORST_SETTINGS,
-    asked: OPEN_SESSION_COUNT,
-    right: OPEN_SESSION_COUNT,
-    bestStreak: OPEN_SESSION_COUNT,
+    ...WORST_RECORD_SETTINGS,
+    asked: WORST_CASE_COUNT,
+    right: WORST_CASE_COUNT,
+    bestStreak: WORST_CASE_COUNT,
     byDegree: DEGREES.map((degree) => ({
       degree,
-      asked: OPEN_SESSION_COUNT,
-      right: OPEN_SESSION_COUNT,
+      asked: WORST_CASE_COUNT,
+      right: WORST_CASE_COUNT,
     })),
     confusions: DEGREES.flatMap((degree) =>
       DEGREES.filter((heardAs) => heardAs !== degree).map((heardAs) => ({
         degree,
         heardAs,
-        count: OPEN_SESSION_COUNT,
+        count: WORST_CASE_COUNT,
       })),
     ),
   });
