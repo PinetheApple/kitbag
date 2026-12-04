@@ -66,6 +66,7 @@ class SongControlsTest {
     val card = fence.issue()
     val outcome = press(card, songA, PLAY) as SongControls.Outcome.Ran
     assertTrue(outcome.started)
+    assertFalse(outcome.startRefused)
     assertEquals(listOf(0), engineCallsAtStarting)
     assertEquals(listOf(SongCommand.Play), engine.calls)
   }
@@ -76,8 +77,17 @@ class SongControlsTest {
     engine.playFails = true
     val outcome = press(card, songA, PLAY) as SongControls.Outcome.Ran
     assertFalse(outcome.started)
+    assertTrue(outcome.startRefused)
     assertFalse(outcome.expected.shownPlaying)
     assertEquals(listOf(SongCommand.Play), engine.calls)
+  }
+
+  @Test
+  fun `a pause the engine refuses reports no refused start`() {
+    val card = fence.issue()
+    engine.playing = true
+    engine.playFails = true
+    assertFalse((press(card, songA, PAUSE) as SongControls.Outcome.Ran).startRefused)
   }
 
   @Test

@@ -155,6 +155,7 @@ class PlaybackService : Service() {
       fences.song,
       { if (PlayAlongService.following) EngineTransport.stopPlayAlongClick() },
       ::songStarted,
+      ::songStartRefused,
       { songEndedListener?.invoke() },
     ) { songStopped() }.also { song = it }
     songCard.show(
@@ -177,6 +178,13 @@ class PlaybackService : Service() {
       SongStartHandoff.END_PLAY_ALONG -> PlayAlongService.endFollow(this)
       SongStartHandoff.NOTHING -> Unit
     }
+  }
+
+  // The click stopped before the refused start, so the follow ends rather than stay held with no click.
+  private fun songStartRefused() {
+    if (!PlayAlongService.following) return
+    PlayAlongService.requestListener?.invoke(PlayAlongCardAction.STOP)
+    PlayAlongService.endFollow(this)
   }
 
   private fun songStopped() {

@@ -18,7 +18,7 @@ class SongControls(
 
     data object Stopped : Outcome
 
-    data class Ran(val expected: SongProgress, val started: Boolean) : Outcome
+    data class Ran(val expected: SongProgress, val started: Boolean, val startRefused: Boolean) : Outcome
   }
 
   fun press(
@@ -60,6 +60,6 @@ class SongControls(
     for (command in commands) {
       if (engine.execute(command)) expected = transport.applied(expected, command) else refused = true
     }
-    return Outcome.Ran(expected, started = starts && !refused)
+    return Outcome.Ran(expected, started = starts && !refused, startRefused = starts && refused)
   }
 }
