@@ -30,21 +30,24 @@ describe('the delete confirm', () => {
 });
 
 describe('deleting a custom tuning', () => {
+  const guitar = KB_TUNER_INSTRUMENT.KB_TUNER_INSTRUMENT_GUITAR;
   const bass = KB_TUNER_INSTRUMENT.KB_TUNER_INSTRUMENT_BASS;
   const other = KB_TUNER_INSTRUMENT.KB_TUNER_INSTRUMENT_OTHER;
   const selected = {
     name: 'Open G',
-    instrument: 0,
+    instrument: guitar,
     notes: STANDARD,
     customId: 7,
   };
 
   it('switches the selected tuning to its instrument default', () => {
     expect(tuningAfterDelete(selected, 7)).toBe(DEFAULT_TUNING);
-    const bassDefault = tuningAfterDelete({ ...selected, instrument: bass }, 7);
-    expect(bassDefault && tuningLabel(bassDefault)).toBe(
-      'Bass · 4-string standard',
-    );
+    expect(
+      tuningAfterDelete({ ...selected, instrument: bass }, 7),
+    ).toMatchObject({ name: '4-string standard', instrument: bass });
+  });
+
+  it('falls back to guitar Standard E for an instrument with no built-in tuning', () => {
     expect(tuningAfterDelete({ ...selected, instrument: other }, 7)).toBe(
       DEFAULT_TUNING,
     );
