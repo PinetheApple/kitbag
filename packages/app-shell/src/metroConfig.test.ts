@@ -21,10 +21,13 @@ interface MetroConfig {
 }
 
 const APP = join(import.meta.dirname, '..');
+const APP_SRC = join(APP, 'src');
 const CORE_NATIVE_SRC = join(APP, '..', 'core-native', 'src');
-const GITHUB_CONFIG = './metro.config.js';
+const DEBUG_CONFIG = './metro.config.js';
+const GITHUB_CONFIG = './metro.github.config.js';
 const FDROID_CONFIG = './metro.fdroid.config.js';
 const DOWNLOAD_MODULES = ['toolInstaller', 'toolLoader'];
+const TOOL_LISTS = ['compiledTools', 'toolManifests'];
 const requireFromApp = createRequire(join(APP, 'package.json'));
 const REACT_NATIVE = 'react-native';
 const PLATFORM = 'android';
@@ -62,13 +65,17 @@ function resolveReactNativeFrom(originModulePath: string): string | undefined {
     .filePath;
 }
 
-function resolveInCoreNative(configFile: string, moduleName: string) {
+function resolveIn(srcDir: string, configFile: string, moduleName: string) {
   const config = requireFromApp(configFile) as MetroConfig;
   const context = {
-    originModulePath: join(CORE_NATIVE_SRC, 'index.ts'),
+    originModulePath: join(srcDir, 'index.ts'),
     resolveRequest: nodeResolve,
   };
   return config.resolver.resolveRequest(context, moduleName, PLATFORM).filePath;
+}
+
+function resolveInCoreNative(configFile: string, moduleName: string) {
+  return resolveIn(CORE_NATIVE_SRC, configFile, moduleName);
 }
 
 describe('react-native-css stand-in for react-native', () => {
@@ -123,6 +130,33 @@ describe('fdroid metro resolver', () => {
     expect(
       config.resolver.resolveRequest(context, REACT_NATIVE, PLATFORM).filePath,
     ).toBe(reactNativeIndex);
+  });
+});
+
+describe('compiled tool lists per build', () => {
+  it.each(TOOL_LISTS)(
+    'gives the github release bundle the github %s',
+    (name) => {
+      expect(resolveIn(APP_SRC, GITHUB_CONFIG, `./${name}.ts`)).toBe(
+        join(APP_SRC, `${name}.github.ts`),
+      );
+    },
+  );
+
+  it.each([FDROID_CONFIG, DEBUG_CONFIG])(
+    '%s compiles every tool in',
+    (configFile) => {
+      for (const name of TOOL_LISTS)
+        expect(resolveIn(APP_SRC, configFile, `./${name}.ts`)).toBe(
+          join(APP_SRC, `${name}.ts`),
+        );
+    },
+  );
+
+  it('keeps the fdroid stubs out of the github bundle', () => {
+    expect(resolveInCoreNative(GITHUB_CONFIG, './toolInstaller.ts')).toBe(
+      join(CORE_NATIVE_SRC, 'toolInstaller.ts'),
+    );
   });
 });
 

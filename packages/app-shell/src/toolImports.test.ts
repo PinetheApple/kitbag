@@ -17,8 +17,11 @@ const CORE_STATE_BARREL = 'index.ts';
 const TOOL_IMPORT_PATTERNS = [IMPORT_FROM_TOOL, REQUIRE_OF_TOOL];
 
 const TOOL_IMPORTERS: readonly string[] = [
+  'compiledTools.github.ts',
   'compiledTools.ts',
+  'compiledToolsAssembly.ts',
   'runtime/transportRuntime.ts',
+  'toolManifests.github.ts',
   'toolManifests.ts',
 ];
 

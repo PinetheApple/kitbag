@@ -454,7 +454,10 @@ export default tseslint.config(
     ignores: [
       'packages/app-shell/src/app/**',
       'packages/app-shell/src/compiledTools.ts',
+      'packages/app-shell/src/compiledTools.github.ts',
+      'packages/app-shell/src/compiledToolsAssembly.ts',
       'packages/app-shell/src/toolManifests.ts',
+      'packages/app-shell/src/toolManifests.github.ts',
       'packages/app-shell/src/runtime/transportRuntime.ts',
       '**/*.test.{ts,tsx}',
       '**/*.test-helper.{ts,tsx}',

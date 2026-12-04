@@ -1777,9 +1777,11 @@ outside `src/app` because every file there becomes an expo-router route: the
 static imports of every tool package that the `fdroid` and debug builds compile
 in. `HOME_TOOLS` is built from `src/toolManifests.ts`, which imports only each
 tool's data-only `@kitbag/tool-x/manifest`, so `HOME_TOOLS`' readers load no
-tool UI; it is never kept as a second list. Both files are hand-written until
-#732's one generator writes them; from then `generate:check` drift-checks both
-like every generated file, and no guard is loosened meanwhile.
+tool UI; it is never kept as a second list. `pnpm --filter @kitbag/app-shell
+generate` writes both from `packages/tool-*`, plus `.github` variants that leave
+out every package whose `package.json` sets `kitbag.downloadable`. Only the
+`github` release bundles the variants (`metro.github.config.js`); `generate:check`
+drift-checks all four.
 
 ### 9.3 Tools manager
 
@@ -2482,7 +2484,7 @@ Flutter ones, because §9.4 was never about Dart.
 
 | Package | Role | May import |
 |---|---|---|
-| `app-shell` | Expo entrypoint, router, plugin registry, home hub, the `ToolHost` object, the listening UI | everything; only `src/app`, `src/compiledTools.ts`, `src/toolManifests.ts` (data-only manifests, so `HOME_TOOLS`' readers load no UI) and `runtime/transportRuntime.ts` (for the Metronome) import tool packages |
+| `app-shell` | Expo entrypoint, router, plugin registry, home hub, the `ToolHost` object, the listening UI | everything; only `src/app`, `src/compiledTools.ts` and `src/compiledToolsAssembly.ts`, `src/toolManifests.ts` (data-only manifests, so `HOME_TOOLS`' readers load no UI), their `.github` variants and `runtime/transportRuntime.ts` (for the Metronome) import tool packages |
 | `core-plugin-api` | Abstract plugin contract and `ToolHost` — types only | nothing |
 | `core-theory` | Music theory: note names, octaves, key spelling. Every `core-*` package and tool may import it; downloadable tools get the host's copy | nothing |
 | `core-native` | **The only** package that touches JSI/TurboModules | `core-plugin-api`, `core-theory` |

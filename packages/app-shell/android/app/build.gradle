@@ -61,14 +61,18 @@ react {
 
 // expo export:embed ignores --config and reads EXPO_OVERRIDE_METRO_CONFIG, and the bundle task
 // passes no per-task environment, so env(1) sets it ahead of node.
-def fdroidMetroConfig = "EXPO_OVERRIDE_METRO_CONFIG=$projectRoot/metro.fdroid.config.js".toString()
+def flavorMetroConfigs = [
+    fdroid: "EXPO_OVERRIDE_METRO_CONFIG=$projectRoot/metro.fdroid.config.js".toString(),
+    github: "EXPO_OVERRIDE_METRO_CONFIG=$projectRoot/metro.github.config.js".toString(),
+]
 def reactExtension = project.extensions.getByType(com.facebook.react.ReactExtension)
 androidComponents {
     onVariants(selector().all()) { variant ->
-        if (variant.flavorName == 'fdroid') {
+        def metroConfig = flavorMetroConfigs[variant.flavorName]
+        if (metroConfig != null) {
             def bundleTask = "createBundle${variant.name.capitalize()}JsAndAssets"
             tasks.matching { it.name == bundleTask }.configureEach {
-                nodeExecutableAndArgs.set(reactExtension.nodeExecutableAndArgs.map { ['env', fdroidMetroConfig] + it })
+                nodeExecutableAndArgs.set(reactExtension.nodeExecutableAndArgs.map { ['env', metroConfig] + it })
                 doFirst { logger.lifecycle("kitbag: ${name} runs ${nodeExecutableAndArgs.get().join(' ')}") }
             }
         }

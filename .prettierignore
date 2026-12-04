@@ -16,6 +16,10 @@ docs/
 packages/core-design/theme.css
 packages/core-design/tailwind.config.js
 packages/app-shell/tool-bundle-rules.json
+packages/app-shell/src/compiledTools.ts
+packages/app-shell/src/compiledTools.github.ts
+packages/app-shell/src/toolManifests.ts
+packages/app-shell/src/toolManifests.github.ts
 tools/status.json
 pnpm-lock.yaml
 CHANGELOG.md
