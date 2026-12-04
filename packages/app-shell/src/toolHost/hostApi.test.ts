@@ -8,6 +8,7 @@ const METRONOME_MINOR = 2;
 const TONE_MINOR = 3;
 const TOOL_DATA_MINOR = 4;
 const INSTRUMENT_MINOR = 5;
+const SCREEN_MINOR = 6;
 const PUBLISHED_MINORS = [
   OLDEST_MINOR,
   LISTENING_MINOR,
@@ -15,11 +16,12 @@ const PUBLISHED_MINORS = [
   TONE_MINOR,
   TOOL_DATA_MINOR,
   INSTRUMENT_MINOR,
+  SCREEN_MINOR,
 ];
 
 describe('host API', () => {
-  it('is 1.5, the shared tone instrument', () => {
-    expect(HOST_API).toEqual({ major: 1, minor: INSTRUMENT_MINOR });
+  it('is 1.6, the screen frame and the absent Drone', () => {
+    expect(HOST_API).toEqual({ major: 1, minor: SCREEN_MINOR });
   });
 
   it.each(PUBLISHED_MINORS)('loads a tool built against 1.%i', (minMinor) => {
