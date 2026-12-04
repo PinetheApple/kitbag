@@ -16,7 +16,7 @@ export type UseTrainerDrone = () => TrainerDrone;
 
 export type EarTrainerHost = Pick<
   ToolHost,
-  'store' | 'tone' | 'haptics' | 'drone'
+  'store' | 'tone' | 'haptics' | 'drone' | 'screen' | 'useDroneAbsent'
 >;
 
 function missingDrone(rootMidi: number): UseTrainerDrone {
