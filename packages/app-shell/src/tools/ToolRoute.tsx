@@ -116,12 +116,12 @@ function pluginKey(plugin: ToolPlugin): string {
   return key;
 }
 
-function useHydrated(hydrated: () => Promise<void>): boolean {
+function useHydrated(hydrated: () => Promise<boolean>): boolean {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     let live = true;
-    void hydrated().then(() => {
-      if (live) setReady(true);
+    void hydrated().then((read) => {
+      if (live && read) setReady(true);
     });
     return () => {
       live = false;
@@ -137,7 +137,7 @@ function HomeSubtextKeeper({
 }: {
   readonly toolId: string;
   readonly useHomeSubtext: HomeSubtextContribution;
-  readonly hydrated: () => Promise<void>;
+  readonly hydrated: () => Promise<boolean>;
 }) {
   const subtext = useHomeSubtext();
   const ready = useHydrated(hydrated);

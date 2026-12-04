@@ -55,7 +55,7 @@ const ID = 'chords';
 const ROOT = `/t/${ID}`;
 const SCALE = `${ROOT}/scale/[id]`;
 const hydration = vi.hoisted(() => ({
-  done: Promise.resolve(),
+  done: Promise.resolve(true),
 }));
 const HOST = { engine: {}, store: { hydrated: () => hydration.done } };
 const SCREEN = 'ChordsScreen';
@@ -157,6 +157,7 @@ afterEach(() => {
     renderer?.unmount();
   });
   renderer = undefined;
+  hydration.done = Promise.resolve(true);
 });
 
 describe('the downloaded-tool route', () => {
@@ -283,8 +284,8 @@ describe('the downloaded-tool route', () => {
     const SUMMARY = 'Name notes and chords by degree';
     const LAST_SESSION = 'A major · 0% last time';
     const store = state.createToolStore({ text: SUMMARY });
-    let hydrate: () => void = () => undefined;
-    hydration.done = new Promise<void>((resolve) => {
+    let hydrate: (read: boolean) => void = () => undefined;
+    hydration.done = new Promise<boolean>((resolve) => {
       hydrate = resolve;
     });
     state.getToolSubtextStore().getState().remember(ID, LAST_SESSION);
@@ -298,11 +299,21 @@ describe('the downloaded-tool route', () => {
 
     await act(async () => {
       store.setState({ text: LAST_SESSION.replace('0%', '50%') });
-      hydrate();
+      hydrate(true);
       await hydration.done;
     });
     expect(cached()).toBe(LAST_SESSION.replace('0%', '50%'));
-    hydration.done = Promise.resolve();
+  });
+
+  it('keeps the earlier subtext when a store of the tool could not be read', async () => {
+    hydration.done = Promise.resolve(false);
+    state.getToolSubtextStore().getState().remember(ID, 'A major');
+    loads({ ok: true, plugin: { ...PLUGIN, useHomeSubtext: () => 'Summary' } });
+    await open(ID);
+
+    expect(state.getToolSubtextStore().getState().subtexts).toEqual({
+      [ID]: 'A major',
+    });
   });
 
   it('forgets the kept subtext when the hydrated tool contributes none', async () => {

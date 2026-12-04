@@ -9,18 +9,19 @@ import type {
 import { createToolStore } from './createToolStore.ts';
 import {
   createPersistedToolStore,
+  type FlushableToolStore,
   type ToolStorePersistence,
 } from './persistedToolStore.ts';
 
 export interface ScopedToolStoreFactory extends ToolStoreFactory {
-  readonly hydrated: () => Promise<void>;
+  readonly hydrated: () => Promise<boolean>;
 }
 
 export function scopedToolStoreFactory(
   data: ToolData,
   onError: ToolStorePersistence['onError'],
 ): ScopedToolStoreFactory {
-  const byKey = new Map<string, PersistedToolStore<object>>();
+  const byKey = new Map<string, FlushableToolStore<object>>();
   function create<S extends object>(
     initial: S,
     options: PersistedToolStoreOptions,
@@ -33,13 +34,15 @@ export function scopedToolStoreFactory(
     if (options === undefined) return createToolStore(initial);
     const { key } = options.persist;
     const memo = byKey.get(key);
-    if (memo) return memo as PersistedToolStore<S>;
+    if (memo) return memo as unknown as PersistedToolStore<S>;
     const store = createPersistedToolStore(initial, { data, key, onError });
     byKey.set(key, store);
     return store;
   }
   const hydrated = async () => {
-    await Promise.all([...byKey.values()].map((store) => store.hydrated));
+    const stores = [...byKey.values()];
+    await Promise.all(stores.map((store) => store.hydrated));
+    return stores.every((store) => !store.readFailed());
   };
   return { createToolStore: create, hydrated };
 }
