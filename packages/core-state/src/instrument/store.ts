@@ -189,3 +189,10 @@ export const instrumentStore: Store = {
   }) as Store['setState'],
   subscribe: (listener) => shared.get().subscribe(listener),
 };
+
+export const reloadInstrumentStore = (): Promise<number> => {
+  const { loaded } = instrumentStore.getState();
+  shared.reload();
+  instrumentStore.setState({ loaded });
+  return instrumentStore.getState().push();
+};

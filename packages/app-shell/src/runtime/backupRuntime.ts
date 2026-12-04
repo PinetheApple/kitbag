@@ -8,6 +8,7 @@ import {
   reloadAppearanceStore,
   reloadCountInPersistence,
   reloadHomeLayoutStore,
+  reloadInstrumentStore,
   reloadStandaloneMetronomePersistence,
   songLibraryStore,
   tunerStore,
@@ -32,6 +33,7 @@ export async function refreshAfterRestore(report: ApplyReport): Promise<void> {
     tunerStore.getState().loadCustomTunings(),
     clickSoundStore.getState().sync(),
     reloadRigSettings(),
+    reloadInstrumentStore().catch(() => undefined),
   ]);
 }
 
