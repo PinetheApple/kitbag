@@ -15,6 +15,9 @@ constexpr double kPeakRatio = 0.9;
 constexpr int kMinLag = 2;
 // How far a folded period may sit from an exact power-of-two multiple.
 constexpr double kFoldTolerance = 0.01;
+// Far enough for a string's second and fourth harmonic; a 12 kHz tone would
+// otherwise fold five octaves onto a guitar string.
+constexpr double kMaxFoldOctaves = 2.0;
 
 }  // namespace
 
@@ -29,27 +32,44 @@ PitchDetector::Estimate PitchDetector::Detect(
     const float* frame,
     double min_hz,
     double max_hz,
-    bool fold_octaves
+    Edge edge
 ) {
   const int half = frame_size_ / 2;
   const int max_lag =
       std::min(half, static_cast<int>(std::floor(sample_rate_ / min_hz)));
-  const int min_lag =
-      std::max(kMinLag, static_cast<int>(std::ceil(sample_rate_ / max_hz)));
-  if (frame_size_ == 0 || min_lag >= max_lag) return {};
+  const double min_period = sample_rate_ / max_hz;
+  if (frame_size_ == 0 || static_cast<int>(min_period) >= max_lag) return {};
 
   Autocorrelate(frame);
   Normalise(frame, max_lag);
   // McLeod over every lag first: the true period may be shorter than the
   // range allows, and the range would then only see one of its multiples.
   const int true_lag = PickPeak(kMinLag, max_lag);
-  const int lag = true_lag >= min_lag ? true_lag : PickPeak(min_lag, max_lag);
-  if (lag < 0) return {};
-  const double period = RefinePeriod(frame, lag);
-  if (lag != true_lag &&
-      !(fold_octaves && IsOctaveFold(frame, true_lag, period))) {
-    return {};
+  if (true_lag < 0) return {};
+  if (edge == Edge::kLag && true_lag < std::ceil(min_period)) return {};
+  // The integer peak rounds by up to half a sample, a semitone at short periods.
+  const double true_period = RefinePeriod(frame, true_lag);
+  if (edge == Edge::kLag || true_period >= min_period) {
+    return {sample_rate_ / true_period, nsdf_[static_cast<size_t>(true_lag)]};
   }
+  if (edge != Edge::kFold) return {};
+  return Fold(frame, true_lag, true_period, min_period, max_lag);
+}
+
+PitchDetector::Estimate PitchDetector::Fold(
+    const float* frame,
+    int true_lag,
+    double true_period,
+    double min_period,
+    int max_lag
+) const {
+  const double octaves = std::ceil(std::log2(min_period / true_period));
+  if (octaves > kMaxFoldOctaves) return {};
+  const auto lag =
+      static_cast<int>(std::lround(true_period * std::exp2(octaves)));
+  if (lag > max_lag) return {};
+  const double period = RefinePeriod(frame, lag);
+  if (period < min_period || !IsOctaveFold(frame, true_lag, period)) return {};
   return {sample_rate_ / period, nsdf_[static_cast<size_t>(lag)]};
 }
 

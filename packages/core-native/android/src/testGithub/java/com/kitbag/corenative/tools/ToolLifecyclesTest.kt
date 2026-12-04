@@ -18,7 +18,7 @@ class ToolLifecyclesTest {
   private val keyRevoked = installedState(v1, ToolRejection.UNTRUSTED_KEY, keyRevoked = true)
 
   private fun installedState(kbt: ByteArray, problem: ToolRejection?, keyRevoked: Boolean = false): InstalledToolState {
-    val tool = ToolVerifier(RULES, ring).verify(kbt, TestTool.ID, ToolKeyUse.LOAD)
+    val tool = ToolVerifier(RULES, ring, null).verify(kbt, TestTool.ID, ToolKeyUse.LOAD)
     return InstalledToolState(TestTool.ID, tool.manifestSha256, kbt.size.toLong(), problem, tool.manifest, keyRevoked)
   }
 

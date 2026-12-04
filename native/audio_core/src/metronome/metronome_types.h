@@ -34,9 +34,9 @@ struct BeatGrid {
   std::vector<double> beat_times_sec;
   // Song second t falls on engine frame anchor_frame + t * sample_rate.
   uint64_t anchor_frame = 0;
-  // One per beat; Metronome::SetGrid fills a mismatched set with no bars.
+  // One per beat; GridFeed::SetGrid fills a mismatched set with no bars.
   std::vector<GridBar> bars;
-  // Metronome::SetGrid stamps it; grid-click settings sent before it are stale.
+  // GridFeed::SetGrid stamps it; grid-click settings sent before it are stale.
   uint32_t click_epoch = 0;
 };
 

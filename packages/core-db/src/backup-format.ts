@@ -8,6 +8,7 @@ import type { MeterOverride } from './meter-override';
 import { RIG_STORED_KEYS } from './rig-preferences';
 import type { RouteLatency } from './route-latency-repository';
 import { STANDALONE_METRONOME_KEY } from './standalone-metronome-preference';
+import { TONE_INSTRUMENT_KEY } from './tone-instrument-preference';
 import type { LyricLineTimes, LyricsSource } from './stem-lyrics';
 import type { BundleTempo, TempoColumns } from './stem-tempo';
 import { STEM_SET_SOURCE, type StemSetSource } from './stem-set-source';
@@ -323,7 +324,7 @@ export const PREFERENCE_KEYS = {
   countInSettings: COUNT_IN_STORED_KEYS,
   metronomeSettings: [STANDALONE_METRONOME_KEY],
   rigSettings: RIG_STORED_KEYS,
-  appearanceSettings: APPEARANCE_STORED_KEYS,
+  appearanceSettings: [...APPEARANCE_STORED_KEYS, TONE_INSTRUMENT_KEY],
 } as const satisfies Partial<Record<Category, readonly string[]>>;
 
 export type PreferenceCategory = keyof typeof PREFERENCE_KEYS;

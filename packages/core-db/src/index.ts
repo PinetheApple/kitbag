@@ -36,6 +36,7 @@ export {
   HOME_LAYOUT_KEY,
 } from './appearance-preferences';
 export { STANDALONE_METRONOME_KEY } from './standalone-metronome-preference';
+export { TONE_INSTRUMENT_KEY } from './tone-instrument-preference';
 export { GET_SONG_BPM_KEY_PREFERENCE } from './getsongbpm-key-preference';
 export type {
   DeletedPracticeSession,

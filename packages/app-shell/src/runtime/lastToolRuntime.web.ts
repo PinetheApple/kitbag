@@ -1,6 +1,12 @@
-import { configureLastToolPersistence } from '@kitbag/core-state';
+import {
+  configureLastToolPersistence,
+  configureToolSubtextPersistence,
+} from '@kitbag/core-state';
 
-import { lastToolPersistence } from './lastToolPreference';
+import {
+  lastToolPersistence,
+  toolSubtextPersistence,
+} from './lastToolPreference';
 import { storedWebPreference } from './storedWebPreference';
 
 configureLastToolPersistence(
@@ -8,4 +14,7 @@ configureLastToolPersistence(
     storedWebPreference('kitbag.lastTool'),
     storedWebPreference('kitbag.lastToolTile'),
   ),
+);
+configureToolSubtextPersistence(
+  toolSubtextPersistence(storedWebPreference('kitbag.toolHomeSubtexts')),
 );

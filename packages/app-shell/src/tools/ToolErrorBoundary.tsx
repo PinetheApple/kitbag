@@ -16,6 +16,7 @@ interface ToolErrorBoundaryProps {
   readonly toolId: string;
   readonly screen: PluginScreen;
   readonly name?: string;
+  readonly children?: ReactNode;
 }
 
 interface ToolErrorBoundaryState {
@@ -49,7 +50,7 @@ export class ToolErrorBoundary extends Component<
   }
 
   override render(): ReactNode {
-    const { toolId, screen, name } = this.props;
+    const { toolId, screen, name, children } = this.props;
     if (this.state.crashed)
       return (
         <ToolFailureScreen
@@ -61,6 +62,7 @@ export class ToolErrorBoundary extends Component<
     return (
       <>
         {createElement(screen)}
+        {children}
         <LoadSettled toolId={toolId} />
       </>
     );

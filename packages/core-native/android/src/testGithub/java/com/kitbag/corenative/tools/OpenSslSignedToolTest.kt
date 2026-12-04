@@ -36,7 +36,7 @@ class OpenSslSignedToolTest {
   fun `a manifest signed the way the release script signs it verifies, and tampered bytes do not`() {
     val manifestBytes = TestTool.manifest(keyId).toString().toByteArray()
     val (signature, pins) = signedByOpenSsl(manifestBytes)
-    val verifier = ToolVerifier(RULES, pins)
+    val verifier = ToolVerifier(RULES, pins, null)
     val kbt = TestTool.kbt(manifestBytes, signature)
 
     assertArrayEquals(TestTool.BYTECODE, verifier.verify(kbt, TestTool.ID, ToolKeyUse.INSTALL).bytecode)

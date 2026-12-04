@@ -34,6 +34,7 @@ import {
   DEFAULT_TUNING,
   draftFrom,
   pegItems,
+  tuningAfterDelete,
   tuningLabel,
   type TuningDraft,
 } from '../logic/tunings.ts';
@@ -273,8 +274,11 @@ export function TunerScreen({ insets, a4Range, onBack }: TunerScreenProps) {
   );
 
   const handleDelete = useCallback(async () => {
-    if (editing.id !== undefined) await deleteCustomTuning(editing.id);
-  }, [editing.id, deleteCustomTuning]);
+    if (editing.id === undefined) return;
+    const fallback = tuningAfterDelete(tuning, editing.id);
+    await deleteCustomTuning(editing.id);
+    if (fallback !== undefined) setTuning(fallback);
+  }, [editing.id, tuning, deleteCustomTuning, setTuning]);
 
   const edgeToEdgePadding = useMemo(
     () => ({

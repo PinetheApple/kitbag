@@ -345,6 +345,7 @@ export async function mount(options: MountOptions = {}) {
     ...fakes,
     drone: withDrone ? fakes.drone : undefined,
     store,
+    root,
     texts,
     has: (text: string) => texts().includes(text),
     byLabel,

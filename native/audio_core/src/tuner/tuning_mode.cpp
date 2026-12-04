@@ -182,22 +182,30 @@ void TuningMode::RecordLevel(double rms) {
   level_next_ = (level_next_ + 1) % static_cast<int>(levels_.size());
 }
 
-void TuningMode::AnalysisRange(double* low_hz, double* high_hz) const {
+// The chromatic band is defined in Hz, so it keeps the lag edge.
+PitchDetector::Edge
+TuningMode::AnalysisRange(double* low_hz, double* high_hz) const {
   if (mode_ == Mode::kChromatic || string_count_ == 0) {
     *low_hz = chromatic_low_hz_;
     *high_hz = chromatic_high_hz_;
-    return;
+    return PitchDetector::Edge::kLag;
   }
   const auto* end = string_midis_.begin() + string_count_;
   const auto [lowest, highest] =
       std::minmax_element(string_midis_.begin(), end);
   *low_hz = tuning_rules::HzForMidi(
-      *lowest - tuning_rules::kRangeBelowLowest,
+      *lowest - tuning_rules::kRangeBelowLowest -
+          tuning_rules::kRangeEdgeSemitones,
       a4_hz_
   );
   const int32_t above = note_target_ ? tuning_rules::kRangeAboveNote
                                      : tuning_rules::kRangeAboveHighest;
-  *high_hz = tuning_rules::HzForMidi(*highest + above, a4_hz_);
+  *high_hz = tuning_rules::HzForMidi(
+      *highest + above + tuning_rules::kRangeEdgeSemitones,
+      a4_hz_
+  );
+  return mode_ == Mode::kAuto ? PitchDetector::Edge::kFold
+                              : PitchDetector::Edge::kPeriod;
 }
 
 kb_tuner_state TuningMode::RestState() {
