@@ -2219,7 +2219,8 @@ Setlists, Setlist detail, Preset editor, Settings, Latency calibration, Restore.
   twice. Discovery stays in this row: Home gets no section or banner for tools to
   download, and downloaded and built-in tiles look the same.
 - **A downloaded tool's subtext** is its manifest summary until the tool has been
-  loaded.
+  opened; then the last subtext it showed, kept across restarts and a remove that
+  keeps data, dropped when its data is deleted or a backup is restored.
 - **A tool that cannot open yet keeps its tile, muted**: "Needs update to run"
   after an app update, under one "Update all" card (§9.5); "Install to open", with
   its data count, after an upgrade whose bundled install failed, under one "Install

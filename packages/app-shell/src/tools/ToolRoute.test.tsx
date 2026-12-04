@@ -54,7 +54,10 @@ vi.mock('./ToolFailureScreen.tsx', async () => {
 const ID = 'chords';
 const ROOT = `/t/${ID}`;
 const SCALE = `${ROOT}/scale/[id]`;
-const HOST = { engine: {}, store: {} };
+const hydration = vi.hoisted(() => ({
+  done: Promise.resolve(true),
+}));
+const HOST = { engine: {}, store: { hydrated: () => hydration.done } };
 const SCREEN = 'ChordsScreen';
 const SCALE_SCREEN = 'ScaleScreen';
 const VERIFY_CODE = 'E_TOOL_SIGNATURE';
@@ -154,6 +157,7 @@ afterEach(() => {
     renderer?.unmount();
   });
   renderer = undefined;
+  hydration.done = Promise.resolve(true);
 });
 
 describe('the downloaded-tool route', () => {
@@ -274,6 +278,60 @@ describe('the downloaded-tool route', () => {
 
     expect(shown()).toBeNull();
     expect(router.dismissTo).toHaveBeenCalledWith('/');
+  });
+
+  it("keeps the tool's Home subtext only once its stores have hydrated", async () => {
+    const SUMMARY = 'Name notes and chords by degree';
+    const LAST_SESSION = 'A major · 0% last time';
+    const store = state.createToolStore({ text: SUMMARY });
+    let hydrate: (read: boolean) => void = () => undefined;
+    hydration.done = new Promise<boolean>((resolve) => {
+      hydrate = resolve;
+    });
+    state.getToolSubtextStore().getState().remember(ID, LAST_SESSION);
+    loads({
+      ok: true,
+      plugin: { ...PLUGIN, useHomeSubtext: () => store((s) => s.text) },
+    });
+    await open(ID);
+    const cached = () => state.getToolSubtextStore().getState().subtexts[ID];
+    expect(cached()).toBe(LAST_SESSION);
+
+    await act(async () => {
+      store.setState({ text: LAST_SESSION.replace('0%', '50%') });
+      hydrate(true);
+      await hydration.done;
+    });
+    expect(cached()).toBe(LAST_SESSION.replace('0%', '50%'));
+  });
+
+  it('keeps the earlier subtext when a store of the tool could not be read', async () => {
+    hydration.done = Promise.resolve(false);
+    state.getToolSubtextStore().getState().remember(ID, 'A major');
+    loads({ ok: true, plugin: { ...PLUGIN, useHomeSubtext: () => 'Summary' } });
+    await open(ID);
+
+    expect(state.getToolSubtextStore().getState().subtexts).toEqual({
+      [ID]: 'A major',
+    });
+  });
+
+  it('forgets the kept subtext when the hydrated tool contributes none', async () => {
+    state.getToolSubtextStore().getState().remember(ID, 'A major');
+    loads({ ok: true, plugin: { ...PLUGIN, useHomeSubtext: () => undefined } });
+    await open(ID);
+
+    expect(state.getToolSubtextStore().getState().subtexts).toEqual({});
+  });
+
+  it("keeps the tool's Home subtext for Home while its screen is mounted", async () => {
+    const subtext = 'C major · 80% last time';
+    loads({ ok: true, plugin: { ...PLUGIN, useHomeSubtext: () => subtext } });
+    await open(ID);
+
+    expect(state.getToolSubtextStore().getState().subtexts).toEqual({
+      [ID]: subtext,
+    });
   });
 
   it('ends the loading mark once the screen has mounted', async () => {

@@ -19,6 +19,7 @@ export type ToolDataOperation = 'read' | 'save';
 
 export interface FlushableToolStore<S> extends PersistedToolStore<S> {
   readonly flush: () => Promise<void>;
+  readonly readFailed: () => boolean;
 }
 
 export interface ToolStorePersistence {
@@ -158,5 +159,6 @@ export function createPersistedToolStore<S extends object>(
         .then(() => readInto(binding))
         .catch(reportRead),
   });
-  return Object.assign(store, { hydrated, flush });
+  const readFailed = () => binding.phase === 'readFailed';
+  return Object.assign(store, { hydrated, flush, readFailed });
 }

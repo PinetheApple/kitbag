@@ -8,13 +8,14 @@ import {
 import {
   jsonToolData,
   scopedToolStoreFactory,
+  type ScopedToolStoreFactory,
   type ToolDataOperation,
 } from '@kitbag/core-state';
 
 import { getDatabase } from '../runtime/database';
 
 export type ScopedToolHost<H> = Omit<H, 'data' | 'store'> &
-  Pick<ToolHost, 'data' | 'store'>;
+  Pick<ToolHost, 'data'> & { readonly store: ScopedToolStoreFactory };
 
 const appToolData = (): ToolDataRepository => getDatabase().toolData;
 
