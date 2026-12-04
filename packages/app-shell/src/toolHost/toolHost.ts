@@ -13,7 +13,7 @@ import { tuner } from './tuner.ts';
 
 export const toolHost: Omit<
   ToolHost,
-  'listening' | 'metronome' | 'store' | 'data'
+  'listening' | 'metronome' | 'store' | 'data' | 'outputRoute'
 > = {
   engine: {
     reads: {

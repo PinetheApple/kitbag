@@ -5,6 +5,7 @@ import {
   readTunerCanHear,
   readTunerCents,
   readTunerMeasuredNote,
+  readTunerNoSound,
   readTunerTargetNote,
 } from '@kitbag/core-native';
 import type { ToolTuner } from '@kitbag/core-plugin-api';
@@ -54,6 +55,7 @@ export const tuner: ToolTuner = {
     measuredNote: readTunerMeasuredNote,
     targetNote: readTunerTargetNote,
     canHear: readTunerCanHear,
+    noSound: readTunerNoSound,
   },
   noNote: KB_TUNER_NO_NOTE,
   micDenied: MIC_DENIED,
