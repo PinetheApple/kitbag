@@ -65,6 +65,7 @@ vi.mock('@kitbag/core-design', async (original) => {
     RowIcon: host('RowIcon'),
     RowText: host('RowText'),
     SectionHeader: host('SectionHeader'),
+    SheetHint: host('SheetHint'),
     Sheet: (props: Props) =>
       props.visible === true ? h('Sheet', props, props.children) : null,
     NoticeSnackbar: (props: {
@@ -107,12 +108,15 @@ export const BROKEN: ToolCatalogueTool = {
   installedProblem: KB_TOOL_REJECTION.signature,
 };
 
-function catalogue(tool: ToolCatalogueTool): ToolCatalogue {
+function catalogue(
+  tool: ToolCatalogueTool,
+  others: readonly ToolCatalogueTool[],
+): ToolCatalogue {
   return {
     hostVersionName: '0.31.0',
     indexProblem: null,
     highWaterProblem: null,
-    tools: [tool],
+    tools: [tool, ...others],
   };
 }
 
@@ -164,8 +168,9 @@ export function emit(
 
 export async function mount(
   tool: ToolCatalogueTool,
+  others: readonly ToolCatalogueTool[] = [],
 ): Promise<ReactTestInstance> {
-  native.catalogue.mockResolvedValue(catalogue(tool));
+  native.catalogue.mockResolvedValue(catalogue(tool, others));
   await act(async () => {
     mounted = create(
       createElement(ToolPageScreen, {

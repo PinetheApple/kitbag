@@ -27,7 +27,7 @@ const useStyles = createThemedStyles(() => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.rowGap },
 }));
 
-interface InfoRowProps {
+export interface InfoRowProps {
   readonly icon: IconName;
   readonly title: string;
   readonly subtitle?: string | undefined;
@@ -45,7 +45,7 @@ const HOME_TILE_ADDS: InfoRowProps = {
   subtitle: HOME_TILE_ENTRY_DETAIL,
 };
 
-function InfoRow({ icon, title, subtitle }: InfoRowProps) {
+export function InfoRow({ icon, title, subtitle }: InfoRowProps) {
   const styles = useStyles();
   return (
     <Card>

@@ -2,7 +2,10 @@ import {
   bodyLineHeight,
   Button,
   createThemedStyles,
+  Icon,
   LinearProgress,
+  SheetHint,
+  space,
   textRoles,
   textStyle,
   TRY_AGAIN_LABEL,
@@ -12,20 +15,28 @@ import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
 import { TURN_ON_DOWNLOADS } from './toolDownloadsText.ts';
-import { PAGE_DOCK, type PageDock } from './toolPageModel.ts';
+import {
+  NEED_STATE,
+  PAGE_DOCK,
+  type NeedRow,
+  type PageDock,
+} from './toolPageModel.ts';
 import { formatBytesOf } from './bytes.ts';
 import { CANCEL } from './dataFolderText.ts';
 import {
   CHECKING,
   DONE,
-  DOWNLOADING,
+  downloadingLabel,
+  INSTALL,
   INSTALLING,
   installLabel,
+  installWithHint,
   OPEN_NOW,
   progressPercent,
   reinstallLabel,
   REMOVE,
   THEN_INSTALLING,
+  unavailableHint,
 } from './toolPageText.ts';
 import { useToolScreenStyles } from './toolScreenStyles.ts';
 
@@ -38,12 +49,18 @@ const useStyles = createThemedStyles((theme) => {
     progline: { flexDirection: 'row', justifyContent: 'space-between' },
     stage: { ...line, color: theme.color.text },
     detail: { ...line, color: theme.color.text2 },
+    warningLine: { flexDirection: 'row', gap: space.chipGap },
+    warningText: { flex: 1 },
   };
 });
 
 export interface ToolInstallBarProps {
   readonly dock: PageDock;
+  readonly name: string;
   readonly sizeBytes: number;
+  readonly installBytes: number;
+  readonly needs: readonly NeedRow[];
+  readonly requirement: NeedRow | null;
   readonly job: ToolJob | undefined;
   readonly onInstall: () => void;
   readonly onOptIn: () => void;
@@ -77,19 +94,65 @@ function Progress({
   );
 }
 
+function InstallDock(props: ToolInstallBarProps) {
+  const missing = props.needs.filter(
+    (need) => need.state === NEED_STATE.missing,
+  );
+  return (
+    <>
+      <Button
+        size="sheet"
+        variant="primary"
+        icon="saveInto"
+        label={installLabel(props.installBytes, missing.length + 1)}
+        onPress={props.onInstall}
+      />
+      {missing.length === 0 ? null : (
+        <SheetHint>{installWithHint(props.name, missing)}</SheetHint>
+      )}
+    </>
+  );
+}
+
+function UnavailableDock({
+  name,
+  needs,
+  onInstall,
+}: Pick<ToolInstallBarProps, 'name' | 'needs' | 'onInstall'>) {
+  const styles = useStyles();
+  const unavailable = needs
+    .filter((need) => need.state === NEED_STATE.unavailable)
+    .map((need) => need.name);
+  return (
+    <>
+      <Button
+        size="sheet"
+        variant="primary"
+        icon="saveInto"
+        label={INSTALL}
+        onPress={onInstall}
+        disabled
+      />
+      <View style={styles.warningLine}>
+        <Icon name="warning" size="control" color="amberInk" />
+        <View style={styles.warningText}>
+          <SheetHint tone="warning">
+            {unavailableHint(name, unavailable)}
+          </SheetHint>
+        </View>
+      </View>
+    </>
+  );
+}
+
 function DockContent(props: ToolInstallBarProps): ReactNode {
-  const { job, onCancel } = props;
+  const { onCancel, requirement } = props;
+  const job = requirement?.job ?? props.job;
   switch (props.dock) {
     case PAGE_DOCK.install:
-      return (
-        <Button
-          size="sheet"
-          variant="primary"
-          icon="saveInto"
-          label={installLabel(props.sizeBytes)}
-          onPress={props.onInstall}
-        />
-      );
+      return <InstallDock {...props} />;
+    case PAGE_DOCK.unavailable:
+      return <UnavailableDock {...props} />;
     case PAGE_DOCK.optIn:
       return (
         <Button
@@ -102,7 +165,11 @@ function DockContent(props: ToolInstallBarProps): ReactNode {
     case PAGE_DOCK.downloading:
       return (
         <Progress
-          stage={DOWNLOADING}
+          stage={
+            job === undefined
+              ? DOWNLOADING
+              : downloadingLabel(requirement?.name ?? null, job)
+          }
           detail={
             job === undefined
               ? ''

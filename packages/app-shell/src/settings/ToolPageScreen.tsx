@@ -3,6 +3,7 @@ import {
   findTool,
   INSTALL_START,
   installedHomeTile,
+  installWithRequirementsBytes,
   isStopped,
   NO_TOOL_DATA,
   useToolBreaker,
@@ -13,11 +14,11 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BUILT_TOOL_IDS } from '../home/registry.ts';
+import { BUILT_TOOL_IDS, BUILT_TOOLS } from '../home/registry.ts';
 import { DeleteToolDataDialog, RemoveToolDialog } from './RemoveToolDialog.tsx';
 import { SettingsFrame } from './SettingsFrame.tsx';
 import { ToolInstallBar } from './ToolInstallBar.tsx';
-import { toolPageModel } from './toolPageModel.ts';
+import { needRows, toolPageModel } from './toolPageModel.ts';
 import { PageBody } from './ToolPageSections.tsx';
 import {
   COULD_NOT_DELETE_DATA,
@@ -121,7 +122,8 @@ export function ToolPageScreen({
   const insets = useSafeAreaInsets();
   const catalogue = useToolInstall((s) => s.catalogue);
   const downloads = useToolInstall((s) => s.downloads);
-  const job = useToolInstall((s) => s.jobs[toolId]);
+  const jobs = useToolInstall((s) => s.jobs);
+  const job = jobs[toolId];
   const data = useToolInstall((s) => s.data[toolId]) ?? NO_TOOL_DATA;
   const refresh = useToolInstall((s) => s.refresh);
   const switchTool = useSwitchTool();
@@ -160,12 +162,21 @@ export function ToolPageScreen({
         {null}
       </SettingsFrame>
     );
-  const model = toolPageModel(tool, job, downloads, data);
+  const needs = needRows(catalogue, tool, BUILT_TOOLS, jobs);
+  const model = toolPageModel(tool, job, downloads, data, needs);
   const overlay = (
     <>
       <ToolInstallBar
         dock={model.dock}
+        name={name}
         sizeBytes={tool.sizeBytes}
+        installBytes={installWithRequirementsBytes(
+          catalogue,
+          tool,
+          BUILT_TOOL_IDS,
+        )}
+        needs={model.needs}
+        requirement={model.requirement}
         job={job}
         onInstall={actions.install}
         onOptIn={actions.optIn}
