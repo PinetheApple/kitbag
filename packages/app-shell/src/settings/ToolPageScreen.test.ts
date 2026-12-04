@@ -310,7 +310,7 @@ describe('removing a tool another installed tool needs', () => {
     expect(onRemoved).toHaveBeenCalledExactlyOnceWith(ID);
   });
 
-  it('leaves the dependent installed when cancelled', async () => {
+  it('never calls native remove when cancelled', async () => {
     const root = await mount(INSTALLED, [TRAINER]);
     await press(button(root, REMOVE));
     await press(
@@ -319,6 +319,46 @@ describe('removing a tool another installed tool needs', () => {
         .find((n) => isHost(n, 'Button') && n.props.label === CANCEL),
     );
     expect(native.remove).not.toHaveBeenCalled();
+  });
+});
+
+describe('removing with a dependent present, extra cases', () => {
+  const REQUIRING = { requires: [ID] };
+
+  it('removes the tool then deletes its data when the box is ticked', async () => {
+    list.mockResolvedValue([
+      { key: 'take', value: '1', updatedAt: new Date(0) },
+    ]);
+    const trainer = catalogueTool('intonation', {
+      name: 'Intonation trainer',
+      installedVersion: '1.0.0',
+      installedManifest: installedManifest(REQUIRING),
+    });
+    const root = await mount(INSTALLED, [trainer]);
+    await press(button(root, REMOVE));
+    await act(async () => {
+      (
+        root.find((n) => isHost(n, 'EditCheckRow')).props.onToggle as () => void
+      )();
+      await Promise.resolve();
+    });
+    await press(button(root, REMOVE_AND_DELETE));
+    expect(native.remove).toHaveBeenCalledExactlyOnceWith(ID);
+    expect(clear).toHaveBeenCalledOnce();
+  });
+
+  it('shows no warning and the normal Remove for a requirer that is not installed', async () => {
+    const listed = catalogueTool('intonation', {
+      name: 'Intonation trainer',
+      requires: [ID],
+    });
+    const root = await mount(INSTALLED, [listed]);
+    await press(button(root, REMOVE));
+    const sheet = root.find((n) => isHost(n, 'Sheet'));
+    expect(sheet.findAllByProps({ emphasis: 'warning' })).toHaveLength(0);
+    expect(
+      sheet.findAll((n) => isHost(n, 'Button') && n.props.label === REMOVE),
+    ).toHaveLength(1);
   });
 });
 

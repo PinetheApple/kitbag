@@ -1,5 +1,4 @@
 import {
-  bodyLineHeight,
   Button,
   Card,
   createThemedStyles,
@@ -40,11 +39,6 @@ const useStyles = createThemedStyles((theme) => ({
     color: theme.feedback.danger.ink,
     paddingHorizontal: toolsManager.introH,
   },
-  cardBody: {
-    ...textStyle(textRoles.fieldLabel),
-    lineHeight: textRoles.fieldLabel.size * bodyLineHeight,
-    color: theme.color.text2,
-  },
 }));
 
 function DependentsWarning({
@@ -54,11 +48,10 @@ function DependentsWarning({
   readonly name: string;
   readonly dependents: readonly string[];
 }) {
-  const own = useStyles();
-  if (dependents.length === 0) return null;
+  const styles = useToolScreenStyles();
   return (
     <Card emphasis="warning" statusIcon="warning" statusLabel={WARNING_LABEL}>
-      <Text style={own.cardBody}>{dependentsWarning(name, dependents)}</Text>
+      <Text style={styles.cardBody}>{dependentsWarning(name, dependents)}</Text>
     </Card>
   );
 }
@@ -92,6 +85,7 @@ export function RemoveToolDialog({
   const toggle = useCallback(() => {
     setDeleting((value) => !value);
   }, []);
+  const needed = dependents.length > 0;
   const hasData = data.items > 0;
   const deletingData = hasData && deleting;
   const confirm = useCallback(() => {
@@ -105,7 +99,9 @@ export function RemoveToolDialog({
       bottomInset={insets.bottom}
       onDismiss={onCancel}
     >
-      <DependentsWarning name={name} dependents={dependents} />
+      {needed ? (
+        <DependentsWarning name={name} dependents={dependents} />
+      ) : null}
       <Text style={styles.body}>
         {removeBody(data.items, deletingData, hasTile)}
       </Text>
@@ -127,7 +123,7 @@ export function RemoveToolDialog({
           fill
           size="sheet"
           variant="destructive"
-          label={removeLabel(deletingData, dependents.length > 0)}
+          label={removeLabel(deletingData, needed)}
           onPress={confirm}
         />
       </View>
