@@ -31,13 +31,6 @@ function specifierOf(source: TSESTree.Node | null): string | undefined {
   return typeof source.value === 'string' ? source.value : undefined;
 }
 
-function importTypeSource(node: TSESTree.TSImportType): TSESTree.Node | null {
-  const { argument } = node;
-  return argument.type === AST_NODE_TYPES.TSLiteralType
-    ? argument.literal
-    : null;
-}
-
 function resolveTarget(
   root: string,
   fromFile: string,
@@ -105,7 +98,7 @@ export const noCrossBundleImport = createRule<[], MessageIds>({
         check(node.source);
       },
       TSImportType: (node) => {
-        check(importTypeSource(node));
+        check(node.source);
       },
     };
   },
