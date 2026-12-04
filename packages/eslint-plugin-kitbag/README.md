@@ -16,6 +16,13 @@ guards; the guarded package name is a rule option for testability.
 | `plugin-api-imports-nothing` | `core-plugin-api` imports no `@kitbag/*` workspace package — SPEC §13.1, §9.4. |
 | `filename-naming-convention` | `.tsx` component files PascalCase; hooks (`use<X>`) and utils camelCase — SPEC §13.6. |
 
+Core-state bundle rule, enabled by `plugin.configs.crossBundle` for
+`packages/core-state/src/**` except the `index.ts` barrel and test files:
+
+| Rule | Enforces |
+| --- | --- |
+| `no-cross-bundle-import` | A relative or `@kitbag/core-state` self import never reaches a tool bundle's core-state folder (`coreStateBundles` in `src/boundaries.ts`) from core or from another bundle; folders of one bundle may import each other — plugin-delivery-design §8.2. |
+
 Downloadable-zone rules, enabled only by `downloadableZoneConfig(files)`:
 
 | Rule | Enforces |
