@@ -8,7 +8,6 @@ import type {
   ToneValueCommand,
   ToolDrone,
   ToolHost,
-  ToolStore,
   ToolStoreFactory,
   ToolTone,
   ToolTuner,
@@ -26,6 +25,9 @@ import {
   type ReactTestRenderer,
 } from 'react-test-renderer';
 import { vi } from 'vitest';
+
+import { memoryToolData } from '@kitbag/core-state/src/toolStore/memoryToolData.test-helper.ts';
+import { scopedToolStoreFactory } from '@kitbag/core-state/src/toolStore/scopedToolStoreFactory.ts';
 
 import type { EarTrainerState } from '../context.ts';
 import { register } from '../register.tsx';
@@ -172,47 +174,21 @@ export function fakeDrone() {
 }
 
 export function fakeStores(saved = new Map<string, string>()) {
-  const made: ToolStore<EarTrainerState>[] = [];
-  const factory: ToolStoreFactory = {
-    createToolStore: <S extends object>(
-      initial: S,
-      options?: PersistedToolStoreOptions,
-    ): PersistedToolStore<S> => {
-      const key = options?.persist.key;
-      const row = key === undefined ? undefined : saved.get(key);
-      let state: S =
-        row === undefined ? initial : { ...initial, ...(JSON.parse(row) as S) };
-      const listeners = new Set<(now: S, before: S) => void>();
-      const subscribe = (listener: (now: S, before: S) => void) => {
-        listeners.add(listener);
-        return () => {
-          listeners.delete(listener);
-        };
-      };
-      const store = Object.assign(
-        function useStore<T>(selector: (s: S) => T): T {
-          return useSyncExternalStore(subscribe, () => selector(state));
-        },
-        {
-          hydrated: Promise.resolve(),
-          getState: () => state,
-          setState: (update: Partial<S> | ((s: S) => Partial<S>)) => {
-            const before = state;
-            const patch = typeof update === 'function' ? update(state) : update;
-            state = { ...state, ...patch };
-            if (key !== undefined) saved.set(key, JSON.stringify(state));
-            listeners.forEach((listener) => {
-              listener(state, before);
-            });
-          },
-          subscribe,
-        },
-      );
-      made.push(store as unknown as ToolStore<EarTrainerState>);
-      return store;
-    },
+  const made: PersistedToolStore<EarTrainerState>[] = [];
+  const errors: unknown[] = [];
+  const real = scopedToolStoreFactory(memoryToolData(saved).data, (error) => {
+    errors.push(error);
+  });
+  const create = <S extends object>(
+    initial: S,
+    options: PersistedToolStoreOptions,
+  ): PersistedToolStore<S> => {
+    const store = real.createToolStore(initial, options);
+    made.push(store as unknown as PersistedToolStore<EarTrainerState>);
+    return store;
   };
-  return { factory, made, saved };
+  const factory = { createToolStore: create } as ToolStoreFactory;
+  return { factory, made, saved, errors };
 }
 
 export function fakeHost(withDrone: boolean, saved?: Map<string, string>) {

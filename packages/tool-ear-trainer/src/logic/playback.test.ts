@@ -4,7 +4,7 @@ import { DEGREES, KEYS, SEMITONES_PER_OCTAVE } from '@kitbag/core-theory';
 
 import { CHORD_QUALITIES } from './chords.ts';
 import { cadencePlayback, playbackFor, type Playback } from './playback.ts';
-import { effectiveReference, isComplete } from './settings.ts';
+import { effectiveReference, isComplete, OPEN_SESSION } from './settings.ts';
 
 const A_MAJOR = { tonic: 'A', mode: 'major' } as const;
 const ENGINE_VOICINGS = new Set(['root', 'major', 'minor', 'diminished']);
@@ -82,6 +82,6 @@ describe('isComplete', () => {
     expect(isComplete(19, 20)).toBe(false);
     expect(isComplete(20, 20)).toBe(true);
     expect(isComplete(50, 50)).toBe(true);
-    expect(isComplete(1000, 'open')).toBe(false);
+    expect(isComplete(1000, OPEN_SESSION)).toBe(false);
   });
 });

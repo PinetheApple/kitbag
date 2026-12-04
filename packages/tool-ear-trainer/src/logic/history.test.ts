@@ -1,7 +1,10 @@
+import { MAX_TOOL_DATA_VALUE_BYTES } from '@kitbag/core-db/src/tool-data-repository.ts';
+import { DEGREES } from '@kitbag/core-theory';
 import { describe, expect, it } from 'vitest';
 
 import {
   addSession,
+  MAX_HISTORY_SESSIONS,
   groupByDay,
   historyTotals,
   removeSession,
@@ -14,7 +17,7 @@ import {
   idleSession,
   startSession,
 } from './session.ts';
-import type { EarSettings } from './settings.ts';
+import { LONG_SESSION_QUESTIONS, type EarSettings } from './settings.ts';
 
 const EXERCISE = {
   key: { tonic: 'D', mode: 'major' },
@@ -117,5 +120,67 @@ describe('groupByDay', () => {
       ['2026-12-02', 1, 20],
       ['2026-11-28', 2, 40],
     ]);
+  });
+});
+
+const OPEN_SESSION_COUNT = 9_999;
+const WORST_SETTINGS: EarSettings = {
+  key: { tonic: 'E♭', mode: 'minor' },
+  reference: 'cadence',
+  kind: 'chords',
+  degrees: DEGREES,
+  labels: 'solfege',
+  length: LONG_SESSION_QUESTIONS,
+  intro: 'cadence',
+};
+
+function worstRecord(index: number) {
+  return record(String(Date.UTC(2026, 0, 1) + index), daysAgo(index), {
+    ...WORST_SETTINGS,
+    asked: OPEN_SESSION_COUNT,
+    right: OPEN_SESSION_COUNT,
+    bestStreak: OPEN_SESSION_COUNT,
+    byDegree: DEGREES.map((degree) => ({
+      degree,
+      asked: OPEN_SESSION_COUNT,
+      right: OPEN_SESSION_COUNT,
+    })),
+    confusions: DEGREES.flatMap((degree) =>
+      DEGREES.filter((heardAs) => heardAs !== degree).map((heardAs) => ({
+        degree,
+        heardAs,
+        count: OPEN_SESSION_COUNT,
+      })),
+    ),
+  });
+}
+
+function rowBytes(sessions: number): number {
+  const history = Array.from({ length: sessions }, (_, i) => worstRecord(i));
+  return new TextEncoder().encode(
+    JSON.stringify({ settings: WORST_SETTINGS, history }),
+  ).length;
+}
+
+describe('history cap', () => {
+  it('is the most worst-case sessions that fit one tool data row', () => {
+    expect(rowBytes(MAX_HISTORY_SESSIONS)).toBeLessThanOrEqual(
+      MAX_TOOL_DATA_VALUE_BYTES,
+    );
+    expect(rowBytes(MAX_HISTORY_SESSIONS + 1)).toBeGreaterThan(
+      MAX_TOOL_DATA_VALUE_BYTES,
+    );
+  });
+
+  it('drops the oldest session once the history is full', () => {
+    const full = Array.from({ length: MAX_HISTORY_SESSIONS }, (_, i) =>
+      record(String(i), daysAgo(i + 1)),
+    );
+    const next = addSession(full, record('today', daysAgo(0)));
+    expect(next).toHaveLength(MAX_HISTORY_SESSIONS);
+    expect(next[0]?.id).toBe('today');
+    expect(next.map((r) => r.id)).not.toContain(
+      String(MAX_HISTORY_SESSIONS - 1),
+    );
   });
 });
