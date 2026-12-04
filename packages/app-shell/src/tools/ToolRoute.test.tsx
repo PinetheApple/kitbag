@@ -163,7 +163,7 @@ describe('the downloaded-tool route', () => {
     state
       .getToolInstallStore()
       .setState({ catalogue: catalogueWith(catalogueTool(ID)), data: {} });
-    state.getToolsStore().setState({ storedSwitch: () => 'true' });
+    state.getToolsStore().setState({ storedSwitch: () => true });
 
     await open(ID);
 

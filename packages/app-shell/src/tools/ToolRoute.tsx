@@ -137,20 +137,20 @@ function DownloadedToolRoute({ id }: { readonly id: string }) {
       ? screenFor(result.plugin, segments)
       : undefined;
   const failure = shownFailure ?? loadFailure(result);
-  const absent = useAbsentTools().some(({ tool: kept }) => kept.toolId === id);
+  const absent = useAbsentTools().some(({ tool }) => tool.toolId === id);
   useLoadEnded(id, result, screen !== undefined);
   useMarkUsed(id, catalogue, screen !== undefined);
 
   if (unreadable) return <HomeRedirect />;
   if (catalogue === null) return null;
-  if (failure !== null)
-    return <ToolFailureScreen toolId={id} failure={failure} />;
-  if (manifest === undefined && absent)
+  if (absent)
     return (
       <Redirect
         href={{ pathname: TOOL_PAGE_ROUTE, params: { [TOOL_PARAM]: id } }}
       />
     );
+  if (failure !== null)
+    return <ToolFailureScreen toolId={id} failure={failure} />;
   if (manifest === undefined) return <HomeRedirect />;
   if (result === undefined) return null;
   if (screen === undefined) return <HomeRedirect />;

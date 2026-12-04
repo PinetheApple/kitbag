@@ -8,7 +8,7 @@ const UNTRACKED = 'ear-trainer';
 const KEPT = { bytes: 40, items: 3 };
 
 function history(
-  stored: Readonly<Record<string, string>>,
+  stored: Readonly<Record<string, boolean>>,
   data: ToolUseHistory['data'] = {},
 ): ToolUseHistory {
   return {
@@ -20,12 +20,12 @@ function history(
 
 describe('hadTool', () => {
   it.each([
-    ['stored on', UNTRACKED, { [UNTRACKED]: 'true' }, {}, true],
-    ['stored off', TRACKED, { [TRACKED]: 'false' }, {}, false],
+    ['stored on', UNTRACKED, { [UNTRACKED]: true }, {}, true],
+    ['stored off', TRACKED, { [TRACKED]: false }, {}, false],
     [
       'stored off with data',
       UNTRACKED,
-      { [UNTRACKED]: 'false' },
+      { [UNTRACKED]: false },
       { [UNTRACKED]: KEPT },
       false,
     ],
@@ -48,7 +48,7 @@ describe('absentTools', () => {
     const found = absentTools(
       listed,
       BUILT,
-      history({ [UNTRACKED]: 'true', drone: 'false' }, { [UNTRACKED]: KEPT }),
+      history({ [UNTRACKED]: true, drone: false }, { [UNTRACKED]: KEPT }),
     );
     expect(found.map(({ tool: t, data }) => [t.toolId, data])).toEqual([
       [UNTRACKED, KEPT],
@@ -59,7 +59,7 @@ describe('absentTools', () => {
     const found = absentTools(
       listed,
       BUILT,
-      history({ [TRACKED]: 'true', drone: 'false' }, { drone: KEPT }),
+      history({ [TRACKED]: true, drone: false }, { drone: KEPT }),
     );
     expect(found).toEqual([]);
   });
@@ -68,7 +68,7 @@ describe('absentTools', () => {
     const found = absentTools(
       catalogue([tool('tuner')]),
       BUILT,
-      history({ tuner: 'true' }),
+      history({ tuner: true }),
     );
     expect(found).toEqual([]);
   });

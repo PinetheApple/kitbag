@@ -34,7 +34,6 @@ import { useOneLineFit } from '../useOneLineFit.tsx';
 import { InlineIcon } from './IconGlyph.tsx';
 
 // An upcoming tool is shown but cannot open: there is nothing behind it yet.
-// An absent one was used before and opens its page to install it again.
 export type ToolStatus = 'ready' | 'upcoming' | 'absent';
 
 const TILE_TITLE_FLOOR = textRoles.tileTitle.size * homeTile.titleMinScale;
@@ -76,7 +75,7 @@ const useStyles = createThemedStyles((theme) => ({
     lineHeight: textRoles.tileSubtext.size * lineRatio.compactBody,
     color: theme.color.text2,
   },
-  upcoming: {
+  muted: {
     opacity: opacity.upcoming,
   },
   absentSubtext: {
@@ -195,14 +194,11 @@ export function ToolTile({
       disabled={upcoming}
       onPress={onPress}
       onLongPress={onLongPress}
-      style={[styles.tile, upcoming && styles.upcoming]}
+      style={[styles.tile, upcoming && styles.muted]}
     >
-      <Glyph
-        name={icon}
-        style={[styles.tileGlyph, absent && styles.upcoming]}
-      />
+      <Glyph name={icon} style={[styles.tileGlyph, absent && styles.muted]} />
       <View
-        style={[styles.tileTitleBox, absent && styles.upcoming]}
+        style={[styles.tileTitleBox, absent && styles.muted]}
         onLayout={titleFit.onAvailableLayout}
       >
         {titleFit.measurer}
@@ -326,11 +322,7 @@ export function ToolRow({
       accessibilityState={{ disabled: upcoming }}
       disabled={upcoming}
       onPress={onPress}
-      style={[
-        styles.row,
-        resume && styles.rowActive,
-        upcoming && styles.upcoming,
-      ]}
+      style={[styles.row, resume && styles.rowActive, upcoming && styles.muted]}
     >
       <View style={styles.rowIcon}>
         <Glyph name={icon} style={styles.rowIconGlyph} />

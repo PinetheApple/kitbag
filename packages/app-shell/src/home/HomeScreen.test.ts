@@ -607,8 +607,7 @@ describe('HomeScreen with a tool the user had that is not installed', () => {
     };
     Object.assign(storeState, {
       data: { [KEPT_ID]: { bytes: 40, items: 3 } },
-      storedSwitch: (toolId: string) =>
-        toolId === KEPT_ID ? 'true' : undefined,
+      storedSwitch: (toolId: string) => (toolId === KEPT_ID ? true : undefined),
     });
     home.tiles.length = 0;
     renderRecorded(createElement(HomeScreen));

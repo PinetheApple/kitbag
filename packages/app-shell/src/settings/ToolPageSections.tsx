@@ -30,6 +30,7 @@ import {
 import { Text, View } from 'react-native';
 
 import { formatBytes } from './bytes.ts';
+import { KeptCard } from './KeptCard.tsx';
 import { InfoRow, ToolAbout } from './ToolPageAbout.tsx';
 import {
   catalogueToolIcon,
@@ -50,12 +51,10 @@ import {
   DATA_KEPT_BADGE,
   INSTALLED_BADGE,
   itemCount,
-  keptBody,
   KEPT_BRINGS_BACK,
   KEPT_LABEL,
   NEEDS_LABEL,
   needDetail,
-  needsInstallingTitle,
   needTone,
   ON_LABEL,
   ON_THIS_PHONE_LABEL,
@@ -81,13 +80,6 @@ import {
 const useStyles = createThemedStyles((theme) => ({
   hero: { flexDirection: 'row', alignItems: 'center', gap: space.sectionGap },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space.chipGap },
-  keptRow: { flexDirection: 'row', alignItems: 'center', gap: space.chipGap },
-  keptText: {
-    ...textStyle(textRoles.fieldLabel),
-    color: theme.color.text,
-    flexShrink: 1,
-  },
-  keptTitle: textStyle(textRoles.bannerEmphasis),
   cardTitle: {
     ...textStyle(textRoles.rowTitle),
     lineHeight: rowLineHeight.title,
@@ -182,29 +174,6 @@ function Hero({
         {addsToMetronome(tool) ? <Badge label={ADDS_TO_METRONOME} /> : null}
       </View>
     </View>
-  );
-}
-
-function KeptCard({
-  name,
-  data,
-}: {
-  readonly name: string;
-  readonly data: ToolDataUsage;
-}) {
-  const styles = useStyles();
-  const title = needsInstallingTitle(name);
-  const body = keptBody(name, data.items);
-  return (
-    <Card emphasis="active" activeLabel={`${title} ${body}`}>
-      <View style={styles.keptRow}>
-        <Icon name="info" size="control" color="text" />
-        <Text style={styles.keptText}>
-          <Text style={styles.keptTitle}>{title}</Text>
-          {` ${body}`}
-        </Text>
-      </View>
-    </Card>
   );
 }
 
@@ -359,6 +328,7 @@ interface PageBodyProps {
   readonly stopped: boolean;
   readonly onSwitch: (on: boolean) => void;
   readonly onDeleteData: () => void;
+  readonly absent: boolean;
 }
 
 export function PageBody({
@@ -371,9 +341,11 @@ export function PageBody({
   stopped,
   onSwitch,
   onDeleteData,
+  absent,
 }: PageBodyProps) {
   const shared = useToolScreenStyles();
   const summary = toolSummary(tool);
+  const kept = absent ? model.keptData : null;
   return (
     <>
       {model.card === null ? null : (
@@ -384,15 +356,15 @@ export function PageBody({
           onHome={installedHomeTile(tool) !== null}
         />
       )}
-      {model.card === null && model.keptData !== null ? (
-        <KeptCard name={toolName(tool)} data={model.keptData} />
+      {model.card === null && kept !== null ? (
+        <KeptCard name={toolName(tool)} data={kept} />
       ) : null}
       <Hero
         tool={tool}
         state={{
           installed: model.installed,
           stopped,
-          kept: model.keptData !== null,
+          kept: kept !== null,
         }}
       />
       {summary === null ? null : <Text style={shared.body}>{summary}</Text>}

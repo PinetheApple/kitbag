@@ -172,11 +172,14 @@ export function HomeScreen() {
     return hasHomeTile(tool) ? openBuilt(tool) : undefined;
   };
 
-  const subtextOf = (tool: HomeToolEntry) =>
-    (tool.kept === undefined ? undefined : installToOpenSubtext(tool.kept)) ??
-    liveText[tool.id]?.tile ??
-    tool.summary ??
-    (hasHomeTile(tool) ? undefined : UPCOMING_SUBTEXT);
+  const subtextOf = (tool: HomeToolEntry) => {
+    if (tool.kept !== undefined) return installToOpenSubtext(tool.kept);
+    return (
+      liveText[tool.id]?.tile ??
+      tool.summary ??
+      (hasHomeTile(tool) ? undefined : UPCOMING_SUBTEXT)
+    );
+  };
 
   const resumeOf = (tool: HomeToolEntry) =>
     liveText[tool.id]?.resume ?? tool.summary;

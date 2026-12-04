@@ -4,14 +4,14 @@ export interface ToolsPersistence {
   readonly load: () => readonly string[];
   readonly loadFor: (toolIds: readonly string[]) => readonly string[];
   readonly save: (off: readonly string[]) => void;
-  readonly storedSwitch?: (toolId: string) => string | undefined;
+  readonly storedSwitch?: (toolId: string) => boolean | undefined;
 }
 
 export interface ToolsStore {
   readonly off: readonly string[];
   readonly setOff: (off: readonly string[]) => void;
   readonly loadSwitches: (toolIds: readonly string[]) => void;
-  readonly storedSwitch: (toolId: string) => string | undefined;
+  readonly storedSwitch: (toolId: string) => boolean | undefined;
 }
 
 const tools = persistedStore<ToolsPersistence, ToolsStore>(

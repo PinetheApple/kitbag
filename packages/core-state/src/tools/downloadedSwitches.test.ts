@@ -1,6 +1,7 @@
 import { KB_TOOL_INSTALL_STAGE } from '@kitbag/core-native';
 import { describe, expect, it, vi } from 'vitest';
 
+import { absentTools } from './absent.ts';
 import { tool } from './catalogue.test-helper.ts';
 import { followDownloadedSwitches } from './downloadedSwitches.ts';
 import { createToolInstallStore } from './installStore.ts';
@@ -11,7 +12,7 @@ import {
 } from './installStore.test-helper.ts';
 import { createToolSwitchesStore } from './store.ts';
 
-function stores() {
+function stores(storedOff: readonly string[] | null = null) {
   const installed = new Set(['drone']);
   const version = (toolId: string) => (installed.has(toolId) ? '1.0.2' : null);
   const { native, send } = fakeInstaller(() => ({
@@ -30,7 +31,9 @@ function stores() {
     native,
     toolData: { forTool: fakeToolData().forTool },
   });
-  const loadFor = vi.fn((ids: readonly string[]) => ids);
+  const loadFor = vi.fn((ids: readonly string[]) =>
+    storedOff === null ? ids : ids.filter((id) => storedOff.includes(id)),
+  );
   const save = vi.fn();
   const tools = createToolSwitchesStore({ load: () => [], loadFor, save });
   const finishInstall = async (toolId: string) => {
@@ -83,5 +86,28 @@ describe('downloaded tool switches', () => {
     await finishInstall('chords');
     expect(tools.getState().off).toEqual(['drone']);
     expect(save).toHaveBeenLastCalledWith(['drone']);
+  });
+});
+
+describe('removing a downloaded tool', () => {
+  it('stores it off, so Home drops its tile, and a reinstall switches it on', async () => {
+    const { install, tools, save, finishInstall } = stores([]);
+    followDownloadedSwitches(['tuner'], install, tools);
+    await install.getState().refresh();
+    expect(tools.getState().off).toEqual([]);
+
+    await install.getState().remove('drone');
+
+    expect(save).toHaveBeenLastCalledWith(['drone']);
+    const absent = absentTools(install.getState().catalogue, ['tuner'], {
+      storedSwitch: (toolId) =>
+        tools.getState().off.includes(toolId) ? false : undefined,
+      builtBeforeTracking: [],
+      data: { drone: { bytes: 40, items: 3 } },
+    });
+    expect(absent).toEqual([]);
+
+    await finishInstall('drone');
+    expect(tools.getState().off).toEqual([]);
   });
 });
