@@ -1,11 +1,9 @@
 import type { ToolDataRepository } from '@kitbag/core-db';
 import type { NativeToolInstaller } from '@kitbag/core-native';
-
-import { getToolSubtextStore } from '../lastTool/subtextStore.ts';
-
 export interface ToolInstallerDeps {
   readonly native: NativeToolInstaller;
   readonly toolData: ToolDataRepository;
+  readonly forgetSubtext: (toolId: string) => void;
 }
 
 export interface ToolInstaller {
@@ -24,10 +22,11 @@ export interface ToolInstaller {
 export function createToolInstaller({
   native,
   toolData,
+  forgetSubtext,
 }: ToolInstallerDeps): ToolInstaller {
   const deleteData = async (toolId: string) => {
     await toolData.forTool(toolId).clear();
-    getToolSubtextStore().getState().forget(toolId);
+    forgetSubtext(toolId);
   };
   return {
     install: (toolId, options) =>

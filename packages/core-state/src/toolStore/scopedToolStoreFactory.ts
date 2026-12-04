@@ -12,10 +12,14 @@ import {
   type ToolStorePersistence,
 } from './persistedToolStore.ts';
 
+export interface ScopedToolStoreFactory extends ToolStoreFactory {
+  readonly hydrated: () => Promise<void>;
+}
+
 export function scopedToolStoreFactory(
   data: ToolData,
   onError: ToolStorePersistence['onError'],
-): ToolStoreFactory {
+): ScopedToolStoreFactory {
   const byKey = new Map<string, PersistedToolStore<object>>();
   function create<S extends object>(
     initial: S,
@@ -34,5 +38,8 @@ export function scopedToolStoreFactory(
     byKey.set(key, store);
     return store;
   }
-  return { createToolStore: create };
+  const hydrated = async () => {
+    await Promise.all([...byKey.values()].map((store) => store.hydrated));
+  };
+  return { createToolStore: create, hydrated };
 }

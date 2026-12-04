@@ -54,7 +54,10 @@ vi.mock('./ToolFailureScreen.tsx', async () => {
 const ID = 'chords';
 const ROOT = `/t/${ID}`;
 const SCALE = `${ROOT}/scale/[id]`;
-const HOST = { engine: {}, store: {} };
+const hydration = vi.hoisted(() => ({
+  done: Promise.resolve(),
+}));
+const HOST = { engine: {}, store: { hydrated: () => hydration.done } };
 const SCREEN = 'ChordsScreen';
 const SCALE_SCREEN = 'ScaleScreen';
 const VERIFY_CODE = 'E_TOOL_SIGNATURE';
@@ -274,6 +277,40 @@ describe('the downloaded-tool route', () => {
 
     expect(shown()).toBeNull();
     expect(router.dismissTo).toHaveBeenCalledWith('/');
+  });
+
+  it("keeps the tool's Home subtext only once its stores have hydrated", async () => {
+    const SUMMARY = 'Name notes and chords by degree';
+    const LAST_SESSION = 'A major · 0% last time';
+    const store = state.createToolStore({ text: SUMMARY });
+    let hydrate: () => void = () => undefined;
+    hydration.done = new Promise<void>((resolve) => {
+      hydrate = resolve;
+    });
+    state.getToolSubtextStore().getState().remember(ID, LAST_SESSION);
+    loads({
+      ok: true,
+      plugin: { ...PLUGIN, useHomeSubtext: () => store((s) => s.text) },
+    });
+    await open(ID);
+    const cached = () => state.getToolSubtextStore().getState().subtexts[ID];
+    expect(cached()).toBe(LAST_SESSION);
+
+    await act(async () => {
+      store.setState({ text: LAST_SESSION.replace('0%', '50%') });
+      hydrate();
+      await hydration.done;
+    });
+    expect(cached()).toBe(LAST_SESSION.replace('0%', '50%'));
+    hydration.done = Promise.resolve();
+  });
+
+  it('forgets the kept subtext when the hydrated tool contributes none', async () => {
+    state.getToolSubtextStore().getState().remember(ID, 'A major');
+    loads({ ok: true, plugin: { ...PLUGIN, useHomeSubtext: () => undefined } });
+    await open(ID);
+
+    expect(state.getToolSubtextStore().getState().subtexts).toEqual({});
   });
 
   it("keeps the tool's Home subtext for Home while its screen is mounted", async () => {

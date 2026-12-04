@@ -8,12 +8,13 @@ export interface LiveText {
 }
 
 export function useToolSubtexts(): Readonly<Record<string, LiveText>> {
+  const cached = useToolSubtextCache((s) => s.subtexts);
+  const compiled = useCompiledTools().registered;
   const text: Record<string, LiveText> = {};
-  for (const [id, subtext] of Object.entries(
-    useToolSubtextCache((s) => s.subtexts),
-  ))
-    text[id] = { tile: subtext, resume: subtext };
-  for (const tool of useCompiledTools().registered) {
+  for (const [id, subtext] of Object.entries(cached))
+    if (!compiled.some((tool) => tool.id === id))
+      text[id] = { tile: subtext, resume: subtext };
+  for (const tool of compiled) {
     const subtext = tool.useHomeSubtext?.();
     if (subtext !== undefined)
       text[tool.id] = { tile: subtext, resume: subtext };

@@ -102,18 +102,52 @@ function useMarkUsed(
   }, [id, shown, tile, markUsed]);
 }
 
+const pluginKeys = new WeakMap<ToolPlugin, string>();
+
+let keyedPlugins = 0;
+
+function pluginKey(plugin: ToolPlugin): string {
+  let key = pluginKeys.get(plugin);
+  if (key === undefined) {
+    keyedPlugins += 1;
+    key = String(keyedPlugins);
+    pluginKeys.set(plugin, key);
+  }
+  return key;
+}
+
+function useHydrated(hydrated: () => Promise<void>): boolean {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void hydrated().then(() => {
+      if (live) setReady(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, [hydrated]);
+  return ready;
+}
+
 function HomeSubtextKeeper({
   toolId,
   useHomeSubtext,
+  hydrated,
 }: {
   readonly toolId: string;
   readonly useHomeSubtext: HomeSubtextContribution;
+  readonly hydrated: () => Promise<void>;
 }) {
   const subtext = useHomeSubtext();
+  const ready = useHydrated(hydrated);
   const remember = useToolSubtextCache((s) => s.remember);
+  const forget = useToolSubtextCache((s) => s.forget);
   useEffect(() => {
-    if (subtext !== undefined) remember(toolId, subtext);
-  }, [toolId, subtext, remember]);
+    if (!ready) return;
+    if (subtext === undefined) forget(toolId);
+    else remember(toolId, subtext);
+  }, [ready, toolId, subtext, remember, forget]);
   return null;
 }
 
@@ -168,11 +202,16 @@ function DownloadedToolRoute({ id }: { readonly id: string }) {
   if (manifest === undefined) return <HomeRedirect />;
   if (result === undefined) return null;
   if (screen === undefined) return <HomeRedirect />;
-  const useHomeSubtext = result.ok ? result.plugin.useHomeSubtext : undefined;
+  const plugin = result.ok ? result.plugin : undefined;
   return (
     <ToolErrorBoundary key={id} toolId={id} screen={screen}>
-      {useHomeSubtext === undefined ? null : (
-        <HomeSubtextKeeper toolId={id} useHomeSubtext={useHomeSubtext} />
+      {plugin?.useHomeSubtext === undefined ? null : (
+        <HomeSubtextKeeper
+          key={pluginKey(plugin)}
+          toolId={id}
+          useHomeSubtext={plugin.useHomeSubtext}
+          hydrated={tools.hostOf(id).store.hydrated}
+        />
       )}
     </ToolErrorBoundary>
   );

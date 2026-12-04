@@ -1,4 +1,4 @@
-import { configureBackup } from '@kitbag/core-state';
+import { configureBackup, getToolSubtextStore } from '@kitbag/core-state';
 
 const unavailable = () =>
   Promise.reject(new Error('No backup on web; it needs the device'));
@@ -17,5 +17,8 @@ configureBackup({
   share: unavailable,
   save: unavailable,
   beforeRestore: () => Promise.resolve(),
-  afterRestore: () => Promise.resolve(),
+  afterRestore: () => {
+    getToolSubtextStore().getState().forgetAll();
+    return Promise.resolve();
+  },
 });
