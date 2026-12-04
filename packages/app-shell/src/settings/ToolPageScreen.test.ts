@@ -12,6 +12,7 @@ import {
   catalogueTool,
   installedManifest,
 } from './catalogueTool.test-helper.ts';
+import { BUILT_TOOLS } from '../home/registry.ts';
 import { CANCEL } from './dataFolderText.ts';
 import {
   BROKEN,
@@ -20,6 +21,7 @@ import {
   emit,
   hasButton,
   ID,
+  infoRows,
   INSTALLED,
   isHost,
   list,
@@ -42,6 +44,8 @@ import {
   DOWNLOAD_SIZE_LABEL,
   DOWNLOADING,
   KEPT_LABEL,
+  NOT_AVAILABLE,
+  ON_THIS_PHONE_LABEL,
   OPEN_NOW,
   REMOVE,
   REMOVE_AND_DELETE,
@@ -120,8 +124,30 @@ describe('installing a tool that needs another tool', () => {
       receivedBytes: 280_000,
       totalBytes: 700_000,
     });
-    expect(rendered()).toContain('Downloading Chord finder · 40%');
-    expect(rendered()).toContain('Downloading · 280 of 700 KB');
+    const stage = root.find(
+      (n) =>
+        isHost(n, 'Text') &&
+        n.props.children === 'Downloading Chord finder · 40%',
+    );
+    expect(
+      stage.parent
+        ?.findAll((n) => isHost(n, 'Text'))
+        .map((n) => n.props.children as unknown),
+    ).toEqual(['Downloading Chord finder · 40%', '280 of 700 KB']);
+  });
+
+  it('installs only the tool while its requirement installs on its own', async () => {
+    const root = await mount(NEEDS_CHORDS, [CHORDS]);
+    emit(STAGE.downloading, { toolId: CHORDS.toolId, receivedBytes: 1 });
+    expect(hasButton(root, 'Install · 1.6 MB')).toBe(true);
+  });
+
+  it('names a built-in requirement as on this phone (C2)', async () => {
+    const [builtIn] = BUILT_TOOLS;
+    if (builtIn === undefined) throw new Error('no built-in tool');
+    const root = await mount({ ...TOOL, requires: [builtIn.id] });
+    expect(infoRows(root)).toContainEqual([builtIn.name, ON_THIS_PHONE_LABEL]);
+    expect(hasButton(root, 'Install · 1.6 MB')).toBe(true);
   });
 
   it('turns Install off while the requirement is not available (C3)', async () => {
@@ -131,6 +157,14 @@ describe('installing a tool that needs another tool', () => {
     );
     expect(install.props.disabled).toBe(true);
     expect(rendered()).toContain('Practice recorder needs Chord finder');
+    const row = root.find(
+      (n) => isHost(n, 'RowText') && n.props.subtitle === NOT_AVAILABLE,
+    );
+    expect(row.props.subtitleTone).toBe('warning');
+    const icon = root.find(
+      (n) => isHost(n, 'Icon') && n.props.name === 'warning',
+    );
+    expect(icon.props).toMatchObject({ size: 'chevron', color: 'amber' });
   });
 });
 

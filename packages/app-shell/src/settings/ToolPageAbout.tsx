@@ -5,6 +5,7 @@ import {
   RowText,
   SectionHeader,
   space,
+  type FeedbackTone,
   type IconName,
 } from '@kitbag/core-design';
 import type { ToolCatalogueTool } from '@kitbag/core-native';
@@ -31,6 +32,7 @@ export interface InfoRowProps {
   readonly icon: IconName;
   readonly title: string;
   readonly subtitle?: string | undefined;
+  readonly subtitleTone?: FeedbackTone | undefined;
 }
 
 const METRONOME_ADDS: InfoRowProps = {
@@ -45,13 +47,18 @@ const HOME_TILE_ADDS: InfoRowProps = {
   subtitle: HOME_TILE_ENTRY_DETAIL,
 };
 
-export function InfoRow({ icon, title, subtitle }: InfoRowProps) {
+export function InfoRow({ icon, title, subtitle, subtitleTone }: InfoRowProps) {
   const styles = useStyles();
   return (
     <Card>
       <View style={styles.row} accessible>
         <RowIcon icon={icon} />
-        <RowText title={title} subtitle={subtitle} bodyLines />
+        <RowText
+          title={title}
+          subtitle={subtitle}
+          subtitleTone={subtitleTone}
+          bodyLines
+        />
       </View>
     </Card>
   );

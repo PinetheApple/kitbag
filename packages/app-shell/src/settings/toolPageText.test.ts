@@ -5,7 +5,9 @@ import { describe, expect, it } from 'vitest';
 import {
   INSTALLED_CARD,
   NEED_STATE,
+  type NeedLooks,
   type NeedRow,
+  type NeedStatus,
   type PageCard,
 } from './toolPageModel.ts';
 import {
@@ -17,6 +19,7 @@ import {
   installLabel,
   installWithHint,
   needDetail,
+  needTone,
   progressPercent,
   removeBody,
   unavailableHint,
@@ -156,16 +159,18 @@ describe('delete data confirm', () => {
   });
 });
 
-function need(fields: Partial<NeedRow>): NeedRow {
+function need(
+  looks: Partial<NeedLooks & { readonly toolId: string }> = {},
+  status: NeedStatus = { state: NEED_STATE.missing },
+): NeedRow {
   return {
     toolId: 'drone',
     name: 'Drone',
     icon: 'sound',
-    state: NEED_STATE.missing,
     sizeBytes: 1_100_000,
     hasTile: true,
-    job: undefined,
-    ...fields,
+    ...looks,
+    ...status,
   };
 }
 
@@ -178,7 +183,7 @@ const RECORDER = need({
 
 describe('needs text', () => {
   it('says a missing requirement comes with the tool, and its size (3c)', () => {
-    expect(needDetail(need({}))).toBe(
+    expect(needDetail(need())).toBe(
       'Not on this phone · installed with it · 1.1 MB',
     );
   });
@@ -189,7 +194,7 @@ describe('needs text', () => {
   });
 
   it('names the Home tile and the later removal (3c)', () => {
-    expect(installWithHint(TRAINER, [need({})])).toBe(
+    expect(installWithHint(TRAINER, [need()])).toBe(
       'Drone gets its own Home tile. Removing Drone later also asks about Intonation trainer.',
     );
   });
@@ -201,7 +206,7 @@ describe('needs text', () => {
   });
 
   it('names both requirements and either one in the hint (C4)', () => {
-    expect(installWithHint('Ear trainer', [need({}), RECORDER])).toBe(
+    expect(installWithHint('Ear trainer', [need(), RECORDER])).toBe(
       'Drone and Practice recorder each get their own Home tile. Removing either later also asks about Ear trainer.',
     );
   });
@@ -212,23 +217,24 @@ describe('needs text', () => {
       receivedBytes: 440_000,
       totalBytes: 1_100_000,
     });
-    expect(needDetail(need({ state: NEED_STATE.running, job: running }))).toBe(
-      'Downloading · 0.4 of 1.1 MB',
-    );
-    expect(downloadingLabel('Drone', running)).toBe('Downloading Drone · 40%');
+    const drone = need({}, { state: NEED_STATE.running, job: running });
+    expect(needDetail(drone)).toBe('Downloading · 0.4 of 1.1 MB');
+    expect(downloadingLabel(drone, running)).toBe('Downloading Drone · 40%');
     expect(downloadingLabel(null, running)).toBe('Downloading');
+    expect(downloadingLabel(drone, undefined)).toBe('Downloading');
   });
 
   it('says an installed requirement is on this phone (C2)', () => {
-    expect(needDetail(need({ state: NEED_STATE.onPhone }))).toBe(
+    expect(needDetail(need({}, { state: NEED_STATE.onPhone }))).toBe(
       'On this phone',
     );
   });
 
   it('says a requirement is not available, and why Install is off (C3)', () => {
-    expect(needDetail(need({ state: NEED_STATE.unavailable }))).toBe(
-      'Not available',
-    );
+    const unavailable = need({}, { state: NEED_STATE.unavailable });
+    expect(needDetail(unavailable)).toBe('Not available');
+    expect(needTone(unavailable)).toBe('warning');
+    expect(needTone(need())).toBeUndefined();
     expect(unavailableHint(TRAINER, ['Drone'])).toBe(
       'Intonation trainer needs Drone, which isn’t available for this Kitbag.',
     );

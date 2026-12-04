@@ -6,7 +6,6 @@ import {
   KB_TOOL_INSTALL_STAGE,
   KB_TOOL_REJECTION,
   type NativeToolInstaller,
-  type ToolCatalogue,
   type ToolCatalogueTool,
   type ToolInstallUpdate,
 } from '@kitbag/core-native';
@@ -19,7 +18,7 @@ import {
 } from 'react-test-renderer';
 import { afterEach, beforeEach, vi } from 'vitest';
 
-import { catalogueTool } from './catalogueTool.test-helper.ts';
+import { catalogue, catalogueTool } from './catalogueTool.test-helper.ts';
 
 type Props = Record<string, unknown> & { readonly children?: ReactNode };
 
@@ -107,18 +106,6 @@ export const BROKEN: ToolCatalogueTool = {
   installedBytes: 4_100_000,
   installedProblem: KB_TOOL_REJECTION.signature,
 };
-
-function catalogue(
-  tool: ToolCatalogueTool,
-  others: readonly ToolCatalogueTool[],
-): ToolCatalogue {
-  return {
-    hostVersionName: '0.31.0',
-    indexProblem: null,
-    highWaterProblem: null,
-    tools: [tool, ...others],
-  };
-}
 
 let listener: ((update: ToolInstallUpdate) => void) | undefined;
 export const list = vi.fn<ToolData['list']>();

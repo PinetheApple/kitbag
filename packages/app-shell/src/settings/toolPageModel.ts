@@ -57,15 +57,20 @@ export const NEED_STATE = {
 
 export type NeedState = (typeof NEED_STATE)[keyof typeof NEED_STATE];
 
-export interface NeedRow {
-  readonly toolId: string;
+export type NeedStatus =
+  | { readonly state: Exclude<NeedState, typeof NEED_STATE.running> }
+  | { readonly state: typeof NEED_STATE.running; readonly job: ToolJob };
+
+export interface NeedLooks {
   readonly name: string;
   readonly icon: IconName;
-  readonly state: NeedState;
   readonly sizeBytes: number;
   readonly hasTile: boolean;
-  readonly job: ToolJob | undefined;
 }
+
+export type NeedRow = NeedLooks & { readonly toolId: string } & NeedStatus;
+
+export type RunningNeed = Extract<NeedRow, { readonly job: ToolJob }>;
 
 export interface BuiltToolInfo {
   readonly id: string;
@@ -79,7 +84,10 @@ export interface ToolPageModel {
   readonly dock: PageDock;
   readonly keptData: ToolDataUsage | null;
   readonly needs: readonly NeedRow[];
-  readonly requirement: NeedRow | null;
+  readonly requirement: RunningNeed | null;
+  readonly dockJob: ToolJob | undefined;
+  readonly toInstall: readonly NeedRow[];
+  readonly installBytes: number;
 }
 
 const NO_NEEDS: readonly NeedRow[] = [];
@@ -93,18 +101,20 @@ interface NeedLists {
   readonly unavailable: readonly string[];
 }
 
-function needState(
+function needStatus(
   toolId: string,
   job: ToolJob | undefined,
   lists: NeedLists,
-): NeedState {
-  if (job !== undefined && !isFinished(job)) return NEED_STATE.running;
-  if (lists.unavailable.includes(toolId)) return NEED_STATE.unavailable;
-  if (lists.missing.includes(toolId)) return NEED_STATE.missing;
-  return NEED_STATE.onPhone;
+): NeedStatus {
+  if (job !== undefined && !isFinished(job))
+    return { state: NEED_STATE.running, job };
+  if (job?.stage === KB_TOOL_INSTALL_STAGE.installed)
+    return { state: NEED_STATE.onPhone };
+  if (lists.unavailable.includes(toolId))
+    return { state: NEED_STATE.unavailable };
+  if (lists.missing.includes(toolId)) return { state: NEED_STATE.missing };
+  return { state: NEED_STATE.onPhone };
 }
-
-type NeedLooks = Pick<NeedRow, 'name' | 'icon' | 'sizeBytes' | 'hasTile'>;
 
 function needLooks(
   toolId: string,
@@ -137,11 +147,15 @@ export function needRows(
     missing: missingRequirements(catalogue, tool, builtIds),
     unavailable: unavailableRequirements(catalogue, tool, builtIds),
   };
-  return tool.requires.map((toolId) => {
-    const job = jobs[toolId];
+  const ids = new Set([
+    ...lists.missing,
+    ...lists.unavailable,
+    ...tool.requires,
+  ]);
+  return [...ids].map((toolId) => {
     const entry = built.find((candidate) => candidate.id === toolId);
     const looks = needLooks(toolId, findTool(catalogue, toolId), entry);
-    return { toolId, ...looks, state: needState(toolId, job, lists), job };
+    return { toolId, ...looks, ...needStatus(toolId, jobs[toolId], lists) };
   });
 }
 
@@ -196,22 +210,34 @@ function runningDock(job: ToolJob): PageDock {
 function jobPage(
   inputs: PageInputs,
   job: ToolJob | undefined,
-  requirement: NeedRow | null,
+  dockJob: ToolJob | undefined,
 ): Pick<ToolPageModel, 'card' | 'dock'> {
-  if (job === undefined) return { card: null, dock: idleDock(inputs) };
-  if (!isFinished(job))
-    return { card: null, dock: runningDock(requirement?.job ?? job) };
+  if (job === undefined || dockJob === undefined)
+    return { card: null, dock: idleDock(inputs) };
+  if (!isFinished(job)) return { card: null, dock: runningDock(dockJob) };
   if (job.stage === KB_TOOL_INSTALL_STAGE.installed)
     return { card: INSTALLED_CARD, dock: PAGE_DOCK.done };
   return failedPage(job, inputs.downloads, idleDock(inputs));
 }
 
-function runningRequirement(
+function isRunning(need: NeedRow): need is RunningNeed {
+  return need.state === NEED_STATE.running;
+}
+
+function runningRequirement(needs: readonly NeedRow[]): RunningNeed | null {
+  return needs.find(isRunning) ?? null;
+}
+
+function installPlan(
+  tool: ToolCatalogueTool,
   needs: readonly NeedRow[],
-  running: boolean,
-): NeedRow | null {
-  if (!running) return null;
-  return needs.find((need) => need.state === NEED_STATE.running) ?? null;
+): Pick<ToolPageModel, 'toInstall' | 'installBytes'> {
+  const toInstall = needs.filter((need) => need.state === NEED_STATE.missing);
+  const installBytes = toInstall.reduce(
+    (sum, need) => sum + need.sizeBytes,
+    tool.sizeBytes,
+  );
+  return { toInstall, installBytes };
 }
 
 export function toolPageModel(
@@ -222,15 +248,19 @@ export function toolPageModel(
   needs: readonly NeedRow[] = NO_NEEDS,
 ): ToolPageModel {
   const running = job !== undefined && !isFinished(job);
-  const requirement = runningRequirement(needs, running);
-  const page = jobPage({ tool, downloads, needs }, job, requirement);
+  const requirement = running ? runningRequirement(needs) : null;
+  const dockJob = requirement?.job ?? job;
+  const page = jobPage({ tool, downloads, needs }, job, dockJob);
   const installed = isInstalled(tool) || page.card === INSTALLED_CARD;
   const kept = !installed && !running && !isOnPhone(tool) && data.items > 0;
+  const shown = installed ? NO_NEEDS : needs;
   return {
     ...page,
     installed,
     keptData: kept ? data : null,
-    needs: installed ? NO_NEEDS : needs,
+    needs: shown,
     requirement,
+    dockJob,
+    ...installPlan(tool, shown),
   };
 }

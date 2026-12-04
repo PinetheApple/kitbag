@@ -53,6 +53,7 @@ import {
   KEPT_LABEL,
   NEEDS_LABEL,
   needDetail,
+  needTone,
   ON_LABEL,
   ON_THIS_PHONE_LABEL,
   SIGNED_BY_LABEL,
@@ -240,6 +241,7 @@ function Needs({ needs }: { readonly needs: readonly NeedRow[] }) {
           icon={need.icon}
           title={need.name}
           subtitle={needDetail(need)}
+          subtitleTone={needTone(need)}
         />
       ))}
     </>

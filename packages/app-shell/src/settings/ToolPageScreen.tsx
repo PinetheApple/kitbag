@@ -3,7 +3,6 @@ import {
   findTool,
   INSTALL_START,
   installedHomeTile,
-  installWithRequirementsBytes,
   isStopped,
   NO_TOOL_DATA,
   useToolBreaker,
@@ -167,17 +166,9 @@ export function ToolPageScreen({
   const overlay = (
     <>
       <ToolInstallBar
-        dock={model.dock}
+        model={model}
         name={name}
         sizeBytes={tool.sizeBytes}
-        installBytes={installWithRequirementsBytes(
-          catalogue,
-          tool,
-          BUILT_TOOL_IDS,
-        )}
-        needs={model.needs}
-        requirement={model.requirement}
-        job={job}
         onInstall={actions.install}
         onOptIn={actions.optIn}
         onCancel={actions.cancel}

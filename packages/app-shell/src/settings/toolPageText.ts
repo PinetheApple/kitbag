@@ -127,13 +127,20 @@ export function needDetail(need: NeedRow): string {
     case NEED_STATE.unavailable:
       return NOT_AVAILABLE;
     case NEED_STATE.running:
-      return need.job === undefined ? DOWNLOADING : runningDetail(need.job);
+      return runningDetail(need.job);
   }
 }
 
-export function downloadingLabel(name: string | null, job: ToolJob): string {
-  if (name === null) return DOWNLOADING;
-  const named = `${DOWNLOADING} ${name}`;
+export function needTone(need: NeedRow): FeedbackTone | undefined {
+  return need.state === NEED_STATE.unavailable ? 'warning' : undefined;
+}
+
+export function downloadingLabel(
+  requirement: Pick<NeedRow, 'name'> | null,
+  job: ToolJob | undefined,
+): string {
+  if (requirement === null || job === undefined) return DOWNLOADING;
+  const named = `${DOWNLOADING} ${requirement.name}`;
   const percent = progressPercent(job);
   return percent === null
     ? named
