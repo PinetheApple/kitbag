@@ -2584,7 +2584,9 @@ Rules:
   keep a shadow copy it believes over a poll.
 - Play along holds its own metronome state (§8.9).
 - **Tool-owned stores** are created through `host.store.createToolStore(initial)`,
-  which core-state implements, so a tool package never calls `create()` (§9.1).
+  which core-state implements, so a tool package never calls `create()` (§9.1);
+  an optional `{ persist: { key } }` saves the store to the tool's `tool_data`
+  under `key` and exposes `hydrated`, which resolves once the saved value loads.
   The stores a converted tool takes with it (`tuner`, `stemDeck`, `playAlong`,
   `tempoLadder`, `mediaSessions`) keep the preference keys they persist under.
   Realtime values stay out of these too: a tool reads the engine in its own frame

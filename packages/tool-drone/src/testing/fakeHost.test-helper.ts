@@ -1,7 +1,7 @@
 import type {
+  PersistedToolStore,
   ToneConstants,
   ToolStateUpdate,
-  ToolStore,
   ToolTone,
 } from '@kitbag/core-plugin-api';
 import { useSyncExternalStore } from 'react';
@@ -11,6 +11,7 @@ import type { DroneHost } from '../logic/droneStore.ts';
 export const OK = 0;
 export const BUSY = 4;
 export const A4_DEFAULT = 440;
+export const REED = 2;
 
 const INTERVALS = [
   { numerator: 2, denominator: 1, centsFromEqual: 0 },
@@ -23,7 +24,7 @@ export const CONSTANTS: ToneConstants = {
   timbres: [
     { id: 0, name: 'Sine' },
     { id: 1, name: 'Soft' },
-    { id: 2, name: 'Reed' },
+    { id: REED, name: 'Reed' },
     { id: 3, name: 'Organ' },
   ],
   noteBounds: { min: 0, max: 127 },
@@ -41,7 +42,7 @@ export const CONSTANTS: ToneConstants = {
 
 export type ToneCall = readonly [string, ...number[]];
 
-function createStore<S extends object>(initial: S): ToolStore<S> {
+function createStore<S extends object>(initial: S): PersistedToolStore<S> {
   let state = initial;
   const listeners = new Set<(state: S, previous: S) => void>();
   const subscribe = (onChange: () => void) => {
@@ -53,6 +54,7 @@ function createStore<S extends object>(initial: S): ToolStore<S> {
   const useRead = <T>(selector: (state: S) => T): T =>
     useSyncExternalStore(subscribe, () => selector(state));
   return Object.assign(useRead, {
+    hydrated: Promise.resolve(),
     getState: () => state,
     setState: (update: ToolStateUpdate<S>) => {
       const previous = state;

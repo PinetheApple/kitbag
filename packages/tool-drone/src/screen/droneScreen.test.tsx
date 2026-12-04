@@ -9,7 +9,6 @@ import { mount } from '../testing/harness.test-helper.tsx';
 const INSETS = { top: 0, bottom: 0 };
 const DRONE = CONSTANTS.voices.drone;
 const SHARP_A4 = 442;
-const C3 = 48;
 const KEYS = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 const HALF = 0.5;
 
@@ -89,7 +88,7 @@ describe('1a: the Drone off', () => {
     const screen = await mount(<Panel insets={INSETS} />);
     await screen.press('C');
     expect(screen.has('C3')).toBe(true);
-    expect(fake.calls).toEqual([['setNote', DRONE, C3]]);
+    expect(fake.calls).toEqual([]);
     expect(screen.labelled('Play drone')).toHaveLength(1);
   });
 });
@@ -126,6 +125,8 @@ describe('1b: the Drone playing', () => {
   it('sends the volume while it is dragged', async () => {
     const { fake, Panel } = setup();
     const screen = await mount(<Panel insets={INSETS} />);
+    await screen.press('Play drone');
+    fake.calls.length = 0;
     const slider = screen.root.findByType(Slider);
     await screen.run(() => {
       (slider.props.onSlide as (at: number) => void)(HALF / 2);

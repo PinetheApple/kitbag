@@ -13,6 +13,7 @@ import {
 } from '@kitbag/core-state';
 import { Text, View } from 'react-native';
 
+import { TOOL_ID } from '@/home/registry';
 import { useCompiledTools } from '@/tools/compiledToolsContext';
 
 import { CLICK_ONLY } from './historyText.ts';
@@ -175,7 +176,7 @@ export interface TimelineRowsProps {
 }
 
 export function TimelineRows({ entries, setlistSize }: TimelineRowsProps) {
-  const { metronome } = useCompiledTools().host;
+  const { metronome } = useCompiledTools().hostOf(TOOL_ID.metronome);
   const custom = metronome.useCustomSoundViews();
   return (
     <View>

@@ -327,15 +327,8 @@ export { followToolBreakerResets } from './toolBreaker/follow.ts';
 export { useToolBreaker } from './toolBreaker/useToolBreaker.ts';
 export { createToolStore } from './toolStore/createToolStore.ts';
 export { jsonToolData } from './toolStore/jsonToolData.ts';
-export type {
-  ScopedJson,
-  ScopedToolData,
-  ToolDataOperation,
-} from './toolStore/persistedToolStore.ts';
-export {
-  scopedToolStoreFactory,
-  type ScopedToolStoreFactory,
-} from './toolStore/scopedToolStoreFactory.ts';
+export type { ToolDataOperation } from './toolStore/persistedToolStore.ts';
+export { scopedToolStoreFactory } from './toolStore/scopedToolStoreFactory.ts';
 export { flushToolStores } from './toolStore/toolStoreRegistry.ts';
 export { creditLinkText, type SourceCredit } from './creditLink.ts';
 export { useAppearance } from './appearance/useAppearance.ts';

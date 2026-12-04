@@ -1,5 +1,6 @@
 import type {
   DroneSheetProps,
+  PersistedToolStore,
   ToolDrone,
   ToolHost,
   ToolStore,
@@ -148,7 +149,7 @@ export function fakeDrone() {
 export function fakeStores() {
   const made: ToolStore<IntonationState>[] = [];
   const factory: ToolStoreFactory = {
-    createToolStore: <S extends object>(initial: S): ToolStore<S> => {
+    createToolStore: <S extends object>(initial: S): PersistedToolStore<S> => {
       let state = initial;
       const listeners = new Set<(now: S, before: S) => void>();
       const subscribe = (listener: (now: S, before: S) => void) => {
@@ -162,6 +163,7 @@ export function fakeStores() {
           return useSyncExternalStore(subscribe, () => selector(state));
         },
         {
+          hydrated: Promise.resolve(),
           getState: () => state,
           setState: (update: Partial<S> | ((s: S) => Partial<S>)) => {
             const before = state;
@@ -191,6 +193,7 @@ export function fakeHost(withDrone = true) {
   const host = {
     engine: {} as ToolHost['engine'],
     store: stores.factory,
+    data: {} as ToolHost['data'],
     listening: {} as ToolHost['listening'],
     metronome: {} as ToolHost['metronome'],
     tone,

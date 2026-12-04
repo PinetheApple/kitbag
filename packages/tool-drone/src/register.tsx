@@ -26,8 +26,8 @@ export interface DronePlugin extends ToolPlugin {
 
 export function register(host: DroneHost): DronePlugin {
   const { id, name, icon } = manifest;
-  const { store, actions } = createDrone(host);
-  const binding: DroneBinding = { drone: { store, actions }, host };
+  const { store, power, actions } = createDrone(host);
+  const binding: DroneBinding = { drone: { store, power, actions }, host };
   function DronePanel(props: DroneScreenProps) {
     return (
       <BridgedProvider context={DroneContext} value={binding}>
@@ -51,7 +51,7 @@ export function register(host: DroneHost): DronePlugin {
       stop: actions.stop,
       setRoot: actions.setRoot,
     },
-    useOn: () => store((state) => state.on),
+    useOn: () => power((state) => state.on),
     useRootMidi: () => store((state) => state.note),
     useSummary,
   };
@@ -63,6 +63,6 @@ export function register(host: DroneHost): DronePlugin {
     drone,
     screens: { panel: DronePanel },
     useHomeSubtext: useSummary,
-    isOn: () => store.getState().on,
+    isOn: () => power.getState().on,
   };
 }
