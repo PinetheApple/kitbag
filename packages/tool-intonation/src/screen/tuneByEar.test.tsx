@@ -16,6 +16,7 @@ import {
   fakeHost,
   NOTE_VOICE,
   OK,
+  type SavedData,
 } from './tuneByEar.test-helper.tsx';
 import type { TuneByEarScreenProps } from './TuneByEarScreen.tsx';
 
@@ -77,6 +78,7 @@ interface MountOptions {
   readonly droneAtRegister?: boolean;
   readonly props?: Partial<TuneByEarScreenProps>;
   readonly withoutVoicing?: boolean;
+  readonly saved?: SavedData;
 }
 
 async function mount({
@@ -84,8 +86,9 @@ async function mount({
   droneAtRegister = withDrone,
   props = {},
   withoutVoicing = false,
+  saved,
 }: MountOptions = {}) {
-  const fakes = fakeHost(droneAtRegister);
+  const fakes = fakeHost(droneAtRegister, saved);
   if (withoutVoicing) {
     Reflect.deleteProperty(fakes.drone, 'useVoicing');
     Reflect.set(fakes.drone, 'useSummary', () => OLDER_SUMMARY);
@@ -354,10 +357,33 @@ describe('Tune by ear', () => {
     expect(screen.has('67%')).toBe(true);
     expect(screen.has('in band · 2 of 3 answers')).toBe(true);
     expect(screen.has('Stopped')).toBe(true);
-    expect(screen.store.getState().history).toMatchObject([
+    expect(screen.history().getState().history).toMatchObject([
       { mode: 'tuneByEar', answered: 3, inBandCount: 2, score: 160 },
     ]);
     expect(screen.tuner.start).not.toHaveBeenCalled();
+  });
+
+  it('reads the best from a session saved before a restart', async () => {
+    const first = await mount();
+    await first.press('Start');
+    first.layout();
+    await answerInBand();
+    await first.press('Next');
+    await answerInBand();
+    await first.press('Next');
+    await first.press('Check');
+    await first.press('Stop');
+    unmountScreen();
+    const screen = await mount({ saved: first.saved });
+    await screen.press('Start');
+    await screen.press('Check');
+    await screen.press('Stop');
+    expect(screen.has('in band · 0 of 1 answers')).toBe(true);
+    expect(
+      screen.has(
+        'Saved on this phone. 67% of answers in band is your best by ear for this target.',
+      ),
+    ).toBe(true);
   });
 
   it('ends a 10-answer session by itself', async () => {
@@ -395,7 +421,7 @@ describe('Tune by ear', () => {
     screen.layout();
     await answerInBand();
     unmountScreen();
-    expect(screen.store.getState().history).toMatchObject([
+    expect(screen.history().getState().history).toMatchObject([
       { mode: 'tuneByEar', answered: 1, inBandCount: 1 },
     ]);
   });
@@ -417,7 +443,7 @@ describe('Tune by ear', () => {
     expect(screen.has('Listen · let go to answer')).toBe(false);
     expect(screen.has('Session done')).toBe(true);
     expect(screen.tone.stop.mock.calls.length).toBe(stopsBefore + 1);
-    expect(screen.store.getState().history).toHaveLength(1);
+    expect(screen.history().getState().history).toHaveLength(1);
   });
 
   it('starts once when Start is pressed twice', async () => {

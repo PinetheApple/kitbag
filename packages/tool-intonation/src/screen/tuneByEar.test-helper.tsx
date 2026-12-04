@@ -1,6 +1,8 @@
 import type {
   DroneSheetProps,
+  Json,
   PersistedToolStore,
+  PersistedToolStoreOptions,
   ToneInstrument,
   ToolDrone,
   ToolHost,
@@ -14,6 +16,7 @@ import { View } from 'react-native';
 import { vi } from 'vitest';
 
 import type { IntonationState } from '../context.ts';
+import { HISTORY_KEY, type SavedHistory } from '../logic.ts';
 import { FIFTH_INTERVAL, INTERVAL_COUNT } from './earText.ts';
 
 export const OK = 0;
@@ -182,10 +185,31 @@ export function fakeDrone() {
   return drone;
 }
 
-export function fakeStores() {
+export type SavedData = Map<string, Json>;
+
+function persistTo<S extends object>(
+  store: PersistedToolStore<S>,
+  saved: SavedData,
+  key: string,
+): Promise<void> {
+  store.subscribe((state) => {
+    saved.set(key, JSON.parse(JSON.stringify(state)) as Json);
+  });
+  const stored = saved.get(key);
+  return Promise.resolve().then(() => {
+    if (typeof stored === 'object' && stored !== null && !Array.isArray(stored))
+      store.setState(stored as Partial<S>);
+  });
+}
+
+export function fakeStores(saved: SavedData) {
   const made: ToolStore<IntonationState>[] = [];
+  const persisted = new Map<string, ToolStore<object>>();
   const factory: ToolStoreFactory = {
-    createToolStore: <S extends object>(initial: S): PersistedToolStore<S> => {
+    createToolStore: <S extends object>(
+      initial: S,
+      options?: PersistedToolStoreOptions,
+    ): PersistedToolStore<S> => {
       let state = initial;
       const listeners = new Set<(now: S, before: S) => void>();
       const subscribe = (listener: (now: S, before: S) => void) => {
@@ -212,18 +236,29 @@ export function fakeStores() {
           subscribe,
         },
       );
-      made.push(store as unknown as ToolStore<IntonationState>);
-      return store;
+      if (options === undefined) {
+        made.push(store as unknown as ToolStore<IntonationState>);
+        return store;
+      }
+      persisted.set(options.persist.key, store);
+      return Object.assign(store, {
+        hydrated: persistTo(store, saved, options.persist.key),
+      });
     },
   };
-  return { factory, made };
+  const history = () => {
+    const store = persisted.get(HISTORY_KEY);
+    if (store === undefined) throw new Error('no history store');
+    return store as ToolStore<SavedHistory>;
+  };
+  return { factory, made, history };
 }
 
-export function fakeHost(withDrone = true) {
+export function fakeHost(withDrone = true, saved: SavedData = new Map()) {
   const tone = fakeTone();
   const pitch: FakePitch = { heard: false, cents: 0 };
   const tuner = fakeTuner(pitch);
-  const stores = fakeStores();
+  const stores = fakeStores(saved);
   const drone = fakeDrone();
   let installed = withDrone;
   const host = {
@@ -257,5 +292,7 @@ export function fakeHost(withDrone = true) {
     },
     haptics: host.haptics,
     stores: stores.made,
+    history: stores.history,
+    saved,
   };
 }

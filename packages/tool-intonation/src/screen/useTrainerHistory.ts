@@ -13,13 +13,15 @@ export function useTrainerHistory(
   mode: IntonationMode,
   target: IntonationTarget,
 ) {
-  const { store } = useIntonation();
-  const history = store((s) => s.history);
+  const { history: historyStore } = useIntonation();
+  const history = historyStore((s) => s.history);
   const onRecord = useCallback(
     (record: IntonationSessionRecord) => {
-      store.setState((s) => ({ history: addSession(s.history, record) }));
+      historyStore.setState((s) => ({
+        history: addSession(s.history, record),
+      }));
     },
-    [store],
+    [historyStore],
   );
   const bestRatio = useMemo(
     () => bestRatioForTarget(history, mode, target),
