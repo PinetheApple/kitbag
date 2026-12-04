@@ -276,6 +276,16 @@ describe('the downloaded-tool route', () => {
     expect(router.dismissTo).toHaveBeenCalledWith('/');
   });
 
+  it("keeps the tool's Home subtext for Home while its screen is mounted", async () => {
+    const subtext = 'C major · 80% last time';
+    loads({ ok: true, plugin: { ...PLUGIN, useHomeSubtext: () => subtext } });
+    await open(ID);
+
+    expect(state.getToolSubtextStore().getState().subtexts).toEqual({
+      [ID]: subtext,
+    });
+  });
+
   it('ends the loading mark once the screen has mounted', async () => {
     await open(ID);
 

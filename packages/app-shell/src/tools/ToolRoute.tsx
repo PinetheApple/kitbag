@@ -1,4 +1,7 @@
-import type { ToolPlugin } from '@kitbag/core-plugin-api';
+import type {
+  HomeSubtextContribution,
+  ToolPlugin,
+} from '@kitbag/core-plugin-api';
 import {
   endToolLoading,
   type ToolCatalogue,
@@ -6,7 +9,12 @@ import {
   type ToolInstalledManifest,
   type ToolLoadResult,
 } from '@kitbag/core-native';
-import { isStopped, useLastTool, useToolInstall } from '@kitbag/core-state';
+import {
+  isStopped,
+  useLastTool,
+  useToolInstall,
+  useToolSubtextCache,
+} from '@kitbag/core-state';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 
@@ -94,6 +102,21 @@ function useMarkUsed(
   }, [id, shown, tile, markUsed]);
 }
 
+function HomeSubtextKeeper({
+  toolId,
+  useHomeSubtext,
+}: {
+  readonly toolId: string;
+  readonly useHomeSubtext: HomeSubtextContribution;
+}) {
+  const subtext = useHomeSubtext();
+  const remember = useToolSubtextCache((s) => s.remember);
+  useEffect(() => {
+    if (subtext !== undefined) remember(toolId, subtext);
+  }, [toolId, subtext, remember]);
+  return null;
+}
+
 function CompiledToolRoute({ plugin }: { readonly plugin: ToolPlugin }) {
   const screen = screenFor(plugin, useRouteSegments());
   const markUsed = useLastTool((s) => s.markUsed);
@@ -145,7 +168,14 @@ function DownloadedToolRoute({ id }: { readonly id: string }) {
   if (manifest === undefined) return <HomeRedirect />;
   if (result === undefined) return null;
   if (screen === undefined) return <HomeRedirect />;
-  return <ToolErrorBoundary key={id} toolId={id} screen={screen} />;
+  const useHomeSubtext = result.ok ? result.plugin.useHomeSubtext : undefined;
+  return (
+    <ToolErrorBoundary key={id} toolId={id} screen={screen}>
+      {useHomeSubtext === undefined ? null : (
+        <HomeSubtextKeeper toolId={id} useHomeSubtext={useHomeSubtext} />
+      )}
+    </ToolErrorBoundary>
+  );
 }
 
 export function ToolRoute() {

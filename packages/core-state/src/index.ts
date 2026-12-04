@@ -219,6 +219,15 @@ export {
   type LastToolStore,
   type LastToolTile,
 } from './lastTool/store.ts';
+export {
+  configureToolSubtextPersistence,
+  createToolSubtextStore,
+  getToolSubtextStore,
+  type ToolSubtextPersistence,
+  type ToolSubtextStore,
+  type ToolSubtexts,
+} from './lastTool/subtextStore.ts';
+export { useToolSubtextCache } from './lastTool/useToolSubtextCache.ts';
 export { useHomeLayout } from './home/useHomeLayout.ts';
 export {
   configureHomeLayoutPersistence,

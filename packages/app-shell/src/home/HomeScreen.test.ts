@@ -104,6 +104,7 @@ const storeState = vi.hoisted(() => ({
   stopped: [] as string[],
   diedLoading: [] as string[],
   loaded: true,
+  subtexts: {},
 }));
 
 vi.mock(
@@ -153,6 +154,7 @@ vi.mock('@kitbag/core-state', async (original) => {
     useToolInstall: useStore,
     useTools: useStore,
     useTuner: useStore,
+    useToolSubtextCache: useStore,
   };
 });
 
@@ -570,6 +572,39 @@ describe('HomeScreen downloaded tool tiles', () => {
       Object.assign(storeState, { toolId: DOWNLOADED_ID, tile: TILE });
       storeState.off = [DOWNLOADED_ID];
       expect(continueRow()).toBeUndefined();
+    });
+  });
+
+  describe('with a last session kept from an earlier launch', () => {
+    const LAST_SESSION = 'A major · 0% last time';
+
+    afterEach(() => {
+      storeState.subtexts = {};
+    });
+
+    it('shows it on the tile and on Continue without loading the tool', () => {
+      Object.assign(storeState, {
+        catalogue: CATALOGUE,
+        toolId: DOWNLOADED_ID,
+        subtexts: { [DOWNLOADED_ID]: LAST_SESSION },
+      });
+      expect(shown().at(-1)?.subtext).toBe(LAST_SESSION);
+      expect(home.rows[0]).toMatchObject({
+        title: 'Continue · Not a tool',
+        subtitle: LAST_SESSION,
+      });
+    });
+
+    it('hides it while the tool is removed', () => {
+      Object.assign(storeState, {
+        catalogue: { ...CATALOGUE, tools: [] },
+        toolId: DOWNLOADED_ID,
+        subtexts: { [DOWNLOADED_ID]: LAST_SESSION },
+      });
+      expect(shown().map((tile) => tile.subtext)).not.toContain(LAST_SESSION);
+      expect(
+        home.rows.find((row) => row.title.startsWith('Continue')),
+      ).toBeUndefined();
     });
   });
 });

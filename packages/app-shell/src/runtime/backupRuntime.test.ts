@@ -9,6 +9,7 @@ import {
   getAppearanceStore,
   getBackup,
   getHomeLayoutStore,
+  getToolSubtextStore,
   libraryStore,
   metronomeStore,
   songLibraryStore,
@@ -145,6 +146,12 @@ it('applies restored theme, Home layout and rig settings without a restart', asy
   expect(getAppearanceStore().getState().theme).toBe('dark');
   expect(getHomeLayoutStore().getState().arrangement).toEqual(RESTORED_LAYOUT);
   expect(rig.reloadRigSettings).toHaveBeenCalledOnce();
+});
+
+it("forgets downloaded tools' last Home subtexts on a restore", async () => {
+  getToolSubtextStore().getState().remember('chords', 'C major');
+  await getBackup().afterRestore(NO_SOUND_CHANGES);
+  expect(getToolSubtextStore().getState().subtexts).toEqual({});
 });
 
 it('stores a pending route latency change before a restore applies', async () => {
