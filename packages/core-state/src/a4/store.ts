@@ -5,12 +5,9 @@ import {
   busyRetryDelay,
   createCommandQueue,
   sendWithBusyRetry,
-  type TunerCommands,
   type Wait,
-} from '../tuner/commands.ts';
-import { getTunerRuntime } from '../tuner/runtime.ts';
-
-export type A4Commands = Pick<TunerCommands, 'tunerSetA4'>;
+} from '../engineCommands/commands.ts';
+import { getA4Commands, type A4Commands } from './runtime.ts';
 
 export interface A4State {
   /** null until the user picks one: KB_TUNER_A4_HZ.default is in force. */
@@ -38,7 +35,7 @@ export interface A4StoreDeps {
 }
 
 export function createA4Store(deps: A4StoreDeps = {}): StoreApi<A4Store> {
-  const commands = deps.commands ?? (() => getTunerRuntime().commands);
+  const commands = deps.commands ?? getA4Commands;
   const wait = deps.wait ?? busyRetryDelay;
   const queue = createCommandQueue();
 

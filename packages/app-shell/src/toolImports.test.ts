@@ -10,6 +10,9 @@ const ROUTE_TREE = 'app/';
 const IMPORT_FROM_TOOL =
   /\b(?:from|import)\s*\(?\s*['"]@kitbag\/(tool-[a-z-]+)/;
 const REQUIRE_OF_TOOL = /\brequire\(\s*['"]@kitbag\/(tool-[a-z-]+)/;
+const IMPORT_FROM_TUNER_DIR =
+  /\b(?:from|import)\s*\(?\s*['"](?:\.\.\/)+tuner\//;
+const CORE_STATE_SRC = join(PACKAGES, 'core-state', 'src');
 const TOOL_IMPORT_PATTERNS = [IMPORT_FROM_TOOL, REQUIRE_OF_TOOL];
 
 const TOOL_IMPORTERS: readonly string[] = [
@@ -26,10 +29,19 @@ const MOVED_CORE_STATE_DIRS: Readonly<Record<string, string>> = {
   tuner: 'tool-tuner',
 };
 
-function sourcesUnder(root: string): readonly string[] {
+function filesUnder(root: string): readonly string[] {
   return readdirSync(root, { recursive: true })
     .map((entry) => String(entry).split(sep).join('/'))
-    .filter((file) => SOURCE_FILE.test(file) && !TEST_FILE.test(file));
+    .filter((file) => SOURCE_FILE.test(file));
+}
+
+function sourcesUnder(root: string): readonly string[] {
+  return filesUnder(root).filter((file) => !TEST_FILE.test(file));
+}
+
+function inMovedDir(file: string): boolean {
+  const [dir = ''] = file.split('/');
+  return Object.hasOwn(MOVED_CORE_STATE_DIRS, dir);
 }
 
 function shellSources(): readonly string[] {
@@ -85,6 +97,17 @@ describe('tool imports', () => {
         foreignToolImports(join(PACKAGES, 'core-state', 'src', dir), owner),
     );
     expect([...fromPackages, ...fromMovedDirs]).toEqual([]);
+  });
+
+  it('never reach core-state/tuner from a core-state directory that stays core', () => {
+    const importers = filesUnder(CORE_STATE_SRC).filter(
+      (file) =>
+        !inMovedDir(file) &&
+        IMPORT_FROM_TUNER_DIR.test(
+          readFileSync(join(CORE_STATE_SRC, file), 'utf8'),
+        ),
+    );
+    expect(importers).toEqual([]);
   });
 
   it('scans every tool package', () => {
