@@ -42,7 +42,7 @@ NOTE_CLASSES = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 SEMITONES = 12
 # Karoryfer names its cello samples an octave low: C1_mf_d.wav sounds at 65 Hz.
 NAMED_OCTAVES_LOW = 1
-ZONE_EXTRAS = ("source_url", "source_sha256", "licence", "seam_correlation")
+ZONE_EXTRAS = ("source_url", "source_sha256", "seam_correlation")
 
 INSTRUMENTS = {
     "piano": {
@@ -66,6 +66,7 @@ INSTRUMENTS = {
         "url": "https://github.com/sfzinstruments/karoryfer-bigcat.cello",
         "licence": "CC0-1.0",
         "prefix": "cello-",
+        "commit": "6fd75fbfc1dbb3109bf26220ba1adea46188a18b",
     },
 }
 
@@ -229,14 +230,21 @@ def sustained_zone(root, path):
     return zone
 
 
+def repo_path(url, commit):
+    _, pinned, path = url.partition(f"/{commit}/")
+    if not pinned:
+        sys.exit(f"{url} is not pinned to commit {commit}")
+    return path
+
+
 def build_files(name, spec, work):
     zones = []
     for download in json.loads(SOURCES.read_text())["downloads"]:
         if not download["name"].startswith(spec["prefix"]):
             continue
         zone = sustained_zone(named_root(download["name"], spec["prefix"]), work / download["name"])
-        zone["source"] = download["url"].split("/", 6)[-1]
-        zone.update(source_url=download["url"], source_sha256=download["sha256"], licence=spec["licence"])
+        zone["source"] = repo_path(download["url"], spec["commit"])
+        zone.update(source_url=download["url"], source_sha256=download["sha256"])
         zones.append(zone)
     return sorted(zones, key=lambda z: z["root"])
 

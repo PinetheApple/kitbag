@@ -118,19 +118,16 @@ void TestPitch(const Instrument& instrument) {
   }
 }
 
-// A root note plays at 2^(-cents/1200) of the recording's speed, so its first
-// loop wrap lands at a frame the test can compute.
 double SeamRatio(const Instrument& instrument, const Zone& zone) {
   constexpr size_t kAround = 240;
-  kb_engine* engine = Loaded(instrument, kDrone);
-  if (engine == nullptr) return 1e9;
-  kb_tone_set_note(engine, kDrone, zone.root);
-  kb_tone_start(engine, kDrone);
-  const double speed = std::exp2(-zone.cents / 1200.0);
-  const auto wrap = static_cast<size_t>(std::ceil(zone.loop_end / speed));
-  const std::vector<float> mono =
-      RenderMono(engine, static_cast<double>(wrap + kAround * 2) / kRate);
-  kb_engine_destroy(engine);
+  const ZoneRender render = RenderZone(
+      instrument.timbre,
+      zone,
+      static_cast<double>(kAround) * 2 / kRate
+  );
+  if (render.mono.empty()) return 1e9;
+  const std::vector<float>& mono = render.mono;
+  const size_t wrap = render.wrap;
   const double seam = MaxStep(mono, wrap - 1, wrap + 2);
   const double around = std::max(
       MaxStep(mono, wrap - kAround, wrap - 2),

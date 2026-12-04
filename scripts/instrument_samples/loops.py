@@ -89,7 +89,7 @@ def candidate(x, loop_end, rate):
     return float(usable[pick]), lo + pick, loop_end
 
 
-# Seams at or above GOOD_SEAM count as equal, so the longest of them wins.
+# Past GOOD_SEAM a seam is inaudible; a longer loop repeats less audibly.
 # A held bow swells and fades; flattening it keeps a drone at one level.
 def sustain_loop(x, rate, max_frames):
     last = min(sustain_end(x, rate), max_frames)

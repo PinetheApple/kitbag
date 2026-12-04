@@ -1,5 +1,7 @@
 import numpy as np
 
+# Mirrors native/audio_core/tools/tone/tone_period.cpp, which checks the rendered result.
+
 WINDOW_SECONDS = 0.1
 HOP_SECONDS = 0.05
 BASELINE_SECONDS = 0.025
@@ -46,6 +48,8 @@ def mean_cents(x, hz, rate):
     width, hop = int(WINDOW_SECONDS * rate), int(HOP_SECONDS * rate)
     estimates = [window_hz(x[s:], width, hz, rate) for s in range(0, len(x) - reach(hz, rate), hop)]
     estimates = [e for e in estimates if np.isfinite(e)]
+    if not estimates:
+        raise ValueError(f"no usable pitch estimate near {hz:.2f} Hz")
     return float(CENTS_PER_OCTAVE * np.log2(np.mean(estimates) / hz))
 
 

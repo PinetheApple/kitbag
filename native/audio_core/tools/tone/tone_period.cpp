@@ -5,6 +5,7 @@
 
 #include "tone_test_support.h"
 
+// Mirrors scripts/instrument_samples/pitch.py, which sets the corrections this checks.
 namespace tone_test {
 
 namespace {
@@ -13,7 +14,6 @@ constexpr double kWindowSeconds = 0.1;
 constexpr double kHopSeconds = 0.05;
 constexpr double kBaselineSeconds = 0.025;
 constexpr double kSearchCents = 100.0;
-constexpr double kCentsPerOctave = 1200.0;
 constexpr double kRefineShare = 0.125;
 constexpr long kMinRefineSpan = 2;
 constexpr double kNoLag = std::numeric_limits<double>::quiet_NaN();
