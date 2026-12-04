@@ -1,12 +1,7 @@
 import type { HeldSongFiles } from '@kitbag/core-db';
 
 import type { FileWorkTracker } from './fileWork.ts';
-import {
-  songFolder,
-  songRemovals,
-  type Removal,
-  type SongRemoval,
-} from './logic.ts';
+import { songFolder, songRemovals, type Removal } from './logic.ts';
 import type { SongFileRecord } from './runtime.ts';
 import type { SongLibraryDeps } from './store.ts';
 import { deleteLeftovers, loadCodes, warn, type Get } from './storeSupport.ts';
@@ -33,10 +28,33 @@ function pathsInUse(rows: readonly SongFileRecord[]): Set<string> {
   );
 }
 
-function inUse(removal: SongRemoval, paths: Set<string>, songsDir: string) {
+function inUse(removal: Removal, paths: Set<string>, songsDir: string) {
+  if (removal.kind === 'stemFolder') return false;
   if (removal.kind === 'file') return paths.has(removal.path);
   const folder = `${songFolder(songsDir, removal.name)}/`;
   return [...paths].some((path) => path.startsWith(folder));
+}
+
+export async function deleteUnusedHeldSongFiles(
+  deps: SongLibraryDeps,
+  get: Get,
+  songId: number,
+  removals: readonly Removal[],
+  label: string,
+): Promise<void> {
+  const codes = loadCodes(deps, get);
+  if (codes === null) return;
+  let paths: Set<string>;
+  try {
+    paths = pathsInUse(await deps.records().listSongFiles());
+  } catch (error) {
+    warn(`files of ${label} not finished`, error);
+    return;
+  }
+  const unused = removals.filter(
+    (removal) => !inUse(removal, paths, codes.songsDir),
+  );
+  await deleteHeldSongFiles(deps, songId, unused, label);
 }
 
 export async function finishHeldSongDeletions(
