@@ -1,0 +1,2 @@
+• Strings now uses a recorded solo cello: fuller, and every note in tune.
+• A tool that needs another tool now installs both in one step from its page.
