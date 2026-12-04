@@ -2,14 +2,12 @@ import type {
   DroneSheetProps,
   Json,
   PersistedToolStore,
-  PersistedToolStoreOptions,
   ToneInstrument,
   ToolDrone,
   ToolHost,
   ToolOutputRoute,
   ToolStore,
   ToolData,
-  ToolStoreFactory,
   ToolTone,
   ToolTuner,
 } from '@kitbag/core-plugin-api';
@@ -17,7 +15,7 @@ import { createElement, useSyncExternalStore } from 'react';
 import { View } from 'react-native';
 import { vi } from 'vitest';
 
-import { scopedToolStoreFactory } from '@kitbag/core-state/src/toolStore/scopedToolStoreFactory.ts';
+import { recordingToolStoreFactory } from '@kitbag/core-state/src/toolStore/recordingToolStoreFactory.test-helper.ts';
 
 import type { IntonationState } from '../context.ts';
 import { HISTORY_KEY, type SavedHistory } from '../logic.ts';
@@ -236,41 +234,19 @@ function heldData({ saved, load }: Persistence): ToolData {
   };
 }
 
-interface Flushable {
-  readonly flush: () => Promise<void>;
-}
-
 export function fakeStores(persistence: Persistence) {
-  const made: ToolStore<IntonationState>[] = [];
-  const persisted = new Map<string, PersistedToolStore<object>>();
-  const flushable: Flushable[] = [];
-  const real = scopedToolStoreFactory(heldData(persistence), (error) => {
-    throw error;
-  });
-  const create = <S extends object>(
-    initial: S,
-    options?: PersistedToolStoreOptions,
-  ): ToolStore<S> => {
-    if (options === undefined) {
-      const store = real.createToolStore(initial);
-      made.push(store as unknown as ToolStore<IntonationState>);
-      return store;
-    }
-    const store = real.createToolStore(initial, options);
-    persisted.set(options.persist.key, store);
-    flushable.push(store as unknown as Flushable);
-    return store;
-  };
-  const factory = { createToolStore: create } as ToolStoreFactory;
+  const { factory, made, persisted } = recordingToolStoreFactory(
+    heldData(persistence),
+    (error) => {
+      throw error;
+    },
+  );
   const history = () => {
     const store = persisted.get(HISTORY_KEY);
     if (store === undefined) throw new Error('no history store');
     return store as PersistedToolStore<SavedHistory>;
   };
-  const flush = async () => {
-    await Promise.all(flushable.map((store) => store.flush()));
-  };
-  return { factory, made, history, flush };
+  return { factory, made: made as ToolStore<IntonationState>[], history };
 }
 
 export function fakeHost(
@@ -324,7 +300,6 @@ export function fakeHost(
     haptics: host.haptics,
     stores: stores.made,
     history: stores.history,
-    flush: stores.flush,
     saved,
   };
 }

@@ -3,13 +3,11 @@ import { SheetHost, ThemeProvider, type ThemeMode } from '@kitbag/core-design';
 import type {
   DroneAbsent,
   PersistedToolStore,
-  PersistedToolStoreOptions,
   ToneCommand,
   ToneInstrument,
   ToneValueCommand,
   ToolDrone,
   ToolHost,
-  ToolStoreFactory,
   ToolTone,
   ToolTuner,
 } from '@kitbag/core-plugin-api';
@@ -28,7 +26,7 @@ import {
 import { vi } from 'vitest';
 
 import { memoryToolData } from '@kitbag/core-state/src/toolStore/memoryToolData.test-helper.ts';
-import { scopedToolStoreFactory } from '@kitbag/core-state/src/toolStore/scopedToolStoreFactory.ts';
+import { recordingToolStoreFactory } from '@kitbag/core-state/src/toolStore/recordingToolStoreFactory.test-helper.ts';
 
 import type { EarTrainerState } from '../context.ts';
 import { register } from '../register.tsx';
@@ -176,20 +174,15 @@ export function fakeDrone() {
 }
 
 export function fakeStores(saved = new Map<string, string>()) {
-  const made: PersistedToolStore<EarTrainerState>[] = [];
   const errors: unknown[] = [];
-  const real = scopedToolStoreFactory(memoryToolData(saved).data, (error) => {
-    errors.push(error);
-  });
-  const create = <S extends object>(
-    initial: S,
-    options: PersistedToolStoreOptions,
-  ): PersistedToolStore<S> => {
-    const store = real.createToolStore(initial, options);
-    made.push(store as unknown as PersistedToolStore<EarTrainerState>);
-    return store;
-  };
-  const factory = { createToolStore: create } as ToolStoreFactory;
+  const { factory, persisted } = recordingToolStoreFactory(
+    memoryToolData(saved).data,
+    (error) => {
+      errors.push(error);
+    },
+  );
+  const made = () =>
+    [...persisted.values()] as PersistedToolStore<EarTrainerState>[];
   return { factory, made, saved, errors };
 }
 
@@ -302,7 +295,7 @@ export async function mount(options: MountOptions = {}) {
     fakes.setDroneAbsent(options.droneAbsent);
   const route = plugin.routes[0];
   if (route === undefined) throw new Error('no route');
-  const store = fakes.stores.made[0];
+  const store = fakes.stores.made()[0];
   if (store === undefined) throw new Error('no store');
   if (options.state !== undefined) store.setState(options.state);
   const shown = options.asDownloaded
