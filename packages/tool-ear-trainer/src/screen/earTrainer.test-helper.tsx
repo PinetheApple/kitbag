@@ -275,7 +275,7 @@ export interface MountOptions {
   readonly mode?: ThemeMode;
   readonly state?: Partial<EarTrainerState>;
   readonly props?: Partial<EarTrainerScreenProps>;
-  readonly bare?: boolean;
+  readonly asDownloaded?: boolean;
   readonly droneAbsent?: DroneAbsent;
 }
 
@@ -303,7 +303,7 @@ export async function mount(options: MountOptions = {}) {
   const store = fakes.stores.made[0];
   if (store === undefined) throw new Error('no store');
   if (options.state !== undefined) store.setState(options.state);
-  const shown = options.bare
+  const shown = options.asDownloaded
     ? createElement(route.screen as ComponentType)
     : createElement(plugin.screens.trainer, {
         insets: INSETS,

@@ -19,7 +19,7 @@ describe('the Ear trainer route with no props', () => {
   it('takes back and the switched-off Drone from the host', async () => {
     const turnOn = vi.fn();
     const screen = await mount({
-      bare: true,
+      asDownloaded: true,
       withDrone: false,
       droneAbsent: { absence: 'switchedOff', onAction: turnOn },
     });
@@ -32,7 +32,7 @@ describe('the Ear trainer route with no props', () => {
 
   it('opens afresh on the Drone once the host makes it available', async () => {
     const screen = await mount({
-      bare: true,
+      asDownloaded: true,
       withDrone: false,
       droneAbsent: { absence: 'switchedOff', onAction: vi.fn() },
     });

@@ -48,19 +48,18 @@ export function register(host: EarTrainerHost): EarTrainerPlugin {
     const insets = host.screen.useInsets();
     const onBack = host.screen.useBack();
     const absent = host.useDroneAbsent();
-    return absent === null ? (
+    const droneProps =
+      absent === null
+        ? {}
+        : { droneAbsence: absent.absence, onDroneAction: absent.onAction };
+    return (
       <EarTrainerRoute
-        key={REMOUNT_ON_DRONE.available}
+        key={
+          absent === null ? REMOUNT_ON_DRONE.available : REMOUNT_ON_DRONE.absent
+        }
         insets={insets}
         onBack={onBack}
-      />
-    ) : (
-      <EarTrainerRoute
-        key={REMOUNT_ON_DRONE.absent}
-        insets={insets}
-        onBack={onBack}
-        droneAbsence={absent.absence}
-        onDroneAction={absent.onAction}
+        {...droneProps}
       />
     );
   }

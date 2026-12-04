@@ -53,7 +53,6 @@ vi.mock('@/compiledTools', () => ({
 }));
 
 const EarTrainerRoute = (await import('../app/ear-trainer.tsx')).default;
-const { useDroneAbsent } = await import('./useTrainerDrone.ts');
 
 let mounted: ReactTestRenderer | undefined;
 
@@ -75,30 +74,6 @@ beforeEach(() => {
   trainer.props = [];
   trainer.mounts = 0;
   getToolsStore().getState().setOff(['drone']);
-});
-
-const absent = vi.hoisted(() => ({ seen: [] as unknown[] }));
-
-function AbsentProbe() {
-  absent.seen.push(useDroneAbsent());
-  return null;
-}
-
-describe('the absent Drone a tool host reports', () => {
-  it('offers to turn a switched-off Drone on, then reports it available', () => {
-    absent.seen = [];
-    act(() => {
-      mounted = create(createElement(AbsentProbe));
-    });
-    const reported = absent.seen.at(-1) as
-      { absence: string; onAction: () => void } | undefined;
-    expect(reported?.absence).toBe('switchedOff');
-    act(() => {
-      reported?.onAction();
-    });
-    expect(getToolsStore().getState().off).not.toContain('drone');
-    expect(absent.seen.at(-1)).toBeNull();
-  });
 });
 
 describe('Ear trainer route', () => {

@@ -241,7 +241,10 @@ export function fakeHost(withDrone = true) {
       range: { min: 415, max: 466, default: 440 },
     },
     haptics: { confirm: vi.fn(), reject: vi.fn() },
-    screen: {} as ToolHost['screen'],
+    screen: {
+      useInsets: () => ({ top: 0, bottom: 0 }),
+      useBack: () => vi.fn(),
+    },
     useDroneAbsent: () => null,
   } satisfies ToolHost;
   Object.defineProperty(host, 'drone', {
