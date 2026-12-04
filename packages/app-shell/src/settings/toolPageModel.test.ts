@@ -347,8 +347,12 @@ describe('a tool that needs another tool', () => {
   });
 
   it('says a requirement already installed is on this phone (C2)', () => {
-    const catalogue = catalogue(TRAINER, [DRONE_ON_PHONE]);
-    const needs = needRows(catalogue, TRAINER, [], NO_JOBS);
+    const needs = needRows(
+      catalogue(TRAINER, [DRONE_ON_PHONE]),
+      TRAINER,
+      [],
+      NO_JOBS,
+    );
     expect(needs[0]?.state).toBe(NEED_STATE.onPhone);
     expect(trainerPage(needs).dock).toBe(PAGE_DOCK.install);
   });
