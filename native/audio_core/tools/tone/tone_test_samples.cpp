@@ -2,7 +2,6 @@
 #include <array>
 #include <cmath>
 #include <cstdio>
-#include <fstream>
 #include <string>
 #include <vector>
 
@@ -119,43 +118,16 @@ void TestPitch(const Instrument& instrument) {
   }
 }
 
-struct Zone {
-  int32_t root;
-  double cents;
-  double loop_end;
-};
-
-std::vector<Zone> Zones(const Instrument& instrument) {
-  std::ifstream index(InstrumentFolder(instrument.timbre) + "/instrument.txt");
-  std::string word;
-  std::string file;
-  double rate = 0.0;
-  int version = 0;
-  index >> word >> version >> word >> rate;
-  std::vector<Zone> zones;
-  Zone zone{};
-  double loop_start = 0.0;
-  while (index >> word >> zone.root >> zone.cents >> loop_start >>
-         zone.loop_end >> file) {
-    zone.loop_end *= kRate / rate;
-    zones.push_back(zone);
-  }
-  return zones;
-}
-
-// A root note plays at 2^(-cents/1200) of the recording's speed, so its first
-// loop wrap lands at a frame the test can compute.
 double SeamRatio(const Instrument& instrument, const Zone& zone) {
   constexpr size_t kAround = 240;
-  kb_engine* engine = Loaded(instrument, kDrone);
-  if (engine == nullptr) return 1e9;
-  kb_tone_set_note(engine, kDrone, zone.root);
-  kb_tone_start(engine, kDrone);
-  const double speed = std::exp2(-zone.cents / 1200.0);
-  const auto wrap = static_cast<size_t>(std::ceil(zone.loop_end / speed));
-  const std::vector<float> mono =
-      RenderMono(engine, static_cast<double>(wrap + kAround * 2) / kRate);
-  kb_engine_destroy(engine);
+  const ZoneRender render = RenderZone(
+      instrument.timbre,
+      zone,
+      static_cast<double>(kAround) * 2 / kRate
+  );
+  if (render.mono.empty()) return 1e9;
+  const std::vector<float>& mono = render.mono;
+  const size_t wrap = render.wrap;
   const double seam = MaxStep(mono, wrap - 1, wrap + 2);
   const double around = std::max(
       MaxStep(mono, wrap - kAround, wrap - 2),
@@ -167,7 +139,7 @@ double SeamRatio(const Instrument& instrument, const Zone& zone) {
 void TestSeams(const Instrument& instrument) {
   constexpr double kMaxRatio = 1.5;
   double worst = 0.0;
-  for (const Zone& zone : Zones(instrument)) {
+  for (const Zone& zone : Zones(instrument.timbre)) {
     worst = std::max(worst, SeamRatio(instrument, zone));
   }
   Report(

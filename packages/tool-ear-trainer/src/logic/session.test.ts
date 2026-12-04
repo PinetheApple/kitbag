@@ -12,7 +12,7 @@ import {
   startSession,
   type EarSession,
 } from './session.ts';
-import type { EarSettings } from './settings.ts';
+import { OPEN_SESSION, type EarSettings } from './settings.ts';
 
 const SETTINGS: EarSettings = {
   key: { tonic: 'A', mode: 'major' },
@@ -170,7 +170,7 @@ describe('session length', () => {
   });
 
   it('never finishes an open session until it is ended', () => {
-    let s = asking(1, { ...SETTINGS, length: 'open' });
+    let s = asking(1, { ...SETTINGS, length: OPEN_SESSION });
     for (let i = 0; i < 60; i += 1) s = answerRight(s, 1);
     expect(s.phase).toBe('asking');
     expect(endSession(s).phase).toBe('done');

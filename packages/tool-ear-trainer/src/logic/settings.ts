@@ -12,7 +12,7 @@ export type Intro = (typeof INTROS)[number];
 export const LABEL_STYLES = ['numbers', 'solfege'] as const;
 export type LabelStyle = (typeof LABEL_STYLES)[number];
 
-export const OPEN_SESSION = 'open';
+export const OPEN_SESSION = 0;
 export const SHORT_SESSION_QUESTIONS = 20;
 export const LONG_SESSION_QUESTIONS = 50;
 export type SessionLength =

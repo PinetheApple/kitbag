@@ -48,3 +48,5 @@ loop.log
 *.key
 *.key.enc
 .env
+
+packages/app-shell/android/app/src/github/assets/tools-index.json*

@@ -9,7 +9,7 @@ readonly EXIT_USAGE=3
 SCRIPTS=$(cd "$(dirname "$0")" && pwd)
 readonly SCRIPTS
 readonly CLI="$SCRIPTS/../packages/app-shell/src/toolBuild/cli.ts"
-readonly P256_OID='ASN1 OID: prime256v1'
+source "$SCRIPTS/lib/tool-signing-key.sh"
 
 usage() {
   cat <<USAGE
@@ -87,11 +87,11 @@ key_pem() {
   if [[ -n $key_file ]]; then
     cat "$key_file"
   else
-    base64 -d <<<"$TOOLS_SIGNING_KEY"
+    env_signing_key_pem
   fi
 }
 
-openssl pkey -noout -text -in <(key_pem) 2>/dev/null | grep -qF "$P256_OID" ||
+is_p256_private_key <(key_pem) ||
   fail "the key is not an ECDSA P-256 private key" "$EXIT_NO_KEY"
 
 sign() {
@@ -115,10 +115,12 @@ cli() {
 pairs=$(cli stamp --key-id "$KEY_ID" --work "$WORK" "$DIR") ||
   fail "could not stamp the bundles in $DIR (reason above)" "$EXIT_SIGN_FAILED"
 signed=0
-while IFS=$'\t' read -r input output; do
-  sign "$input" "$output"
-  signed=$((signed + 1))
-done <<<"$pairs"
+if [[ -n $pairs ]]; then
+  while IFS=$'\t' read -r input output; do
+    sign "$input" "$output"
+    signed=$((signed + 1))
+  done <<<"$pairs"
+fi
 index_pair=$(cli seal --key-id "$KEY_ID" --work "$WORK" --host-version "$host_version" --host-version-code "$host_code" "$DIR") ||
   fail "could not write the signed bundles and the index (reason above)" "$EXIT_SIGN_FAILED"
 IFS=$'\t' read -r index_input index_output <<<"$index_pair"

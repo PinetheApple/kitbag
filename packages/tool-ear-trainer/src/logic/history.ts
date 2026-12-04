@@ -16,6 +16,8 @@ export interface EarSessionRecord extends Omit<EarSettings, 'intro'> {
 
 export type EarHistory = readonly EarSessionRecord[];
 
+export const MAX_HISTORY_SESSIONS = 30;
+
 export interface RecordTimes {
   readonly id: string;
   readonly startedAt: number;
@@ -61,9 +63,9 @@ export function addSession(
   history: EarHistory,
   record: EarSessionRecord,
 ): EarHistory {
-  return [...history.filter((r) => r.id !== record.id), record].sort(
-    (a, b) => b.startedAt - a.startedAt,
-  );
+  return [...history.filter((r) => r.id !== record.id), record]
+    .sort((a, b) => b.startedAt - a.startedAt)
+    .slice(0, MAX_HISTORY_SESSIONS);
 }
 
 export function removeSession(

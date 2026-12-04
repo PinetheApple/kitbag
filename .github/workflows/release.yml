@@ -64,9 +64,55 @@ jobs:
             echo "previous=${previous}"
           } >> "$GITHUB_OUTPUT"
 
+  tools:
+    name: Downloadable tools — built, signed and gated
+    needs: plan
+    if: needs.plan.outputs.release == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Paths — runner temp, outside the workspace
+        run: |
+          {
+            echo "TOOLS_WORK_DIR=${RUNNER_TEMP}/tools-work"
+            echo "TOOLS_ASSETS_DIR=${RUNNER_TEMP}/tools-assets"
+          } >> "$GITHUB_ENV"
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+      - name: Tools — build, sign with the tool key (decoded into a pipe), gate as a release, stage
+        env:
+          TOOLS_SIGNING_KEY: ${{ secrets.TOOLS_SIGNING_KEY }}
+          TOOLS_SIGNING_KEY_ID: ${{ secrets.TOOLS_SIGNING_KEY_ID }}
+        run: |
+          umask 077
+          mkdir -p "$TOOLS_WORK_DIR"
+          TMPDIR=$TOOLS_WORK_DIR scripts/release-tools.sh --release --host-version "$VERSION" --out "$TOOLS_ASSETS_DIR"
+      - name: Tools work dir — delete
+        if: always()
+        run: rm -rf "$TOOLS_WORK_DIR"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tools-assets
+          path: ${{ env.TOOLS_ASSETS_DIR }}
+          if-no-files-found: error
+          retention-days: 1
+
   release:
     name: Signed APK to a GitHub release
-    needs: plan
+    needs: [plan, tools]
     if: needs.plan.outputs.release == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -98,6 +144,7 @@ jobs:
             echo "KEYSTORE_FILE=${RUNNER_TEMP}/release.keystore"
             echo "ARTIFACT_DIR=${RUNNER_TEMP}/release"
             echo "NOTES_FILE=${RUNNER_TEMP}/notes.md"
+            echo "TOOLS_ASSETS_DIR=${RUNNER_TEMP}/tools-assets"
           } >> "$GITHUB_ENV"
       - name: Install git-cliff (pinned, checksum-verified)
         run: |
@@ -160,6 +207,12 @@ jobs:
         run: sudo apt-get $APT_OPTS update && sudo apt-get $APT_OPTS install -y ccache
       - name: Install (frozen lockfile)
         run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tools-assets
+          path: ${{ env.TOOLS_ASSETS_DIR }}
+      - name: Tools — embed the signed index in the github APK's assets
+        run: scripts/release-tools.sh --embed "$TOOLS_ASSETS_DIR"
       - name: Keystore — decode to the runner's temp dir
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -180,6 +233,8 @@ jobs:
       - name: Keystore — delete
         if: always()
         run: rm -f "$KEYSTORE_FILE"
+      - name: github APK — embeds the staged tool index and its signature byte for byte
+        run: scripts/check-apk-tools-index.sh "$APK" "$TOOLS_ASSETS_DIR"
       - name: fdroid APK — no tool download code; checked, never published
         run: scripts/check-fdroid-apk.sh --mapping "$FDROID_MAPPING" "$FDROID_APK"
       - name: Gate — pinned certificate, versionName, versionCode; stage the APK + sha256
@@ -195,7 +250,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$TAG" "$ARTIFACT_DIR"/* \
+          gh release create "$TAG" "$ARTIFACT_DIR"/* "$TOOLS_ASSETS_DIR"/* \
             --repo "$GITHUB_REPOSITORY" \
             --verify-tag \
             --target "$RELEASE_SHA" \

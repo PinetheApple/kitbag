@@ -64,6 +64,13 @@ export {
   type SessionMeta,
 } from './logic/history.ts';
 export {
+  HISTORY_KEY,
+  NO_HISTORY,
+  validHistory,
+  type HistoryBounds,
+  type SavedHistory,
+} from './logic/savedHistory.ts';
+export {
   PROGRESS_WINDOW_DAYS,
   bestBandForTarget,
   bestRatioForTarget,
