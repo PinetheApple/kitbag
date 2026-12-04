@@ -1,5 +1,6 @@
 import { NoticeSnackbar, snackbar, useNotice } from '@kitbag/core-design';
 import {
+  dependentsOf,
   findTool,
   INSTALL_START,
   installedHomeTile,
@@ -200,6 +201,7 @@ export function ToolPageScreen({
         name={name}
         data={data}
         hasTile={homeTile !== null}
+        dependents={dependentsOf(catalogue, toolId).map(toolName)}
         onConfirm={actions.confirmRemove}
         onCancel={actions.stopAsking}
       />
