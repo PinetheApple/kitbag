@@ -1,11 +1,10 @@
+import type { Json, ToolData } from '@kitbag/core-plugin-api';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { memoryToolData } from './memoryToolData.test-helper.ts';
 import {
   createPersistedToolStore,
   TOOL_STORE_SAVE_DEBOUNCE_MS,
-  type ScopedJson,
-  type ScopedToolData,
 } from './persistedToolStore.ts';
 import {
   createToolStoreRegistry,
@@ -21,7 +20,7 @@ const KEY = 'settings';
 const DEFAULTS: Drone = { root: 'A', level: 0.5 };
 
 function open(
-  data: ScopedToolData,
+  data: ToolData,
   onError = vi.fn(),
   registry: ToolStoreRegistry = createToolStoreRegistry(),
 ) {
@@ -41,20 +40,20 @@ function gate() {
   return { opened, release };
 }
 
-function slowRead(data: ScopedToolData) {
+function slowRead(data: ToolData) {
   const { opened, release } = gate();
-  const gatedData: ScopedToolData = {
+  const gatedData: ToolData = {
     ...data,
-    get: <T extends ScopedJson>(key: string): Promise<T | null> =>
+    get: <T extends Json>(key: string): Promise<T | null> =>
       opened.then(() => data.get<T>(key)),
   };
   return { gatedData, release };
 }
 
-function slowSet(data: ScopedToolData) {
+function slowSet(data: ToolData) {
   const { opened, release } = gate();
   const writes = { started: 0, running: 0, mostAtOnce: 0 };
-  const gatedData: ScopedToolData = {
+  const gatedData: ToolData = {
     ...data,
     set: async (key, value) => {
       writes.started += 1;

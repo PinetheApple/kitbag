@@ -12,10 +12,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { HomeRedirect } from '@/home/HomeRedirect';
 import { BUILT_TOOL_IDS, lastToolTile } from '@/home/registry';
 
-import {
-  downloadedToolHost,
-  useCompiledTools,
-} from './compiledToolsContext.ts';
+import { useCompiledTools } from './compiledToolsContext.ts';
 import { catalogueFailure, loadFailure } from './toolFailure.ts';
 import { ToolErrorBoundary } from './ToolErrorBoundary.tsx';
 import { ToolFailureScreen } from './ToolFailureScreen.tsx';
@@ -99,7 +96,7 @@ function useMarkUsed(
 export function ToolRoute() {
   const id = useRouteToolId();
   const segments = useRouteSegments();
-  const host = downloadedToolHost(useCompiledTools().host);
+  const tools = useCompiledTools();
   const { catalogue, unreadable } = useCatalogue();
   const tool =
     catalogue === null
@@ -110,7 +107,7 @@ export function ToolRoute() {
   const result = useToolLoad(
     id,
     manifest !== undefined && shownFailure === null,
-    host,
+    tools,
   );
   const screen =
     result?.ok === true &&

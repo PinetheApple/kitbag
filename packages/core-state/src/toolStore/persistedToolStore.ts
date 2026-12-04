@@ -1,4 +1,9 @@
-import type { ToolStore } from '@kitbag/core-plugin-api';
+import type {
+  Json,
+  PersistedToolStore,
+  ToolData,
+  ToolStore,
+} from '@kitbag/core-plugin-api';
 
 import { debounce } from '../debounce.ts';
 import { createToolStore } from './createToolStore.ts';
@@ -10,29 +15,14 @@ import {
 
 export const TOOL_STORE_SAVE_DEBOUNCE_MS = 300;
 
-export type ScopedJson =
-  | null
-  | boolean
-  | number
-  | string
-  | readonly ScopedJson[]
-  | { readonly [key: string]: ScopedJson };
-
-export interface ScopedToolData {
-  get<T extends ScopedJson>(key: string): Promise<T | null>;
-  set(key: string, value: ScopedJson): Promise<void>;
-  remove(key: string): Promise<void>;
-}
-
 export type ToolDataOperation = 'read' | 'save';
 
-export interface PersistedToolStore<S> extends ToolStore<S> {
-  readonly hydrated: Promise<void>;
+export interface FlushableToolStore<S> extends PersistedToolStore<S> {
   readonly flush: () => Promise<void>;
 }
 
 export interface ToolStorePersistence {
-  readonly data: ScopedToolData;
+  readonly data: ToolData;
   readonly key: string;
   readonly onError: (error: unknown, operation: ToolDataOperation) => void;
   readonly registry?: ToolStoreRegistry;
@@ -134,7 +124,7 @@ function bind<S extends object>(
   const { data, key, onError } = persistence;
   const store = createToolStore(initial);
   const saver = createSaver(
-    () => data.set(key, store.getState() as ScopedJson),
+    () => data.set(key, store.getState() as Json),
     onError,
   );
   return {
@@ -150,7 +140,7 @@ function bind<S extends object>(
 export function createPersistedToolStore<S extends object>(
   initial: S,
   persistence: ToolStorePersistence,
-): PersistedToolStore<S> {
+): FlushableToolStore<S> {
   const { onError, registry = toolStoreRegistry } = persistence;
   const binding = bind(initial, persistence);
   const { store, saver } = binding;
