@@ -10,7 +10,11 @@ internal class VerifiedTool(
   val manifestSha256: String,
 )
 
-internal class ToolVerifier(private val rules: ToolBundleRules, private val keys: ToolKeyRing) {
+internal class ToolVerifier(
+  private val rules: ToolBundleRules,
+  private val keys: ToolKeyRing,
+  private val compatibility: ToolCompatibility? = null,
+) {
   private val manifests = ToolManifestParser(rules)
 
   fun verify(kbt: ByteArray, expectedId: String, use: ToolKeyUse): VerifiedTool {
@@ -27,6 +31,8 @@ internal class ToolVerifier(private val rules: ToolBundleRules, private val keys
     val manifest = manifests.validate(json)
     if (manifest.id != expectedId) reject(ToolRejection.WRONG_TOOL, "the bundle is ${manifest.id}, not $expectedId")
     checkFiles(entries, manifest)
+    compatibility?.check(manifest)
+    manifests.checkPermissions(manifest)
     val bytecode = entries.first { it.name == rules.entryFile }.data
     return VerifiedTool(manifest.id, bytecode, manifest.runtime.bytecodeVersion, manifest, DurableFiles.sha256(manifestBytes))
   }

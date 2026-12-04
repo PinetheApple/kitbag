@@ -172,8 +172,14 @@ internal class ToolManifestParser(private val rules: ToolBundleRules) {
   }
 
   private fun checkCapabilities(capabilities: List<String>?, problems: Problems) {
-    if (!problems.check(capabilities != null, "capabilities must be a list of names")) return
-    for (name in capabilities!!) problems.check(name in rules.permissions, "unknown permission $name in capabilities")
+    problems.check(capabilities != null, "capabilities must be a list of names")
+  }
+
+  fun checkPermissions(manifest: ToolManifest) {
+    val unknown = manifest.capabilities.filterNot { it in rules.permissions }
+    if (unknown.isNotEmpty()) {
+      reject(ToolRejection.MANIFEST, unknown.joinToString("; ") { "unknown permission $it in capabilities" })
+    }
   }
 
   private fun checkCompatibility(m: JSONObject, problems: Problems) {
