@@ -9,9 +9,9 @@ import {
   busyRetryDelay,
   createCommandQueue,
   sendWithBusyRetry,
-  type TunerCommands,
   type Wait,
-} from './commands.ts';
+} from '../engineCommands/commands.ts';
+import type { TunerCommands } from './commands.ts';
 import { customTuningActions, isValidTuning } from './customTunings.ts';
 import type { PermissionAnswer } from '../permission.ts';
 
