@@ -182,16 +182,50 @@ export function findTool(
   return catalogue?.tools.find((tool) => tool.toolId === toolId);
 }
 
+interface RequirementWalk {
+  readonly missing: string[];
+  readonly unavailable: string[];
+}
+
+function walkRequirements(
+  catalogue: ToolCatalogue | null,
+  root: ToolCatalogueTool,
+  builtIds: readonly string[],
+): RequirementWalk {
+  const walk: RequirementWalk = { missing: [], unavailable: [] };
+  const visiting = new Set<string>([root.toolId]);
+  const seen = new Set<string>();
+  const unavailable = (toolId: string) => {
+    if (!walk.unavailable.includes(toolId)) walk.unavailable.push(toolId);
+  };
+  const visit = (toolId: string) => {
+    if (visiting.has(toolId)) {
+      unavailable(toolId);
+      return;
+    }
+    if (seen.has(toolId) || builtIds.includes(toolId)) return;
+    seen.add(toolId);
+    const required = findTool(catalogue, toolId);
+    if (required !== undefined && isInstalled(required)) return;
+    if (required === undefined || !isListed(required)) unavailable(toolId);
+    else visitEach(required);
+    walk.missing.push(toolId);
+  };
+  const visitEach = (tool: ToolCatalogueTool) => {
+    visiting.add(tool.toolId);
+    tool.requires.forEach(visit);
+    visiting.delete(tool.toolId);
+  };
+  root.requires.forEach(visit);
+  return walk;
+}
+
 export function missingRequirements(
   catalogue: ToolCatalogue | null,
   tool: ToolCatalogueTool,
   builtIds: readonly string[],
 ): readonly string[] {
-  return tool.requires.filter((toolId) => {
-    if (builtIds.includes(toolId)) return false;
-    const required = findTool(catalogue, toolId);
-    return required === undefined || !isInstalled(required);
-  });
+  return walkRequirements(catalogue, tool, builtIds).missing;
 }
 
 export function unavailableRequirements(
@@ -199,10 +233,7 @@ export function unavailableRequirements(
   tool: ToolCatalogueTool,
   builtIds: readonly string[],
 ): readonly string[] {
-  return missingRequirements(catalogue, tool, builtIds).filter((toolId) => {
-    const required = findTool(catalogue, toolId);
-    return required === undefined || !isListed(required);
-  });
+  return walkRequirements(catalogue, tool, builtIds).unavailable;
 }
 
 export function dependentsOf(

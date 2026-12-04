@@ -1,7 +1,21 @@
 import type {
+  ToolCatalogue,
   ToolCatalogueTool,
   ToolInstalledManifest,
 } from '@kitbag/core-native';
+
+export const BUILT = ['metronome', 'tuner'];
+
+export const UNLISTED = 'gone';
+
+export function catalogue(tools: readonly ToolCatalogueTool[]): ToolCatalogue {
+  return {
+    hostVersionName: '0.31.0',
+    indexProblem: null,
+    highWaterProblem: null,
+    tools,
+  };
+}
 
 export function tool(
   toolId: string,
