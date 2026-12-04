@@ -63,7 +63,7 @@ void RunAllocationTests() {
 
 namespace {
 
-constexpr int kExpectedChecks = 334;
+constexpr int kExpectedChecks = 368;
 
 void RunAll() {
   tone_test::RunPitchTests();
@@ -77,6 +77,7 @@ void RunAll() {
   tone_test::RunInstrumentTests();
   tone_test::RunPadTests();
   tone_test::RunSamplePitchTests();
+  tone_test::RunZoneTests();
   tone_test::RunSampleSoundTests();
   tone_test::RunSampleExactTests();
   tone_test::RunSampleRejectTests();

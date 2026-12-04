@@ -8,14 +8,13 @@ import json
 import re
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import loops  # noqa: E402
-import sf3  # noqa: E402
+import pitch  # noqa: E402
 
 RATE = 32000
 LOW_NOTE = 36
@@ -36,6 +35,14 @@ ONSET_FRACTION = 0.02
 PRE_ONSET_SECONDS = 0.002
 LEVEL_WINDOW = 0.5
 PERCUSSIVE_LEVEL_FROM = 0.05
+MAX_SUSTAIN_SECONDS = 6.0
+MIN_SEAM = 0.95
+MAX_ZONE_CENTS = 50
+NOTE_CLASSES = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
+SEMITONES = 12
+# Karoryfer names its cello samples an octave low: C1_mf_d.wav sounds at 65 Hz.
+NAMED_OCTAVES_LOW = 1
+ZONE_EXTRAS = ("source_url", "source_sha256", "licence", "seam_correlation")
 
 INSTRUMENTS = {
     "piano": {
@@ -55,11 +62,10 @@ INSTRUMENTS = {
         "seconds": 2.5,
     },
     "strings": {
-        "set": "MuseScore_General 0.2, preset 000:049 Strings Slow (left channel)",
-        "download": "MuseScore_General.sf3",
-        "licence": "MIT (FluidR3Mono lineage; notices in LICENSE-MuseScore_General.md)",
-        "preset": (0, 49),
-        "step": 2,
+        "set": "Karoryfer x bigcat cello, commit 6fd75fb (2022-11-04), arco sustain, mf, round robin d",
+        "url": "https://github.com/sfzinstruments/karoryfer-bigcat.cello",
+        "licence": "CC0-1.0",
+        "prefix": "cello-",
     },
 }
 
@@ -160,13 +166,19 @@ def sampled_zone(root, source, seconds):
     return measured(root, x, loop_start, loop_end, sustained=False)
 
 
-def measured(root, x, loop_start, loop_end, sustained):
+def zone_cents(root, x, loop_start, loop_end, sustained):
+    if sustained:
+        return pitch.mean_cents(x[loop_start:loop_end], nominal_hz(root), RATE)
     played = unrolled(x, loop_start, loop_end, max(MEASURE_STARTS) + MEASURE_SECONDS + HOP_SECONDS)
+    return settled_cents(played, root)
+
+
+def measured(root, x, loop_start, loop_end, sustained):
     rms = level(x, loop_start, loop_end, sustained)
     limited = loops.limit_crest(x, rms, CREST_LIMIT, RATE)
     return {
         "root": root, "x": limited, "loop_start": loop_start, "loop_end": loop_end,
-        "cents": round(settled_cents(played, root), 3), "level": rms,
+        "cents": round(zone_cents(root, x, loop_start, loop_end, sustained), 3), "level": rms,
         "crest": float(np.max(np.abs(limited))) / rms,
     }
 
@@ -176,8 +188,9 @@ def encoded(name, zone, target, out_dir):
     encode(zone["x"] * target / zone["level"], out_dir / file)
     back = decode(out_dir / file)
     return {
-        "root": zone["root"], "cents": zone["cents"], "loop_start": zone["loop_start"],
-        "loop_end": zone["loop_end"], "source": zone["source"],
+        "root": zone["root"], "loop_start": zone["loop_start"], "loop_end": zone["loop_end"],
+        "cents": zone["cents"], "source": zone["source"],
+        **{key: zone[key] for key in ZONE_EXTRAS if key in zone},
         "file": file, "frames": len(back), "peak": round(float(np.max(np.abs(back))), 4),
         "rms": round(target, 4),
         "seam_ratio": round(loops.seam_ratio(back, zone["loop_start"], zone["loop_end"], RATE), 3),
@@ -196,23 +209,36 @@ def build_sfz(name, spec, work):
     return zones
 
 
-def build_sf3(name, spec, work):
-    data, base, zones = sf3.read_preset(work / "MuseScore_General.sf3", *spec["preset"])
-    left = {z.root: z for z in zones if z.sample.name.endswith("L")}
-    roots = pick_roots(list(left), spec["step"])
-    out = []
-    for root in roots:
-        sample = left[root].sample
-        with tempfile.NamedTemporaryFile(suffix=".ogg") as blob:
-            blob.write(data[base + sample.start:base + sample.end])
-            blob.flush()
-            x = decode(blob.name)
-        loop_start, loop_end = (round(point * RATE / sample.rate) for point in (sample.loop_start, sample.loop_end))
-        x = x[:loop_end]
-        zone = measured(root, x, loop_start, loop_end, sustained=True)
-        zone["source"] = f"MuseScore_General.sf3 sample '{sample.name}'"
-        out.append(zone)
-    return out
+def named_root(name, prefix):
+    note, flat, octave = re.match(re.escape(prefix) + r"([A-G])(b?)(\d)_", name).groups()
+    return SEMITONES * (int(octave) + 1 + NAMED_OCTAVES_LOW) + NOTE_CLASSES[note] - (1 if flat else 0)
+
+
+def sustained_zone(root, path):
+    x = decode(path)
+    x = x[onset(x):]
+    loop_start, loop_end, x, seam = loops.sustain_loop(x, RATE, int(MAX_SUSTAIN_SECONDS * RATE))
+    if seam < MIN_SEAM:
+        sys.exit(f"{path.name}: best loop seam correlates {seam:.3f}, below {MIN_SEAM}")
+    if pitch.octave_above(x[loop_start:loop_end], nominal_hz(root), RATE):
+        sys.exit(f"{path.name}: sounds an octave above MIDI {root}")
+    zone = measured(root, x, loop_start, loop_end, sustained=True)
+    if abs(zone["cents"]) > MAX_ZONE_CENTS:
+        sys.exit(f"{path.name}: {zone['cents']} cents from MIDI {root}; wrong root?")
+    zone["seam_correlation"] = round(seam, 4)
+    return zone
+
+
+def build_files(name, spec, work):
+    zones = []
+    for download in json.loads(SOURCES.read_text())["downloads"]:
+        if not download["name"].startswith(spec["prefix"]):
+            continue
+        zone = sustained_zone(named_root(download["name"], spec["prefix"]), work / download["name"])
+        zone["source"] = download["url"].split("/", 6)[-1]
+        zone.update(source_url=download["url"], source_sha256=download["sha256"], licence=spec["licence"])
+        zones.append(zone)
+    return sorted(zones, key=lambda z: z["root"])
 
 
 def download_url(name):
@@ -225,7 +251,7 @@ def write_instrument(name, spec, zones, out_dir):
     lines += [f"zone {z['root']} {z['cents']} {z['loop_start']} {z['loop_end']} {z['file']}" for z in zones]
     (out_dir / "instrument.txt").write_text("\n".join(lines) + "\n")
     manifest = {
-        "instrument": name, "set": spec["set"], "url": download_url(spec["download"]),
+        "instrument": name, "set": spec["set"], "url": spec.get("url") or download_url(spec["download"]),
         "licence": spec["licence"],
         "processing": "onset trim, resample to 32 kHz (soxr), loop, crest limit, common RMS, FLAC 16-bit mono",
         "zones": zones,
@@ -256,7 +282,7 @@ def build(work, out):
     require_ffmpeg()
     built = {}
     for name, spec in INSTRUMENTS.items():
-        builder = build_sf3 if "preset" in spec else build_sfz
+        builder = build_files if "prefix" in spec else build_sfz
         built[name] = builder(name, spec, work)
     crest = max(z["crest"] for zones in built.values() for z in zones)
     target = min(MAX_RMS, HEADROOM / crest)
@@ -270,6 +296,10 @@ def build(work, out):
         write_instrument(name, spec, zones, out_dir)
         print(name, len(zones), "zones, worst seam", max(z["seam_ratio"] for z in zones),
               "peak", max(z["peak"] for z in zones))
+        for zone in built[name]:
+            if "seam_correlation" in zone:
+                print(f"  {zone['root']} cents {zone['cents']:+.2f} loop {zone['loop_start']}..{zone['loop_end']}"
+                      f" seam {zone['seam_correlation']:.4f}")
     return 0
 
 

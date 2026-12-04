@@ -1,5 +1,6 @@
 #include <cmath>
 #include <cstdio>
+#include <fstream>
 #include <iterator>
 #include <string>
 #include <vector>
@@ -116,6 +117,24 @@ void LoadInstrument(kb_engine* engine, int32_t timbre) {
 
 void LoadInstruments(kb_engine* engine) {
   for (int32_t t = 0; t < KB_TONE_TIMBRES; ++t) LoadInstrument(engine, t);
+}
+
+std::vector<Zone> Zones(int32_t timbre) {
+  std::ifstream index(InstrumentFolder(timbre) + "/instrument.txt");
+  std::string word;
+  std::string file;
+  double rate = 0.0;
+  int version = 0;
+  index >> word >> version >> word >> rate;
+  std::vector<Zone> zones;
+  Zone zone{};
+  while (index >> word >> zone.root >> zone.cents >> zone.loop_start >>
+         zone.loop_end >> file) {
+    zone.loop_start *= kRate / rate;
+    zone.loop_end *= kRate / rate;
+    zones.push_back(zone);
+  }
+  return zones;
 }
 
 void RunTableTests() {

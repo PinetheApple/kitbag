@@ -13,19 +13,89 @@
       "extract": "guitar"
     },
     {
-      "name": "MuseScore_General.sf3",
-      "url": "https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/MuseScore_General.sf3",
-      "sha256": "5b85b6c2c61d10b2b91cddd41efcce7b25cd31c8271d511c73afafbef20b6fa3"
+      "name": "cello-C1_mf_d.wav",
+      "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer-bigcat.cello/6fd75fbfc1dbb3109bf26220ba1adea46188a18b/Samples/sus/C1_mf_d.wav",
+      "sha256": "14aa60d92bb5470d388340e761949d4317a0a24f53bad12a9ff0559ddff92943"
     },
     {
-      "name": "MuseScore_General_License.md",
-      "url": "https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/MuseScore_General_License.md",
-      "sha256": "5ad8d737e13c7f01f5b9674872a82a92b4ba253603e8ed14b9db12293550b4b9"
+      "name": "cello-Eb1_mf_d.wav",
+      "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer-bigcat.cello/6fd75fbfc1dbb3109bf26220ba1adea46188a18b/Samples/sus/Eb1_mf_d.wav",
+      "sha256": "5fcd107870979a102aebf2f816f6ed4f4aaca9c20a8d19b408b1d0ff15b032cb"
     },
     {
-      "name": "MuseScore_General_Sample_Sources.csv",
-      "url": "https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/MuseScore_General_Sample_Sources.csv",
-      "sha256": "cbec757614fa47d2ba71a2f1276bf010918261d94987cfb678352e9755e9bdd4"
+      "name": "cello-Gb1_mf_d.wav",
+      "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer-bigcat.cello/6fd75fbfc1dbb3109bf26220ba1adea46188a18b/Samples/sus/Gb1_mf_d.wav",
+      "sha256": "cc84511ce22468b961e25d86ae3c4744e95f64e36a2d2e0fd8cd7a4f2816a379"
+    },
+    {
+      "name": "cello-A1_mf_d.wav",
+      "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer-bigcat.cello/6fd75fbfc1dbb3109bf26220ba1adea46188a18b/Samples/sus/A1_mf_d.wav",
+      "sha256": "11e494dee5ce57ce40531bf392647bd2229e75eba848ac0fce31f0bf232c134c"
+    },
+    {
+      "name": "cello-C2_mf_d.wav",
+      "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer-bigcat.cello/6fd75fbfc1dbb3109bf26220ba1adea46188a18b/Samples/sus/C2_mf_d.wav",
+      "sha256": "8bfc50e6f2c2925720db2793ab53cb8e801fbbbbcc8f5f290154c6cfd4b6871b"
+    },
+    {
+      "name": "cello-Eb2_mf_d.wav",
+      "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer-bigcat.cello/6fd75fbfc1dbb3109bf26220ba1adea46188a18b/Samples/sus/Eb2_mf_d.wav",
+      "sha256": "cda0da26a49fc4c86788572955d296976057d94658750686d7bb1773ec0bc966"
+    },
+    {
+      "name": "cello-Gb2_mf_d.wav",
+      "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer-bigcat.cello/6fd75fbfc1dbb3109bf26220ba1adea46188a18b/Samples/sus/Gb2_mf_d.wav",
+      "sha256": "34cc4d29d4c1b69624b35390caeaea2a216131578ad280cf42c6cebf31216852"
+    },
+    {
+      "name": "cello-A2_mf_d.wav",
+      "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer-bigcat.cello/6fd75fbfc1dbb3109bf26220ba1adea46188a18b/Samples/sus/A2_mf_d.wav",
+      "sha256": "17667b851151c25b7eeb51217015bf38da146789637c70feb1f3fe5f92f3b9f8"
+    },
+    {
+      "name": "cello-C3_mf_d.wav",
+      "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer-bigcat.cello/6fd75fbfc1dbb3109bf26220ba1adea46188a18b/Samples/sus/C3_mf_d.wav",
+      "sha256": "da865eadda2f4edd7bc0714f5697db376dc0772673a1b5d7888c7785d42eda71"
+    },
+    {
+      "name": "cello-Eb3_mf_d.wav",
+      "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer-bigcat.cello/6fd75fbfc1dbb3109bf26220ba1adea46188a18b/Samples/sus/Eb3_mf_d.wav",
+      "sha256": "4f9873d0589b74fd22335865f01a2d2144c768084db3ac1fec84130cb34e26ac"
+    },
+    {
+      "name": "cello-Gb3_mf_d.wav",
+      "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer-bigcat.cello/6fd75fbfc1dbb3109bf26220ba1adea46188a18b/Samples/sus/Gb3_mf_d.wav",
+      "sha256": "d23ef2095092f911c0238147ecf66ef11401f9c9149d87b6a2e0f2995a4c1bd4"
+    },
+    {
+      "name": "cello-A3_mf_d.wav",
+      "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer-bigcat.cello/6fd75fbfc1dbb3109bf26220ba1adea46188a18b/Samples/sus/A3_mf_d.wav",
+      "sha256": "d8312ccbcb40dfad03d6cacedb4a29b3d1b76c8e3b7c2f89e313db5a303511a2"
+    },
+    {
+      "name": "cello-C4_mf_d.wav",
+      "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer-bigcat.cello/6fd75fbfc1dbb3109bf26220ba1adea46188a18b/Samples/sus/C4_mf_d.wav",
+      "sha256": "95dfb42c88663b0f7e103bae8113c0834fb24bfb651671874734352eedd570a7"
+    },
+    {
+      "name": "cello-Eb4_mf_d.wav",
+      "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer-bigcat.cello/6fd75fbfc1dbb3109bf26220ba1adea46188a18b/Samples/sus/Eb4_mf_d.wav",
+      "sha256": "ef9fca1cdb1332d733aef9d66a3a6bf5e35a4fb320856e901f2d75a81204d71a"
+    },
+    {
+      "name": "cello-Gb4_mf_d.wav",
+      "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer-bigcat.cello/6fd75fbfc1dbb3109bf26220ba1adea46188a18b/Samples/sus/Gb4_mf_d.wav",
+      "sha256": "930d14f23818a57c1f8a37f9ecb8ab1938e7834bbfe085e6331499198cfa6679"
+    },
+    {
+      "name": "cello-A4_mf_d.wav",
+      "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer-bigcat.cello/6fd75fbfc1dbb3109bf26220ba1adea46188a18b/Samples/sus/A4_mf_d.wav",
+      "sha256": "20197d3934dd0fe62f42a386b2f950168efa541a12df7dcec15c094cf676a7d4"
+    },
+    {
+      "name": "cello-C5_mf_d.wav",
+      "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer-bigcat.cello/6fd75fbfc1dbb3109bf26220ba1adea46188a18b/Samples/sus/C5_mf_d.wav",
+      "sha256": "9e025145317b63fa1328654aa156853f935a80e2ddaa11d3ccecf27288758e5b"
     }
   ],
   "tools": {

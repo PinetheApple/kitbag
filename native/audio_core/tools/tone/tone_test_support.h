@@ -53,10 +53,25 @@ double CycleHzAt(const std::vector<float>& mono, size_t from);
 double MaxStep(const std::vector<float>& mono, size_t from, size_t to);
 double Peak(const std::vector<float>& mono, size_t from, size_t to);
 
+struct Zone {
+  int32_t root;
+  double cents;
+  double loop_start;
+  double loop_end;
+};
+
+double MeanPeriodHz(
+    const std::vector<float>& mono,
+    size_t from,
+    size_t to,
+    double expected_hz
+);
+
 bool Sampled(int32_t timbre);
 std::string InstrumentFolder(int32_t timbre);
 void LoadInstrument(kb_engine* engine, int32_t timbre);
 void LoadInstruments(kb_engine* engine);
+std::vector<Zone> Zones(int32_t timbre);
 
 void RunPitchTests();
 void RunClickTests();
@@ -69,6 +84,7 @@ void RunEnvelopeShapeTests();
 void RunInstrumentTests();
 void RunPadTests();
 void RunSamplePitchTests();
+void RunZoneTests();
 void RunSampleSoundTests();
 void RunSampleExactTests();
 void RunSampleRejectTests();
