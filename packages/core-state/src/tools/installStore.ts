@@ -216,34 +216,39 @@ function init(
     return installer.install(toolId);
   };
 
-  const startOne = async (toolId: string): Promise<InstallStart> => {
+  const holdStarting = (toolId: string) => {
     const before = getState().jobs[toolId];
     setJob(toolId, STARTING);
+    return () => {
+      restore(toolId, before);
+    };
+  };
+
+  const startOne = async (toolId: string): Promise<InstallStart> => {
+    const before = getState().jobs[toolId];
+    const putBack = holdStarting(toolId);
     try {
       const afterEnd = before !== undefined && isFinished(before);
       if (await accepted(toolId, afterEnd)) return INSTALL_START.started;
     } catch (error) {
-      restore(toolId, before);
+      putBack();
       throw error;
     }
-    restore(toolId, before);
+    putBack();
     return INSTALL_START.busy;
+  };
+
+  const running = (toolId: string) => {
+    const job = getState().jobs[toolId];
+    return job !== undefined && !isFinished(job);
   };
 
   const requirements = createRequirementInstaller({
     builtIds,
-    catalogue: async () => {
-      await refresh();
-      return getState().catalogue;
-    },
+    catalogue: async () => ((await refresh()) ? getState().catalogue : null),
     start: startOne,
-    hold: (toolId) => {
-      const before = getState().jobs[toolId];
-      setJob(toolId, STARTING);
-      return () => {
-        restore(toolId, before);
-      };
-    },
+    running,
+    hold: holdStarting,
     drop: dropJob,
     fail: (toolId, update) => {
       setJob(toolId, jobOf(update));
