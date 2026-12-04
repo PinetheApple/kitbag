@@ -14,7 +14,7 @@ import reactNative from 'eslint-plugin-react-native';
 import prettier from 'eslint-config-prettier';
 import path from 'node:path';
 
-import {
+import kitbag, {
   downloadablePackages,
   downloadableZoneConfig,
 } from './packages/eslint-plugin-kitbag/src/index.ts';
@@ -429,6 +429,8 @@ export default tseslint.config(
   },
 
   ...DOWNLOADABLE_ZONE,
+
+  ...kitbag.configs.crossBundle,
 
   // app-shell — may import everything (§13.1), but is NOT core-native, so the
   // native binding ban still applies: even the shell reaches the engine only
