@@ -2,6 +2,7 @@
 import { SheetHost, ThemeProvider, type ThemeMode } from '@kitbag/core-design';
 import type {
   PersistedToolStore,
+  PersistedToolStoreOptions,
   ToneCommand,
   ToneInstrument,
   ToneValueCommand,
@@ -170,11 +171,17 @@ export function fakeDrone() {
   return { drone, actions };
 }
 
-export function fakeStores() {
+export function fakeStores(saved = new Map<string, string>()) {
   const made: ToolStore<EarTrainerState>[] = [];
   const factory: ToolStoreFactory = {
-    createToolStore: <S extends object>(initial: S): PersistedToolStore<S> => {
-      let state = initial;
+    createToolStore: <S extends object>(
+      initial: S,
+      options?: PersistedToolStoreOptions,
+    ): PersistedToolStore<S> => {
+      const key = options?.persist.key;
+      const row = key === undefined ? undefined : saved.get(key);
+      let state: S =
+        row === undefined ? initial : { ...initial, ...(JSON.parse(row) as S) };
       const listeners = new Set<(now: S, before: S) => void>();
       const subscribe = (listener: (now: S, before: S) => void) => {
         listeners.add(listener);
@@ -193,6 +200,7 @@ export function fakeStores() {
             const before = state;
             const patch = typeof update === 'function' ? update(state) : update;
             state = { ...state, ...patch };
+            if (key !== undefined) saved.set(key, JSON.stringify(state));
             listeners.forEach((listener) => {
               listener(state, before);
             });
@@ -204,13 +212,13 @@ export function fakeStores() {
       return store;
     },
   };
-  return { factory, made };
+  return { factory, made, saved };
 }
 
-export function fakeHost(withDrone: boolean) {
+export function fakeHost(withDrone: boolean, saved?: Map<string, string>) {
   const tone = fakeTone();
   const tuner = fakeTuner();
-  const stores = fakeStores();
+  const stores = fakeStores(saved);
   const drone = fakeDrone();
   let installed = withDrone;
   const host = {

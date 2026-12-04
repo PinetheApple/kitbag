@@ -3,6 +3,7 @@ import { act } from 'react';
 import { create, type ReactTestRenderer } from 'react-test-renderer';
 import { describe, expect, it } from 'vitest';
 
+import { INITIAL_STATE } from './context.ts';
 import { record } from './logic/history.test-helper.ts';
 import { register } from './register.tsx';
 import { fakeHost } from './screen/earTrainer.test-helper.tsx';
@@ -41,5 +42,41 @@ describe('the Home subtext', () => {
       });
     });
     expect(shown()).toBe('A major · 90% last time');
+  });
+});
+
+function storeOf(fakes: ReturnType<typeof fakeHost>) {
+  const [store] = fakes.stores.made;
+  if (store === undefined) throw new Error('no store');
+  return store;
+}
+
+describe('the trainer data', () => {
+  const settings = {
+    ...INITIAL_STATE.settings,
+    key: { tonic: 'D', mode: 'minor' },
+    labels: 'solfege',
+  } as const;
+  const history = [record('kept', LATEST)];
+
+  it('keeps settings and history when the tool is added again over its data', () => {
+    const first = fakeHost(true);
+    register(first.host);
+    storeOf(first).setState({ settings, history });
+    const again = fakeHost(true, first.stores.saved);
+    register(again.host);
+    expect(storeOf(again).getState()).toEqual({ settings, history });
+  });
+
+  it('saves only settings and history', () => {
+    const fakes = fakeHost(true);
+    register(fakes.host);
+    storeOf(fakes).setState({ history });
+    const rows = [...fakes.stores.saved.values()].map(
+      (row) => JSON.parse(row) as object,
+    );
+    expect(rows.map((row) => Object.keys(row).sort())).toEqual([
+      ['history', 'settings'],
+    ]);
   });
 });

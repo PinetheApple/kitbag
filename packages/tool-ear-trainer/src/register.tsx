@@ -14,6 +14,8 @@ import {
   type EarTrainerScreenProps,
 } from './screen/EarTrainerScreen.tsx';
 
+const TRAINER_DATA = { persist: { key: 'trainer' } } as const;
+
 export interface EarTrainerPlugin extends ToolPlugin {
   readonly screens: {
     readonly trainer: ComponentType<EarTrainerScreenProps>;
@@ -23,7 +25,7 @@ export interface EarTrainerPlugin extends ToolPlugin {
 
 export function register(host: EarTrainerHost): EarTrainerPlugin {
   const { id, name, icon } = manifest;
-  const store = host.store.createToolStore(INITIAL_STATE);
+  const store = host.store.createToolStore(INITIAL_STATE, TRAINER_DATA);
   const useHomeSubtext = () =>
     store((state) => lastSessionText(state.history)) ?? manifest.summary;
   function EarTrainerRoute(props: EarTrainerScreenProps) {
