@@ -62,6 +62,22 @@ export function tuningLabel(tuning: TunerTuning): string {
   return `${instrumentLabel(tuning.instrument)} · ${tuning.name}`;
 }
 
+function defaultTuningFor(instrument: number): TunerTuning {
+  return (
+    BUILT_IN_TUNINGS.find((tuning) => tuning.instrument === instrument) ??
+    DEFAULT_TUNING
+  );
+}
+
+export function tuningAfterDelete(
+  current: TunerTuning,
+  deletedId: number,
+): TunerTuning | undefined {
+  return current.customId === deletedId
+    ? defaultTuningFor(current.instrument)
+    : undefined;
+}
+
 export function sameTuning(a: TunerTuning, b: TunerTuning): boolean {
   if (a.customId !== undefined || b.customId !== undefined) {
     return a.customId === b.customId;
