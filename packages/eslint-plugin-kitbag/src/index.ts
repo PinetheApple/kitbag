@@ -1,5 +1,6 @@
 import type { Linter } from 'eslint';
 
+import { TEST_FILES } from './downloadableZone.ts';
 import { kitbagPlugin, meta, rules } from './plugin.ts';
 
 const recommended: Linter.Config[] = [
@@ -17,11 +18,7 @@ const recommended: Linter.Config[] = [
 const crossBundle: Linter.Config[] = [
   {
     files: ['**/packages/core-state/src/**'],
-    ignores: [
-      '**/packages/core-state/src/index.ts',
-      '**/*.test.{ts,tsx}',
-      '**/*.test-helper.{ts,tsx}',
-    ],
+    ignores: ['**/packages/core-state/src/index.ts', ...TEST_FILES],
     plugins: { kitbag: kitbagPlugin },
     rules: { 'kitbag/no-cross-bundle-import': 'error' },
   },

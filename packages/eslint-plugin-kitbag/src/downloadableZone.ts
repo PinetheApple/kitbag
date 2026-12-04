@@ -18,6 +18,8 @@ const DYNAMIC_IMPORT_MESSAGE =
   'shim can check every import (SPEC §13.6).';
 
 const MANIFEST = 'package.json';
+// Tests run under vitest in the workspace and never enter the bundle.
+export const TEST_FILES = ['**/*.test.{ts,tsx}', '**/*.test-helper.{ts,tsx}'];
 const NOT_RELATIVE = '(?![./])';
 
 interface Manifest {
@@ -92,6 +94,7 @@ export function downloadableZoneConfig(
   return [
     {
       files: [...files],
+      ignores: TEST_FILES,
       plugins: { kitbag: kitbagPlugin },
       rules: {
         'no-restricted-imports': restrictedImports(base),

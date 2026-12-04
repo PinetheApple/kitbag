@@ -10,7 +10,7 @@ import { manifest as tuner } from '@kitbag/tool-tuner/manifest';
 
 export type ToolManifests = Readonly<{
   drone: typeof drone;
-  earTrainer: typeof earTrainer;
+  earTrainer?: typeof earTrainer;
   intonation: typeof intonation;
   library: typeof library;
   stems: typeof stems;

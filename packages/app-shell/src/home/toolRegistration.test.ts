@@ -1,3 +1,4 @@
+import { manifest as earTrainerManifest } from '@kitbag/tool-ear-trainer/manifest';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -8,7 +9,6 @@ import {
   shownArrangement,
 } from './arrangement.ts';
 import { BUILT_TOOL_IDS, HOME_TOOLS, TOOL_ID } from './registry.ts';
-import { TOOL_ROUTES } from './toolRoutes.ts';
 import { toolOnTest } from './toolsOn.ts';
 
 const NOTHING_STOPPED: readonly string[] = [];
@@ -25,10 +25,10 @@ describe.each([
     route: '/intonation',
   },
   {
-    id: TOOL_ID.earTrainer,
+    id: earTrainerManifest.id,
     name: 'Ear trainer',
     icon: 'earTrainer',
-    route: '/ear-trainer',
+    route: '/t/ear-trainer',
   },
 ] as const)('$name in the shell', ({ id, name, icon, route }) => {
   it('has a Home tile that opens its route', () => {
@@ -39,7 +39,7 @@ describe.each([
       layout: '1x1',
       homeTile: { label: name, route },
     });
-    expect(TOOL_ROUTES[id].home).toBe(route);
+    expect(entry?.routes).toContainEqual({ path: route });
     expect(BUILT_TOOL_IDS).toContain(id);
   });
 

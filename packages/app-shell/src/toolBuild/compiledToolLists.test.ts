@@ -129,6 +129,10 @@ describe('compiled tool lists', () => {
 describe('the committed tool lists', () => {
   const downloadable = downloadablePackages(PACKAGES);
 
+  it('ships the Ear trainer as a download', () => {
+    expect(downloadable).toContain('tool-ear-trainer');
+  });
+
   it('match what the tool packages generate', () => {
     for (const { file, content } of compiledToolOutputs(PACKAGES, SRC))
       expect(readFileSync(file, 'utf8'), file).toBe(content);

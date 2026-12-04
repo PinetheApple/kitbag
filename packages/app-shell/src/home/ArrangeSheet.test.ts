@@ -1,3 +1,4 @@
+import { manifest as earTrainerManifest } from '@kitbag/tool-ear-trainer/manifest';
 import { createElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
@@ -129,7 +130,7 @@ describe('ArrangeSheet accessibility wiring', () => {
       TOOL_ID.stems,
       TOOL_ID.drone,
       TOOL_ID.intonation,
-      TOOL_ID.earTrainer,
+      earTrainerManifest.id,
       TOOL_ID.practiceHistory,
     ]);
   });

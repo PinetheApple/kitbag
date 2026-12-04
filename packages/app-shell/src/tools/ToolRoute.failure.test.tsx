@@ -139,11 +139,13 @@ let state: typeof import('@kitbag/core-state');
 let Route: ComponentType;
 let renderer: ReactTestRenderer | undefined;
 
-async function open(): Promise<ReactTestInstance> {
+async function open(
+  registered: readonly ToolPlugin[] = [],
+): Promise<ReactTestInstance> {
   router.params = { tool: ID };
   const { CompiledToolsContext } = await import('./compiledToolsContext.ts');
   const host = { engine: {}, store: {} };
-  const tools = { hostOf: () => host } as unknown as CompiledTools;
+  const tools = { hostOf: () => host, registered } as unknown as CompiledTools;
   await act(async () => {
     renderer = create(
       createElement(
@@ -290,6 +292,16 @@ describe('a downloaded tool that throws while drawing', () => {
     expect(renderer?.toJSON()).toMatchObject({ type: SCREEN });
     expect(loader.endToolLoading).toHaveBeenCalledExactlyOnceWith(ID);
     expect(state.getToolBreakerStore().getState().diedLoading).toEqual([]);
+  });
+});
+
+describe('a compiled-in tool that throws while drawing', () => {
+  it('names itself, not its id, with no catalogue entry', async () => {
+    state.getToolInstallStore().setState({ catalogue: null });
+    const root = await open([plugin(Broken)]);
+
+    expect(card(root).title).toBe('Chords stopped working');
+    expect(buttons(root)).toEqual(['Back', 'Turn off Chords']);
   });
 });
 
