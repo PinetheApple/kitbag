@@ -28,6 +28,7 @@ if (withDownloads) {
   configureToolInstall({
     native: nativeToolInstaller(),
     toolData: getDatabase().toolData,
+    builtIds: BUILT_TOOL_IDS,
   });
   void getToolInstallStore().getState().refresh();
 }
