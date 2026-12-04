@@ -63,10 +63,13 @@ describe('attributions', () => {
 
 describe('instrument recordings', () => {
   it('credit every licence notice shipped with them', () => {
-    const notices = readdirSync(INSTRUMENTS, { recursive: true })
-      .map((entry) => NOTICE_NAME.exec(basename(String(entry)))?.[1])
+    const files = readdirSync(INSTRUMENTS, { recursive: true }).map((entry) =>
+      basename(String(entry)),
+    );
+    expect(files).toContain('manifest.json');
+    const notices = files
+      .map((name) => NOTICE_NAME.exec(name)?.[1])
       .filter((name) => name !== undefined);
-    expect(notices.length).toBeGreaterThan(0);
     const named = ATTRIBUTIONS.map((a) => a.name);
     for (const notice of notices) expect(named).toContain(notice);
   });

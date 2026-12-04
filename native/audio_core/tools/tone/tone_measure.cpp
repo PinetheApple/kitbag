@@ -10,14 +10,12 @@ namespace tone_test {
 
 namespace {
 
-constexpr double kTau = 6.283185307179586;
 constexpr double kWindowSeconds = 1.0;
 constexpr double kScanWindowSeconds = 0.25;
 constexpr double kHopSeconds = 0.5;
 constexpr double kScanCents = 60.0;
 constexpr int kScanSteps = 30;
 constexpr double kMaxPitchCents = 0.1;
-constexpr double kCentsPerOctave = 1200.0;
 
 double g_worst_cents = 0.0;
 

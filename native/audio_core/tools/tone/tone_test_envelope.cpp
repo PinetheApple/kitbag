@@ -21,7 +21,6 @@ constexpr double kWindowSeconds = 0.00125;
 constexpr double kHopSeconds = 0.00025;
 constexpr double kNone = 0.0;
 constexpr size_t kWholeCycles = 600;
-constexpr double kTau = 6.283185307179586;
 constexpr double kShortAttack = 0.01;
 constexpr double kHalfWindow = 0.00625;
 

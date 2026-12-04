@@ -14,6 +14,7 @@ import { libraryList } from '../libraryRoles.ts';
 import { rowLabel } from '../rowLabel.ts';
 import { switchA11y } from '../switch.ts';
 import { textStyle } from '../textStyle.ts';
+import type { FeedbackTone } from '../theme.ts';
 import { createThemedStyles, useTheme } from '../ThemeProvider.tsx';
 import { radii, type ColorToken } from '../tokens.ts';
 import { useTextScaled } from '../useTextScaled.ts';
@@ -88,21 +89,36 @@ export interface RowTextProps {
   readonly liveDot?: boolean | undefined;
 }
 
+function useToneInk(tone: FeedbackTone | undefined) {
+  const theme = useTheme();
+  return useMemo(
+    () => (tone === undefined ? null : { color: theme.feedback[tone].ink }),
+    [theme, tone],
+  );
+}
+
 export function RowText({
   title,
   subtitle,
   liveDot = false,
   bodyLines = false,
   below,
+  subtitleTone,
 }: RowTextProps & {
   readonly bodyLines?: boolean;
   readonly below?: ReactNode;
+  readonly subtitleTone?: FeedbackTone | undefined;
 }) {
   const styles = useStyles();
+  const toneInk = useToneInk(subtitleTone);
   const subtitleText =
     subtitle === undefined ? null : (
       <EllipsizedText
-        style={[styles.subtitle, bodyLines && styles.bodyLinesSubtitle]}
+        style={[
+          styles.subtitle,
+          bodyLines && styles.bodyLinesSubtitle,
+          toneInk,
+        ]}
       >
         {subtitle}
       </EllipsizedText>

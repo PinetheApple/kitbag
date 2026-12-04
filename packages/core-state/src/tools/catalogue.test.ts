@@ -2,12 +2,11 @@ import {
   KB_TOOL_DOWNLOADS,
   KB_TOOL_LIFECYCLE,
   KB_TOOL_REJECTION,
-  type ToolCatalogue,
   type ToolCatalogueTool,
 } from '@kitbag/core-native';
 import { describe, expect, it } from 'vitest';
 
-import { manifest, tool } from './catalogue.test-helper.ts';
+import { BUILT, catalogue, manifest, tool } from './catalogue.test-helper.ts';
 
 import {
   addsHomeTile,
@@ -27,17 +26,6 @@ import {
   toolDataUsage,
   toolSections,
 } from './catalogue.ts';
-
-const BUILT = ['metronome', 'tuner'];
-
-function catalogue(tools: readonly ToolCatalogueTool[]): ToolCatalogue {
-  return {
-    hostVersionName: '0.31.0',
-    indexProblem: null,
-    highWaterProblem: null,
-    tools,
-  };
-}
 
 const MIXED = catalogue([
   tool('drone', '1.0.2'),
