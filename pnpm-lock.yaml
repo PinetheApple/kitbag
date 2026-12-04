@@ -405,6 +405,9 @@ importers:
         specifier: workspace:*
         version: link:../core-theory
     devDependencies:
+      '@kitbag/core-state':
+        specifier: workspace:*
+        version: link:../core-state
       '@types/react':
         specifier: ~19.3.0
         version: 19.3.0
@@ -494,6 +497,9 @@ importers:
         specifier: workspace:*
         version: link:../core-theory
     devDependencies:
+      '@kitbag/core-state':
+        specifier: workspace:*
+        version: link:../core-state
       '@types/react':
         specifier: ~19.3.0
         version: 19.3.0

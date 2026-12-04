@@ -126,6 +126,7 @@ describe('saved sessions', () => {
     act(() => {
       trainer.onRecord(earSession(1));
     });
+    await before.fakes.flush();
     const after = await launchHome(before.fakes.saved);
     expect(after.fakes.history().getState().history).toEqual([earSession(1)]);
     expect(after.shown()).toBe(LAST_TARGET);
@@ -139,6 +140,7 @@ describe('saved sessions', () => {
     act(() => {
       first.onRecord(earSession(1, twoOfThree));
     });
+    await before.flush();
     const after = fakeHost(true, before.saved);
     const reopened = await openTrainer(after);
     await loaded(after);
@@ -158,6 +160,7 @@ describe('saved sessions', () => {
       await Promise.resolve();
     });
     expect(ids(fakes.history().getState().history)).toEqual(['2', '1']);
+    await fakes.flush();
     expect(savedIds(fakes)).toEqual(['2', '1']);
   });
 
