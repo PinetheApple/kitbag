@@ -30,6 +30,7 @@ import com.kitbag.corenative.transport.SongCardTag
 import com.kitbag.corenative.transport.SongCommand
 import com.kitbag.corenative.transport.SongOrder
 import com.kitbag.corenative.transport.SongStartHandoff
+import com.kitbag.corenative.transport.SongStartRefusal
 import com.kitbag.corenative.transport.TransportAction
 import com.kitbag.corenative.transport.TransportChange
 import com.kitbag.corenative.transport.TransportModel
@@ -155,6 +156,7 @@ class PlaybackService : Service() {
       fences.song,
       { if (PlayAlongService.following) EngineTransport.stopPlayAlongClick() },
       ::songStarted,
+      ::songStartRefused,
       { songEndedListener?.invoke() },
     ) { songStopped() }.also { song = it }
     songCard.show(
@@ -176,6 +178,16 @@ class PlaybackService : Service() {
       SongStartHandoff.NOTIFY_APP -> appListener?.invoke()
       SongStartHandoff.END_PLAY_ALONG -> PlayAlongService.endFollow(this)
       SongStartHandoff.NOTHING -> Unit
+    }
+  }
+
+  // The click stopped before the refused start, so the follow ends rather than stay held with no click.
+  private fun songStartRefused() {
+    val appListener = PlayAlongService.requestListener
+    when (SongStartRefusal.of(PlayAlongService.following, appListener != null)) {
+      SongStartRefusal.STOP_IN_APP -> appListener?.invoke(PlayAlongCardAction.STOP)
+      SongStartRefusal.END_PLAY_ALONG -> PlayAlongService.endFollow(this)
+      SongStartRefusal.NOTHING -> Unit
     }
   }
 

@@ -40,6 +40,7 @@ internal class SongCard(
   fence: CardFence,
   onStarting: () -> Unit,
   private val onStarted: () -> Unit,
+  private val onStartRefused: () -> Unit,
   private val onEnded: () -> Unit,
   private val onStopped: () -> Unit,
 ) {
@@ -105,6 +106,7 @@ internal class SongCard(
       SongControls.Outcome.Stopped -> onStopped()
       is SongControls.Outcome.Ran -> {
         if (outcome.started) onStarted()
+        if (outcome.startRefused) onStartRefused()
         refresh(outcome.expected)
       }
     }
