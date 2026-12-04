@@ -73,9 +73,7 @@ export function guardSongClick(
     previewSound: (...args) => {
       commands.previewSound(...args);
     },
-    setCountIn: (...args) => {
-      commands.setCountIn(...args);
-    },
+    setCountIn: hold(commands.setCountIn),
     setVolume: (...args) => {
       commands.setVolume(...args);
     },

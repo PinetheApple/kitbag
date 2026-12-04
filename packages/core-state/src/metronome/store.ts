@@ -122,6 +122,7 @@ export interface MetronomeActions {
   setCountIn: (config: CountInConfig) => void;
   setCountInScope: (scope: CountInScope) => void;
   owePattern: () => void;
+  givePatternBack: () => void;
   onStarting: (listener: () => void) => () => void;
   start: () => void;
   startFromCard: () => void;
@@ -450,6 +451,10 @@ export function createMetronomeStore(
         set({ countInScope });
       },
       owePattern: guard.owe,
+      givePatternBack: () => {
+        guard.owe();
+        guard.restore();
+      },
       onStarting: (listener) => {
         starting.add(listener);
         return () => {

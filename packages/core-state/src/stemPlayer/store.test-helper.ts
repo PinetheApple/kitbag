@@ -22,7 +22,11 @@ import type {
   StemPlayerRuntime,
 } from './runtime.ts';
 import { CODES } from '../songLibrary/store.test-helper.ts';
-import { createStemPlayerStore, type StemPlayerStore } from './store.ts';
+import {
+  createStemPlayerStore,
+  type StemPlayerOptions,
+  type StemPlayerStore,
+} from './store.ts';
 
 const NEVER_SHOWN = -1;
 
@@ -315,12 +319,14 @@ export async function opened(
   stems: StoredStem[],
   change: Partial<StemSetRecord> = {},
   before: (fake: ReturnType<typeof fakeRuntime>) => void = () => undefined,
+  options: StemPlayerOptions = {},
 ) {
   const fake = fakeRuntime(record(stems, change));
   before(fake);
   const store = createStemPlayerStore(() => fake.runtime, {
     mixSaveDelayMs: SAVE_MS,
     scrubSeekDelayMs: SEEK_MS,
+    ...options,
   });
   await store.getState().open(7, BARS);
   fake.commands.mixerClearLoop.mockClear();
@@ -345,8 +351,16 @@ export const HEAD = at(1.2);
 export const COUNT_END =
   at(COUNT_IN_DRAIN_MARGIN_SECONDS) + ONE_BAR * BAR_BEATS * at(BEAT);
 
-export async function countingSong({ click = true } = {}) {
-  const song = await opened([stem(1)], { ...SONG_DETAILS, bars: TWO_FOUR });
+export async function countingSong({
+  click = true,
+  options = {},
+}: { click?: boolean; options?: StemPlayerOptions } = {}) {
+  const song = await opened(
+    [stem(1)],
+    { ...SONG_DETAILS, bars: TWO_FOUR },
+    undefined,
+    options,
+  );
   song.countInBars.mockReturnValue(ONE_BAR);
   if (click) await song.store.getState().toggleClick();
   song.engine.position = HEAD;

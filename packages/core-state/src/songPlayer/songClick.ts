@@ -108,11 +108,7 @@ export function songClickEngine(context: SongClickEngineContext) {
   };
 
   const giveBack = () => {
-    const { sounds, accents, subdivision, barMute } =
-      metronome.store.getState();
-    push(sounds, accents);
-    commands.setSubdivision(subdivision);
-    commands.setBarMute(barMute.enabled, barMute.playBars, barMute.muteBars);
+    metronome.store.getState().givePatternBack();
   };
 
   const fittedTo = (song: SongMeter): SongClickSettings => {

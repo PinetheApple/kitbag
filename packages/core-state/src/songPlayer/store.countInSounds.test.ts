@@ -157,14 +157,14 @@ describe("a song's count-in voice", () => {
     expect(voiced).toBeLessThan(counted ?? 0);
   });
 
-  it('gives the standalone its own count-in back on its next start', async () => {
+  it("puts the standalone's own count-in back by its next start", async () => {
     const song = await songWithCountIn(ONE_BAR);
     song.standalone.store.getState().setCountIn(STANDALONE_COUNT_IN);
+    vi.clearAllMocks();
     song.store.getState().togglePlay();
     song.engine.now = countEnd(ONE_BAR);
     await vi.runAllTimersAsync();
     await song.store.getState().toggleClick();
-    vi.clearAllMocks();
     song.standalone.store.getState().start();
     const { bars, distinct, sound } = song.standalone.store.getState().countIn;
     expect(song.standalone.commands.setCountIn).toHaveBeenCalledWith(
