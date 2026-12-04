@@ -876,7 +876,8 @@ Build mechanism:
   `metro.fdroid.config.js`, and logs the command. That config resolves a workspace module
   with a `<name>.fdroid.<ext>` sibling to the sibling. `core-native`'s `toolInstaller`
   and `toolLoader` have `.fdroid.ts` stubs that never reach the `KitbagTools` module;
-  the `github` bundle uses `metro.config.js` unchanged. The APK check requires the
+  the `github` release bundle uses `metro.github.config.js`, which swaps in the
+  `.github` tool lists that leave out downloadable tools. The APK check requires the
   installer stub's message in the bundle, so a bundle built without the fdroid config
   fails it. This is unverified until CI's fdroid APK check passes on a real bundle. Debug
   builds load from the Metro dev server with the default config, so an `fdroid` debug

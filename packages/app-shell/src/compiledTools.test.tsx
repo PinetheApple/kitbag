@@ -123,8 +123,8 @@ describe('compiledTools', () => {
   it('lists every compiled-in tool once, by id', () => {
     expect(compiledTools.registered.map((tool) => tool.id)).toEqual([
       TOOL_ID.drone,
-      TOOL_ID.intonation,
       TOOL_ID.earTrainer,
+      TOOL_ID.intonation,
       TOOL_ID.stems,
       TOOL_ID.sync,
       TOOL_ID.tuner,

@@ -2,8 +2,9 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { BUNDLE_RULES } from './bundleRules.ts';
+import { compiledToolOutputs } from './compiledToolLists.ts';
 import { hostRuntime } from './hermes.ts';
-import { APP_SHELL_DIR } from './paths.ts';
+import { APP_SHELL_DIR, MONOREPO_DIR } from './paths.ts';
 
 const EXIT_STALE = 1;
 
@@ -22,6 +23,10 @@ const OUTPUTS: readonly (readonly [string, string, string])[] = [
     rendered(hostRuntime()),
     'the installed runtime packages and hermesc',
   ],
+  ...compiledToolOutputs(
+    path.join(MONOREPO_DIR, 'packages'),
+    path.join(APP_SHELL_DIR, 'src'),
+  ).map(({ file, content }) => [file, content, 'the tool packages'] as const),
 ];
 
 if (process.argv.includes('--check')) {
