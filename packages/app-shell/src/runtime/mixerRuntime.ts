@@ -80,6 +80,18 @@ const commands: StemPlayerCommands = {
   metronomeStop: () => {
     getKitbagCommands().metronomeStop();
   },
+  setSubdivision: (subdivision) => {
+    getKitbagCommands().setSubdivision(subdivision);
+  },
+  setSounds: (normal, accent) => {
+    getKitbagCommands().setSounds(normal, accent);
+  },
+  setBarMute: (enabled, playBars, muteBars) => {
+    getKitbagCommands().setBarMute(enabled, playBars, muteBars);
+  },
+  setCountIn: (bars, distinct, sound) => {
+    getKitbagCommands().setCountIn(bars, distinct, sound);
+  },
   songTransportShow: (state) => {
     askForNotificationsOnce();
     getKitbagCommands().songTransportShow(state);

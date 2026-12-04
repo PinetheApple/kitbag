@@ -1,5 +1,6 @@
 import {
   countPending,
+  KB_DEFAULT_COUNT_IN_SOUND,
   KB_MIXER_UNITY_RATE,
   KB_RESULT,
 } from '@kitbag/core-native';
@@ -61,7 +62,11 @@ export interface SongStart {
   readonly endCountNow: () => void;
 }
 
-interface PendingCount extends CountedStart {
+interface PlannedCount extends CountedStart {
+  readonly bars: number;
+}
+
+interface PendingCount extends PlannedCount {
   readonly headFrame: number;
 }
 
@@ -87,21 +92,23 @@ export function songStart({
   const playbackRate = () =>
     known.session === session() ? known.rate : KB_MIXER_UNITY_RATE;
 
-  const plan = (headFrame: number) => {
+  const plan = (headFrame: number): PlannedCount | null => {
     const song = get();
     const { beats, downbeatIndices, engineRate } = song;
     const runtime = runtimeOf();
     if (runtime.sharedMetronome.active()) return null;
-    return countedStart({
+    const bars = runtime.countInBars();
+    const counted = countedStart({
       headFrame,
       nowFrame: runtime.engine.nowFrame(),
       engineRate,
       playbackRate: playbackRate(),
-      bars: runtime.countInBars(),
+      bars,
       beats,
       downbeatIndices,
       unmarkedBeatsPerBar: barMeter(song),
     });
+    return counted === null ? null : { ...counted, bars };
   };
 
   const counting = () =>
@@ -153,12 +160,14 @@ export function songStart({
     const current = claim();
     pending = counted;
     clickOwedIn = null;
+    const { commands } = runtimeOf();
+    commands.setCountIn(counted.bars, false, KB_DEFAULT_COUNT_IN_SOUND);
     set({
       countEndFrame: counted.endFrame,
       countBeatsPerBar: counted.beatsPerBar,
     });
-    void runtimeOf()
-      .commands.songCountIn(
+    void commands
+      .songCountIn(
         counted.endFrame,
         counted.beatFrames,
         counted.beatsPerBar,

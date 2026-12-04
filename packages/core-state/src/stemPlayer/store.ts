@@ -51,6 +51,7 @@ import {
   type StartById,
   type TakeOverById,
 } from './songEnd.ts';
+import { sendStemSongPattern } from './songClickPattern.ts';
 import { songStart } from './songStart.ts';
 import type {
   LoopFailure,
@@ -71,6 +72,7 @@ import {
 import { clampedSpeed } from './speedKey.ts';
 import { stemManualTempo, type StemManualTempoActions } from './manualTempo.ts';
 import { anchoredDownbeats } from '../manualTempo/manualGrid.ts';
+import { metronomeStore } from '../metronome/store.ts';
 import type { TempoPreview } from '../manualTempo/previewSession.ts';
 import { stemTempoPreview } from './tempoPreview.ts';
 import { speedKeySession } from './speedKeyActions.ts';
@@ -214,8 +216,13 @@ export interface StemPlayerTiming {
 export interface StemPlayerOptions extends Partial<StemPlayerTiming> {
   readonly mixerClaim?: MixerClaim;
   readonly mixerClick?: MixerClick;
+  readonly owePattern?: () => void;
   readonly now?: () => number;
 }
+
+const oweStandalonePattern = () => {
+  metronomeStore.getState().owePattern();
+};
 
 export function createStemPlayerStore(
   runtimeOf: () => StemPlayerRuntime = getStemPlayer,
@@ -226,6 +233,7 @@ export function createStemPlayerStore(
     scrubSeekDelayMs = SCRUB_SEEK_DELAY_MS,
     mixerClaim: claim = createMixerClaim(),
     mixerClick: songClick = createMixerClick(),
+    owePattern = oweStandalonePattern,
     now = Date.now,
   } = options;
   let requestedTracks = 0;
@@ -311,10 +319,20 @@ export function createStemPlayerStore(
     );
     const speedKey = speedKeySession(context, start.rateSet, () => openRecord);
     const clickShape = clickShapeActions(context);
+    const songPattern = () => {
+      sendStemSongPattern(runtimeOf().commands);
+      owePattern();
+    };
     const clicks = clickActions(context, mixer.pendingClick, {
       recountWithClickOff: start.recountWithClickOff,
       recountWithClickOn: start.recountWithClickOn,
       gridSent: clickShape.gridSent,
+      clickStarting: songPattern,
+    });
+    store.subscribe(({ countEndFrame }, previous) => {
+      if (countEndFrame === null || countEndFrame === previous.countEndFrame)
+        return;
+      songPattern();
     });
     const followers = {
       gridReplaced: start.gridReplaced,
