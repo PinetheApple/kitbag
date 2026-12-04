@@ -39,7 +39,7 @@ class ToolTrustTest {
   private fun baked(issuedAt: String, revokedKeys: List<String> = emptyList()) =
     TestStatus.parsed(TestStatus.json(revocation.keyId, issuedAt, revokedKeys = revokedKeys))
 
-  private val tool = ToolVerifier(RULES, TestPins.ring(TestPins.tool(tools, TestPins.CURRENT)))
+  private val tool = ToolVerifier(RULES, TestPins.ring(TestPins.tool(tools, TestPins.CURRENT)), null)
     .verify(TestTool.signed(tools), TestTool.ID, ToolKeyUse.LOAD)
 
   private fun fileStore(file: File, warnings: MutableList<String>) =

@@ -54,7 +54,7 @@ internal class InstalledToolLoader(
       trust.refusePaused(id)
       if (!file.isFile) reject(ToolRejection.NOT_INSTALLED, "$id is not installed")
       if (file.length() > rules.inflatedMaxBytes) reject(ToolRejection.ZIP, "$id is larger than any bundle may be")
-      val tool = ToolVerifier(rules, trust.keys).verify(file.readBytes(), id, ToolKeyUse.LOAD)
+      val tool = ToolVerifier(rules, trust.keys, null).verify(file.readBytes(), id, ToolKeyUse.LOAD)
       compatibility.check(tool.manifest)
       refuseReplacedWithdrawn(tool)
       markers.markLoading(id)

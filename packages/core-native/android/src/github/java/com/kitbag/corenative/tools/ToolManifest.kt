@@ -164,15 +164,11 @@ internal class ToolManifestParser(private val rules: ToolBundleRules) {
     problems.check(isText(m.opt(ICON)), "icon must be text")
     problems.check(optional(m, SUMMARY) { isText(it, max = rules.summaryMax) }, "summary is too long")
     problems.check(optional(m, CHANGELOG) { isText(it, max = rules.changelogMax) }, "changelog is too long")
-    checkCapabilities(textList(m.opt(CAPABILITIES)), problems)
+    problems.check(textList(m.opt(CAPABILITIES)) != null, "capabilities must be a list of names")
     problems.check(
       optional(m, REQUIRES) { requires -> textList(requires)?.let { rules.requiresOthers(it, m.opt(ID)) } == true },
       "requires must list other tool ids once each",
     )
-  }
-
-  private fun checkCapabilities(capabilities: List<String>?, problems: Problems) {
-    problems.check(capabilities != null, "capabilities must be a list of names")
   }
 
   fun checkPermissions(manifest: ToolManifest) {

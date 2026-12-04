@@ -13,7 +13,7 @@ internal class VerifiedTool(
 internal class ToolVerifier(
   private val rules: ToolBundleRules,
   private val keys: ToolKeyRing,
-  private val compatibility: ToolCompatibility? = null,
+  private val compatibility: ToolCompatibility?,
 ) {
   private val manifests = ToolManifestParser(rules)
 
