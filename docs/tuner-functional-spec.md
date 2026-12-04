@@ -96,7 +96,7 @@ Silent ──note onset──▶ Detecting ──string confidence > 0──▶ 
 | P2 | Analysis hop | half a frame → 2048 @ 48 kHz (42.7 ms) | H |
 | P3 | Mic-level window | 3 s | H |
 | P5 | Default A4 | 440 Hz | H |
-| P7 | Analysis note range (string modes) | 14 semitones below the lowest open string up to 7 semitones above the highest (guitar standard ≈ MIDI 26 … 71 / B4); a one-note target (`kb_tuner_set_target_note`) searches 14 semitones either side of its note | M |
+| P7 | Analysis note range (string modes) | 14 semitones below the lowest open string up to 7 semitones above the highest (guitar standard ≈ MIDI 26 … 71 / B4); a one-note target (`kb_tuner_set_target_note`) searches 14 semitones either side of its note. A pitch is in range while it rounds to a note inside it, at both edges | M |
 | P8 | Pitch smoothing | a new estimate within 70 cents of the smoothed value is blended in (new weight 0.25, old 0.75); a larger jump replaces it | H |
 | P9 | Hold value on release | median of the last 7 estimates | H |
 | P10 | String-confidence counter | integer 0…17, kept in every mode; +1 per hop the same string is heard (in manual and chromatic: per pitched hop), −2 per hop another string is, −1 per hop for any other pitch or no pitch; the string or note is cleared at 0 | M |
@@ -131,8 +131,8 @@ ratio = count / cap. An out-of-window hop resets the count to zero.
 
 The nearest string within P11 is the candidate, gated by the confidence counter (P10) so
 a single stray frame does not switch strings. Octave input: a pitch above the analysis
-range that is an exact octave multiple of an in-range period folds onto the nearest
-string by pitch class (E5 659 Hz → E4 string, in tune). Chromatic and manual modes do not
+range that is an exact octave multiple of an in-range period folds, by at most two
+octaves, onto the nearest string by pitch class (E5 659 Hz → E4 string, in tune). Chromatic and manual modes do not
 fold; a pitch above their range is rejected.
 
 ### 4.5 Wrong-string detection

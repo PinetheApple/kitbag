@@ -30,6 +30,8 @@ constexpr int32_t kRangeAboveHighest = 7;
 // A one-note target searches as far above as below, so a note sung an octave
 // above it is measured rather than dropped.
 constexpr int32_t kRangeAboveNote = kRangeBelowLowest;
+// P7 counts notes: a pitch is in range while it rounds to a note inside it.
+constexpr double kRangeEdgeSemitones = 0.5;
 
 // Frames below this RMS, or less periodic than this NSDF clarity, carry no
 // pitch. Chosen for the synthetic harness, not measured on a device.
