@@ -2,7 +2,11 @@ import { KB_TOOL_INSTALL_STAGE } from '@kitbag/core-native';
 import type { ToolJob } from '@kitbag/core-state';
 import { describe, expect, it } from 'vitest';
 
-import { queuedInstallSubtext, WAITING_TO_INSTALL } from './subtext.ts';
+import {
+  activeJob,
+  queuedInstallSubtext,
+  WAITING_TO_INSTALL,
+} from './subtext.ts';
 
 const RECEIVED = 600_000;
 const TOTAL = 1_400_000;
@@ -33,6 +37,12 @@ describe('Home subtext while Install all runs (9e)', () => {
 
   it('shows Waiting to install for a queued tool', () => {
     expect(queuedInstallSubtext('songs', queued)).toBe(WAITING_TO_INSTALL);
+  });
+
+  it("ignores an earlier attempt's finished job for the active tool", () => {
+    const failed = { ...downloading, stage: KB_TOOL_INSTALL_STAGE.failed };
+    expect(activeJob({ tuner: failed }, 'tuner')).toBeUndefined();
+    expect(activeJob({ tuner: downloading }, 'tuner')).toBe(downloading);
   });
 
   it('leaves a tool outside the queue alone', () => {

@@ -2,6 +2,7 @@ import { KB_TOOL_INSTALL_STAGE } from '@kitbag/core-native';
 import { describe, expect, it, vi } from 'vitest';
 import { createStore } from 'zustand/vanilla';
 
+import { catalogue, tool } from './catalogue.test-helper.ts';
 import {
   createInstallQueueStore,
   type QueuedInstalls,
@@ -30,7 +31,11 @@ function flush() {
 
 function fakeInstalls() {
   const install = vi.fn<QueuedInstalls['install']>();
-  const installs = createStore<QueuedInstalls>(() => ({ jobs: {}, install }));
+  const installs = createStore<QueuedInstalls>(() => ({
+    jobs: {},
+    install,
+    catalogue: null,
+  }));
   install.mockImplementation((toolId) => {
     installs.setState({
       jobs: { ...installs.getState().jobs, [toolId]: job(STAGE.downloading) },
@@ -43,7 +48,7 @@ function fakeInstalls() {
     });
   };
   const queue = createInstallQueueStore({ installs: () => installs });
-  return { install, end, queue };
+  return { install, end, queue, installs };
 }
 
 describe('install queue', () => {
@@ -104,5 +109,42 @@ describe('install queue', () => {
     end('tuner', STAGE.installed);
     await flush();
     expect(install.mock.calls.map(([id]) => id)).toEqual(['tuner', 'songs']);
+  });
+
+  it('skips a waiting tool that is already installed by its turn', async () => {
+    const { install, end, queue, installs } = fakeInstalls();
+    queue.getState().enqueue(TOOLS);
+    await flush();
+    installs.setState({ catalogue: catalogue([tool('songs', '1.0.0')]) });
+    end('tuner', STAGE.installed);
+    await flush();
+    expect(install.mock.calls.map(([id]) => id)).toEqual(['tuner', 'stems']);
+  });
+
+  it('reports each tool that fails, is unavailable or throws', async () => {
+    const { install, end, queue } = fakeInstalls();
+    const onFailed = vi.fn<(toolId: string) => void>();
+    install
+      .mockResolvedValueOnce(INSTALL_START.unavailable)
+      .mockResolvedValueOnce(INSTALL_START.requirementFailed)
+      .mockRejectedValueOnce(new Error('gone'));
+    queue.getState().enqueue([...TOOLS, 'drone', 'tempo'], onFailed);
+    await flush();
+    end('drone', STAGE.failed);
+    await flush();
+    end('tempo', STAGE.installed);
+    await flush();
+    expect(onFailed.mock.calls.map(([id]) => id)).toEqual([...TOOLS, 'drone']);
+  });
+
+  it('does not report a tool that installs or is busy', async () => {
+    const { install, end, queue } = fakeInstalls();
+    const onFailed = vi.fn<(toolId: string) => void>();
+    install.mockResolvedValueOnce(INSTALL_START.busy);
+    queue.getState().enqueue(['tuner', 'songs'], onFailed);
+    await flush();
+    end('songs', STAGE.installed);
+    await flush();
+    expect(onFailed).not.toHaveBeenCalled();
   });
 });

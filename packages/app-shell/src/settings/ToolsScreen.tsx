@@ -169,7 +169,11 @@ function withoutAbsent(
 function ToolGroups({ downloadsTools, onSwitch, ...rest }: ToolGroupsProps) {
   const { sections, on: onIds } = useToolCatalogue(BUILT_TOOL_IDS);
   const absent = useAbsentTools();
-  const { installOne, installAll } = useInstallAbsent(absent);
+  const { installOne, installAll } = useInstallAbsent(
+    absent,
+    rest.onOpenOptIn,
+    rest.showMessage,
+  );
   if (!downloadsTools)
     return <CompiledGroups onIds={onIds} onSwitch={onSwitch} />;
   return (

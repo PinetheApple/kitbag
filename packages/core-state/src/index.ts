@@ -320,6 +320,7 @@ export {
   createInstallQueueStore,
   getInstallQueueStore,
   type InstallQueueRuntime,
+  type InstallFailed,
   type InstallQueueStore,
   type QueuedInstalls,
 } from './tools/installQueue.ts';

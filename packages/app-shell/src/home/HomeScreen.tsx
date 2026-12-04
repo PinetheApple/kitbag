@@ -56,7 +56,7 @@ import {
 import { useResumeTest, useToolOn } from './toolsOn.ts';
 import { useArrangement } from './useArrangement.ts';
 import { useHomeTools } from './useHomeTools.ts';
-import { useQueuedInstall } from './useQueuedInstall.ts';
+import { useQueueView } from './useQueueView.ts';
 import { useMoreToolsDownloads } from './useMoreToolsDownloads.ts';
 import { usePracticeTileText } from './usePracticeTileText.ts';
 import { useToolSubtexts, type LiveText } from './useToolSubtexts.ts';
@@ -175,7 +175,7 @@ export function HomeScreen() {
     return hasHomeTile(tool) ? openBuilt(tool) : undefined;
   };
 
-  const queued = useQueuedInstall();
+  const queued = useQueueView();
 
   const subtextOf = (tool: HomeToolEntry) => {
     if (tool.kept !== undefined)
@@ -226,7 +226,7 @@ export function HomeScreen() {
         title: tool.name,
         subtext: subtextOf(tool),
         status: toolStatus(tool),
-        progress: progressOf(tool),
+        progressPercent: progressOf(tool),
         onPress: open(tool),
         onLongPress: openArrange,
       },

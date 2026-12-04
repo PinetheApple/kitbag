@@ -32,7 +32,6 @@ export const BUILT_IN_LABEL = 'Built in';
 export const DOWNLOADED_LABEL = 'Downloaded';
 export const TO_DOWNLOAD_LABEL = 'To download';
 export const USED_BEFORE_LABEL = 'You used these before';
-const INSTALL_ALL = 'Install all';
 export const IN_THIS_BUILD_LABEL = 'In this build';
 export const IN_THIS_BUILD_HINT =
   'Each starts off. Turning one on is how you add it.';
@@ -162,8 +161,4 @@ export function toolSwitchStep(
     off: result.off,
     note: result.outcome === TOOL_SWITCH.lastOn ? LAST_ON_REASON : TOOLS_NOTE,
   };
-}
-
-export function installAllLabel(sizeBytes: number): string {
-  return joined(INSTALL_ALL, formatBytes(sizeBytes));
 }

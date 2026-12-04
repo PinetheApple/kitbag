@@ -11,8 +11,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { formatBytes } from './bytes.ts';
 import { catalogueTool } from './catalogueTool.test-helper.ts';
-import { INSTALL } from './toolPageText.ts';
-import { installAllLabel, joined, USED_BEFORE_LABEL } from './toolsText.ts';
+import { INSTALL, installAllLabel } from './toolPageText.ts';
+import { joined, USED_BEFORE_LABEL } from './toolsText.ts';
 
 type Props = Record<string, unknown> & { readonly children?: ReactNode };
 

@@ -3,8 +3,12 @@ import type { AbsentTool } from '@kitbag/core-state';
 import { useCallback } from 'react';
 
 import { toolIcon } from '../toolIcon.ts';
-import { INSTALL, usedBeforeSubtitle } from './toolPageText.ts';
-import { installAllLabel, toolName, USED_BEFORE_LABEL } from './toolsText.ts';
+import {
+  INSTALL,
+  installAllLabel,
+  usedBeforeSubtitle,
+} from './toolPageText.ts';
+import { toolName, USED_BEFORE_LABEL } from './toolsText.ts';
 
 type ToolAction = (toolId: string) => void;
 

@@ -158,7 +158,7 @@ export interface ToolTileProps {
   readonly onLongPress?: (() => void) | undefined;
   readonly titleSizeCap?: number | undefined;
   readonly onTitleFit?: ((size: number) => void) | undefined;
-  readonly progress?: number | null | undefined;
+  readonly progressPercent?: number | null | undefined;
 }
 
 export function ToolTile({
@@ -170,7 +170,7 @@ export function ToolTile({
   onLongPress,
   titleSizeCap,
   onTitleFit,
-  progress,
+  progressPercent,
 }: ToolTileProps) {
   const styles = useStyles();
   const titleFit = useOneLineFit({
@@ -218,8 +218,8 @@ export function ToolTile({
           {subtext}
         </Text>
       )}
-      {progress === undefined ? null : (
-        <LinearProgress percent={progress} accessibilityLabel={title} />
+      {progressPercent === undefined ? null : (
+        <LinearProgress percent={progressPercent} accessibilityLabel={title} />
       )}
     </Pressable>
   );
@@ -256,7 +256,7 @@ function GridTile({ tile, titleSizeCap, onTitleFit }: GridTileProps) {
       status={tile.status}
       onPress={tile.onPress}
       onLongPress={tile.onLongPress}
-      progress={tile.progress}
+      progressPercent={tile.progressPercent}
       titleSizeCap={titleSizeCap}
       onTitleFit={reportFit}
     />

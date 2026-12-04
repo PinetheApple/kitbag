@@ -1,14 +1,22 @@
+import { KB_TOOL_INSTALL_STAGE } from '@kitbag/core-native';
 import type { StoreApi } from 'zustand/vanilla';
 
 import { configuredStore } from '../configuredStore.ts';
+import { findTool, isInstalled } from './catalogue.ts';
 import {
   getToolInstallStore,
   INSTALL_START,
   isFinished,
+  type InstallStart,
   type ToolInstallStore,
 } from './installStore.ts';
 
-export type QueuedInstalls = Pick<ToolInstallStore, 'jobs' | 'install'>;
+export type QueuedInstalls = Pick<
+  ToolInstallStore,
+  'jobs' | 'install' | 'catalogue'
+>;
+
+export type InstallFailed = (toolId: string) => void;
 
 export interface InstallQueueRuntime {
   readonly installs: () => StoreApi<QueuedInstalls>;
@@ -17,7 +25,10 @@ export interface InstallQueueRuntime {
 export interface InstallQueueStore {
   readonly waiting: readonly string[];
   readonly active: string | null;
-  readonly enqueue: (toolIds: readonly string[]) => void;
+  readonly enqueue: (
+    toolIds: readonly string[],
+    onFailed?: InstallFailed,
+  ) => void;
 }
 
 const DEFAULT_RUNTIME: InstallQueueRuntime = { installs: getToolInstallStore };
@@ -40,15 +51,29 @@ function settled(installs: StoreApi<QueuedInstalls>, toolId: string) {
   });
 }
 
+const FAILED_STARTS: ReadonlySet<InstallStart> = new Set([
+  INSTALL_START.unavailable,
+  INSTALL_START.requirementFailed,
+]);
+
+function alreadyInstalled(installs: StoreApi<QueuedInstalls>, toolId: string) {
+  const tool = findTool(installs.getState().catalogue, toolId);
+  return tool !== undefined && isInstalled(tool);
+}
+
 async function installOne(
   installs: StoreApi<QueuedInstalls>,
   toolId: string,
-): Promise<void> {
+): Promise<boolean> {
   try {
     const start = await installs.getState().install(toolId);
-    if (start === INSTALL_START.started) await settled(installs, toolId);
+    if (start !== INSTALL_START.started) return !FAILED_STARTS.has(start);
+    await settled(installs, toolId);
+    return (
+      installs.getState().jobs[toolId]?.stage !== KB_TOOL_INSTALL_STAGE.failed
+    );
   } catch {
-    return;
+    return false;
   }
 }
 
@@ -57,6 +82,13 @@ const queue = configuredStore<InstallQueueRuntime, InstallQueueStore>(
   DEFAULT_RUNTIME,
   ({ installs }, { getState, setState }) => {
     let draining = false;
+    const failureHandlers = new Map<string, InstallFailed>();
+    const runOne = async (toolId: string) => {
+      const onFailed = failureHandlers.get(toolId);
+      failureHandlers.delete(toolId);
+      if (alreadyInstalled(installs(), toolId)) return;
+      if (!(await installOne(installs(), toolId))) onFailed?.(toolId);
+    };
     const drain = async () => {
       if (draining) return;
       draining = true;
@@ -66,7 +98,7 @@ const queue = configuredStore<InstallQueueRuntime, InstallQueueStore>(
         next = getState().waiting[0]
       ) {
         setState({ active: next, waiting: getState().waiting.slice(1) });
-        await installOne(installs(), next);
+        await runOne(next);
       }
       setState({ active: null });
       draining = false;
@@ -74,7 +106,7 @@ const queue = configuredStore<InstallQueueRuntime, InstallQueueStore>(
     return {
       waiting: [],
       active: null,
-      enqueue: (toolIds) => {
+      enqueue: (toolIds, onFailed) => {
         const { waiting, active } = getState();
         const fresh = toolIds.filter(
           (id, at) =>
@@ -83,6 +115,8 @@ const queue = configuredStore<InstallQueueRuntime, InstallQueueStore>(
             toolIds.indexOf(id) === at,
         );
         if (fresh.length === 0) return;
+        if (onFailed !== undefined)
+          fresh.forEach((id) => failureHandlers.set(id, onFailed));
         setState({ waiting: [...waiting, ...fresh] });
         void drain();
       },

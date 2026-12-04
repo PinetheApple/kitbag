@@ -5,6 +5,7 @@ import {
   formatClockSeconds,
   groupSessions,
   HISTORY_GROUPING,
+  isFinished,
   type DownloadOffer,
   type LibrarySummary,
   type ToolDataUsage,
@@ -130,10 +131,18 @@ export function installToOpenSubtext(kept: ToolDataUsage): string {
     : joined(INSTALL_TO_OPEN, itemsKept(kept.items));
 }
 
-export interface QueuedInstall {
+export interface QueueView {
   readonly active: string | null;
   readonly waiting: readonly string[];
   readonly job: ToolJob | undefined;
+}
+
+export function activeJob(
+  jobs: Readonly<Record<string, ToolJob>>,
+  active: string | null,
+): ToolJob | undefined {
+  const job = active === null ? undefined : jobs[active];
+  return job === undefined || isFinished(job) ? undefined : job;
 }
 
 function installingSubtext(job: ToolJob | undefined): string {
@@ -143,7 +152,7 @@ function installingSubtext(job: ToolJob | undefined): string {
 
 export function queuedInstallSubtext(
   toolId: string,
-  { active, waiting, job }: QueuedInstall,
+  { active, waiting, job }: QueueView,
 ): string | undefined {
   if (toolId === active) return installingSubtext(job);
   return waiting.includes(toolId) ? WAITING_TO_INSTALL : undefined;
