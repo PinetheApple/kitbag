@@ -1,4 +1,4 @@
-import type { ToolStore } from '@kitbag/core-plugin-api';
+import type { PersistedToolStore, ToolStore } from '@kitbag/core-plugin-api';
 import { createContext, useContext } from 'react';
 
 import type { IntonationHost, UseTrainerDrone } from './drone.ts';
@@ -8,8 +8,9 @@ import {
   type AnswerLimit,
   type BandCents,
   type HoldSeconds,
-  type IntonationHistory,
   type IntonationMode,
+  type IntonationSessionRecord,
+  type SavedHistory,
   type SessionMinutes,
 } from './logic.ts';
 import { FIFTH_INTERVAL } from './screen/earText.ts';
@@ -32,7 +33,6 @@ export interface IntonationState {
   readonly mode: IntonationMode;
   readonly ear: EarSettings;
   readonly hold: HoldSettings;
-  readonly history: IntonationHistory;
 }
 
 export const INITIAL_STATE: IntonationState = {
@@ -43,12 +43,13 @@ export const INITIAL_STATE: IntonationState = {
     limit: 'open',
   },
   hold: { holdSeconds: DEFAULT_HOLD_SECONDS, limit: 'open' },
-  history: [],
 };
 
 export interface IntonationTool {
   readonly host: IntonationHost;
   readonly store: ToolStore<IntonationState>;
+  readonly history: PersistedToolStore<SavedHistory>;
+  readonly recordSession: (record: IntonationSessionRecord) => void;
   readonly useDrone: UseTrainerDrone;
 }
 

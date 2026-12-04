@@ -22,7 +22,6 @@ constexpr double kFileSeconds = 1.0;
 constexpr uint32_t kLoopStart = kFileRate / 2;
 constexpr double kAmplitude = 0.5;
 constexpr uint32_t kSilentLead = kFileRate / 50;
-constexpr double kTau = 6.283185307179586;
 
 struct Recording {
   int32_t root;

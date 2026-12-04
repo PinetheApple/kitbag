@@ -451,14 +451,14 @@ describe('Sing or play', () => {
       await tick();
     });
     expect(screen.tuner.setTargetNote).toHaveBeenLastCalledWith(B3 + FIFTH);
-    expect(screen.store.getState().history).toMatchObject([
+    expect(screen.history().getState().history).toMatchObject([
       { target: { rootMidi: A3, intervalIndex: FIFTH } },
     ]);
     screen.sing(null);
     screen.frames(1);
     expect(screen.live()).toContain('Play F♯4');
     await screen.press('Stop');
-    expect(screen.store.getState().history).toMatchObject([
+    expect(screen.history().getState().history).toMatchObject([
       { target: { rootMidi: B3, intervalIndex: FIFTH } },
       { target: { rootMidi: A3, intervalIndex: FIFTH } },
     ]);
@@ -477,7 +477,7 @@ describe('Sing or play', () => {
     expect(screen.has('5th above A3 · E4')).toBe(true);
     expect(screen.tuner.stop).toHaveBeenCalledOnce();
     expect(screen.drone.actions.stop).toHaveBeenCalledOnce();
-    const [record] = screen.store.getState().history;
+    const [record] = screen.history().getState().history;
     expect(record).toMatchObject({ mode: 'singOrPlay', bestBand: 15 });
     if (record?.mode !== 'singOrPlay') throw new Error('no hold record');
     expect(record.inBandSeconds).toBeCloseTo(2, 1);
@@ -508,7 +508,7 @@ describe('Sing or play', () => {
     unmountScreen();
     expect(screen.tuner.stop).toHaveBeenCalledOnce();
     expect(screen.drone.actions.stop).toHaveBeenCalledOnce();
-    expect(screen.store.getState().history).toMatchObject([
+    expect(screen.history().getState().history).toMatchObject([
       { mode: 'singOrPlay' },
     ]);
   });

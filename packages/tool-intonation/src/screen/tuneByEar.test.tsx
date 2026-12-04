@@ -354,7 +354,7 @@ describe('Tune by ear', () => {
     expect(screen.has('67%')).toBe(true);
     expect(screen.has('in band · 2 of 3 answers')).toBe(true);
     expect(screen.has('Stopped')).toBe(true);
-    expect(screen.store.getState().history).toMatchObject([
+    expect(screen.history().getState().history).toMatchObject([
       { mode: 'tuneByEar', answered: 3, inBandCount: 2, score: 160 },
     ]);
     expect(screen.tuner.start).not.toHaveBeenCalled();
@@ -395,7 +395,7 @@ describe('Tune by ear', () => {
     screen.layout();
     await answerInBand();
     unmountScreen();
-    expect(screen.store.getState().history).toMatchObject([
+    expect(screen.history().getState().history).toMatchObject([
       { mode: 'tuneByEar', answered: 1, inBandCount: 1 },
     ]);
   });
@@ -417,7 +417,7 @@ describe('Tune by ear', () => {
     expect(screen.has('Listen · let go to answer')).toBe(false);
     expect(screen.has('Session done')).toBe(true);
     expect(screen.tone.stop.mock.calls.length).toBe(stopsBefore + 1);
-    expect(screen.store.getState().history).toHaveLength(1);
+    expect(screen.history().getState().history).toHaveLength(1);
   });
 
   it('starts once when Start is pressed twice', async () => {

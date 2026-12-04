@@ -1,5 +1,6 @@
 #include <cmath>
 #include <cstdio>
+#include <fstream>
 #include <iterator>
 #include <string>
 #include <vector>
@@ -116,6 +117,46 @@ void LoadInstrument(kb_engine* engine, int32_t timbre) {
 
 void LoadInstruments(kb_engine* engine) {
   for (int32_t t = 0; t < KB_TONE_TIMBRES; ++t) LoadInstrument(engine, t);
+}
+
+std::vector<Zone> Zones(int32_t timbre) {
+  std::ifstream index(InstrumentFolder(timbre) + "/instrument.txt");
+  std::string word;
+  std::string file;
+  double rate = 0.0;
+  int version = 0;
+  index >> word >> version >> word >> rate;
+  std::vector<Zone> zones;
+  Zone zone{};
+  while (index >> word >> zone.root >> zone.cents >> zone.loop_start >>
+         zone.loop_end >> file) {
+    zone.loop_start *= kRate / rate;
+    zone.loop_end *= kRate / rate;
+    zones.push_back(zone);
+  }
+  return zones;
+}
+
+// A root note plays at 2^(-cents/1200) of the recording's speed, so its loop
+// wraps land on frames the test can compute.
+ZoneRender RenderZone(int32_t timbre, const Zone& zone, double past_wrap) {
+  const double speed = std::exp2(-zone.cents / kCentsPerOctave);
+  const auto wrap = static_cast<size_t>(std::ceil(zone.loop_end / speed));
+  const auto loop =
+      static_cast<size_t>((zone.loop_end - zone.loop_start) / speed);
+  kb_engine* engine = NewEngine();
+  if (engine == nullptr) return {{}, wrap, loop};
+  LoadInstrument(engine, timbre);
+  kb_tone_set_timbre(engine, kDrone, timbre);
+  kb_tone_set_note(engine, kDrone, zone.root);
+  kb_tone_start(engine, kDrone);
+  ZoneRender out{
+      RenderMono(engine, static_cast<double>(wrap) / kRate + past_wrap),
+      wrap,
+      loop
+  };
+  kb_engine_destroy(engine);
+  return out;
 }
 
 void RunTableTests() {

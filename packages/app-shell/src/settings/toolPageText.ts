@@ -3,6 +3,7 @@ import {
   type FeedbackTone,
   type IconName,
 } from '@kitbag/core-design';
+import { KB_TOOL_INSTALL_STAGE } from '@kitbag/core-native';
 import {
   INSTALL_FAILURE,
   type ToolDataUsage,
@@ -11,7 +12,12 @@ import {
 
 import { formatBytes, formatBytesOf } from './bytes.ts';
 import { PERCENT } from './dataFolderText.ts';
-import { INSTALLED_CARD, type PageCard } from './toolPageModel.ts';
+import {
+  INSTALLED_CARD,
+  NEED_STATE,
+  type NeedRow,
+  type PageCard,
+} from './toolPageModel.ts';
 import { joined, NOT_INSTALLED } from './toolsText.ts';
 
 export const INSTALLED_BADGE = 'Installed';
@@ -45,7 +51,12 @@ export const METRONOME_ENTRY = 'An entry under More in Metronome';
 export const METRONOME_ENTRY_DETAIL = 'No Home tile of its own';
 export const HOME_TILE_ENTRY = 'A Home tile';
 export const HOME_TILE_ENTRY_DETAIL = 'Placed after your other tiles';
+export const NEEDS_LABEL = 'Needs';
+export const NOT_ON_THIS_PHONE = 'Not on this phone';
+export const INSTALLED_WITH_IT = 'installed with it';
+export const NOT_AVAILABLE = 'Not available';
 
+export const INSTALL = 'Install';
 export const DOWNLOADING = 'Downloading';
 export const CHECKING = 'Checking the signature';
 export const THEN_INSTALLING = 'Then installing';
@@ -55,6 +66,13 @@ export const DONE = 'Done';
 export const REMOVE = 'Remove';
 export const REMOVE_AND_DELETE = 'Remove and delete';
 export const ALSO_DELETE_DATA = 'Also delete its data';
+
+const PAIR = 2;
+
+function clauses(parts: readonly string[]): string {
+  if (parts.length <= PAIR) return parts.join(' and ');
+  return `${parts.slice(0, -1).join(', ')}, and ${parts.at(-1) ?? ''}`;
+}
 
 export function itemCount(items: number): string {
   return countLabel(items, 'item', 'items');
@@ -70,8 +88,13 @@ export function builtForValue(hostVersionName: string): string {
   return `This Kitbag (${hostVersionName})`;
 }
 
-export function installLabel(sizeBytes: number): string {
-  return joined('Install', formatBytes(sizeBytes));
+function installVerb(tools: number): string {
+  if (tools === 1) return INSTALL;
+  return tools === PAIR ? 'Install both' : `Install all ${String(tools)}`;
+}
+
+export function installLabel(sizeBytes: number, tools = 1): string {
+  return joined(installVerb(tools), formatBytes(sizeBytes));
 }
 
 export function reinstallLabel(sizeBytes: number): string {
@@ -82,6 +105,76 @@ export function progressPercent(job: ToolJob): number | null {
   return job.totalBytes > 0
     ? (job.receivedBytes / job.totalBytes) * PERCENT
     : null;
+}
+
+function runningDetail(job: ToolJob): string {
+  if (job.stage === KB_TOOL_INSTALL_STAGE.checking) return CHECKING;
+  if (job.stage === KB_TOOL_INSTALL_STAGE.installing) return INSTALLING;
+  if (job.totalBytes <= 0) return DOWNLOADING;
+  return joined(DOWNLOADING, formatBytesOf(job.receivedBytes, job.totalBytes));
+}
+
+export function needDetail(need: NeedRow): string {
+  switch (need.state) {
+    case NEED_STATE.missing:
+      return joined(
+        NOT_ON_THIS_PHONE,
+        INSTALLED_WITH_IT,
+        formatBytes(need.sizeBytes),
+      );
+    case NEED_STATE.onPhone:
+      return ON_THIS_PHONE_LABEL;
+    case NEED_STATE.unavailable:
+      return NOT_AVAILABLE;
+    case NEED_STATE.running:
+      return runningDetail(need.job);
+  }
+}
+
+export function needTone(need: NeedRow): FeedbackTone | undefined {
+  return need.state === NEED_STATE.unavailable ? 'warning' : undefined;
+}
+
+export function downloadingLabel(
+  requirement: Pick<NeedRow, 'name'> | null,
+  job: ToolJob | undefined,
+): string {
+  if (requirement === null || job === undefined) return DOWNLOADING;
+  const named = `${DOWNLOADING} ${requirement.name}`;
+  const percent = progressPercent(job);
+  return percent === null
+    ? named
+    : joined(named, `${String(Math.round(percent))}%`);
+}
+
+function tileClause(tiled: readonly string[]): string | null {
+  if (tiled.length === 0) return null;
+  return tiled.length === 1
+    ? `${clauses(tiled)} gets its own Home tile.`
+    : `${clauses(tiled)} each get their own Home tile.`;
+}
+
+function removingWhich(names: readonly string[]): string {
+  if (names.length === 1) return clauses(names);
+  return names.length === PAIR ? 'either' : 'any of them';
+}
+
+export function installWithHint(
+  name: string,
+  missing: readonly NeedRow[],
+): string {
+  const tiled = missing.filter((need) => need.hasTile).map((need) => need.name);
+  const removing = `Removing ${removingWhich(missing.map((need) => need.name))} later also asks about ${name}.`;
+  const tiles = tileClause(tiled);
+  return tiles === null ? removing : `${tiles} ${removing}`;
+}
+
+export function unavailableHint(
+  name: string,
+  unavailable: readonly string[],
+): string {
+  const verb = unavailable.length === 1 ? 'isn’t' : 'aren’t';
+  return `${name} needs ${clauses(unavailable)}, which ${verb} available for this Kitbag.`;
 }
 
 export interface CardText {
@@ -159,13 +252,6 @@ export function cardText(
 
 export function removeTitle(name: string): string {
   return `Remove ${name}?`;
-}
-
-const PAIR = 2;
-
-function clauses(parts: readonly string[]): string {
-  if (parts.length <= PAIR) return parts.join(' and ');
-  return `${parts.slice(0, -1).join(', ')}, and ${parts.at(-1) ?? ''}`;
 }
 
 export function removeBody(

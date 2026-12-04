@@ -1,6 +1,8 @@
 import type {
   DroneSheetProps,
+  Json,
   PersistedToolStore,
+  PersistedToolStoreOptions,
   ToneInstrument,
   ToolDrone,
   ToolHost,
@@ -15,6 +17,7 @@ import { View } from 'react-native';
 import { vi } from 'vitest';
 
 import type { IntonationState } from '../context.ts';
+import { HISTORY_KEY, type SavedHistory } from '../logic.ts';
 import { FIFTH_INTERVAL, INTERVAL_COUNT } from './earText.ts';
 
 export const OK = 0;
@@ -206,10 +209,55 @@ export function fakeOutputRoute() {
   return { route, setSpeaker };
 }
 
-export function fakeStores() {
+export type SavedData = Map<string, Json>;
+
+interface Persistence {
+  readonly saved: SavedData;
+  readonly load: Promise<void>;
+}
+
+function changedKeys<S extends object>(now: S, before: S): string[] {
+  return Object.keys(now).filter(
+    (key) => !Object.is(Reflect.get(now, key), Reflect.get(before, key)),
+  );
+}
+
+function persistTo<S extends object>(
+  store: PersistedToolStore<S>,
+  { saved, load }: Persistence,
+  key: string,
+): Promise<void> {
+  const touched = new Set<string>();
+  let loading = true;
+  const save = () => {
+    saved.set(key, JSON.parse(JSON.stringify(store.getState())) as Json);
+  };
+  store.subscribe((now, before) => {
+    if (!loading) save();
+    else for (const changed of changedKeys(now, before)) touched.add(changed);
+  });
+  return load.then(() => {
+    const stored = saved.get(key);
+    loading = false;
+    if (typeof stored !== 'object' || stored === null || Array.isArray(stored))
+      return;
+    const kept = Object.entries(stored).filter(
+      ([field]) => !touched.has(field),
+    );
+    store.setState(Object.fromEntries(kept) as Partial<S>);
+  });
+}
+
+export function fakeStores(persistence: Persistence) {
   const made: ToolStore<IntonationState>[] = [];
+  const persisted = new Map<string, PersistedToolStore<object>>();
   const factory: ToolStoreFactory = {
-    createToolStore: <S extends object>(initial: S): PersistedToolStore<S> => {
+    createToolStore: <S extends object>(
+      initial: S,
+      options?: PersistedToolStoreOptions,
+    ): PersistedToolStore<S> => {
+      const shared = options && persisted.get(options.persist.key);
+      if (shared) return shared as PersistedToolStore<S>;
       let state = initial;
       const listeners = new Set<(now: S, before: S) => void>();
       const subscribe = (listener: (now: S, before: S) => void) => {
@@ -236,18 +284,33 @@ export function fakeStores() {
           subscribe,
         },
       );
-      made.push(store as unknown as ToolStore<IntonationState>);
-      return store;
+      if (options === undefined) {
+        made.push(store as unknown as ToolStore<IntonationState>);
+        return store;
+      }
+      persisted.set(options.persist.key, store);
+      return Object.assign(store, {
+        hydrated: persistTo(store, persistence, options.persist.key),
+      });
     },
   };
-  return { factory, made };
+  const history = () => {
+    const store = persisted.get(HISTORY_KEY);
+    if (store === undefined) throw new Error('no history store');
+    return store as PersistedToolStore<SavedHistory>;
+  };
+  return { factory, made, history };
 }
 
-export function fakeHost(withDrone = true) {
+export function fakeHost(
+  withDrone = true,
+  saved: SavedData = new Map(),
+  load: Promise<void> = Promise.resolve(),
+) {
   const tone = fakeTone();
   const pitch: FakePitch = { heard: false, cents: 0 };
   const tuner = fakeTuner(pitch);
-  const stores = fakeStores();
+  const stores = fakeStores({ saved, load });
   const drone = fakeDrone();
   const output = fakeOutputRoute();
   let installed = withDrone;
@@ -284,5 +347,7 @@ export function fakeHost(withDrone = true) {
     },
     haptics: host.haptics,
     stores: stores.made,
+    history: stores.history,
+    saved,
   };
 }

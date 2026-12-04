@@ -24,7 +24,6 @@ export const ATTRIBUTIONS: readonly Attribution[] = [
     licence: 'MIT',
     vendoredAt: 'signalsmith/linear',
   },
-  { name: 'MuseScore_General', licence: 'MIT' },
   { name: 'Space Grotesk', licence: 'OFL-1.1' },
   { name: 'Inter', licence: 'OFL-1.1' },
   { name: 'Material Design Icons', licence: 'Pictogrammers Free License' },

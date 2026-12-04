@@ -1,4 +1,5 @@
 import type {
+  ToolCatalogue,
   ToolCatalogueTool,
   ToolInstalledManifest,
 } from '@kitbag/core-native';
@@ -42,5 +43,17 @@ export function installedManifest(
     builtWith: '0.31.0',
     changelog: null,
     ...overrides,
+  };
+}
+
+export function catalogue(
+  tool: ToolCatalogueTool,
+  others: readonly ToolCatalogueTool[] = [],
+): ToolCatalogue {
+  return {
+    hostVersionName: '0.31.0',
+    indexProblem: null,
+    highWaterProblem: null,
+    tools: [tool, ...others],
   };
 }
