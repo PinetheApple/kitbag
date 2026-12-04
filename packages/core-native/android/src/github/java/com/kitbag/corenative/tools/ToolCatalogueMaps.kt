@@ -30,6 +30,7 @@ internal class ToolCatalogueMaps(
       putArray("capabilities", strings(entry?.capabilities))
       putDouble("unpackedBytes", (entry?.unpackedSize ?: 0L).toDouble())
       putArray("requires", strings(entry?.requires))
+      putBooleanOrNull("hasHomeTile", entry?.hasHomeTile)
       putString("installedVersion", local?.manifest?.version)
       putString("installedManifestSha256", local?.manifestSha256)
       putDouble("installedBytes", (local?.bytes ?: 0L).toDouble())
@@ -65,5 +66,9 @@ internal class ToolCatalogueMaps(
 
   private fun WritableMap.putMapOrNull(key: String, value: WritableMap?) {
     if (value == null) putNull(key) else putMap(key, value)
+  }
+
+  private fun WritableMap.putBooleanOrNull(key: String, value: Boolean?) {
+    if (value == null) putNull(key) else putBoolean(key, value)
   }
 }

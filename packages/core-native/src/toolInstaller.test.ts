@@ -33,6 +33,8 @@ vi.mock('./NativeKitbagTools', () => ({ getKitbagTools: () => tools }));
 const { checkToolStatus, nativeToolInstaller, toolLifecycle } =
   await import('./toolInstaller.ts');
 
+const NEWER_KITBAG = '0.32.0';
+
 const EVENT: ToolInstallEvent = {
   toolId: 'chords',
   stage: KB_TOOL_INSTALL_STAGE.failed,
@@ -193,11 +195,28 @@ it('reads a tool’s lifecycle as a generated state, or null when it has none', 
   ).toBeNull();
 });
 
-it('reads a status check as a generated outcome and refuses an unknown one', async () => {
-  tools.checkToolStatus.mockResolvedValueOnce(KB_TOOL_STATUS_CHECK.rejected);
-  tools.checkToolStatus.mockResolvedValueOnce('TOOL_STATUS_CHECK_MAYBE');
+it('reads a status check as a generated outcome with the newer Kitbag, and refuses an unknown outcome', async () => {
+  tools.checkToolStatus.mockResolvedValueOnce({
+    outcome: KB_TOOL_STATUS_CHECK.rejected,
+    newerKitbag: NEWER_KITBAG,
+  });
+  tools.checkToolStatus.mockResolvedValueOnce({
+    outcome: KB_TOOL_STATUS_CHECK.unchanged,
+    newerKitbag: null,
+  });
+  tools.checkToolStatus.mockResolvedValueOnce({
+    outcome: 'TOOL_STATUS_CHECK_MAYBE',
+    newerKitbag: NEWER_KITBAG,
+  });
 
-  await expect(checkToolStatus()).resolves.toBe(KB_TOOL_STATUS_CHECK.rejected);
+  await expect(checkToolStatus()).resolves.toEqual({
+    outcome: KB_TOOL_STATUS_CHECK.rejected,
+    newerKitbag: NEWER_KITBAG,
+  });
+  await expect(checkToolStatus()).resolves.toEqual({
+    outcome: KB_TOOL_STATUS_CHECK.unchanged,
+    newerKitbag: null,
+  });
   await expect(checkToolStatus()).rejects.toThrow('TOOL_STATUS_CHECK_MAYBE');
-  expect(tools.checkToolStatus).toHaveBeenCalledTimes(2);
+  expect(tools.checkToolStatus).toHaveBeenCalledTimes(3);
 });

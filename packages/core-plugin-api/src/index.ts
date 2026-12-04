@@ -87,8 +87,38 @@ export interface ToolStore<S> {
   readonly subscribe: (listener: (state: S, previous: S) => void) => () => void;
 }
 
+export type Json =
+  | null
+  | boolean
+  | number
+  | string
+  | readonly Json[]
+  | { readonly [key: string]: Json };
+
+export interface ToolData {
+  get<T extends Json>(key: string): Promise<T | null>;
+  set(key: string, value: Json): Promise<void>;
+  remove(key: string): Promise<void>;
+}
+
+export interface PersistedToolStore<S> extends ToolStore<S> {
+  readonly hydrated: Promise<void>;
+}
+
+export interface PersistedToolStoreOptions {
+  readonly persist: { readonly key: string };
+}
+
+export interface CreateToolStore {
+  <S extends object>(
+    initial: S,
+    options: PersistedToolStoreOptions,
+  ): PersistedToolStore<S>;
+  <S extends object>(initial: S): ToolStore<S>;
+}
+
 export interface ToolStoreFactory {
-  readonly createToolStore: <S extends object>(initial: S) => ToolStore<S>;
+  readonly createToolStore: CreateToolStore;
 }
 
 export interface MixerFrameValues {
@@ -309,6 +339,7 @@ export interface ToolHaptics {
 export interface ToolHost<Listening = ToolListening> {
   readonly engine: ToolEngine;
   readonly store: ToolStoreFactory;
+  readonly data: ToolData;
   readonly listening: Listening;
   readonly metronome: ToolMetronome;
   readonly tone: ToolTone;

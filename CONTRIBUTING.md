@@ -56,7 +56,8 @@ full working contract and the reasons behind it.
    cap on C++, and eslint on TS/JS. Drift in a file you didn't touch never
    blocks you — but touching a file means bringing it into conformance. The
    clang-tidy step needs the compile DB (configure once with
-   `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON`).
+   `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON`). The gate needs clang-format and
+   clang-tidy 23; older versions format differently.
 4. PRs against `main`. Conventional commit subjects (`feat:`, `fix:`, `chore:`);
    the body explains *why* when non-obvious. The `commit-msg` hook enforces
    this with commitlint — its type list mirrors `cliff.toml`'s parsers, because

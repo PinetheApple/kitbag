@@ -7,17 +7,18 @@ import {
   readToneSounding,
   type KitbagCommandsSpec,
 } from '@kitbag/core-native';
-import { createStore, type StoreApi } from 'zustand/vanilla';
+import type { StoreApi } from 'zustand/vanilla';
 
+import { configuredStore } from '../configuredStore.ts';
 import { warn } from '../songLibrary/storeSupport.ts';
 import {
   busyRetryDelay,
   createCommandQueue,
   sendWithBusyRetry,
   type Wait,
-} from '../tuner/commands.ts';
+} from '../engineCommands/commands.ts';
 import {
-  DEFAULT_INSTRUMENT,
+  defaultInstrument,
   instrumentAsset,
   instrumentForTimbre,
   instrumentOf,
@@ -36,11 +37,11 @@ export type InstrumentCommands = Pick<
 
 export const AUDITION_MS = 1000;
 
-const VOICES = Object.values(KB_TONE_VOICE);
-const NOTE_VOICE = KB_TONE_VOICE.KB_TONE_VOICE_NOTE;
-const UNISON = KB_TONE_INTERVAL_RATIOS.findIndex(
-  ({ numerator, denominator }) => numerator === denominator,
-);
+const voices = () => Object.values(KB_TONE_VOICE);
+const unison = () =>
+  KB_TONE_INTERVAL_RATIOS.findIndex(
+    ({ numerator, denominator }) => numerator === denominator,
+  );
 
 export interface InstrumentState {
   readonly instrument: number;
@@ -55,13 +56,21 @@ export interface InstrumentActions {
 
 export type InstrumentStore = InstrumentState & InstrumentActions;
 
+export interface InstrumentPersistence {
+  readonly load: () => number | undefined;
+  readonly save: (instrument: number) => void;
+}
+
 export interface InstrumentStoreDeps {
+  readonly persistence?: InstrumentPersistence;
   readonly commands?: () => InstrumentCommands;
   readonly sounding?: () => boolean;
   readonly wait?: Wait;
 }
 
-const anyVoiceSounding = () => VOICES.some((voice) => readToneSounding(voice));
+const anyVoiceSounding = () =>
+  voices().some((voice) => readToneSounding(voice));
+const nativeCommands = (): InstrumentCommands => getKitbagCommands();
 
 function firstFailure(results: readonly number[]): number {
   return (
@@ -69,15 +78,20 @@ function firstFailure(results: readonly number[]): number {
   );
 }
 
-export function createInstrumentStore(
-  deps: InstrumentStoreDeps = {},
-): StoreApi<InstrumentStore> {
-  const commands = deps.commands ?? getKitbagCommands;
-  const sounding = deps.sounding ?? anyVoiceSounding;
-  const wait = deps.wait ?? busyRetryDelay;
-  const queue = createCommandQueue();
+const notPersisted: InstrumentPersistence = {
+  load: () => undefined,
+  save: () => undefined,
+};
 
-  return createStore<InstrumentStore>((set, get) => {
+const shared = configuredStore<InstrumentStoreDeps, InstrumentStore>(
+  'Instrument',
+  {},
+  (deps, { getState: get, setState: set }) => {
+    const persistence = deps.persistence ?? notPersisted;
+    const commands = deps.commands ?? nativeCommands;
+    const sounding = deps.sounding ?? anyVoiceSounding;
+    const wait = deps.wait ?? busyRetryDelay;
+    const queue = createCommandQueue();
     const load = async (id: number) => {
       if (!isSampled(id) || get().loaded.includes(id)) return;
       const instrument = instrumentOf(id);
@@ -99,7 +113,7 @@ export function createInstrumentStore(
       const id = get().instrument;
       await load(id);
       const results: number[] = [];
-      for (const voice of VOICES) {
+      for (const voice of voices()) {
         results.push(
           await sendWithBusyRetry(
             () => commands().toneSetTimbre(voice, id),
@@ -120,23 +134,28 @@ export function createInstrumentStore(
       await load(get().instrument);
       if (sounding()) return;
       const native = commands();
-      await native.toneSetNote(NOTE_VOICE, rootMidi);
-      await native.toneSetInterval(NOTE_VOICE, UNISON);
-      await native.toneSetVoicing(
-        NOTE_VOICE,
-        KB_TONE_VOICING.KB_TONE_VOICING_ROOT,
-      );
-      await native.tonePlay(NOTE_VOICE, AUDITION_MS);
+      const note = KB_TONE_VOICE.KB_TONE_VOICE_NOTE;
+      await native.toneSetNote(note, rootMidi);
+      await native.toneSetInterval(note, unison());
+      await native.toneSetVoicing(note, KB_TONE_VOICING.KB_TONE_VOICING_ROOT);
+      await native.tonePlay(note, AUDITION_MS);
     };
 
+    const stored = persistence.load();
+    const restored =
+      stored === undefined ? undefined : instrumentForTimbre(stored);
+
     return {
-      instrument: DEFAULT_INSTRUMENT,
+      instrument: restored?.id ?? defaultInstrument(),
       loaded: [],
       set: (timbre) => {
         const picked = instrumentForTimbre(timbre);
         if (picked === undefined)
           return Promise.resolve(KB_RESULT.KB_ERROR_INVALID_ARGUMENT);
-        set({ instrument: picked.id });
+        if (picked.id !== get().instrument) {
+          set({ instrument: picked.id });
+          persistence.save(picked.id);
+        }
         return push();
       },
       push,
@@ -149,7 +168,24 @@ export function createInstrumentStore(
           });
       },
     };
-  });
-}
+  },
+);
 
-export const instrumentStore = createInstrumentStore();
+type Store = StoreApi<InstrumentStore>;
+
+export const createInstrumentStore = shared.create;
+
+export const configureInstrumentPersistence = (
+  persistence: InstrumentPersistence,
+): void => {
+  shared.configure({ persistence });
+};
+
+export const instrumentStore: Store = {
+  getState: () => shared.get().getState(),
+  getInitialState: () => shared.get().getInitialState(),
+  setState: ((...args: Parameters<Store['setState']>) => {
+    shared.get().setState(...args);
+  }) as Store['setState'],
+  subscribe: (listener) => shared.get().subscribe(listener),
+};

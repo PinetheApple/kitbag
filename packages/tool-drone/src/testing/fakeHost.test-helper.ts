@@ -1,8 +1,10 @@
 import type {
+  Json,
+  PersistedToolStore,
   ToneConstants,
   ToneInstrument,
+  ToolData,
   ToolStateUpdate,
-  ToolStore,
   ToolTone,
 } from '@kitbag/core-plugin-api';
 import { useSyncExternalStore } from 'react';
@@ -12,6 +14,7 @@ import type { DroneHost } from '../logic/droneStore.ts';
 export const OK = 0;
 export const BUSY = 4;
 export const A4_DEFAULT = 440;
+export const REED = 2;
 
 const INTERVALS = [
   { numerator: 2, denominator: 1, centsFromEqual: 0 },
@@ -23,6 +26,9 @@ export const CONSTANTS: ToneConstants = {
   voicings: { root: 0, rootFifth: 1, major: 2, minor: 3, diminished: 4 },
   timbres: [
     { id: 0, name: 'Sine' },
+    { id: 1, name: 'Soft' },
+    { id: REED, name: 'Reed' },
+    { id: 3, name: 'Organ' },
     { id: 4, name: 'Piano' },
     { id: 5, name: 'Pad' },
     { id: 6, name: 'Guitar' },
@@ -50,7 +56,7 @@ export const CONSTANTS: ToneConstants = {
 
 export type ToneCall = readonly [string, ...number[]];
 
-function createStore<S extends object>(initial: S): ToolStore<S> {
+function createStore<S extends object>(initial: S): PersistedToolStore<S> {
   let state = initial;
   const listeners = new Set<(state: S, previous: S) => void>();
   const subscribe = (onChange: () => void) => {
@@ -62,6 +68,7 @@ function createStore<S extends object>(initial: S): ToolStore<S> {
   const useRead = <T>(selector: (state: S) => T): T =>
     useSyncExternalStore(subscribe, () => selector(state));
   return Object.assign(useRead, {
+    hydrated: Promise.resolve(),
     getState: () => state,
     setState: (update: ToolStateUpdate<S>) => {
       const previous = state;
@@ -74,6 +81,22 @@ function createStore<S extends object>(initial: S): ToolStore<S> {
       return () => listeners.delete(listener);
     },
   });
+}
+
+function memoryData(): ToolData {
+  const saved = new Map<string, Json>();
+  return {
+    get: <T extends Json>(key: string) =>
+      Promise.resolve((saved.get(key) ?? null) as T | null),
+    set: (key, value) => {
+      saved.set(key, value);
+      return Promise.resolve();
+    },
+    remove: (key) => {
+      saved.delete(key);
+      return Promise.resolve();
+    },
+  };
 }
 
 export interface FakeHost {
@@ -134,6 +157,7 @@ export function fakeHost(): FakeHost {
     constants: CONSTANTS,
   };
   const host: DroneHost = {
+    data: memoryData(),
     store: { createToolStore: createStore },
     tone,
     a4: {

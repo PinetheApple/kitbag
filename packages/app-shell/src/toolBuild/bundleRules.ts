@@ -2,6 +2,7 @@ import { TOOL_ID as ID } from '@kitbag/core-plugin-api';
 
 import {
   ROUTE_PARAM_SEGMENT,
+  TOOL_PERMISSIONS,
   TOOL_ROUTE_PREFIX,
 } from '../toolHost/bundleContract.ts';
 import { HOST_API } from '../toolHost/hostApi.ts';
@@ -20,6 +21,7 @@ const MIB = 1_048_576;
 const MAX_INFLATED_MIB = 64;
 const KIB = 1_024;
 const STATUS_MAX_KIB = 32;
+const INDEX_MAX_KIB = 128;
 const ES256_DER_SIGNATURE_MAX_BYTES = 72;
 
 export const BUNDLE_RULES = {
@@ -114,13 +116,15 @@ export const BUNDLE_RULES = {
     'changelog',
     'signature',
   ],
-  permissions: ['mic', 'camera', 'notificationListener'],
+  permissions: TOOL_PERMISSIONS,
   limits: {
     nameMax: 40,
     summaryMax: 80,
     changelogMax: 500,
     labelMax: 40,
     inflatedMaxBytes: MAX_INFLATED_MIB * MIB,
+    indexMaxBytes: INDEX_MAX_KIB * KIB,
+    indexSigMaxBytes: ES256_DER_SIGNATURE_MAX_BYTES,
   },
   keys: {
     testPrefix: 'test-',

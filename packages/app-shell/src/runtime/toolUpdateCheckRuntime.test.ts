@@ -31,7 +31,10 @@ describe('toolUpdateCheckRuntime', () => {
       downloads: native.toolDownloads,
     });
     native.toolDownloads.mockResolvedValue(KB_TOOL_DOWNLOADS.on);
-    native.checkToolStatus.mockResolvedValue(KB_TOOL_STATUS_CHECK.unchanged);
+    native.checkToolStatus.mockResolvedValue({
+      outcome: KB_TOOL_STATUS_CHECK.unchanged,
+      newerKitbag: null,
+    });
   });
 
   it('fetches nothing at app start, and exactly once when Settings, Tools gains focus', async () => {

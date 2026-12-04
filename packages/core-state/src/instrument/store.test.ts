@@ -6,7 +6,7 @@ import {
 } from '@kitbag/core-native';
 import { describe, expect, it, vi } from 'vitest';
 
-import { settle } from '../tuner/store.test-helper.ts';
+import { settle } from '../testing/settle.test-helper.ts';
 import {
   AUDITION_MS,
   createInstrumentStore,
@@ -251,5 +251,50 @@ describe('audition', () => {
       ['toneLoadInstrument', STRINGS, 'strings'],
       ...timbreOnBoth(STRINGS),
     ]);
+  });
+});
+
+describe('the saved instrument', () => {
+  function persisted(stored?: number) {
+    const saves: number[] = [];
+    const store = createInstrumentStore({
+      persistence: {
+        load: () => stored,
+        save: (id) => {
+          saves.push(id);
+        },
+      },
+      commands: () => ({
+        toneLoadInstrument: () => Promise.resolve(KB_OK),
+        toneSetTimbre: () => Promise.resolve(KB_OK),
+        toneSetNote: () => Promise.resolve(KB_OK),
+        toneSetInterval: () => Promise.resolve(KB_OK),
+        toneSetVoicing: () => Promise.resolve(KB_OK),
+        tonePlay: () => Promise.resolve(KB_OK),
+      }),
+      sounding: () => false,
+      wait: () => Promise.resolve(),
+    });
+    return { store, saves };
+  }
+
+  it('comes back after a restart', () => {
+    expect(persisted(GUITAR).store.getState().instrument).toBe(GUITAR);
+  });
+
+  it('comes back as its successor when the saved timbre is retired', () => {
+    expect(persisted(REED).store.getState().instrument).toBe(STRINGS);
+  });
+
+  it('falls back to Piano when the saved value is not a timbre', () => {
+    expect(persisted(NOT_A_TIMBRE).store.getState().instrument).toBe(PIANO);
+  });
+
+  it('saves a new pick once, and nothing for a repeat or a refusal', async () => {
+    const { store, saves } = persisted();
+    await store.getState().set(GUITAR);
+    await store.getState().set(GUITAR);
+    await store.getState().set(NOT_A_TIMBRE);
+    expect(saves).toEqual([GUITAR]);
   });
 });

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { HOST_API } from '../toolHost/hostApi';
+import { BUNDLE_RULES } from './bundleRules';
 import type { ToolIndex, ToolManifest } from './manifest';
 import { sha256 } from './signature';
 import {
@@ -172,6 +173,23 @@ describe('sign-tools.sh', () => {
       unpackedSize: manifest.size,
       requires: ['chords'],
     });
+    expect(gate(dir, pins).status).toBe(EXIT_OK);
+  });
+
+  it('records whether each manifest adds a Home tile', () => {
+    expect(readIndex(signed).tools[0]?.hasHomeTile).toBe(true);
+    const dir = copySet(built, 'no-home-tile');
+    rewriteKbt(path.join(dir, ASSET), (entries) =>
+      rewriteManifest(
+        entries,
+        (m) =>
+          Object.fromEntries(
+            Object.entries(m).filter(([key]) => key !== 'homeTile'),
+          ) as ToolManifest,
+      ),
+    );
+    sign(dir, tools);
+    expect(readIndex(dir).tools[0]?.hasHomeTile).toBe(false);
     expect(gate(dir, pins).status).toBe(EXIT_OK);
   });
 
@@ -390,6 +408,7 @@ describe('tools-gate.sh', () => {
   it.each([
     ['unpackedSize', 'index unpackedSize differs from the manifest size'],
     ['requires', 'index requires differ from the manifest'],
+    ['hasHomeTile', 'index hasHomeTile differs from the manifest'],
   ] as const)(
     'rejects a re-signed index entry missing %s',
     (field, message) => {
@@ -408,6 +427,32 @@ describe('tools-gate.sh', () => {
       expect(result.output).toContain(message);
     },
   );
+
+  function resignedAtSize(name: string, bytes: number): string {
+    const dir = copySet(signed, name);
+    const file = path.join(dir, 'tools-index.json');
+    const index = readIndex(dir);
+    const unpadded = Buffer.byteLength(
+      JSON.stringify({ ...index, padding: '' }),
+    );
+    const padding = 'x'.repeat(bytes - unpadded);
+    writeFileSync(file, JSON.stringify({ ...index, padding }));
+    opensslSign(tools.key, file, path.join(dir, 'tools-index.json.sig'));
+    return dir;
+  }
+
+  it('passes a re-signed index of exactly the size an installed Kitbag reads', () => {
+    const { indexMaxBytes } = BUNDLE_RULES.limits;
+    const result = gate(resignedAtSize('max-index', indexMaxBytes), pins);
+    expect(result.status, result.output).toBe(EXIT_OK);
+  });
+
+  it('rejects a re-signed index one byte over the size an installed Kitbag reads', () => {
+    const { indexMaxBytes } = BUNDLE_RULES.limits;
+    const result = gate(resignedAtSize('big-index', indexMaxBytes + 1), pins);
+    expect(result.status).toBe(EXIT_REJECTED);
+    expect(result.output).toContain(`larger than ${String(indexMaxBytes)}`);
+  });
 
   it('rejects a set with no index', () => {
     const dir = copySet(signed, 'no-index');

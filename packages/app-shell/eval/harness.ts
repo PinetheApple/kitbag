@@ -41,6 +41,7 @@ const GROUP_EXPECTED_RULE: Readonly<Record<string, string>> = {
   'no-import-outside-package': 'kitbag/no-import-outside-package',
   'no-engine-read-to-js-thread': 'kitbag/no-engine-read-to-js-thread',
   'plugin-api-types-only': 'kitbag/plugin-api-types-only',
+  'cross-bundle': 'kitbag/no-cross-bundle-import',
 };
 
 const PASS_SUFFIX = '_pass';

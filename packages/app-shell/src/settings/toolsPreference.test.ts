@@ -8,7 +8,11 @@ import {
 } from '../home/registry.ts';
 import type { StoredPreference } from '../runtime/storedPreference.ts';
 
-import { toolEnabledKey, toolsPersistence } from './toolsPreference.ts';
+import {
+  toolEnabledKey,
+  toolsHistory,
+  toolsPersistence,
+} from './toolsPreference.ts';
 
 const ROSTER = ['metronome', 'tuner', 'stems'];
 const UPDATED = [...ROSTER, 'drone'];
@@ -132,5 +136,44 @@ describe('a tool built into a later version', () => {
     toolsPersistence(stored, ROSTER, FRESH).load();
     toolsPersistence(stored, UPDATED, FRESH).save([]);
     expect(toolsPersistence(stored, UPDATED, EXISTING).load()).toEqual([]);
+  });
+});
+
+describe('first-launch switches by build', () => {
+  const firstLoad = (downloadsTools: boolean, existing: boolean) =>
+    toolsPersistence(
+      memory().stored,
+      BUILT_TOOL_IDS,
+      toolsHistory(downloadsTools, () => existing),
+    ).load();
+
+  it('starts a fresh F-Droid install with only the Metronome on (7f)', () => {
+    expect(firstLoad(false, false)).toEqual(
+      BUILT_TOOL_IDS.filter((toolId) => toolId !== TOOL_ID.metronome),
+    );
+  });
+
+  it('starts a fresh GitHub install with every compiled tool on', () => {
+    expect(firstLoad(true, false)).toEqual([]);
+  });
+
+  it('starts the same tools off on an existing install of either build', () => {
+    expect(firstLoad(false, true)).toEqual(firstLoad(true, true));
+  });
+
+  it('keeps the switches an F-Droid install stored and starts a newly added tool off (7g)', () => {
+    const { data, stored } = memory();
+    for (const toolId of TOOL_IDS_BEFORE_SWITCH_TRACKING)
+      data.set(toolEnabledKey(toolId), 'true');
+    data.set(toolEnabledKey(TOOL_ID.stems), 'false');
+    const off = toolsPersistence(
+      stored,
+      BUILT_TOOL_IDS,
+      toolsHistory(false, () => true),
+    ).load();
+    expect(off).toContain(TOOL_ID.stems);
+    expect(off).not.toContain(TOOL_ID.tuner);
+    expect(off).not.toContain(TOOL_ID.metronome);
+    expect(off).toContain(TOOL_ID.drone);
   });
 });

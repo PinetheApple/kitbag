@@ -31,6 +31,19 @@ export const LAST_ON_REASON =
 export const BUILT_IN_LABEL = 'Built in';
 export const DOWNLOADED_LABEL = 'Downloaded';
 export const TO_DOWNLOAD_LABEL = 'To download';
+export const IN_THIS_BUILD_LABEL = 'In this build';
+export const IN_THIS_BUILD_HINT =
+  'Each starts off. Turning one on is how you add it.';
+export const UPDATES_LABEL = 'Updates';
+export const NEWER_KITBAG_BODY =
+  'Tools ride Kitbag’s releases, so update Kitbag first, where you installed it. The tools then offer their updates here.';
+
+const SHOWN_VERSION_PARTS = 2;
+
+export function newerKitbagTitle(version: string): string {
+  const shown = version.split('.').slice(0, SHOWN_VERSION_PARTS).join('.');
+  return `Kitbag ${shown} is out`;
+}
 
 export function toDownload(amount: string): string {
   return `${amount} to download`;

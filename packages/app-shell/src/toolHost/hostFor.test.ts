@@ -1,5 +1,6 @@
 import { openTestDatabase } from '@kitbag/core-db/src/sqlite.test-helper';
 import { createToolDataRepository } from '@kitbag/core-db/src/tool-data-repository';
+import { flushToolStores } from '@kitbag/core-state';
 import { describe, expect, it, vi } from 'vitest';
 
 import { hostFor } from './hostFor.ts';
@@ -32,7 +33,7 @@ describe('hostFor', () => {
     const drone = persisted('drone');
     await drone.hydrated;
     drone.setState({ root: 'C' });
-    await drone.flush();
+    await flushToolStores();
     const restarted = persisted('drone');
     const chords = persisted('chords');
     await Promise.all([restarted.hydrated, chords.hydrated]);

@@ -2,7 +2,7 @@ import type { IconName } from '@kitbag/core-design';
 import type { ToolCatalogueTool } from '@kitbag/core-native';
 import { isListed } from '@kitbag/core-state';
 
-import { BUNDLE_RULES } from '../toolBuild/bundleRules.ts';
+import { TOOL_PERMISSIONS } from '../toolHost/bundleContract.ts';
 import {
   CAMERA,
   MICROPHONE,
@@ -20,7 +20,7 @@ export interface ToolPermission extends PermissionLook {
   readonly subtitle?: string;
 }
 
-type PermissionName = (typeof BUNDLE_RULES.permissions)[number];
+type PermissionName = (typeof TOOL_PERMISSIONS)[number];
 
 const PERMISSIONS: Readonly<Record<PermissionName, PermissionLook>> = {
   mic: { title: MICROPHONE, icon: 'mic' },

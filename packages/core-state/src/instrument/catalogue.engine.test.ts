@@ -28,7 +28,7 @@ vi.mock('@kitbag/core-native', async (importOriginal) => ({
 }));
 
 const {
-  INSTRUMENTS,
+  instruments,
   instrumentAsset,
   instrumentForTimbre,
   instrumentOf,
@@ -45,7 +45,7 @@ const STRINGS = 7;
 
 describe('the catalogue follows the engine tables', () => {
   it('offers the engine picker timbres, in its order', () => {
-    expect(INSTRUMENTS.map(({ id, name }) => [id, name])).toEqual([
+    expect(instruments().map(({ id, name }) => [id, name])).toEqual([
       [GUITAR, 'Guitar'],
       [SINE, 'Sine'],
       [PIANO, 'Piano'],
@@ -53,9 +53,11 @@ describe('the catalogue follows the engine tables', () => {
   });
 
   it('takes the quiet hold from the engine', () => {
-    expect(INSTRUMENTS.filter((i) => i.fadesToHold).map((i) => i.id)).toEqual([
-      SINE,
-    ]);
+    expect(
+      instruments()
+        .filter((i) => i.fadesToHold)
+        .map((i) => i.id),
+    ).toEqual([SINE]);
   });
 
   it('maps a stored timbre through the engine successors', () => {

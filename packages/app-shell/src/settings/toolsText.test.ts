@@ -15,6 +15,7 @@ import {
   downloadedSubtitle,
   LAST_ON_REASON,
   NEEDS_UPDATE,
+  newerKitbagTitle,
   PAUSED_BY_KITBAG,
   STOPPED,
   removedNotice,
@@ -226,5 +227,12 @@ describe('Tools text', () => {
     expect(TOOLS_NOTE).toBe(
       'Choose Home tiles with Edit on Home. Other tools are under More tools.',
     );
+  });
+});
+
+describe('newerKitbagTitle', () => {
+  it('names a release by major and minor only', () => {
+    expect(newerKitbagTitle('0.32.0-rc.1')).toBe('Kitbag 0.32 is out');
+    expect(newerKitbagTitle('1.0.0')).toBe('Kitbag 1.0 is out');
   });
 });

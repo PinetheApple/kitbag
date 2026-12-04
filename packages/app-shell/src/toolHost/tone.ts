@@ -29,8 +29,8 @@ import type {
   ToolToneInstrument,
 } from '@kitbag/core-plugin-api';
 import {
-  INSTRUMENTS,
   instrumentOf,
+  instruments,
   instrumentStore,
   useInstrument,
 } from '@kitbag/core-state';
@@ -84,7 +84,9 @@ const constants: ToneConstants = {
     id,
     name: KB_TONE_TIMBRE_NAMES[id],
   })),
-  instruments: INSTRUMENTS,
+  get instruments() {
+    return instruments();
+  },
   noteBounds: KB_TONE_NOTE_BOUNDS,
   levelBounds: KB_TONE_LEVEL_BOUNDS,
   fineCentsBounds: KB_TONE_FINE_CENTS_BOUNDS,

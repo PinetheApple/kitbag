@@ -14,7 +14,7 @@ import { DroneControls } from './DroneControls.tsx';
 
 export function DroneSheet({ onClose }: DroneSheetProps) {
   const { drone, host } = useDrone();
-  const on = drone.store((s) => s.on);
+  const on = drone.power((s) => s.on);
   const a4Hz = host.a4.useHz();
   const [visible, setVisible] = useState(true);
   const [a4Open, setA4Open] = useState(false);

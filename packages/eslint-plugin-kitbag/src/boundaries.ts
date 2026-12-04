@@ -81,3 +81,15 @@ export const boundariesElementTypes: ElementTypesOptions = {
     },
   ],
 };
+
+const TOOL_TUNER = 'tool-tuner';
+const TOOL_STEMS = 'tool-stems';
+const TOOL_SYNC = 'tool-sync';
+
+export const coreStateBundles: Readonly<Partial<Record<string, string>>> = {
+  tuner: TOOL_TUNER,
+  stemDeck: TOOL_STEMS,
+  playAlong: TOOL_SYNC,
+  tempoLadder: TOOL_SYNC,
+  mediaSessions: TOOL_SYNC,
+};

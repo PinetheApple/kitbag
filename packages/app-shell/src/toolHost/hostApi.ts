@@ -1,6 +1,6 @@
 import type { HostApiVersion } from '@kitbag/core-plugin-api';
 
-export const HOST_API: HostApiVersion = { major: 1, minor: 4 };
+export const HOST_API: HostApiVersion = { major: 1, minor: 5 };
 
 export interface HostApiNeed {
   readonly major: number;

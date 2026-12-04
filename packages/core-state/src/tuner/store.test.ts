@@ -1,7 +1,7 @@
 import { KB_RESULT, KB_TUNER_AUTO_STRING } from '@kitbag/core-native';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { MAX_BUSY_RETRIES } from './commands.ts';
+import { MAX_BUSY_RETRIES } from '../engineCommands/commands.ts';
 import type { PermissionAnswer } from '../permission.ts';
 import { createTunerStore } from './store.ts';
 import {

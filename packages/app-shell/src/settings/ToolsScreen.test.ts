@@ -5,14 +5,19 @@ import {
   KB_TOOL_DOWNLOADS,
   KB_TOOL_LIFECYCLE,
   KB_TOOL_REJECTION,
+  KB_TOOL_STATUS_CHECK,
   type NativeToolInstaller,
+  type ToolStatusReport,
   type ToolCatalogue,
   type ToolCatalogueTool,
 } from '@kitbag/core-native';
 import {
   configureToolInstall,
+  configureToolUpdateCheck,
   getToolBreakerStore,
   getToolInstallStore,
+  getToolsStore,
+  getToolUpdateCheckStore,
 } from '@kitbag/core-state';
 import { act, createElement, type ReactElement, type ReactNode } from 'react';
 import {
@@ -22,19 +27,25 @@ import {
 } from 'react-test-renderer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { BUILT_TOOLS, IN_THIS_BUILD_TOOLS } from '../home/registry.ts';
 import {
   catalogueTool,
   installedManifest,
 } from './catalogueTool.test-helper.ts';
 import { TOOL_DOWNLOADS_TITLE, TURN_OFF } from './toolDownloadsText.ts';
 import {
+  BUILT_IN_LABEL,
   DOWNLOADED_LABEL,
   DOWNLOADS_OFF_NOTE,
   FAILED_CHECK,
+  IN_THIS_BUILD_HINT,
+  IN_THIS_BUILD_LABEL,
   NEEDS_UPDATE,
+  NEWER_KITBAG_BODY,
   PAUSED_BY_KITBAG,
   STOPPED,
   TO_DOWNLOAD_LABEL,
+  UPDATES_LABEL,
   WITHDRAWN,
 } from './toolsText.ts';
 
@@ -65,9 +76,11 @@ vi.mock('@kitbag/core-design', async (original) => {
   return {
     ...(await original<Record<string, unknown>>()),
     Button: host('Button'),
+    Card: host('Card'),
     EditGroup: host('EditGroup'),
     EditRow: host('EditRow'),
     EditValue: host('EditValue'),
+    Icon: host('Icon'),
     ListRow: host('ListRow'),
     ListSwitchRow: host('ListSwitchRow'),
     SectionHeader: host('SectionHeader'),
@@ -115,10 +128,23 @@ configureToolInstall({
   },
 });
 
+const checkStatus = vi.fn<() => Promise<ToolStatusReport>>();
+
+configureToolUpdateCheck({
+  downloads: () => native.downloads(),
+  checkStatus,
+  afterAccepted: () => Promise.resolve(),
+});
+
+const GITHUB_BUILD = true;
+const FDROID_BUILD = false;
 const onOpenOptIn = vi.fn<() => void>();
 let mounted: ReactTestRenderer | undefined;
 
-async function mount(downloads: KB_TOOL_DOWNLOADS): Promise<ReactTestInstance> {
+async function mount(
+  downloads: KB_TOOL_DOWNLOADS,
+  downloadsTools = GITHUB_BUILD,
+): Promise<ReactTestInstance> {
   native.downloads.mockResolvedValue(downloads);
   await act(async () => {
     mounted = create(
@@ -126,6 +152,7 @@ async function mount(downloads: KB_TOOL_DOWNLOADS): Promise<ReactTestInstance> {
         onBack: () => undefined,
         onOpenTool: () => undefined,
         onOpenOptIn,
+        downloadsTools,
       }),
     );
     await Promise.resolve();
@@ -167,6 +194,10 @@ async function settle(): Promise<void> {
   });
 }
 
+function currentKitbag(): ToolStatusReport {
+  return { outcome: KB_TOOL_STATUS_CHECK.unchanged, newerKitbag: null };
+}
+
 function catalogueOf(...tools: ToolCatalogueTool[]): ToolCatalogue {
   return {
     hostVersionName: '0.31.0',
@@ -192,6 +223,7 @@ beforeEach(() => {
     tools: [NOT_A_TOOL],
   });
   native.setDownloads.mockResolvedValue(undefined);
+  checkStatus.mockResolvedValue(currentKitbag());
 });
 
 afterEach(() => {
@@ -199,6 +231,7 @@ afterEach(() => {
     mounted?.unmount();
   });
   getToolInstallStore().setState({ catalogue: null, downloads: null });
+  getToolUpdateCheckStore().setState({ newerKitbag: null });
 });
 
 describe('Settings, Tools', () => {
@@ -249,6 +282,7 @@ describe('Settings, Tools', () => {
           onBack: () => undefined,
           onOpenTool: () => undefined,
           onOpenOptIn,
+          downloadsTools: true,
           removedToolId: 'not-a-tool',
         }),
       );
@@ -359,6 +393,7 @@ describe('Settings, Tools', () => {
           onBack: () => undefined,
           onOpenTool: () => undefined,
           onOpenOptIn,
+          downloadsTools: true,
           removedToolId: 'chords',
         }),
       );
@@ -453,5 +488,159 @@ describe('Settings, Tools', () => {
     expect(native.setDownloads).toHaveBeenCalledExactlyOnceWith(
       KB_TOOL_DOWNLOADS.off,
     );
+  });
+});
+
+type SwitchRowProps = Readonly<Record<string, unknown>>;
+
+function sectionLabels(root: ReactTestInstance): unknown[] {
+  return root
+    .findAll((n) => isHost(n, 'SectionHeader'))
+    .map((n) => n.props.label as unknown);
+}
+
+function switchRows(root: ReactTestInstance): SwitchRowProps[] {
+  return root
+    .findAll((n) => isHost(n, 'ListSwitchRow'))
+    .map((n) => {
+      const props = n.props as SwitchRowProps;
+      return {
+        title: props.title,
+        subtitle: props.subtitle,
+        value: props.value,
+      };
+    });
+}
+
+const IN_BUILD_IDS = IN_THIS_BUILD_TOOLS.map((tool) => tool.id);
+
+describe('Settings, Tools on the F-Droid build', () => {
+  beforeEach(() => {
+    getToolInstallStore().setState({
+      downloads: KB_TOOL_DOWNLOADS.on,
+      catalogue: catalogueOf(NOT_A_TOOL),
+    });
+  });
+
+  afterEach(() => {
+    getToolsStore().setState({ off: [] });
+  });
+
+  it('puts the Metronome under Built in and every other compiled tool under In this build, each with its summary (7f)', async () => {
+    getToolsStore().setState({ off: IN_BUILD_IDS });
+    const root = await mount(KB_TOOL_DOWNLOADS.on, FDROID_BUILD);
+    expect(sectionLabels(root)).toEqual([BUILT_IN_LABEL, IN_THIS_BUILD_LABEL]);
+    expect(switchRows(root)).toEqual([
+      { title: 'Metronome', subtitle: 'Core', value: true },
+      ...IN_THIS_BUILD_TOOLS.map((tool) => ({
+        title: tool.name,
+        subtitle: tool.summary,
+        value: false,
+      })),
+    ]);
+    expect(switchRows(root).find((row) => row.title === 'Tuner')).toEqual({
+      title: 'Tuner',
+      subtitle: 'Chromatic and instrument tuning',
+      value: false,
+    });
+    expect(rendered()).toContain(IN_THIS_BUILD_HINT);
+  });
+
+  it('shows no downloads, sizes or opt-in', async () => {
+    const root = await mount(KB_TOOL_DOWNLOADS.on, FDROID_BUILD);
+    expect(root.findAll((n) => isHost(n, 'ListRow'))).toHaveLength(0);
+    expect(root.findAll((n) => isHost(n, 'EditRow'))).toHaveLength(0);
+    expect(rendered()).not.toContain(TO_DOWNLOAD_LABEL);
+    expect(rendered()).not.toContain(DOWNLOADED_LABEL);
+    expect(rendered()).not.toContain(TOOL_DOWNLOADS_TITLE);
+    expect(native.catalogue).not.toHaveBeenCalled();
+  });
+
+  it('drops the starts-off hint once a compiled tool is on (7g)', async () => {
+    getToolsStore().setState({ off: IN_BUILD_IDS.slice(1) });
+    const root = await mount(KB_TOOL_DOWNLOADS.on, FDROID_BUILD);
+    expect(rendered()).not.toContain(IN_THIS_BUILD_HINT);
+    expect(switchRows(root)[1]?.value).toBe(true);
+  });
+
+  it('adds a compiled tool by switching it on', async () => {
+    getToolsStore().setState({ off: IN_BUILD_IDS });
+    const root = await mount(KB_TOOL_DOWNLOADS.on, FDROID_BUILD);
+    const [, tuner] = root.findAll((n) => isHost(n, 'ListSwitchRow'));
+    act(() => {
+      (tuner?.props.onValueChange as (on: boolean) => void)(true);
+    });
+    expect(getToolsStore().getState().off).not.toContain(IN_BUILD_IDS[0]);
+  });
+});
+
+describe('Settings, Tools on the GitHub build', () => {
+  it('lists every compiled tool under Built in and no In this build group', async () => {
+    const root = await mount(KB_TOOL_DOWNLOADS.on);
+    expect(sectionLabels(root)).not.toContain(IN_THIS_BUILD_LABEL);
+    expect(switchRows(root).map((row) => row.title)).toEqual(
+      BUILT_TOOLS.map((tool) => tool.name),
+    );
+    expect(downloadsRow(root).props.label).toBe(TOOL_DOWNLOADS_TITLE);
+  });
+});
+
+describe('Settings, Tools when a newer Kitbag is out (5b)', () => {
+  const NEWER_KITBAG = '0.32.0';
+  const NEWER_KITBAG_TITLE = 'Kitbag 0.32 is out';
+
+  beforeEach(() => {
+    checkStatus.mockResolvedValue({
+      outcome: KB_TOOL_STATUS_CHECK.unchanged,
+      newerKitbag: NEWER_KITBAG,
+    });
+  });
+
+  it('checks when Settings, Tools gains focus on the GitHub build, and not on F-Droid', async () => {
+    await mount(KB_TOOL_DOWNLOADS.on);
+    await settle();
+    expect(checkStatus).toHaveBeenCalledOnce();
+
+    act(() => {
+      mounted?.unmount();
+    });
+    checkStatus.mockClear();
+    await mount(KB_TOOL_DOWNLOADS.on, FDROID_BUILD);
+    await settle();
+    expect(checkStatus).not.toHaveBeenCalled();
+  });
+
+  it('says so above Built in, naming the release by major and minor', async () => {
+    const root = await mount(KB_TOOL_DOWNLOADS.on);
+    await settle();
+    expect(sectionLabels(root).slice(0, 2)).toEqual([
+      UPDATES_LABEL,
+      BUILT_IN_LABEL,
+    ]);
+    expect(rendered()).toContain(NEWER_KITBAG_TITLE);
+    expect(rendered()).toContain(NEWER_KITBAG_BODY);
+    expect(rendered()).not.toContain(NEWER_KITBAG);
+  });
+
+  it('says nothing when this Kitbag is current', async () => {
+    checkStatus.mockResolvedValue(currentKitbag());
+    const root = await mount(KB_TOOL_DOWNLOADS.on);
+    await settle();
+    expect(sectionLabels(root)).not.toContain(UPDATES_LABEL);
+    expect(rendered()).not.toContain(NEWER_KITBAG_BODY);
+  });
+
+  it('says nothing while Tool downloads are off (7c)', async () => {
+    const root = await mount(KB_TOOL_DOWNLOADS.off);
+    await settle();
+    expect(sectionLabels(root)).not.toContain(UPDATES_LABEL);
+    expect(rendered()).not.toContain(NEWER_KITBAG_TITLE);
+  });
+
+  it('says nothing on the F-Droid build', async () => {
+    getToolUpdateCheckStore().setState({ newerKitbag: NEWER_KITBAG });
+    const root = await mount(KB_TOOL_DOWNLOADS.on, FDROID_BUILD);
+    expect(sectionLabels(root)).not.toContain(UPDATES_LABEL);
+    expect(rendered()).not.toContain(NEWER_KITBAG_TITLE);
   });
 });

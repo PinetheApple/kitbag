@@ -24,7 +24,7 @@
   "routePrefix": "/t/",
   "hostApi": {
     "major": 1,
-    "minor": 4
+    "minor": 5
   },
   "release": {
     "host": "github.com",
@@ -103,7 +103,9 @@
     "summaryMax": 80,
     "changelogMax": 500,
     "labelMax": 40,
-    "inflatedMaxBytes": 67108864
+    "inflatedMaxBytes": 67108864,
+    "indexMaxBytes": 131072,
+    "indexSigMaxBytes": 72
   },
   "keys": {
     "testPrefix": "test-",

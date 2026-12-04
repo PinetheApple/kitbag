@@ -10,7 +10,9 @@ import {
 } from '@kitbag/core-native';
 import type { ToneInstrument } from '@kitbag/core-plugin-api';
 
-export const DEFAULT_INSTRUMENT: Timbre = KB_TONE_TIMBRE.KB_TONE_TIMBRE_PIANO;
+export function defaultInstrument(): Timbre {
+  return KB_TONE_TIMBRE.KB_TONE_TIMBRE_PIANO;
+}
 
 function isTimbre(value: number): value is Timbre {
   return (
@@ -23,23 +25,39 @@ const describe = (id: Timbre): ToneInstrument => ({
   name: KB_TONE_TIMBRE_NAMES[id],
   fadesToHold: KB_TONE_TIMBRE_HOLDS_QUIETLY[id],
 });
-const DEFAULT_ENTRY = describe(DEFAULT_INSTRUMENT);
 
-export const INSTRUMENTS: readonly ToneInstrument[] =
-  KB_TONE_PICKER_TIMBRES.map((id) =>
-    id === DEFAULT_INSTRUMENT ? DEFAULT_ENTRY : describe(id),
-  );
+interface Catalogue {
+  readonly fallback: ToneInstrument;
+  readonly list: readonly ToneInstrument[];
+}
+
+let built: Catalogue | undefined;
+
+function catalogue(): Catalogue {
+  if (built === undefined) {
+    const fallback = describe(defaultInstrument());
+    const list = KB_TONE_PICKER_TIMBRES.map((id) =>
+      id === fallback.id ? fallback : describe(id),
+    );
+    built = { fallback, list };
+  }
+  return built;
+}
+
+export function instruments(): readonly ToneInstrument[] {
+  return catalogue().list;
+}
 
 export function instrumentForTimbre(
   timbre: number,
 ): ToneInstrument | undefined {
   if (!isTimbre(timbre)) return undefined;
   const successor = KB_TONE_TIMBRE_SUCCESSORS[timbre];
-  return INSTRUMENTS.find((instrument) => instrument.id === successor);
+  return instruments().find((instrument) => instrument.id === successor);
 }
 
 export function instrumentOf(id: number): ToneInstrument {
-  return instrumentForTimbre(id) ?? DEFAULT_ENTRY;
+  return instrumentForTimbre(id) ?? catalogue().fallback;
 }
 
 export function isSampled(id: number): boolean {

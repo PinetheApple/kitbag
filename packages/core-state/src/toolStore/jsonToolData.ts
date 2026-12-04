@@ -1,6 +1,5 @@
-import type { ToolData } from '@kitbag/core-db';
-
-import type { ScopedJson, ScopedToolData } from './persistedToolStore.ts';
+import type { ToolData as StoredToolData } from '@kitbag/core-db';
+import type { Json, ToolData } from '@kitbag/core-plugin-api';
 
 export function parseStoredJson(text: string): unknown {
   try {
@@ -10,9 +9,9 @@ export function parseStoredJson(text: string): unknown {
   }
 }
 
-export function jsonToolData(data: ToolData): ScopedToolData {
+export function jsonToolData(data: StoredToolData): ToolData {
   return {
-    get: async <T extends ScopedJson>(key: string): Promise<T | null> => {
+    get: async <T extends Json>(key: string): Promise<T | null> => {
       const text = await data.get(key);
       return text === null ? null : (parseStoredJson(text) as T | null);
     },

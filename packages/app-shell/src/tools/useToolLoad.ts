@@ -4,10 +4,12 @@ import {
   type ToolLoadError,
   type ToolLoadResult,
 } from '@kitbag/core-native';
-import type { ToolHost } from '@kitbag/core-plugin-api';
 import { getToolBreakerStore } from '@kitbag/core-state';
 import { useEffect, useState } from 'react';
 
+import type { CompiledTools } from '@/compiledTools';
+
+import { downloadedToolHost } from './compiledToolsContext.ts';
 import { hostModule } from './hostModules.ts';
 
 interface Loaded {
@@ -23,12 +25,13 @@ function recordCrash(error: ToolLoadError): void {
 export function useToolLoad(
   id: string,
   installed: boolean,
-  host: ToolHost,
+  tools: CompiledTools,
 ): ToolLoadResult | undefined {
   const [loaded, setLoaded] = useState<Loaded>();
   useEffect(() => {
     if (!installed) return undefined;
     let live = true;
+    const host = downloadedToolHost(tools, id);
     void loadTool(id, { host, modules: hostModule, onCrash: recordCrash }).then(
       (result) => {
         if (live) setLoaded({ id, result });
@@ -38,6 +41,6 @@ export function useToolLoad(
     return () => {
       live = false;
     };
-  }, [id, installed, host]);
+  }, [id, installed, tools]);
   return loaded?.id === id ? loaded.result : undefined;
 }

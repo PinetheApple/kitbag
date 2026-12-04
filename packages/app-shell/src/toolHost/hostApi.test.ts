@@ -6,17 +6,19 @@ const OLDEST_MINOR = 0;
 const LISTENING_MINOR = 1;
 const METRONOME_MINOR = 2;
 const TONE_MINOR = 3;
-const INSTRUMENT_MINOR = 4;
+const TOOL_DATA_MINOR = 4;
+const INSTRUMENT_MINOR = 5;
 const PUBLISHED_MINORS = [
   OLDEST_MINOR,
   LISTENING_MINOR,
   METRONOME_MINOR,
   TONE_MINOR,
+  TOOL_DATA_MINOR,
   INSTRUMENT_MINOR,
 ];
 
 describe('host API', () => {
-  it('is 1.4, the shared tone instrument', () => {
+  it('is 1.5, the shared tone instrument', () => {
     expect(HOST_API).toEqual({ major: 1, minor: INSTRUMENT_MINOR });
   });
 
