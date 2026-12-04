@@ -1,9 +1,20 @@
 // react-test-renderer is deprecated, but it alone exposes host props with no DOM.
 /* eslint-disable @typescript-eslint/no-deprecated */
-import { MenuOpenTint, RowMore, ThemeProvider } from '@kitbag/core-design';
+import {
+  libraryList,
+  libraryMix,
+  ThemeProvider,
+  themes,
+  withAlpha,
+} from '@kitbag/core-design';
 import type { PracticeSessionListing } from '@kitbag/core-db';
 import { act, type ReactNode } from 'react';
-import { create, type ReactTestRenderer } from 'react-test-renderer';
+import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  create,
+  type ReactTestInstance,
+  type ReactTestRenderer,
+} from 'react-test-renderer';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('react-native', async (original) => ({
@@ -23,7 +34,27 @@ vi.mock('@kitbag/core-design', async (original) => ({
 const { SessionRow } = await import('./SessionRow.tsx');
 
 const TITLE = 'Morning scales';
+const MORE_LABEL = `Actions for ${TITLE}`;
 const SESSION = { uuid: 's-1' } as unknown as PracticeSessionListing;
+
+const ROW_TINT = withAlpha(themes.dark.color.text, libraryMix.selectedRow);
+
+function moreButton(tree: ReactTestRenderer): ReactTestInstance {
+  return tree.root.find(
+    (node) =>
+      node.type === ('Pressable' as never) &&
+      node.props.accessibilityLabel === MORE_LABEL,
+  );
+}
+
+function tints(tree: ReactTestRenderer): ReactTestInstance[] {
+  return tree.root.findAll(
+    (node) =>
+      node.type === ('View' as never) &&
+      StyleSheet.flatten(node.props.style as StyleProp<ViewStyle>)
+        ?.backgroundColor === ROW_TINT,
+  );
+}
 
 function render(selected: boolean, onActions = vi.fn()): ReactTestRenderer {
   let tree: ReactTestRenderer | undefined;
@@ -48,17 +79,20 @@ function render(selected: boolean, onActions = vi.fn()): ReactTestRenderer {
 }
 
 describe('a practice history session row', () => {
-  it('opens its actions sheet from the shared actions button', () => {
+  it('invokes the row actions handler from the shared actions button', () => {
     const onActions = vi.fn();
-    const more = render(false, onActions).root.findByType(RowMore);
-    expect(more.props.subject).toBe(TITLE);
+    const more = moreButton(render(false, onActions));
+    expect(more.props.android_ripple).toEqual(
+      expect.objectContaining({ radius: libraryList.moreWidth / 2 }),
+    );
     act(() => {
       (more.props.onPress as () => void)();
     });
     expect(onActions).toHaveBeenCalledWith(SESSION);
   });
 
-  it('wears the shared row tint while its sheet is open', () => {
-    expect(render(true).root.findByType(MenuOpenTint).props.visible).toBe(true);
+  it('wears the shared row tint only while its sheet is open', () => {
+    expect(tints(render(false))).toHaveLength(0);
+    expect(tints(render(true))).toHaveLength(1);
   });
 });

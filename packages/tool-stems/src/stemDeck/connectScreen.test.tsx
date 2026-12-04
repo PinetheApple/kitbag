@@ -212,7 +212,7 @@ describe('connecting', () => {
     expect(native.forget).toHaveBeenCalledWith(ORIGIN);
   });
 
-  it('opens a recent server sheet from the shared actions button and tints the row', async () => {
+  it('opens a recent server sheet from the shared actions button and tints the row while it is open', async () => {
     const { native } = resetStemDeck();
     const now = Date.now();
     native.knownServers.mockResolvedValue([
@@ -233,6 +233,8 @@ describe('connecting', () => {
     await screen.press('Actions for 192.168.1.50:8443');
     expect(screen.has('Forget')).toBe(true);
     expect(tints(screen)).toHaveLength(1);
+    await screen.press('Cancel');
+    expect(tints(screen)).toHaveLength(0);
   });
 });
 
