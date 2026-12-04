@@ -2,6 +2,7 @@ import type { ToolDrone, ToolPlugin } from '@kitbag/core-plugin-api';
 import { polyRatioLabel } from '@kitbag/core-state';
 import { countInLabel, useCustomSoundViews } from '@kitbag/tool-metronome';
 
+import { TOOL_ID } from '@/home/toolRoutes';
 import { listening } from '@/listening/listening';
 import { attachDrone } from '@/toolHost/droneSlot';
 import { hostFor, type ScopedToolHost } from '@/toolHost/hostFor';
@@ -49,10 +50,14 @@ function hostOf(toolId: string): CompiledToolHost {
 function providesDrone(
   plugin: ToolPlugin,
 ): plugin is ToolPlugin & { readonly drone: ToolDrone } {
-  return 'drone' in plugin && plugin.drone !== undefined;
+  return (
+    plugin.id === TOOL_ID.drone &&
+    'drone' in plugin &&
+    plugin.drone !== undefined
+  );
 }
 
-function registered([id, register]: AnyRegistration): ToolPlugin {
+function registerPlugin([id, register]: AnyRegistration): ToolPlugin {
   const plugin = register(hostOf(id));
   return providesDrone(plugin) ? withProvidedDrone(plugin) : plugin;
 }
@@ -65,7 +70,7 @@ export function assembleCompiledTools<T extends Registrations<T>>(
   ).flatMap(([key, registration]) =>
     registration === undefined
       ? []
-      : [[key, registered(registration)] as const],
+      : [[key, registerPlugin(registration)] as const],
   );
   const plugins = Object.fromEntries(entries) as CompiledPlugins<T>;
   // Consumers call each plugin's hooks over this list every render, so it must stay fixed per build.

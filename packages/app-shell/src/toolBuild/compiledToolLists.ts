@@ -40,8 +40,6 @@ export interface GeneratedFile {
   readonly content: string;
 }
 
-type Variant = 'all' | 'github';
-
 function camelKey(dir: string): string {
   return dir
     .slice(TOOL_PREFIX.length)
@@ -90,13 +88,77 @@ export function compiledToolPackages(
     });
 }
 
-function inVariant(tool: CompiledToolPackage, variant: Variant): boolean {
-  return variant === 'all' || !tool.downloadable;
-}
-
-function optional(tool: CompiledToolPackage): string {
+function optionalMark(tool: CompiledToolPackage): string {
   return tool.downloadable ? '?' : '';
 }
+
+function registerName(tool: CompiledToolPackage): string {
+  return `register${pascal(tool.key)}`;
+}
+
+function registrationShape(tools: readonly CompiledToolPackage[]): string[] {
+  return [
+    'export type CompiledRegistrations = Readonly<{',
+    ...tools.map(
+      (tool) =>
+        `  ${tool.key}${optionalMark(tool)}: CompiledRegistration<typeof ${registerName(tool)}>;`,
+    ),
+    '}>;',
+  ];
+}
+
+function manifestShape(tools: readonly CompiledToolPackage[]): string[] {
+  return [
+    '',
+    'export type ToolManifests = Readonly<{',
+    ...tools.map(
+      (tool) => `  ${tool.key}${optionalMark(tool)}: typeof ${tool.key};`,
+    ),
+    '}>;',
+  ];
+}
+
+interface ListVariant {
+  readonly infix: string;
+  readonly includes: (tool: CompiledToolPackage) => boolean;
+  readonly toolsPreamble: (
+    registering: readonly CompiledToolPackage[],
+  ) => string[];
+  readonly toolsTrailer: readonly string[];
+  readonly manifestsPreamble: (
+    listed: readonly CompiledToolPackage[],
+  ) => string[];
+}
+
+const VARIANTS: readonly ListVariant[] = [
+  {
+    infix: '',
+    includes: () => true,
+    toolsPreamble: (registering) => [
+      'import {',
+      '  assembleCompiledTools,',
+      '  type CompiledRegistration,',
+      `} from '${ASSEMBLY_MODULE}';`,
+      '',
+      ...registrationShape(registering),
+    ],
+    toolsTrailer: ['', 'export type CompiledTools = typeof compiledTools;'],
+    manifestsPreamble: manifestShape,
+  },
+  {
+    infix: VARIANT_INFIX.github,
+    includes: (tool) => !tool.downloadable,
+    toolsPreamble: () => [
+      `import type { CompiledRegistrations } from './${TOOLS_FILE}${TS}';`,
+      `import { assembleCompiledTools } from '${ASSEMBLY_MODULE}';`,
+    ],
+    toolsTrailer: [],
+    manifestsPreamble: () => [
+      '',
+      `import type { ToolManifests } from './${MANIFESTS_FILE}${TS}';`,
+    ],
+  },
+];
 
 function lines(parts: readonly string[]): string {
   return parts.map((part) => `${part}\n`).join('');
@@ -108,88 +170,41 @@ function manifestImport(tool: CompiledToolPackage, alias: string): string {
 
 function compiledToolsSource(
   tools: readonly CompiledToolPackage[],
-  variant: Variant,
+  variant: ListVariant,
 ): string {
   const registering = tools.filter((tool) => tool.registers);
-  const missing = registering.filter((tool) => !tool.hasManifest);
-  if (missing.length > 0)
-    throw new BuildError(
-      `${missing.map((tool) => tool.name).join(', ')} registers without a ${MANIFEST_ENTRY}`,
-    );
-  const included = registering.filter((tool) => inVariant(tool, variant));
-  const imports = included.flatMap((tool) => [
-    `import { register as register${pascal(tool.key)} } from '${tool.name}';`,
-    manifestImport(tool, `${tool.key}Manifest`),
-  ]);
-  const entries = included.map(
-    (tool) =>
-      `  ${tool.key}: [${tool.key}Manifest.id, register${pascal(tool.key)}],`,
-  );
-  const shape = registering.map(
-    (tool) =>
-      `  ${tool.key}${optional(tool)}: CompiledRegistration<typeof register${pascal(tool.key)}>;`,
-  );
-  const assembly =
-    variant === 'all'
-      ? [
-          'import {',
-          '  assembleCompiledTools,',
-          '  type CompiledRegistration,',
-          `} from '${ASSEMBLY_MODULE}';`,
-          '',
-          'export type CompiledRegistrations = Readonly<{',
-          ...shape,
-          '}>;',
-        ]
-      : [
-          `import type { CompiledRegistrations } from './${TOOLS_FILE}${TS}';`,
-          `import { assembleCompiledTools } from '${ASSEMBLY_MODULE}';`,
-        ];
-  const typeExport =
-    variant === 'all'
-      ? ['', 'export type CompiledTools = typeof compiledTools;']
-      : [];
+  const included = registering.filter(variant.includes);
   return lines([
     HEADER,
-    ...imports,
+    ...included.flatMap((tool) => [
+      `import { register as ${registerName(tool)} } from '${tool.name}';`,
+      manifestImport(tool, `${tool.key}Manifest`),
+    ]),
     '',
-    ...assembly,
+    ...variant.toolsPreamble(registering),
     '',
     'const registrations: CompiledRegistrations = {',
-    ...entries,
+    ...included.map(
+      (tool) =>
+        `  ${tool.key}: [${tool.key}Manifest.id, ${registerName(tool)}],`,
+    ),
     '};',
     '',
     'export const compiledTools = assembleCompiledTools(registrations);',
-    ...typeExport,
+    ...variant.toolsTrailer,
   ]);
 }
 
 function toolManifestsSource(
   tools: readonly CompiledToolPackage[],
-  variant: Variant,
+  variant: ListVariant,
 ): string {
   const listed = tools.filter((tool) => tool.hasManifest);
-  const included = listed.filter((tool) => inVariant(tool, variant));
-  const shape =
-    variant === 'all'
-      ? [
-          '',
-          'export type ToolManifests = Readonly<{',
-          ...listed.map(
-            (tool) => `  ${tool.key}${optional(tool)}: typeof ${tool.key};`,
-          ),
-          '}>;',
-        ]
-      : [];
-  const typeImport =
-    variant === 'all'
-      ? []
-      : ['', `import type { ToolManifests } from './${MANIFESTS_FILE}${TS}';`];
+  const included = listed.filter(variant.includes);
   return lines([
     HEADER,
     ...included.map((tool) => manifestImport(tool, tool.key)),
-    ...typeImport,
-    ...shape,
+    ...variant.manifestsPreamble(listed),
     '',
     'export const TOOL_MANIFESTS: ToolManifests = {',
     ...included.map((tool) => `  ${tool.key},`),
@@ -197,9 +212,12 @@ function toolManifestsSource(
   ]);
 }
 
-function variantFile(srcDir: string, base: string, variant: Variant): string {
-  const infix = variant === 'all' ? '' : VARIANT_INFIX.github;
-  return path.join(srcDir, `${base}${infix}${TS}`);
+function assertManifests(tools: readonly CompiledToolPackage[]): void {
+  const missing = tools.filter((tool) => tool.registers && !tool.hasManifest);
+  if (missing.length > 0)
+    throw new BuildError(
+      `${missing.map((tool) => tool.name).join(', ')} registers without a ${MANIFEST_ENTRY}`,
+    );
 }
 
 export function compiledToolOutputs(
@@ -207,13 +225,16 @@ export function compiledToolOutputs(
   srcDir: string,
 ): GeneratedFile[] {
   const tools = compiledToolPackages(packagesDir);
-  return (['all', 'github'] as const).flatMap((variant) => [
+  assertManifests(tools);
+  const fileOf = (base: string, variant: ListVariant) =>
+    path.join(srcDir, `${base}${variant.infix}${TS}`);
+  return VARIANTS.flatMap((variant) => [
     {
-      file: variantFile(srcDir, TOOLS_FILE, variant),
+      file: fileOf(TOOLS_FILE, variant),
       content: compiledToolsSource(tools, variant),
     },
     {
-      file: variantFile(srcDir, MANIFESTS_FILE, variant),
+      file: fileOf(MANIFESTS_FILE, variant),
       content: toolManifestsSource(tools, variant),
     },
   ]);

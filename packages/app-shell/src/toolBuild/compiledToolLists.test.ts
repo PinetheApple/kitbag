@@ -40,7 +40,7 @@ const FIXTURES: readonly FixturePackage[] = [
     manifest: true,
   },
   { dir: 'tool-delta', manifest: true },
-  { dir: 'tool-metro' },
+  { dir: 'tool-no-entries' },
   { dir: 'core-epsilon', registers: true, manifest: true },
 ];
 
@@ -127,6 +127,8 @@ describe('compiled tool lists', () => {
 });
 
 describe('the committed tool lists', () => {
+  const downloadable = downloadablePackages(PACKAGES);
+
   it('match what the tool packages generate', () => {
     for (const { file, content } of compiledToolOutputs(PACKAGES, SRC))
       expect(readFileSync(file, 'utf8'), file).toBe(content);
@@ -135,7 +137,7 @@ describe('the committed tool lists', () => {
   it.each(GITHUB_FILES)('keep every downloadable tool out of %s', (name) => {
     const leaked = importedTools(
       readFileSync(path.join(SRC, name), 'utf8'),
-    ).filter((dir) => downloadablePackages(PACKAGES).includes(dir));
+    ).filter((dir) => downloadable.includes(dir));
     expect(leaked).toEqual([]);
   });
 });

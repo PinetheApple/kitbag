@@ -130,6 +130,8 @@ jobs:
         run: pnpm --filter @kitbag/core-native generate:check
       - name: Generated Tailwind theme is not stale (§13.8.1)
         run: pnpm --filter @kitbag/core-design generate:check
+      - name: Generated tool rules and compiled tool lists are not stale (§9.2)
+        run: pnpm --filter @kitbag/app-shell generate:check
       - name: Tests — unit suites + the lint eval harness (§13.6)
         run: pnpm -w test
       - name: Web bundle — exports, no native-only modules (#70)
