@@ -15,6 +15,7 @@ import {
   DELETED_FOREVER,
   REMOVE,
   REMOVE_AND_DELETE,
+  REMOVE_ANYWAY,
   removeBody,
 } from './toolPageText.ts';
 
@@ -33,6 +34,7 @@ vi.mock('@kitbag/core-design', async (original) => {
     EditCheckRow: host('EditCheckRow'),
     EditGroup: host('EditGroup'),
     EditValue: host('EditValue'),
+    Card: host('Card'),
     Sheet: (props: Props) =>
       props.visible === true ? h('Sheet', props, props.children) : null,
     createThemedStyles: () => () => ({}),
@@ -50,7 +52,11 @@ const onConfirm = vi.fn<(deleteData: boolean) => void>();
 const onCancel = vi.fn<() => void>();
 let mounted: ReactTestRenderer | undefined;
 
-function mount(data: ToolDataUsage, hasTile = true): ReactTestInstance {
+function mount(
+  data: ToolDataUsage,
+  hasTile = true,
+  dependents: readonly string[] = [],
+): ReactTestInstance {
   act(() => {
     mounted = create(
       createElement(RemoveToolDialog, {
@@ -58,6 +64,7 @@ function mount(data: ToolDataUsage, hasTile = true): ReactTestInstance {
         name: 'Practice recorder',
         data,
         hasTile,
+        dependents,
         onConfirm,
         onCancel,
       }),
@@ -138,5 +145,58 @@ describe('remove dialog', () => {
     });
     expect(onCancel).toHaveBeenCalledOnce();
     expect(onConfirm).not.toHaveBeenCalled();
+  });
+});
+
+describe('removing a tool other installed tools need', () => {
+  function warningCards(root: ReactTestInstance): ReactTestInstance[] {
+    return root.findAll(
+      (n) => isHost(n, 'Card') && n.props.emphasis === 'warning',
+    );
+  }
+
+  it('shows no warning and the plain Remove when nothing needs it', () => {
+    const root = mount(KEPT);
+    expect(warningCards(root)).toHaveLength(0);
+    expect(
+      root.findAll((n) => isHost(n, 'Button') && n.props.label === REMOVE),
+    ).toHaveLength(1);
+  });
+
+  it('names the one tool that stops opening and asks to remove anyway (A)', () => {
+    const root = mount(KEPT, true, ['Intonation trainer']);
+    expect(JSON.stringify(warningCards(root)[0]?.props.children)).toContain(
+      'Intonation trainer needs Practice recorder. It won’t open until Practice recorder is back.',
+    );
+    expect(rendered()).toContain(removeBody(KEPT.items, false, true));
+    act(() => {
+      (button(root, REMOVE_ANYWAY).props.onPress as () => void)();
+    });
+    expect(onConfirm).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
+  it('names both tools with need and They (B)', () => {
+    const root = mount(KEPT, true, ['Intonation trainer', 'Ear trainer']);
+    expect(warningCards(root)).toHaveLength(1);
+    expect(rendered()).toContain(
+      'Intonation trainer and Ear trainer need Practice recorder. They won’t open until Practice recorder is back.',
+    );
+    expect(button(root, REMOVE_ANYWAY)).toBeDefined();
+  });
+
+  it('lists three tools with the shared join', () => {
+    mount(KEPT, true, ['Intonation trainer', 'Ear trainer', 'Chord finder']);
+    expect(rendered()).toContain(
+      'Intonation trainer, Ear trainer, and Chord finder need Practice recorder.',
+    );
+  });
+
+  it('still says Remove and delete once the box is ticked', () => {
+    const root = mount(KEPT, true, ['Intonation trainer']);
+    tick(root);
+    act(() => {
+      (button(root, REMOVE_AND_DELETE).props.onPress as () => void)();
+    });
+    expect(onConfirm).toHaveBeenCalledExactlyOnceWith(true);
   });
 });

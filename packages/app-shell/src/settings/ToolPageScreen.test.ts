@@ -49,6 +49,7 @@ import {
   OPEN_NOW,
   REMOVE,
   REMOVE_AND_DELETE,
+  REMOVE_ANYWAY,
   removeBody,
   VERSION_LABEL,
 } from './toolPageText.ts';
@@ -279,6 +280,45 @@ describe('removing from the tool page', () => {
     );
     expect(clear).not.toHaveBeenCalled();
     expect(root.findAll((n) => isHost(n, 'Sheet'))).toHaveLength(0);
+  });
+});
+
+describe('removing a tool another installed tool needs', () => {
+  const TRAINER = catalogueTool('intonation', {
+    name: 'Intonation trainer',
+    installedVersion: '1.0.0',
+    installedManifest: installedManifest({
+      name: 'Intonation trainer',
+      requires: [ID],
+    }),
+  });
+
+  it('warns and asks to remove anyway before native remove runs', async () => {
+    const root = await mount(INSTALLED, [TRAINER]);
+    await press(button(root, REMOVE));
+    const sheet = root.find((n) => isHost(n, 'Sheet'));
+    expect(
+      JSON.stringify(sheet.findByProps({ emphasis: 'warning' }).props.children),
+    ).toContain(
+      'Intonation trainer needs Practice recorder. It won’t open until Practice recorder is back.',
+    );
+    expect(native.remove).not.toHaveBeenCalled();
+    await press(
+      sheet.find((n) => isHost(n, 'Button') && n.props.label === REMOVE_ANYWAY),
+    );
+    expect(native.remove).toHaveBeenCalledExactlyOnceWith(ID);
+    expect(onRemoved).toHaveBeenCalledExactlyOnceWith(ID);
+  });
+
+  it('leaves the dependent installed when cancelled', async () => {
+    const root = await mount(INSTALLED, [TRAINER]);
+    await press(button(root, REMOVE));
+    await press(
+      root
+        .find((n) => isHost(n, 'Sheet'))
+        .find((n) => isHost(n, 'Button') && n.props.label === CANCEL),
+    );
+    expect(native.remove).not.toHaveBeenCalled();
   });
 });
 

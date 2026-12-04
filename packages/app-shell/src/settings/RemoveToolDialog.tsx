@@ -1,5 +1,7 @@
 import {
+  bodyLineHeight,
   Button,
+  Card,
   createThemedStyles,
   EditCheckRow,
   EditGroup,
@@ -23,10 +25,11 @@ import {
   DELETED_FOREVER,
   deleteDataBody,
   deleteDataTitle,
-  REMOVE,
-  REMOVE_AND_DELETE,
+  dependentsWarning,
   removeBody,
+  removeLabel,
   removeTitle,
+  WARNING_LABEL,
 } from './toolPageText.ts';
 import { useToolScreenStyles } from './toolScreenStyles.ts';
 
@@ -37,13 +40,35 @@ const useStyles = createThemedStyles((theme) => ({
     color: theme.feedback.danger.ink,
     paddingHorizontal: toolsManager.introH,
   },
+  cardBody: {
+    ...textStyle(textRoles.fieldLabel),
+    lineHeight: textRoles.fieldLabel.size * bodyLineHeight,
+    color: theme.color.text2,
+  },
 }));
+
+function DependentsWarning({
+  name,
+  dependents,
+}: {
+  readonly name: string;
+  readonly dependents: readonly string[];
+}) {
+  const own = useStyles();
+  if (dependents.length === 0) return null;
+  return (
+    <Card emphasis="warning" statusIcon="warning" statusLabel={WARNING_LABEL}>
+      <Text style={own.cardBody}>{dependentsWarning(name, dependents)}</Text>
+    </Card>
+  );
+}
 
 export interface RemoveToolDialogProps {
   readonly visible: boolean;
   readonly name: string;
   readonly data: ToolDataUsage;
   readonly hasTile: boolean;
+  readonly dependents: readonly string[];
   readonly onConfirm: (deleteData: boolean) => void;
   readonly onCancel: () => void;
 }
@@ -53,6 +78,7 @@ export function RemoveToolDialog({
   name,
   data,
   hasTile,
+  dependents,
   onConfirm,
   onCancel,
 }: RemoveToolDialogProps) {
@@ -79,6 +105,7 @@ export function RemoveToolDialog({
       bottomInset={insets.bottom}
       onDismiss={onCancel}
     >
+      <DependentsWarning name={name} dependents={dependents} />
       <Text style={styles.body}>
         {removeBody(data.items, deletingData, hasTile)}
       </Text>
@@ -100,7 +127,7 @@ export function RemoveToolDialog({
           fill
           size="sheet"
           variant="destructive"
-          label={deletingData ? REMOVE_AND_DELETE : REMOVE}
+          label={removeLabel(deletingData, dependents.length > 0)}
           onPress={confirm}
         />
       </View>

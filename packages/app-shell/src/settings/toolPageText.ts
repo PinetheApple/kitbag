@@ -65,6 +65,8 @@ export const OPEN_NOW = 'Open now';
 export const DONE = 'Done';
 export const REMOVE = 'Remove';
 export const REMOVE_AND_DELETE = 'Remove and delete';
+export const REMOVE_ANYWAY = 'Remove anyway';
+export const WARNING_LABEL = 'Warning';
 export const ALSO_DELETE_DATA = 'Also delete its data';
 
 const PAIR = 2;
@@ -271,6 +273,19 @@ export function removeBody(
   const removed = `${clauses(parts)}.`;
   if (items === 0 || deleting) return removed;
   return `${removed} Your ${itemCount(items)} ${one ? 'stays' : 'stay'}, so installing it again brings ${one ? 'it' : 'them'} back.`;
+}
+
+export function dependentsWarning(
+  name: string,
+  dependents: readonly string[],
+): string {
+  const one = dependents.length === 1;
+  return `${clauses(dependents)} ${one ? 'needs' : 'need'} ${name}. ${one ? 'It' : 'They'} won’t open until ${name} is back.`;
+}
+
+export function removeLabel(deletingData: boolean, needed: boolean): string {
+  if (deletingData) return REMOVE_AND_DELETE;
+  return needed ? REMOVE_ANYWAY : REMOVE;
 }
 
 export function deleteDataTitle(name: string): string {
