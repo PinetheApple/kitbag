@@ -23,6 +23,7 @@ const KIB = 1_024;
 const STATUS_MAX_KIB = 32;
 const INDEX_MAX_KIB = 128;
 const ES256_DER_SIGNATURE_MAX_BYTES = 72;
+const DAY_MS = 86_400_000;
 
 export const BUNDLE_RULES = {
   schemaVersion: 1,
@@ -73,6 +74,7 @@ export const BUNDLE_RULES = {
     version: 1,
     maxBytes: STATUS_MAX_KIB * KIB,
     sigMaxBytes: ES256_DER_SIGNATURE_MAX_BYTES,
+    issuedAheadMaxMs: DAY_MS,
     issuedAt: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$',
     fields: {
       schema: 'schema',

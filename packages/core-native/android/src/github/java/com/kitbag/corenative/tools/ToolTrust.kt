@@ -2,7 +2,6 @@ package com.kitbag.corenative.tools
 
 import com.kitbag.corenative.library.JsonStateFile
 import org.json.JSONObject
-import java.util.concurrent.TimeUnit
 
 internal interface ToolStatusStore {
   fun read(): SignedToolStatus?
@@ -78,7 +77,7 @@ internal class ToolTrust(
   @Synchronized
   fun accept(signed: SignedToolStatus): Boolean {
     val status = ToolStatusVerifier(rules, keys).verify(signed)
-    if (status.issuedAtMs > clock() + AHEAD_MAX_MS) {
+    if (status.issuedAtMs > clock() + rules.statusIssuedAheadMaxMs) {
       reject(ToolRejection.STATUS, "the tool status file is issued more than a day ahead of this device's clock")
     }
     if (status.issuedAtMs <= newest.issuedAtMs) return false
@@ -95,9 +94,5 @@ internal class ToolTrust(
       return null
     }
     return status.takeIf { it.issuedAtMs > baked.issuedAtMs }
-  }
-
-  private companion object {
-    val AHEAD_MAX_MS = TimeUnit.DAYS.toMillis(1)
   }
 }

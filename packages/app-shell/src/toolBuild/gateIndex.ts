@@ -8,10 +8,11 @@ import {
   checkNotTestKey,
   checkReleasePins,
   readKeys,
-  verifySigned,
+  verifyStatusSigned,
+  verifyToolSigned,
   type KeyTrust,
 } from './gateKeys.ts';
-import { readToolStatus } from './gateStatus.ts';
+import { checkIssuedAt, readToolStatus } from './gateStatus.ts';
 import {
   INDEX_FILE,
   INDEX_SIG_FILE,
@@ -23,12 +24,19 @@ import {
 import { Problems } from './problems.ts';
 import { kbtFiles, type HostRelease } from './toolSet.ts';
 
-export interface GateRequest {
-  readonly dir: string;
+const STATUS_SIG_MAX_BYTES = BUNDLE_RULES.statusSchema.sigMaxBytes;
+
+export interface StatusGateRequest {
   readonly keysFile: string;
   readonly statusFile: string;
-  readonly host: HostRelease;
+  readonly statusSigFile?: string | undefined;
   readonly release: boolean;
+  readonly nowMs?: number;
+}
+
+export interface GateRequest extends StatusGateRequest {
+  readonly dir: string;
+  readonly host: HostRelease;
 }
 
 function checkIndex(
@@ -79,11 +87,56 @@ function checkStrayKbts(
     problems.check(listed.has(asset), `${asset} is not in ${INDEX_FILE}`);
 }
 
-export function gateToolSet(request: GateRequest): string[] {
-  const problems = new Problems();
+function checkStatusSigned(
+  request: StatusGateRequest,
+  sigFile: string,
+  trust: KeyTrust,
+  problems: Problems,
+): void {
+  const { statusFile } = request;
+  if (
+    !problems.check(
+      existsSync(sigFile),
+      `${statusFile} has no signature ${sigFile}`,
+    )
+  )
+    return;
+  const signature = readFileSync(sigFile);
+  if (
+    !problems.check(
+      signature.length <= STATUS_SIG_MAX_BYTES,
+      `${sigFile} is larger than ${String(STATUS_SIG_MAX_BYTES)} bytes`,
+    )
+  )
+    return;
+  const keyId = trust.status.signerKeyId;
+  verifyStatusSigned(
+    { label: statusFile, bytes: readFileSync(statusFile), signature, keyId },
+    trust,
+    problems,
+  );
+  if (request.release) checkNotTestKey(statusFile, keyId, problems);
+}
+
+function statusTrust(request: StatusGateRequest, problems: Problems): KeyTrust {
   const keys = readKeys(request.keysFile, problems);
   if (request.release) checkReleasePins(keys, problems);
   const trust: KeyTrust = { keys, status: readToolStatus(request.statusFile) };
+  checkIssuedAt(trust.status, request.nowMs ?? Date.now(), problems);
+  if (request.statusSigFile !== undefined)
+    checkStatusSigned(request, request.statusSigFile, trust, problems);
+  return trust;
+}
+
+export function gateStatus(request: StatusGateRequest): string[] {
+  const problems = new Problems();
+  statusTrust(request, problems);
+  return problems.list;
+}
+
+export function gateToolSet(request: GateRequest): string[] {
+  const problems = new Problems();
+  const trust = statusTrust(request, problems);
   const indexPath = path.join(request.dir, INDEX_FILE);
   const sigPath = path.join(request.dir, INDEX_SIG_FILE);
   if (!existsSync(indexPath) || !existsSync(sigPath)) {
@@ -105,7 +158,7 @@ export function gateToolSet(request: GateRequest): string[] {
   );
   if (index === undefined) return problems.list;
   const { keyId } = index.signature;
-  verifySigned(
+  verifyToolSigned(
     { label: INDEX_FILE, bytes, signature: readFileSync(sigPath), keyId },
     trust,
     problems,
