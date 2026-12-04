@@ -1,0 +1,1 @@
+• After closing a sheet, one Back press now leaves the screen.
