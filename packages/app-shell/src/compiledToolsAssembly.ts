@@ -4,14 +4,16 @@ import { countInLabel, useCustomSoundViews } from '@kitbag/tool-metronome';
 
 import { TOOL_ID } from '@/home/toolRoutes';
 import { listening } from '@/listening/listening';
+import { useDroneAbsent } from '@/runtime/useTrainerDrone';
 import { attachDrone } from '@/toolHost/droneSlot';
 import { hostFor, type ScopedToolHost } from '@/toolHost/hostFor';
+import { screen } from '@/toolHost/screen';
 import { toolHost } from '@/toolHost/toolHost';
 import { withProvidedDrone } from '@/tools/providedDrone';
 
 const metronome = { countInLabel, polyRatioLabel, useCustomSoundViews };
 
-const shared = { ...toolHost, listening, metronome };
+const shared = { ...toolHost, listening, metronome, screen, useDroneAbsent };
 
 export type CompiledToolHost = ScopedToolHost<typeof shared> & {
   readonly drone?: ToolDrone;

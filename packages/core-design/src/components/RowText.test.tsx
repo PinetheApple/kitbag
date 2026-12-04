@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { ellipsisPaintSize } from '../oneLineFit.ts';
 import { rowLineHeight, textRoles } from '../roles.ts';
+import { themes } from '../theme.ts';
 import { ThemeProvider } from '../ThemeProvider.tsx';
 import { dataNodes } from './dataNodes.test-helper.ts';
 
@@ -71,6 +72,17 @@ describe('RowText', () => {
       ellipsisPaintSize(textRoles.rowSubtitle.size, 2),
     );
     expect(subtitle?.style?.fontSize).toBe(textRoles.rowSubtitle.size);
+  });
+
+  it('draws a toned subtitle in that tone’s ink', () => {
+    screen.fontScale = 1;
+    const markup = renderToStaticMarkup(
+      <ThemeProvider mode="dark">
+        <RowText title="Title" subtitle="Subtitle" subtitleTone="warning" />
+      </ThemeProvider>,
+    );
+    const [, subtitle] = dataNodes(markup);
+    expect(subtitle?.style?.color).toBe(themes.dark.feedback.warning.ink);
   });
 
   it('keeps the body line heights on the drawn text', () => {

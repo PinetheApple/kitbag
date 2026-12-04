@@ -2,30 +2,35 @@ import {
   bodyLineHeight,
   Button,
   createThemedStyles,
+  Icon,
   LinearProgress,
+  space,
   textRoles,
   textStyle,
+  toolsManager,
   TRY_AGAIN_LABEL,
 } from '@kitbag/core-design';
-import type { ToolJob } from '@kitbag/core-state';
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
 import { TURN_ON_DOWNLOADS } from './toolDownloadsText.ts';
-import { PAGE_DOCK, type PageDock } from './toolPageModel.ts';
+import { NEED_STATE, PAGE_DOCK, type ToolPageModel } from './toolPageModel.ts';
 import { formatBytesOf } from './bytes.ts';
 import { CANCEL } from './dataFolderText.ts';
 import {
   CHECKING,
   DONE,
-  DOWNLOADING,
+  downloadingLabel,
+  INSTALL,
   INSTALLING,
   installLabel,
+  installWithHint,
   OPEN_NOW,
   progressPercent,
   reinstallLabel,
   REMOVE,
   THEN_INSTALLING,
+  unavailableHint,
 } from './toolPageText.ts';
 import { useToolScreenStyles } from './toolScreenStyles.ts';
 
@@ -38,13 +43,19 @@ const useStyles = createThemedStyles((theme) => {
     progline: { flexDirection: 'row', justifyContent: 'space-between' },
     stage: { ...line, color: theme.color.text },
     detail: { ...line, color: theme.color.text2 },
+    warningLine: {
+      flexDirection: 'row',
+      gap: space.chipGap,
+      paddingHorizontal: toolsManager.introH,
+    },
+    warningText: { flex: 1, paddingHorizontal: 0 },
   };
 });
 
 export interface ToolInstallBarProps {
-  readonly dock: PageDock;
+  readonly model: ToolPageModel;
+  readonly name: string;
   readonly sizeBytes: number;
-  readonly job: ToolJob | undefined;
   readonly onInstall: () => void;
   readonly onOptIn: () => void;
   readonly onCancel: () => void;
@@ -77,19 +88,85 @@ function Progress({
   );
 }
 
+function DownloadProgress({
+  model,
+  onCancel,
+}: Pick<ToolInstallBarProps, 'model' | 'onCancel'>) {
+  const job = model.dockJob;
+  return (
+    <Progress
+      stage={downloadingLabel(model.requirement, job)}
+      detail={
+        job === undefined
+          ? ''
+          : formatBytesOf(job.receivedBytes, job.totalBytes)
+      }
+      percent={job === undefined ? null : progressPercent(job)}
+      onCancel={onCancel}
+    />
+  );
+}
+
+function InstallDock({
+  model,
+  name,
+  onInstall,
+}: Pick<ToolInstallBarProps, 'model' | 'name' | 'onInstall'>) {
+  const shared = useToolScreenStyles();
+  const { toInstall } = model;
+  return (
+    <>
+      <Button
+        size="sheet"
+        variant="primary"
+        icon="saveInto"
+        label={installLabel(model.installBytes, toInstall.length + 1)}
+        onPress={onInstall}
+      />
+      {toInstall.length === 0 ? null : (
+        <Text style={shared.hint}>{installWithHint(name, toInstall)}</Text>
+      )}
+    </>
+  );
+}
+
+function UnavailableDock({
+  model,
+  name,
+  onInstall,
+}: Pick<ToolInstallBarProps, 'model' | 'name' | 'onInstall'>) {
+  const styles = useStyles();
+  const shared = useToolScreenStyles();
+  const unavailable = model.needs
+    .filter((need) => need.state === NEED_STATE.unavailable)
+    .map((need) => need.name);
+  return (
+    <>
+      <Button
+        size="sheet"
+        variant="primary"
+        icon="saveInto"
+        label={INSTALL}
+        onPress={onInstall}
+        disabled
+      />
+      <View style={styles.warningLine}>
+        <Icon name="warning" size="chevron" color="amber" />
+        <Text style={[shared.hint, styles.warningText]}>
+          {unavailableHint(name, unavailable)}
+        </Text>
+      </View>
+    </>
+  );
+}
+
 function DockContent(props: ToolInstallBarProps): ReactNode {
-  const { job, onCancel } = props;
-  switch (props.dock) {
+  const { onCancel } = props;
+  switch (props.model.dock) {
     case PAGE_DOCK.install:
-      return (
-        <Button
-          size="sheet"
-          variant="primary"
-          icon="saveInto"
-          label={installLabel(props.sizeBytes)}
-          onPress={props.onInstall}
-        />
-      );
+      return <InstallDock {...props} />;
+    case PAGE_DOCK.unavailable:
+      return <UnavailableDock {...props} />;
     case PAGE_DOCK.optIn:
       return (
         <Button
@@ -100,18 +177,7 @@ function DockContent(props: ToolInstallBarProps): ReactNode {
         />
       );
     case PAGE_DOCK.downloading:
-      return (
-        <Progress
-          stage={DOWNLOADING}
-          detail={
-            job === undefined
-              ? ''
-              : formatBytesOf(job.receivedBytes, job.totalBytes)
-          }
-          percent={job === undefined ? null : progressPercent(job)}
-          onCancel={onCancel}
-        />
-      );
+      return <DownloadProgress model={props.model} onCancel={onCancel} />;
     case PAGE_DOCK.checking:
       return (
         <Progress

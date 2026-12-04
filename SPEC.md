@@ -1753,7 +1753,8 @@ the core renders and tools reuse), the metronome slice (`countInLabel`,
 commands, worklet reads and worklet detune write), the tuner's worklet reads
 (cents, measured and target note, can-hear), the shared A4 (read, hook and set),
 the shared tone instrument (read, hook, set and audition),
-its own data rows, navigation scoped to its routes,
+the screen frame (safe-area insets and back), whether the Drone is absent and
+the action that turns it on, its own data rows, navigation scoped to its routes,
 its bundle's assets, and the permissions and domain services its manifest names.
 
 `core-plugin-api` depends on nothing but types, `ToolHost`'s included, and owns

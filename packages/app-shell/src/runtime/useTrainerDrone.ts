@@ -1,6 +1,6 @@
-import type { DroneAbsence } from '@kitbag/core-plugin-api';
+import type { DroneAbsence, DroneAbsent } from '@kitbag/core-plugin-api';
 import { useTools } from '@kitbag/core-state';
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import { BUILT_TOOL_IDS, TOOL_ID } from '@/home/registry';
 import { useToolOn } from '@/home/toolsOn';
@@ -17,16 +17,29 @@ export interface TrainerDroneWiring {
   readonly onDroneAction: () => void;
 }
 
-export function useTrainerDrone(): TrainerDroneWiring {
-  const droneOn = useToolOn()(TOOL_ID.drone);
+function useTurnDroneOn(): () => void {
   const off = useTools((s) => s.off);
   const setOff = useTools((s) => s.setOff);
-  const onDroneAction = useCallback(() => {
+  return useCallback(() => {
     setOff(toolSwitchStep(off, TOOL_ID.drone, true).off);
   }, [off, setOff]);
+}
+
+export function useTrainerDrone(): TrainerDroneWiring {
+  const droneOn = useToolOn()(TOOL_ID.drone);
+  const onDroneAction = useTurnDroneOn();
   return {
     key: droneOn ? REMOUNT_ON_DRONE_SWITCH.on : REMOUNT_ON_DRONE_SWITCH.off,
     droneAbsence: DRONE_ABSENCE,
     onDroneAction,
   };
+}
+
+export function useDroneAbsent(): DroneAbsent | null {
+  const droneOn = useToolOn()(TOOL_ID.drone);
+  const onAction = useTurnDroneOn();
+  return useMemo(
+    () => (droneOn ? null : { absence: DRONE_ABSENCE, onAction }),
+    [droneOn, onAction],
+  );
 }
