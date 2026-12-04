@@ -7,7 +7,7 @@ import type {
 import type { SessionChooser } from '@kitbag/core-state';
 
 import { chooseSession } from './logic/chooseSession.ts';
-import { homeSubtext } from './logic/miniPlayer.ts';
+import { homeSubtext } from './logic/homeSubtext.ts';
 import { manifest } from './manifest.ts';
 import {
   PlayAlongMiniPlayer,
@@ -30,7 +30,7 @@ function usePlayAlongSubtext(): string {
   return homeSubtext(useLockedSubtext());
 }
 
-export const register: (host: ToolHost<unknown>) => SyncPlugin = () => {
+export function register(_host: ToolHost<unknown>): SyncPlugin {
   const { id, name, icon } = manifest;
   return {
     id,
@@ -44,4 +44,4 @@ export const register: (host: ToolHost<unknown>) => SyncPlugin = () => {
     useHomeSubtext: usePlayAlongSubtext,
     mediaSession: { choose: chooseSession },
   };
-};
+}

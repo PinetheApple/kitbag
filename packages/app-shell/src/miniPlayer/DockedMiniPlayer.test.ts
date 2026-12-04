@@ -12,6 +12,7 @@ const world = vi.hoisted(() => ({
   drawn: [] as [string, Props][],
   push: vi.fn<(href: string) => void>(),
   droneShown: false,
+  syncShown: true,
   tools: [] as readonly FakeTool[],
 }));
 
@@ -49,7 +50,7 @@ world.tools = [
     id: TOOL_ID.sync,
     miniPlayer: {
       Player: recorder('PlayAlongMiniPlayer'),
-      useShown: () => true,
+      useShown: () => world.syncShown,
     },
   },
   {
@@ -79,6 +80,7 @@ function render(songShown: boolean, off: string[] = []) {
 beforeEach(() => {
   vi.clearAllMocks();
   world.droneShown = false;
+  world.syncShown = true;
 });
 
 describe('the docked mini-player', () => {
@@ -108,6 +110,11 @@ describe('the docked mini-player', () => {
     expect(name).toBe('DroneMiniPlayer');
     (props.onOpen as () => void)();
     expect(world.push).toHaveBeenCalledExactlyOnceWith(TOOL_ROUTES.drone.home);
+  });
+
+  it('docks nothing with no song and nothing locked', () => {
+    world.syncShown = false;
+    expect(render(false)).toEqual([]);
   });
 
   it('still shows the song mini-player while Play along is off', () => {

@@ -1,4 +1,4 @@
-import { useRouter, type Href } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useCallback } from 'react';
 
 import { MiniPlayer, useMiniPlayerShown } from '@/listening/MiniPlayer';
@@ -22,7 +22,7 @@ export function DockedMiniPlayer({
   const tool = useDockedTool();
   const route = tool?.route;
   const openTool = useCallback(() => {
-    if (route !== undefined) router.push(route as Href);
+    if (route !== undefined) router.push(route);
   }, [router, route]);
   if (song)
     return (

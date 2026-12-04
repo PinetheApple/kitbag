@@ -13,7 +13,7 @@ function useTuningSubtext(): string {
   return tuningLabel(useTuner((s) => s.tuning) ?? DEFAULT_TUNING);
 }
 
-export const register: (host: ToolHost<unknown>) => TunerPlugin = () => {
+export function register(_host: ToolHost<unknown>): TunerPlugin {
   const { id, name, icon } = manifest;
   return {
     id,
@@ -22,4 +22,4 @@ export const register: (host: ToolHost<unknown>) => TunerPlugin = () => {
     routes: [{ path: manifest.routes.home, screen: TunerScreen }],
     useHomeSubtext: useTuningSubtext,
   };
-};
+}

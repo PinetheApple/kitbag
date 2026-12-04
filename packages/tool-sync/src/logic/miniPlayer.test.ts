@@ -2,12 +2,10 @@ import type { MediaSessionSnapshot } from '@kitbag/core-native';
 import { describe, expect, it } from 'vitest';
 
 import {
-  homeSubtext,
   lockedSubtext,
   lockedTitle,
   lockedToLine,
   progressPlan,
-  UNLOCKED_SUBTEXT,
 } from './miniPlayer.ts';
 import { UNKNOWN_TITLE } from './nowPlaying.ts';
 
@@ -79,11 +77,6 @@ describe('the locked mini-player text', () => {
   it('still says it is locked before the app is known', () => {
     expect(lockedToLine(undefined)).toBe('Play along · locked');
     expect(lockedSubtext(undefined)).toBe('Locked');
-  });
-
-  it('says what Play along does on Home while nothing is locked', () => {
-    expect(homeSubtext(undefined)).toBe(UNLOCKED_SUBTEXT);
-    expect(homeSubtext('Locked · Spotify')).toBe('Locked · Spotify');
   });
 
   it('falls back to an unknown title', () => {

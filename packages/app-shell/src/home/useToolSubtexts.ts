@@ -5,7 +5,6 @@ export interface LiveText {
   readonly resume: string;
 }
 
-// The compiled set is fixed per build, so each render calls the same hooks in order.
 export function useToolSubtexts(): Readonly<Record<string, LiveText>> {
   const text: Record<string, LiveText> = {};
   for (const tool of useCompiledTools().registered) {

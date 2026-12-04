@@ -381,7 +381,7 @@ describe('HomeScreen Play along row', () => {
     expect(syncSubtitle('Locked · Spotify')).toBe('Locked · Spotify');
   });
 
-  it('shows the tool summary while its contribution says nothing', () => {
+  it('falls back to the tool summary when a contribution returns nothing', () => {
     const sync = HOME_TOOLS.find((tool) => tool.id === TOOL_ID.sync);
     expect(syncSubtitle(undefined)).toBe(sync?.summary);
   });

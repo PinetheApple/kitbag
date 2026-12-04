@@ -42,6 +42,7 @@ const tools = {
   tuner: registerTuner(hostOf(TOOL_ID.tuner)),
 };
 
+// Consumers call each plugin's hooks over this list every render, so it must stay fixed per build.
 const registered: readonly ToolPlugin[] = Object.values(tools);
 
 export const compiledTools = { hostOf, ...tools, registered };
