@@ -26,7 +26,8 @@ class PitchDetector {
   };
 
   // frame: frame_size samples, oldest first; lags past half the frame are
-  // never searched. Only kLag may report above max_hz, by under half a lag.
+  // never searched. kLag may report above max_hz by under half a lag; every
+  // edge may refine below min_hz, to a period about half a sample past it.
   Estimate Detect(const float* frame, double min_hz, double max_hz, Edge edge);
 
  private:

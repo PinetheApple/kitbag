@@ -103,10 +103,10 @@ bool DetectorFoldsInRange(double hz, double folded_hz) {
 
 // F#6 and G6 fold two octaves, past the third multiple F#6 puts inside range.
 void T21TwoOctaves() {
-  constexpr double kTwoOctaves = 4.0;
+  constexpr double kTwoOctavesRatio = 4.0;
   for (const double cents : {200.0, 300.0}) {
     const double folded_hz = Detune(GuitarHz(kStringE4), cents);
-    const double hz = kTwoOctaves * folded_hz;
+    const double hz = kTwoOctavesRatio * folded_hz;
     BeginGuitar();
     Log log;
     const bool ok = SettlesOn(&log, 1.0, hz, kStringE4, cents);

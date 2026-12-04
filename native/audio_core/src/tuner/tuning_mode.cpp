@@ -182,7 +182,7 @@ void TuningMode::RecordLevel(double rms) {
   level_next_ = (level_next_ + 1) % static_cast<int>(levels_.size());
 }
 
-// The chromatic band is in Hz and keeps its lag edge; string ranges count notes.
+// The chromatic band is defined in Hz, so it keeps the lag edge.
 PitchDetector::Edge
 TuningMode::AnalysisRange(double* low_hz, double* high_hz) const {
   if (mode_ == Mode::kChromatic || string_count_ == 0) {

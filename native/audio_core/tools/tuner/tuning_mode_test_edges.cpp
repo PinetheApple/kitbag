@@ -102,8 +102,7 @@ void ManualTopEdge() {
   }
 }
 
-// E2's bottom edge, D1 at 1307.6 samples, was dropped when the last lag
-// searched was floor(1307.6).
+// E2's bottom edge, D1, is 1307.6 samples: past the last integer lag below it.
 void ManualLowEdge() {
   const EdgeTarget e2{
       .target = {.string = kStringE2},
