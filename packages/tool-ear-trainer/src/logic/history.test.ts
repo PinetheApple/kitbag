@@ -16,14 +16,15 @@ import {
 } from './session.ts';
 import type { EarSettings } from './settings.ts';
 
-const SETTINGS: EarSettings = {
+const EXERCISE = {
   key: { tonic: 'D', mode: 'major' },
   reference: 'cadence',
   kind: 'chords',
   degrees: [1, 4, 5],
   labels: 'solfege',
   length: 50,
-};
+} as const;
+const SETTINGS: EarSettings = { ...EXERCISE, intro: 'root' };
 
 describe('toRecord', () => {
   it('keeps the settings and the first-attempt tally', () => {
@@ -32,8 +33,9 @@ describe('toRecord', () => {
       5,
     );
     const saved = toRecord(session, { id: 's1', startedAt: 10, endedAt: 20 });
+    expect(saved).not.toHaveProperty('intro');
     expect(saved).toMatchObject({
-      ...SETTINGS,
+      ...EXERCISE,
       id: 's1',
       startedAt: 10,
       endedAt: 20,

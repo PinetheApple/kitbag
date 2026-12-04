@@ -8,10 +8,10 @@ export interface Playback {
   readonly chord: ChordQuality | null;
 }
 
-const TONIC: Degree = 1;
+export const TONIC: Degree = 1;
 const SUBDOMINANT: Degree = 4;
 const DOMINANT: Degree = 5;
-const CADENCE_DEGREES: readonly Degree[] = [
+export const CADENCE_DEGREES: readonly Degree[] = [
   TONIC,
   SUBDOMINANT,
   DOMINANT,
@@ -30,7 +30,7 @@ export function playbackFor(
   };
 }
 
-function cadenceChord(key: Key, degree: Degree): Playback {
+export function cadenceChord(key: Key, degree: Degree): Playback {
   const playback = playbackFor(key, 'chords', degree);
   return degree === DOMINANT
     ? { ...playback, chord: CADENCE_DOMINANT_QUALITY }
