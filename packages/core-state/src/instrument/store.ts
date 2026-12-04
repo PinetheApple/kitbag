@@ -16,7 +16,7 @@ import {
   createCommandQueue,
   sendWithBusyRetry,
   type Wait,
-} from '../tuner/commands.ts';
+} from '../engineCommands/commands.ts';
 import {
   defaultInstrument,
   instrumentAsset,

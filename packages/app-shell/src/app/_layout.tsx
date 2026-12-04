@@ -9,6 +9,7 @@ import '@/runtime/stemPlayerRuntime';
 import '@/runtime/songPlayerRuntime';
 import '@/runtime/dataFolderRuntime';
 import '@/runtime/tunerRuntime';
+import '@/runtime/a4Runtime';
 import '@/runtime/instrumentRuntime';
 import '@/runtime/getSongBpmKeyRuntime';
 import '@/runtime/tempoLadderRuntime';

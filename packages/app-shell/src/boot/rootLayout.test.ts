@@ -30,6 +30,7 @@ vi.mock('@/runtime/stemPlayerRuntime', () => ({}));
 vi.mock('@/runtime/songPlayerRuntime', () => ({}));
 vi.mock('@/runtime/dataFolderRuntime', () => ({}));
 vi.mock('@/runtime/tunerRuntime', () => ({}));
+vi.mock('@/runtime/a4Runtime', () => ({}));
 vi.mock('@/runtime/instrumentRuntime', () => ({}));
 vi.mock('@/runtime/mediaSessionsRuntime', () => ({
   startMediaSessions: () => undefined,

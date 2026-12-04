@@ -381,11 +381,11 @@ export {
   a4Store,
   createA4Store,
   type A4Actions,
-  type A4Commands,
   type A4State,
   type A4Store,
   type A4StoreDeps,
 } from './a4/store.ts';
+export { configureA4Commands, type A4Commands } from './a4/runtime.ts';
 export {
   allStringsTuned,
   createTunerStore,
@@ -416,8 +416,8 @@ export {
   createCommandQueue,
   MAX_BUSY_RETRIES,
   sendWithBusyRetry,
-  type TunerCommands,
-} from './tuner/commands.ts';
+} from './engineCommands/commands.ts';
+export type { TunerCommands } from './tuner/commands.ts';
 export {
   configureTunerRuntime,
   configureTunings,

@@ -6,7 +6,7 @@ import {
 } from '@kitbag/core-native';
 import { describe, expect, it, vi } from 'vitest';
 
-import { settle } from '../tuner/store.test-helper.ts';
+import { settle } from '../testing/settle.test-helper.ts';
 import {
   AUDITION_MS,
   createInstrumentStore,
