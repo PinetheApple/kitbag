@@ -42,6 +42,7 @@ import {
   TOOLS_TITLE,
 } from './toolsText.ts';
 import { ToolsNote } from './ToolsNote.tsx';
+import { UpdatesSection } from './UpdatesSection.tsx';
 import { useSwitchTool } from './useSwitchTool.ts';
 
 function BuiltInSwitch({
@@ -153,6 +154,7 @@ function ToolGroups({ downloadsTools, onSwitch, ...rest }: ToolGroupsProps) {
     return <CompiledGroups onIds={onIds} onSwitch={onSwitch} />;
   return (
     <>
+      <UpdatesSection />
       <SwitchGroup
         label={BUILT_IN_LABEL}
         tools={BUILT_TOOLS}

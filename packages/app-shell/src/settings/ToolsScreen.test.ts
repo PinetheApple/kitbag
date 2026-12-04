@@ -5,15 +5,19 @@ import {
   KB_TOOL_DOWNLOADS,
   KB_TOOL_LIFECYCLE,
   KB_TOOL_REJECTION,
+  KB_TOOL_STATUS_CHECK,
   type NativeToolInstaller,
+  type ToolStatusReport,
   type ToolCatalogue,
   type ToolCatalogueTool,
 } from '@kitbag/core-native';
 import {
   configureToolInstall,
+  configureToolUpdateCheck,
   getToolBreakerStore,
   getToolInstallStore,
   getToolsStore,
+  getToolUpdateCheckStore,
 } from '@kitbag/core-state';
 import { act, createElement, type ReactElement, type ReactNode } from 'react';
 import {
@@ -37,9 +41,11 @@ import {
   IN_THIS_BUILD_HINT,
   IN_THIS_BUILD_LABEL,
   NEEDS_UPDATE,
+  NEWER_KITBAG_BODY,
   PAUSED_BY_KITBAG,
   STOPPED,
   TO_DOWNLOAD_LABEL,
+  UPDATES_LABEL,
   WITHDRAWN,
 } from './toolsText.ts';
 
@@ -70,9 +76,11 @@ vi.mock('@kitbag/core-design', async (original) => {
   return {
     ...(await original<Record<string, unknown>>()),
     Button: host('Button'),
+    Card: host('Card'),
     EditGroup: host('EditGroup'),
     EditRow: host('EditRow'),
     EditValue: host('EditValue'),
+    Icon: host('Icon'),
     ListRow: host('ListRow'),
     ListSwitchRow: host('ListSwitchRow'),
     SectionHeader: host('SectionHeader'),
@@ -118,6 +126,14 @@ configureToolInstall({
   toolData: {
     forTool: () => ({ list: () => Promise.resolve([]) }) as unknown as ToolData,
   },
+});
+
+const checkStatus = vi.fn<() => Promise<ToolStatusReport>>();
+
+configureToolUpdateCheck({
+  downloads: () => native.downloads(),
+  checkStatus,
+  afterAccepted: () => Promise.resolve(),
 });
 
 const GITHUB_BUILD = true;
@@ -178,6 +194,10 @@ async function settle(): Promise<void> {
   });
 }
 
+function currentKitbag(): ToolStatusReport {
+  return { outcome: KB_TOOL_STATUS_CHECK.unchanged, newerKitbag: null };
+}
+
 function catalogueOf(...tools: ToolCatalogueTool[]): ToolCatalogue {
   return {
     hostVersionName: '0.31.0',
@@ -203,6 +223,7 @@ beforeEach(() => {
     tools: [NOT_A_TOOL],
   });
   native.setDownloads.mockResolvedValue(undefined);
+  checkStatus.mockResolvedValue(currentKitbag());
 });
 
 afterEach(() => {
@@ -210,6 +231,7 @@ afterEach(() => {
     mounted?.unmount();
   });
   getToolInstallStore().setState({ catalogue: null, downloads: null });
+  getToolUpdateCheckStore().setState({ newerKitbag: null });
 });
 
 describe('Settings, Tools', () => {
@@ -560,5 +582,65 @@ describe('Settings, Tools on the GitHub build', () => {
       BUILT_TOOLS.map((tool) => tool.name),
     );
     expect(downloadsRow(root).props.label).toBe(TOOL_DOWNLOADS_TITLE);
+  });
+});
+
+describe('Settings, Tools when a newer Kitbag is out (5b)', () => {
+  const NEWER_KITBAG = '0.32.0';
+  const NEWER_KITBAG_TITLE = 'Kitbag 0.32 is out';
+
+  beforeEach(() => {
+    checkStatus.mockResolvedValue({
+      outcome: KB_TOOL_STATUS_CHECK.unchanged,
+      newerKitbag: NEWER_KITBAG,
+    });
+  });
+
+  it('checks when Settings, Tools gains focus on the GitHub build, and not on F-Droid', async () => {
+    await mount(KB_TOOL_DOWNLOADS.on);
+    await settle();
+    expect(checkStatus).toHaveBeenCalledOnce();
+
+    act(() => {
+      mounted?.unmount();
+    });
+    checkStatus.mockClear();
+    await mount(KB_TOOL_DOWNLOADS.on, FDROID_BUILD);
+    await settle();
+    expect(checkStatus).not.toHaveBeenCalled();
+  });
+
+  it('says so above Built in, naming the release by major and minor', async () => {
+    const root = await mount(KB_TOOL_DOWNLOADS.on);
+    await settle();
+    expect(sectionLabels(root).slice(0, 2)).toEqual([
+      UPDATES_LABEL,
+      BUILT_IN_LABEL,
+    ]);
+    expect(rendered()).toContain(NEWER_KITBAG_TITLE);
+    expect(rendered()).toContain(NEWER_KITBAG_BODY);
+    expect(rendered()).not.toContain(NEWER_KITBAG);
+  });
+
+  it('says nothing when this Kitbag is current', async () => {
+    checkStatus.mockResolvedValue(currentKitbag());
+    const root = await mount(KB_TOOL_DOWNLOADS.on);
+    await settle();
+    expect(sectionLabels(root)).not.toContain(UPDATES_LABEL);
+    expect(rendered()).not.toContain(NEWER_KITBAG_BODY);
+  });
+
+  it('says nothing while Tool downloads are off (7c)', async () => {
+    const root = await mount(KB_TOOL_DOWNLOADS.off);
+    await settle();
+    expect(sectionLabels(root)).not.toContain(UPDATES_LABEL);
+    expect(rendered()).not.toContain(NEWER_KITBAG_TITLE);
+  });
+
+  it('says nothing on the F-Droid build', async () => {
+    getToolUpdateCheckStore().setState({ newerKitbag: NEWER_KITBAG });
+    const root = await mount(KB_TOOL_DOWNLOADS.on, FDROID_BUILD);
+    expect(sectionLabels(root)).not.toContain(UPDATES_LABEL);
+    expect(rendered()).not.toContain(NEWER_KITBAG_TITLE);
   });
 });
