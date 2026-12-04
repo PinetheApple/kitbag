@@ -4,7 +4,6 @@
 #include <cassert>
 #include <limits>
 
-#include "metronome/grid_bars.h"
 #include "metronome/metronome_internal.h"
 
 namespace kitbag {
@@ -50,7 +49,7 @@ void Metronome::SetGridGrouping(std::span<const int32_t> sizes) {
   command.word = GridClick::Pack(sizes);
   command.int_a = static_cast<int32_t>(sizes.size());
   command.int_b = static_cast<int32_t>(GridClickSetting::kGrouping);
-  command.epoch = click_epoch_;
+  command.epoch = click_epoch();
   commands_.Push(command);
 }
 
@@ -58,7 +57,7 @@ void Metronome::SetGridRate(int32_t rate) {
   Command command{CommandType::kSetGridClick};
   command.int_a = rate;
   command.int_b = static_cast<int32_t>(GridClickSetting::kRate);
-  command.epoch = click_epoch_;
+  command.epoch = click_epoch();
   commands_.Push(command);
 }
 
@@ -166,43 +165,8 @@ void Metronome::SetFollowMixer(bool enabled) {
   commands_.Push(command);
 }
 
-void Metronome::SetGrid(
-    std::unique_ptr<BeatGrid> grid,
-    FrameClock clock,
-    bool engine_running
-) {
-  if (grid != nullptr && grid->bars.size() != grid->beat_times_sec.size()) {
-    grid->bars = GridBars({}, grid->beat_times_sec.size());
-  }
-  if (grid != nullptr) grid->click_epoch = ++click_epoch_;
-  grid_.Publish(std::move(grid), clock, engine_running);
-}
-
-bool Metronome::SetGridDownbeats(
-    std::span<const int32_t> downbeats,
-    FrameClock clock,
-    bool engine_running
-) {
-  const auto* node = grid_.Get();
-  if (node == nullptr) return false;
-  const size_t beats = node->value.beat_times_sec.size();
-  if (!ValidDownbeats(downbeats, static_cast<int32_t>(beats))) return false;
-  auto grid = std::make_unique<BeatGrid>(node->value);
-  grid->bars = GridBars(downbeats, beats);
-  grid_.Publish(std::move(grid), clock, engine_running);
-  return true;
-}
-
-void Metronome::ClearGrid(FrameClock clock, bool engine_running) {
-  grid_.Publish(nullptr, clock, engine_running);
-}
-
-size_t Metronome::retired_grids() const {
-  return grid_.retired_size();
-}
-
 void Metronome::ReleaseRetired() {
-  grid_.ReclaimAll();
+  ReclaimGrids();
   custom_sounds_.ReclaimAll();
 }
 

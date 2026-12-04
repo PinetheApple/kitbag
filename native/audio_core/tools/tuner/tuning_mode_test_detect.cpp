@@ -1,4 +1,6 @@
 // Detection and accuracy: the right string, the right cents, the right Hz.
+#include "tuner/pitch_detector.h"
+#include "tuner/tuning_rules.h"
 #include "tuning_mode_test_support.h"
 
 namespace tuning_test {
@@ -76,6 +78,46 @@ void T21() {
   Expect(ok, log, "T21 E5 659.26Hz -> folds to E4 string, |err| <= 1c");
 }
 
+bool DetectorFoldsInRange(double hz, double folded_hz) {
+  namespace rules = kitbag::tuning_rules;
+  kitbag::PitchDetector detector;
+  detector.Init(2 * kHop, kSampleRate);
+  std::vector<float> frame(2 * kHop);
+  ToneOsc osc;
+  std::generate(frame.begin(), frame.end(), [&] { return osc.Next(hz); });
+  const double low_hz = MidiHz(
+      kGuitar[kStringE2] - rules::kRangeBelowLowest - rules::kRangeEdgeSemitones
+  );
+  const double high_hz = MidiHz(
+      kGuitar[kStringE4] + rules::kRangeAboveHighest +
+      rules::kRangeEdgeSemitones
+  );
+  const auto estimate = detector.Detect(
+      frame.data(),
+      low_hz,
+      high_hz,
+      kitbag::PitchDetector::Edge::kFold
+  );
+  return estimate.hz <= high_hz && NearHz(estimate.hz, folded_hz, 0.001);
+}
+
+// F#6 and G6 fold two octaves, past the third multiple F#6 puts inside range.
+void T21TwoOctaves() {
+  constexpr double kTwoOctavesRatio = 4.0;
+  for (const double cents : {200.0, 300.0}) {
+    const double folded_hz = Detune(GuitarHz(kStringE4), cents);
+    const double hz = kTwoOctavesRatio * folded_hz;
+    BeginGuitar();
+    Log log;
+    const bool ok = SettlesOn(&log, 1.0, hz, kStringE4, cents);
+    Expect(ok, log, "T21 %.2fHz -> folds to E4 %+.0fc, |err| <= 1c", hz, cents);
+    Check(
+        DetectorFoldsInRange(hz, folded_hz),
+        "T21 detector folds two octaves, never above its range"
+    );
+  }
+}
+
 }  // namespace
 
 void RunDetectTests() {
@@ -85,6 +127,7 @@ void RunDetectTests() {
   T4();
   T5();
   T21();
+  T21TwoOctaves();
 }
 
 }  // namespace tuning_test

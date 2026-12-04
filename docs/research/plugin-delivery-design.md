@@ -306,8 +306,10 @@ Notes:
 - `capabilities` lists permission names the host knows (`BUNDLE_RULES.permissions`:
   `mic`, `camera`, `notificationListener`). The tool page states them; the build and
   the host refuse any other name. Feature capabilities would get their own list beside
-  it when a host slice needs gating. An older host refuses a tool naming a permission it
-  does not know as a bad manifest, not as needing a newer Kitbag (#930).
+  it when a host slice needs gating. An older host reports a tool that needs a newer
+  Kitbag as needing an update even when it names a permission the host does not know;
+  only a build that passes the compatibility check is refused as a bad manifest for an
+  unknown permission (#930).
 - `keyId` and `alg` are inside the signed bytes; the signature is `manifest.sig`,
   since a signature cannot sign itself.
 
@@ -782,8 +784,10 @@ Each conversion adds its slice and bumps `hostApi` minor (section 6).
 - **Permissions:** `mic`, `camera`, `notificationListener`.
 
 `ToolPlugin` (§9.1) gains optional contributions the core renders: `miniPlayer`,
-`useHomeSubtext` and a Settings section. Until a tool has been loaded, Home shows its
-manifest `summary`. Issue 0 edits §9.1.
+`useHomeSubtext` and a Settings section. Home shows a downloaded tool's manifest
+`summary` until the tool has been opened; then the last subtext it showed, kept across
+restarts and a remove that keeps data, dropped when its data is deleted or a backup is
+restored. Issue 0 edits §9.1.
 
 ### 8.4 Coupling between tools, and what the core keeps
 

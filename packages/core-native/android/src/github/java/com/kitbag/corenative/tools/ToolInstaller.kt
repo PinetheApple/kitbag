@@ -178,7 +178,7 @@ internal class ToolInstaller(
     if (DurableFiles.sha256(kbt) != entry.kbtSha256) {
       reject(ToolRejection.NOT_AS_INDEXED, "${entry.asset} does not match the kbtSha256 the index lists")
     }
-    val tool = ToolVerifier(rules, trust.keys).verify(kbt, entry.id, ToolKeyUse.INSTALL)
+    val tool = ToolVerifier(rules, trust.keys, compatibility).verify(kbt, entry.id, ToolKeyUse.INSTALL)
     val manifest = tool.manifest
     if (tool.manifestSha256 != entry.manifestSha256 || manifest.version != entry.version) {
       reject(ToolRejection.NOT_AS_INDEXED, "${entry.id}'s manifest is not the one the index lists")
@@ -186,7 +186,6 @@ internal class ToolInstaller(
     if (manifest.size != entry.unpackedSize || manifest.requires != entry.requires) {
       reject(ToolRejection.NOT_AS_INDEXED, "${entry.id}'s index entry disagrees with its manifest's size or requires")
     }
-    compatibility.check(manifest)
     trust.refuseRevoked(tool)
     return tool
   }

@@ -85,7 +85,7 @@ void Metronome::AnchorGrid(
   command.value = song_pos_sec;
   command.value_b = rate;
   command.frame = at_frame;
-  command.epoch = click_epoch_;
+  command.epoch = click_epoch();
   command.stop_epoch = stops_.epoch();
   commands_.Push(command);
 }

@@ -1,4 +1,7 @@
-import type { ToolPlugin } from '@kitbag/core-plugin-api';
+import type {
+  HomeSubtextContribution,
+  ToolPlugin,
+} from '@kitbag/core-plugin-api';
 import {
   endToolLoading,
   type ToolCatalogue,
@@ -6,7 +9,12 @@ import {
   type ToolInstalledManifest,
   type ToolLoadResult,
 } from '@kitbag/core-native';
-import { isStopped, useLastTool, useToolInstall } from '@kitbag/core-state';
+import {
+  isStopped,
+  useLastTool,
+  useToolInstall,
+  useToolSubtextCache,
+} from '@kitbag/core-state';
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 
@@ -96,6 +104,55 @@ function useMarkUsed(
   }, [id, shown, tile, markUsed]);
 }
 
+const pluginKeys = new WeakMap<ToolPlugin, string>();
+
+let keyedPlugins = 0;
+
+function pluginKey(plugin: ToolPlugin): string {
+  let key = pluginKeys.get(plugin);
+  if (key === undefined) {
+    keyedPlugins += 1;
+    key = String(keyedPlugins);
+    pluginKeys.set(plugin, key);
+  }
+  return key;
+}
+
+function useHydrated(hydrated: () => Promise<boolean>): boolean {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void hydrated().then((read) => {
+      if (live && read) setReady(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, [hydrated]);
+  return ready;
+}
+
+function HomeSubtextKeeper({
+  toolId,
+  useHomeSubtext,
+  hydrated,
+}: {
+  readonly toolId: string;
+  readonly useHomeSubtext: HomeSubtextContribution;
+  readonly hydrated: () => Promise<boolean>;
+}) {
+  const subtext = useHomeSubtext();
+  const ready = useHydrated(hydrated);
+  const remember = useToolSubtextCache((s) => s.remember);
+  const forget = useToolSubtextCache((s) => s.forget);
+  useEffect(() => {
+    if (!ready) return;
+    if (subtext === undefined) forget(toolId);
+    else remember(toolId, subtext);
+  }, [ready, toolId, subtext, remember, forget]);
+  return null;
+}
+
 function CompiledToolRoute({ plugin }: { readonly plugin: ToolPlugin }) {
   const screen = screenFor(plugin, useRouteSegments());
   const markUsed = useLastTool((s) => s.markUsed);
@@ -154,7 +211,19 @@ function DownloadedToolRoute({ id }: { readonly id: string }) {
   if (manifest === undefined) return <HomeRedirect />;
   if (result === undefined) return null;
   if (screen === undefined) return <HomeRedirect />;
-  return <ToolErrorBoundary key={id} toolId={id} screen={screen} />;
+  const plugin = result.ok ? result.plugin : undefined;
+  return (
+    <ToolErrorBoundary key={id} toolId={id} screen={screen}>
+      {plugin?.useHomeSubtext === undefined ? null : (
+        <HomeSubtextKeeper
+          key={pluginKey(plugin)}
+          toolId={id}
+          useHomeSubtext={plugin.useHomeSubtext}
+          hydrated={tools.hostOf(id).store.hydrated}
+        />
+      )}
+    </ToolErrorBoundary>
+  );
 }
 
 export function ToolRoute() {

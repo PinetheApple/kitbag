@@ -5,6 +5,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { createToolInstaller } from './installer.ts';
 
 const ID = 'chords';
+const forgetSubtext = vi.fn<(toolId: string) => void>();
 
 const clear = vi.fn<ToolData['clear']>();
 const forTool = vi.fn<ToolDataRepository['forTool']>();
@@ -19,7 +20,7 @@ const native = {
 } satisfies NativeToolInstaller;
 
 function installer() {
-  return createToolInstaller({ native, toolData: { forTool } });
+  return createToolInstaller({ native, toolData: { forTool }, forgetSubtext });
 }
 
 beforeEach(() => {
@@ -46,6 +47,7 @@ it('removes the code and keeps the data by default', async () => {
   expect(native.remove).toHaveBeenCalledExactlyOnceWith(ID);
   expect(forTool).not.toHaveBeenCalled();
   expect(clear).not.toHaveBeenCalled();
+  expect(forgetSubtext).not.toHaveBeenCalled();
 });
 
 it('deletes the data only when asked, after the code is gone', async () => {
@@ -55,6 +57,7 @@ it('deletes the data only when asked, after the code is gone', async () => {
   expect(native.remove.mock.invocationCallOrder[0]).toBeLessThan(
     clear.mock.invocationCallOrder[0] ?? 0,
   );
+  expect(forgetSubtext).toHaveBeenCalledExactlyOnceWith(ID);
 });
 
 it('keeps the data when removing the code fails', async () => {
@@ -71,4 +74,5 @@ it("deletes a removed tool's kept data without touching its code", async () => {
   expect(forTool).toHaveBeenCalledExactlyOnceWith(ID);
   expect(clear).toHaveBeenCalledOnce();
   expect(native.remove).not.toHaveBeenCalled();
+  expect(forgetSubtext).toHaveBeenCalledExactlyOnceWith(ID);
 });

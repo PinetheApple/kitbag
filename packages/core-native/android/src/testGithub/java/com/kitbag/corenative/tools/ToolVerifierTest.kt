@@ -13,7 +13,7 @@ class ToolVerifierTest {
   private val ring = TestPins.ring(TestPins.tool(current, TestPins.CURRENT))
 
   private fun verify(kbt: ByteArray, keys: ToolKeyRing = ring, use: ToolKeyUse = ToolKeyUse.INSTALL) =
-    ToolVerifier(RULES, keys).verify(kbt, TestTool.ID, use)
+    ToolVerifier(RULES, keys, null).verify(kbt, TestTool.ID, use)
 
   private fun withFiles(files: List<ZipItem>, listed: List<ZipItem> = files) =
     TestTool.signed(current, TestTool.manifest(current.keyId, listed), files)

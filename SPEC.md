@@ -2080,7 +2080,7 @@ One migration note that is not obvious from the table:
 | `kitbag-home-arrange.html` | **Option B only** ("Chosen (owner, 2026-10-31)"; #113). Supersedes the "long-press any tile for edit mode" bullet in `kitbag-ui.html` §04 Home and §12.4's customizable-layout bullet as to *how* editing works: Edit, or a long-press on a tile, opens the Arrange sheet. Options A and C are rejected alternatives, kept as reference in `docs/research/mockups/113/`. Recorded in `docs/decisions.md`, 2026-10-31. Its B1 and B5 frames, which drew the More tools row and sheet (#617), are superseded by `kitbag-tools.html`. |
 | `kitbag-tools.html` | **Downloadable tools** (owner-approved 2026-11-27; #657). Draws Home and the More tools row and sheet with tools to download, Settings → Tools, a tool's page before and after install, installing and its failures, the downloads opt-in and its off confirm, removal with data kept, offline and downloads-off states, the `fdroid` build's Tools screen, tools that need an update after an app update, and the upgrade that moves today's tools out of the app (the one-time notice and the fallback card). Supersedes the More tools row and sheet in `kitbag-home-arrange.html` B1 and B5 and in `kitbag-ui.html` §04, and the Tools manager in `kitbag-settings.html` and `kitbag-ui.html` §04. Versions, sizes and counts in it are illustrative. Recorded in `docs/decisions.md`, 2026-11-27. |
 | `kitbag-undo-replace.html` | **Undo a Replace** (owner-approved 2026-11-28; #718). Adds to `kitbag-settings.html` the Replace done screen's Undo replace button and kept-copy line, the Settings → Data row Undo last replace (shown only while a copy exists), and the kept copy opened in the Restore review as a Replace; draws the failed outcome when the copy cannot be kept. Counts, dates and sizes in it are illustrative. |
-| `kitbag-pitch-trainer.html` | **Pitch trainers and the Drone** (owner-approved 2026-12-02; #819, #656). Draws the Drone panel (root, A4 shared with the Tuner, timbre), the Intonation trainer in two modes (Sing or play, scored by the tuner detector against a ±15 → ±10 → ±5 ¢ band; Tune by ear, a no-microphone slider drill over a detuned tone), the Ear trainer (notes and chords by scale degree over the drone), their session summaries, history and progress, and the permission, speaker-route and missing-Drone states. Targets are pure intervals over the drone root, from the file's ratio table. Intonation trainer and Ear trainer are separate downloadable tools; their entries in `kitbag-tools.html` follow it. |
+| `kitbag-pitch-trainer.html` | **Pitch trainers and the Drone** (owner-approved 2026-12-02; #819, #656). Draws the Drone panel (root, A4 shared with the Tuner, timbre), the Intonation trainer in two modes (Sing or play, scored by the tuner detector against a ±15 → ±10 → ±5 ¢ band; Tune by ear, a no-microphone slider drill over a detuned tone), the Ear trainer (notes and chords by scale degree over the drone), their session summaries, history and progress, and the permission, speaker-route and missing-Drone states. Targets are pure intervals over the drone root, from the file's ratio table. Intonation trainer and Ear trainer are separate downloadable tools; their entries in `kitbag-tools.html` follow it. The Intonation trainer keeps the last 30 finished sessions; "your best for this target" and its progress figures cover those sessions. |
 | `kitbag-instrument-picker.html` | **Instrument and session intro** (owner-approved 2026-12-04; #912, #913). One instrument setting in the shared tone engine (Piano, Pad, Guitar, Strings, Sine), picked in the Drone panel, the Intonation trainer's Drone sheet and the Ear trainer's Exercise sheet. Draws the Ear trainer session intro (Root, Degrees, Cadence) while it plays, and Play intro again. Where it draws the timbre control, it supersedes `kitbag-pitch-trainer.html`. |
 
 ### 12.1 Principles (kitbag-ui §01)
@@ -2219,7 +2219,8 @@ Setlists, Setlist detail, Preset editor, Settings, Latency calibration, Restore.
   twice. Discovery stays in this row: Home gets no section or banner for tools to
   download, and downloaded and built-in tiles look the same.
 - **A downloaded tool's subtext** is its manifest summary until the tool has been
-  loaded.
+  opened; then the last subtext it showed, kept across restarts and a remove that
+  keeps data, dropped when its data is deleted or a backup is restored.
 - **A tool that cannot open yet keeps its tile, muted**: "Needs update to run"
   after an app update, under one "Update all" card (§9.5); "Install to open", with
   its data count, after an upgrade whose bundled install failed, under one "Install
@@ -2341,8 +2342,8 @@ the supersession: ≤7 primary choices.)
   device identity) and takes the backup's for Bluetooth and the rest. Merge
   reviews a route measured differently as a conflict (#718).
 - **Backup:** Appearance and Home is its own Restore category, on by default:
-  theme, haptics, keep awake and the Home layout. The GetSongBPM key is never in
-  a backup. Both categories apply on restore without a restart (#718).
+  theme, haptics, keep awake, the Home layout and the shared tone instrument.
+  The GetSongBPM key is never in a backup. Both categories apply on restore without a restart (#718).
 - **Data moves through the system.** Backup goes out through the share sheet
   or the system save dialog, restore comes in through the picker. **Kitbag writes to no path of its own
   choosing.**

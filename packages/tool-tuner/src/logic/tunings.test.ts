@@ -12,6 +12,7 @@ import {
   pegItems,
   removeString,
   sameTuning,
+  tuningAfterDelete,
   stepStringNote,
   tuningLabel,
 } from './tunings.ts';
@@ -25,6 +26,36 @@ describe('the delete confirm', () => {
       'The tuning and its 6 strings are removed from this phone. This cannot be undone.',
     );
     expect(deleteTuningText(1)).toMatch(/its 1 string are removed/);
+  });
+});
+
+describe('deleting a custom tuning', () => {
+  const guitar = KB_TUNER_INSTRUMENT.KB_TUNER_INSTRUMENT_GUITAR;
+  const bass = KB_TUNER_INSTRUMENT.KB_TUNER_INSTRUMENT_BASS;
+  const other = KB_TUNER_INSTRUMENT.KB_TUNER_INSTRUMENT_OTHER;
+  const selected = {
+    name: 'Open G',
+    instrument: guitar,
+    notes: STANDARD,
+    customId: 7,
+  };
+
+  it('switches the selected tuning to its instrument default', () => {
+    expect(tuningAfterDelete(selected, 7)).toBe(DEFAULT_TUNING);
+    expect(
+      tuningAfterDelete({ ...selected, instrument: bass }, 7),
+    ).toMatchObject({ name: '4-string standard', instrument: bass });
+  });
+
+  it('falls back to guitar Standard E for an instrument with no built-in tuning', () => {
+    expect(tuningAfterDelete({ ...selected, instrument: other }, 7)).toBe(
+      DEFAULT_TUNING,
+    );
+  });
+
+  it('leaves another selected tuning alone', () => {
+    expect(tuningAfterDelete(selected, 8)).toBeUndefined();
+    expect(tuningAfterDelete(DEFAULT_TUNING, 7)).toBeUndefined();
   });
 });
 

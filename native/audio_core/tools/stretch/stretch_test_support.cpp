@@ -84,8 +84,12 @@ double MeasuredHz(const std::vector<float>& signal, int from, int to) {
     for (int i = 0; i < kDetectorFrames; ++i) {
       frame[i] = signal[(start + i) * kChannels];
     }
-    const auto estimate =
-        detector.Detect(frame.data(), kMinDetectHz, kMaxDetectHz, false);
+    const auto estimate = detector.Detect(
+        frame.data(),
+        kMinDetectHz,
+        kMaxDetectHz,
+        kitbag::PitchDetector::Edge::kLag
+    );
     if (estimate.hz > 0.0) estimates.push_back(estimate.hz);
   }
   if (estimates.empty()) return 0.0;

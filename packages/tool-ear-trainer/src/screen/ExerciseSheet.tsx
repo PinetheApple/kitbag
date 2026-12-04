@@ -9,6 +9,7 @@ import {
   SegmentedControl,
   Sheet,
   space,
+  type SegmentedControlProps,
   type SegmentOption,
 } from '@kitbag/core-design';
 import {
@@ -82,6 +83,11 @@ const LABEL_OPTIONS: readonly SegmentOption<LabelStyle>[] = LABEL_STYLES.map(
 const LENGTH_OPTIONS: readonly SegmentOption<string>[] = SESSION_LENGTHS.map(
   (length) => ({ value: String(length), label: lengthLabel(length) }),
 );
+
+const SHEET_ROW = {
+  fill: true,
+  size: 'tab',
+} as const satisfies Partial<SegmentedControlProps<string>>;
 
 function referenceOptions(
   droneInstalled: boolean,
@@ -249,6 +255,7 @@ export function ExerciseSheet({
           onPress={pickKey}
         />
         <SegmentedControl
+          {...SHEET_ROW}
           options={MODE_OPTIONS}
           selected={key.mode}
           accessibilityLabel="Mode"
@@ -256,6 +263,7 @@ export function ExerciseSheet({
         />
         <SectionHeader label="Reference" />
         <SegmentedControl
+          {...SHEET_ROW}
           options={references}
           selected={settings.reference}
           accessibilityLabel="Reference"
@@ -263,6 +271,7 @@ export function ExerciseSheet({
         />
         <SectionHeader label="Questions" />
         <SegmentedControl
+          {...SHEET_ROW}
           options={KIND_OPTIONS}
           selected={settings.kind}
           accessibilityLabel="Questions"
@@ -278,6 +287,7 @@ export function ExerciseSheet({
         />
         <SectionHeader label="Labels" />
         <SegmentedControl
+          {...SHEET_ROW}
           options={LABEL_OPTIONS}
           selected={settings.labels}
           accessibilityLabel="Labels"
@@ -285,6 +295,7 @@ export function ExerciseSheet({
         />
         <SectionHeader label="Session" />
         <SegmentedControl
+          {...SHEET_ROW}
           options={LENGTH_OPTIONS}
           selected={String(settings.length)}
           accessibilityLabel="Session"
@@ -292,8 +303,7 @@ export function ExerciseSheet({
         />
         <SectionHeader label={INSTRUMENT_LABEL} />
         <SegmentedControl
-          fill
-          size="tab"
+          {...SHEET_ROW}
           options={instrumentChoices}
           selected={String(instrument.id)}
           accessibilityLabel={INSTRUMENT_LABEL}
@@ -302,6 +312,7 @@ export function ExerciseSheet({
         <DockHint>{INSTRUMENT_HINT}</DockHint>
         <SectionHeader label={SESSION_INTRO_LABEL} />
         <SegmentedControl
+          {...SHEET_ROW}
           options={intros}
           selected={introFor(settings.intro, reference)}
           accessibilityLabel={SESSION_INTRO_LABEL}

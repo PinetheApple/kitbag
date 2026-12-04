@@ -47,7 +47,7 @@ internal class InstalledToolCheck(
   private fun verified(id: String, kbt: ByteArray): InstalledToolState {
     val bytes = kbt.size.toLong()
     return try {
-      val tool = ToolVerifier(rules, trust.keys).verify(kbt, id, ToolKeyUse.LOAD)
+      val tool = ToolVerifier(rules, trust.keys, null).verify(kbt, id, ToolKeyUse.LOAD)
       InstalledToolState(id, tool.manifestSha256, bytes, incompatibility(tool.manifest), tool.manifest, keyRevoked = false)
     } catch (error: ToolRejected) {
       if (error.rejection == ToolRejection.UNTRUSTED_KEY) signedByRevokedKey(id, kbt)?.let { return it }
@@ -57,7 +57,7 @@ internal class InstalledToolCheck(
 
   private fun signedByRevokedKey(id: String, kbt: ByteArray): InstalledToolState? {
     val tool = try {
-      ToolVerifier(rules, trust.pinnedKeys).verify(kbt, id, ToolKeyUse.LOAD)
+      ToolVerifier(rules, trust.pinnedKeys, null).verify(kbt, id, ToolKeyUse.LOAD)
     } catch (error: ToolRejected) {
       return null
     }

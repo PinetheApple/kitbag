@@ -1,7 +1,10 @@
 import type { Preferences } from '@kitbag/core-db';
 import { describe, expect, it, vi } from 'vitest';
 
-import { lastToolPreference } from './lastToolPreference.ts';
+import {
+  lastToolPreference,
+  toolSubtextPreference,
+} from './lastToolPreference.ts';
 
 function memoryPreferences(): Preferences {
   const data = new Map<string, string>();
@@ -13,6 +16,23 @@ function memoryPreferences(): Preferences {
     },
   };
 }
+
+describe("downloaded tools' Home subtexts on the database", () => {
+  it('survive a reload', () => {
+    const preferences = memoryPreferences();
+    const subtexts = { chords: 'C major · 80% last time' };
+    toolSubtextPreference(() => preferences).save(subtexts);
+    expect(toolSubtextPreference(() => preferences).load()).toEqual(subtexts);
+  });
+
+  it('keep only the text entries of a damaged store', async () => {
+    const preferences = memoryPreferences();
+    await preferences.set('tool_home_subtexts', '{"chords":"C major","bad":3}');
+    expect(toolSubtextPreference(() => preferences).load()).toEqual({
+      chords: 'C major',
+    });
+  });
+});
 
 describe('last-used tool on the database', () => {
   it('survives a reload', () => {

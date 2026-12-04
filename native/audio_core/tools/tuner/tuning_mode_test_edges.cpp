@@ -1,6 +1,7 @@
 // Edges of the detector and the gates around it, in chromatic and manual mode
 // where no string list hides a wrong pitch.
 #include "tuner/tuning_mode.h"
+#include "tuner/tuning_rules.h"
 #include "tuning_mode_test_support.h"
 
 namespace tuning_test {
@@ -33,13 +34,94 @@ bool OnNote(const kb_tuner_state& s, int32_t midi, double cents) {
          std::fabs(s.tuning_error_cents - cents) <= 1.0;
 }
 
-// The default chromatic range's ends: B0 and C7, each detuned so a reading
-// echoed from the target fails. Single-lag interpolation misses C7 by cents.
+struct EdgeTarget {
+  Target target;
+  double tolerance_cents;
+  const char* name;
+};
+
+void ExpectManualAt(const EdgeTarget& t, double semitones, bool heard) {
+  BeginTarget(t.target);
+  Log log;
+  ToneOsc osc;
+  const double cents = semitones * kitbag::tuning_rules::kCentsPerSemitone;
+  const int32_t midi = t.target.midis[static_cast<size_t>(t.target.string)];
+  FeedTone(&log, &osc, 1.0, Detune(MidiHz(midi), cents));
+  const bool ok = HoldsFrom(log, IndexAt(log, 0.6), [&](auto& s) {
+    if (!heard) return NoNote(s);
+    return s.can_hear_note == 1 &&
+           std::fabs(s.tuning_error_cents - cents) <= t.tolerance_cents;
+  });
+  Expect(
+      ok,
+      log,
+      heard ? "manual %s %+.2f st -> heard within %.0fc"
+            : "manual %s %+.2f st -> no note",
+      t.name,
+      semitones,
+      t.tolerance_cents
+  );
+}
+
+constexpr int32_t kASharp6[] = {94};
+constexpr double kExactCents = 1.0;
+// Measured: at 11 samples a period refines to within 4c, not 1c.
+constexpr double kShortPeriodCents = 5.0;
+constexpr double kOffEdgeSemitones = 0.2;
+constexpr double kNextNote = 1.0;
+
+constexpr EdgeTarget kTopEdgeTargets[] = {
+    {.target = {.string = kStringE4},
+     .tolerance_cents = kExactCents,
+     .name = "guitar E4"},
+    {.target =
+         {.instrument = KB_TUNER_INSTRUMENT_UKULELE,
+          .midis = kUkulele,
+          .string = kStringA4Ukulele},
+     .tolerance_cents = kExactCents,
+     .name = "ukulele A4"},
+    {.target =
+         {.instrument = KB_TUNER_INSTRUMENT_OTHER,
+          .midis = kASharp6,
+          .note_target = true},
+     .tolerance_cents = kShortPeriodCents,
+     .name = "note A#6"},
+};
+
+// The top edge is a note, so it is heard however its period's fraction rounds:
+// B4 is 97.19 samples over E4, E5 72.81 over A4, C8 11.47 over A#6.
+void ManualTopEdge() {
+  for (const auto& t : kTopEdgeTargets) {
+    const double edge = t.target.note_target
+                            ? kitbag::tuning_rules::kRangeAboveNote
+                            : kitbag::tuning_rules::kRangeAboveHighest;
+    ExpectManualAt(t, edge, true);
+    ExpectManualAt(t, edge + kOffEdgeSemitones, true);
+    ExpectManualAt(t, edge - kOffEdgeSemitones, true);
+    ExpectManualAt(t, edge + kNextNote, false);
+  }
+}
+
+// E2's bottom edge, D1, is 1307.6 samples: past the last integer lag below it.
+void ManualLowEdge() {
+  const EdgeTarget e2{
+      .target = {.string = kStringE2},
+      .tolerance_cents = kExactCents,
+      .name = "guitar E2"
+  };
+  const double edge = -kitbag::tuning_rules::kRangeBelowLowest;
+  ExpectManualAt(e2, edge, true);
+  ExpectManualAt(e2, edge - kOffEdgeSemitones, true);
+  ExpectManualAt(e2, edge - kNextNote, false);
+}
+
+// The default chromatic band's ends, detuned so an echoed target fails. 2100 Hz
+// is a lag edge: lag ceil(48000 / 2100) = 23 keeps C7 to about +33c.
 void ChromaticEdges() {
   const struct {
     int32_t midi;
     double cents;
-  } notes[] = {{23, 7.0}, {96, -7.0}, {85, 13.0}};
+  } notes[] = {{23, 7.0}, {96, -7.0}, {96, 7.0}, {96, 20.0}, {85, 13.0}};
   for (const auto& n : notes) {
     BeginGuitar();
     kb_tuner_set_chromatic(g_engine);
@@ -59,7 +141,7 @@ void ChromaticEdges() {
   }
 }
 
-// Outside the range nothing is reported: A0 and D7 by default, then 1 kHz
+// Outside the range nothing is reported: A0, C7 +45c and D7 by default, then 1 kHz
 // after kb_tuner_set_band narrows it to 60-900 Hz, while 440 Hz still reads.
 void ChromaticOutOfBand() {
   for (const int32_t midi : {21, 98}) {
@@ -67,6 +149,10 @@ void ChromaticOutOfBand() {
     kb_tuner_set_chromatic(g_engine);
     ExpectSilentAbove("chromatic out of band, MIDI", MidiHz(midi));
   }
+  constexpr double kPastLagEdgeCents = 45.0;
+  BeginGuitar();
+  kb_tuner_set_chromatic(g_engine);
+  ExpectSilentAbove("chromatic C7 +45c", Detune(MidiHz(96), kPastLagEdgeCents));
   BeginGuitar();
   kb_tuner_set_chromatic(g_engine);
   kb_tuner_set_band(g_engine, 60.0, 900.0);
@@ -132,6 +218,8 @@ void NoisyTone() {
 
 void RunEdgeTests() {
   AboveRange();
+  ManualTopEdge();
+  ManualLowEdge();
   ChromaticEdges();
   ChromaticOutOfBand();
   ChromaticNoise();

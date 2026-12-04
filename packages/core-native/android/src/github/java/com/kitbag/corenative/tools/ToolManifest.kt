@@ -164,16 +164,18 @@ internal class ToolManifestParser(private val rules: ToolBundleRules) {
     problems.check(isText(m.opt(ICON)), "icon must be text")
     problems.check(optional(m, SUMMARY) { isText(it, max = rules.summaryMax) }, "summary is too long")
     problems.check(optional(m, CHANGELOG) { isText(it, max = rules.changelogMax) }, "changelog is too long")
-    checkCapabilities(textList(m.opt(CAPABILITIES)), problems)
+    problems.check(textList(m.opt(CAPABILITIES)) != null, "capabilities must be a list of names")
     problems.check(
       optional(m, REQUIRES) { requires -> textList(requires)?.let { rules.requiresOthers(it, m.opt(ID)) } == true },
       "requires must list other tool ids once each",
     )
   }
 
-  private fun checkCapabilities(capabilities: List<String>?, problems: Problems) {
-    if (!problems.check(capabilities != null, "capabilities must be a list of names")) return
-    for (name in capabilities!!) problems.check(name in rules.permissions, "unknown permission $name in capabilities")
+  fun checkPermissions(manifest: ToolManifest) {
+    val unknown = manifest.capabilities.filterNot { it in rules.permissions }
+    if (unknown.isNotEmpty()) {
+      reject(ToolRejection.MANIFEST, unknown.joinToString("; ") { "unknown permission $it in capabilities" })
+    }
   }
 
   private fun checkCompatibility(m: JSONObject, problems: Problems) {
