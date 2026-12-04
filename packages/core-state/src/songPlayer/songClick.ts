@@ -23,6 +23,7 @@ import {
   type MetronomeStore,
 } from '../metronome/store.ts';
 import type { DetectedMeter } from '../stemPlayer/meterOverride.ts';
+import { sendSongMeter } from '../stemPlayer/songClickPattern.ts';
 
 export interface SongClickSettings {
   readonly countInBars: CountInBars;
@@ -47,7 +48,10 @@ export interface SongClickActions {
 
 export interface SongClickMetronome {
   readonly store: Pick<StoreApi<MetronomeStore>, 'getState'>;
-  readonly commands: Pick<MetronomeCommands, 'setSounds' | 'setAccent'>;
+  readonly commands: Pick<
+    MetronomeCommands,
+    'setSounds' | 'setAccent' | 'setSubdivision' | 'setBarMute'
+  >;
 }
 
 export const standaloneMetronome: SongClickMetronome = {
@@ -104,8 +108,11 @@ export function songClickEngine(context: SongClickEngineContext) {
   };
 
   const giveBack = () => {
-    const { sounds, accents } = metronome.store.getState();
+    const { sounds, accents, subdivision, barMute } =
+      metronome.store.getState();
     push(sounds, accents);
+    commands.setSubdivision(subdivision);
+    commands.setBarMute(barMute.enabled, barMute.playBars, barMute.muteBars);
   };
 
   const fittedTo = (song: SongMeter): SongClickSettings => {
@@ -126,12 +133,13 @@ export function songClickEngine(context: SongClickEngineContext) {
     clickStarting: () => {
       const { sounds, accents } = get().clickSettings;
       push(sounds, accents);
+      sendSongMeter(commands);
     },
     countArmed: () => {
+      owe();
       if (get().click) return;
       const { sounds } = get().clickSettings;
       commands.setSounds(sounds.normal, sounds.accent);
-      owe();
     },
     countDropped: () => {
       if (!get().click) giveBack();

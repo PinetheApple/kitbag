@@ -7,8 +7,8 @@ export interface SongClickGuard {
   readonly owe: () => void;
 }
 
-// The song's click plays through the one engine metronome's sounds,
-// subdivision and bar mute, so the standalone pattern waits for it to go off.
+// The song's click and count play through the one engine metronome's sounds,
+// subdivision, bar mute and count-in, so the standalone pattern waits for them.
 export function guardSongClick(
   commands: MetronomeCommands,
   shouldHold: () => boolean,
@@ -32,6 +32,8 @@ export function guardSongClick(
     commands.setSounds(pattern.sounds.normal, pattern.sounds.accent);
     const { enabled, playBars, muteBars } = pattern.barMute;
     commands.setBarMute(enabled, playBars, muteBars);
+    const { bars, distinct, sound } = pattern.countIn;
+    commands.setCountIn(bars, distinct, sound);
   };
   const hold =
     <A extends unknown[]>(send: (...args: A) => void) =>

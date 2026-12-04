@@ -1,5 +1,5 @@
 import { GRID_METER, NO_METER_OVERRIDE } from '@kitbag/core-db';
-import { KB_SOUND_NAMES } from '@kitbag/core-native';
+import { KB_DEFAULT_COUNT_IN_SOUND, KB_SOUND_NAMES } from '@kitbag/core-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { at } from '../stemPlayer/store.test-helper.ts';
@@ -19,6 +19,7 @@ const SONG_SOUNDS = {
   accent: KB_SOUND_NAMES.length - 2,
 } as const;
 const songSounds = [SONG_SOUNDS.normal, SONG_SOUNDS.accent];
+const STANDALONE_COUNT_IN = { bars: 2, distinct: true, sound: 3 } as const;
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -139,5 +140,37 @@ describe('a count with the click off', () => {
     expect(setSounds(song)).not.toHaveBeenCalled();
     startStandalone(song);
     expect(setSounds(song).mock.lastCall).toEqual(standaloneSounds(song));
+  });
+});
+
+describe("a song's count-in voice", () => {
+  it('is its own, set before the count is scheduled', async () => {
+    const song = await songWithCountIn(ONE_BAR);
+    song.store.getState().togglePlay();
+    expect(song.commands.setCountIn).toHaveBeenLastCalledWith(
+      ONE_BAR,
+      false,
+      KB_DEFAULT_COUNT_IN_SOUND,
+    );
+    const [voiced] = song.commands.setCountIn.mock.invocationCallOrder;
+    const [counted] = song.commands.songCountIn.mock.invocationCallOrder;
+    expect(voiced).toBeLessThan(counted ?? 0);
+  });
+
+  it('gives the standalone its own count-in back on its next start', async () => {
+    const song = await songWithCountIn(ONE_BAR);
+    song.standalone.store.getState().setCountIn(STANDALONE_COUNT_IN);
+    song.store.getState().togglePlay();
+    song.engine.now = countEnd(ONE_BAR);
+    await vi.runAllTimersAsync();
+    await song.store.getState().toggleClick();
+    vi.clearAllMocks();
+    song.standalone.store.getState().start();
+    const { bars, distinct, sound } = song.standalone.store.getState().countIn;
+    expect(song.standalone.commands.setCountIn).toHaveBeenCalledWith(
+      bars,
+      distinct,
+      sound,
+    );
   });
 });

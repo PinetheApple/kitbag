@@ -51,6 +51,7 @@ import {
   type StartById,
   type TakeOverById,
 } from './songEnd.ts';
+import { stemSongPattern } from './songClickPattern.ts';
 import { songStart } from './songStart.ts';
 import type {
   LoopFailure,
@@ -315,6 +316,7 @@ export function createStemPlayerStore(
       recountWithClickOff: start.recountWithClickOff,
       recountWithClickOn: start.recountWithClickOn,
       gridSent: clickShape.gridSent,
+      clickStarting: stemSongPattern(store, runtimeOf),
     });
     const followers = {
       gridReplaced: start.gridReplaced,
