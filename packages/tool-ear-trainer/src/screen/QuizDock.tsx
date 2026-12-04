@@ -10,14 +10,17 @@ import { useMemo } from 'react';
 import { View } from 'react-native';
 
 import type { Phase } from '../logic/session.ts';
+import { SKIP_INTRO } from './earText.ts';
 
 export interface QuizDockProps {
   readonly phase: Phase;
+  readonly introducing: boolean;
   readonly hint: string;
   readonly bottomInset: number;
   readonly onStart: () => void;
   readonly onEnd: () => void;
   readonly onNext: () => void;
+  readonly onSkipIntro: () => void;
 }
 
 const useStyles = createThemedStyles((theme) => ({
@@ -31,7 +34,18 @@ const useStyles = createThemedStyles((theme) => ({
   },
 }));
 
-function DockBody({ phase, hint, onStart, onEnd, onNext }: QuizDockProps) {
+function DockBody({
+  phase,
+  introducing,
+  hint,
+  onStart,
+  onEnd,
+  onNext,
+  onSkipIntro,
+}: QuizDockProps) {
+  if (introducing) {
+    return <Button size="sheet" label={SKIP_INTRO} onPress={onSkipIntro} />;
+  }
   if (phase === 'idle' || phase === 'done') {
     return (
       <>

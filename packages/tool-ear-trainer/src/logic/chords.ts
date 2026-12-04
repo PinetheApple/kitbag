@@ -35,6 +35,17 @@ export function chordDegrees(root: Degree): readonly Degree[] {
   return CHORD_STEPS.map((steps) => degreeAbove(root, steps));
 }
 
+export function tonesInScale(
+  key: Key,
+  root: Degree,
+  quality: ChordQuality | null,
+): readonly Degree[] {
+  if (quality === null || chordQuality(key, root) === quality) {
+    return chordDegrees(root);
+  }
+  return [root, degreeAbove(root, FIFTH_STEPS)];
+}
+
 export function chordToneNames(key: Key, root: Degree): readonly string[] {
   return chordDegrees(root).map((degree) => spellDegree(key, degree));
 }

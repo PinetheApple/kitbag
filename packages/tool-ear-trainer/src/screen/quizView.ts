@@ -11,13 +11,18 @@ import type { EarSettings, Reference } from '../logic/settings.ts';
 import {
   IDLE_HEADLINE,
   idleIntro,
+  INTRO_HEADLINE,
+  introCaption,
+  QUESTION_HEADLINE,
   questionCaption,
   replayHint,
   rightCaption,
   wrongCaption,
 } from './earText.ts';
-import { answered } from './phase.ts';
-import type { QuizState } from './useEarQuiz.ts';
+import { answered, isLive } from './phase.ts';
+import type { IntroRun, QuizState } from './useEarQuiz.ts';
+
+export type HearAgainState = 'ready' | 'waiting' | 'introducing';
 
 export type CellMark = 'right' | 'wrong' | null;
 
@@ -25,6 +30,7 @@ export interface PadCellView {
   readonly cell: PadCell;
   readonly mark: CellMark;
   readonly disabled: boolean;
+  readonly sounding: boolean;
 }
 
 export type Readout =
@@ -33,7 +39,11 @@ export type Readout =
       readonly headline: string;
       readonly intro: string;
     }
-  | { readonly kind: 'question'; readonly caption: string }
+  | {
+      readonly kind: 'listen';
+      readonly headline: string;
+      readonly caption: string;
+    }
   | {
       readonly kind: 'result';
       readonly value: string;
@@ -51,14 +61,29 @@ function markOf(session: EarSession, degree: Degree): CellMark {
   return session.answer === degree ? 'wrong' : null;
 }
 
+function soundingDegrees(introRun: IntroRun | null): readonly Degree[] {
+  return introRun?.steps[introRun.at]?.sounding ?? [];
+}
+
+export function hearAgainState(
+  session: EarSession,
+  introRun: IntroRun | null,
+): HearAgainState {
+  if (introRun !== null) return 'introducing';
+  return isLive(session) ? 'ready' : 'waiting';
+}
+
 export function padViews(
   session: EarSession,
   settings: EarSettings,
+  introRun: IntroRun | null,
 ): readonly PadCellView[] {
+  const sounding = soundingDegrees(introRun);
   return padCells(settings, DEGREES).map((cell) => ({
     cell,
     mark: markOf(session, cell.degree),
-    disabled: session.phase === 'asking' && !cell.inPlay,
+    disabled: introRun !== null || (session.phase === 'asking' && !cell.inPlay),
+    sounding: sounding.includes(cell.degree),
   }));
 }
 
@@ -95,9 +120,18 @@ export function readoutOf(
 ): Readout {
   const { session, reference } = state;
   if (state.result !== null || session.phase === 'done') return BLANK;
+  if (state.introRun !== null) {
+    const { kind, steps } = state.introRun;
+    return {
+      kind: 'listen',
+      headline: INTRO_HEADLINE,
+      caption: introCaption(kind, session.settings.degrees, steps),
+    };
+  }
   if (session.phase === 'asking') {
     return {
-      kind: 'question',
+      kind: 'listen',
+      headline: QUESTION_HEADLINE,
       caption: questionCaption(session.questionNumber),
     };
   }
