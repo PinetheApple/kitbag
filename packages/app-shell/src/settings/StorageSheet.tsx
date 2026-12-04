@@ -1,4 +1,6 @@
 import {
+  CANCEL_LABEL,
+  REMOVE_LABEL,
   Button,
   Chip,
   createThemedStyles,
@@ -131,8 +133,13 @@ function ConfirmRemoveSheet({
         undone.
       </SheetHint>
       <View style={styles.actions}>
-        <Button fill variant="ghost" label="Cancel" onPress={onCancel} />
-        <Button fill variant="destructive" label="Remove" onPress={onRemove} />
+        <Button fill variant="ghost" label={CANCEL_LABEL} onPress={onCancel} />
+        <Button
+          fill
+          variant="destructive"
+          label={REMOVE_LABEL}
+          onPress={onRemove}
+        />
       </View>
     </Sheet>
   );

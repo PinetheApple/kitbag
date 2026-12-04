@@ -1,3 +1,4 @@
+import { DONE_LABEL } from '@kitbag/core-design';
 import type { ClickBeatLevel } from '@kitbag/core-design';
 import {
   CLICK_RATE,
@@ -18,7 +19,7 @@ export const clickCopy = {
   off: 'Off',
   custom: 'Custom',
   offHint: "Only each bar's first beat is accented.",
-  done: 'Done',
+  done: DONE_LABEL,
 } as const;
 
 export function clickUnavailable(song: {

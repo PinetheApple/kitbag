@@ -1,4 +1,7 @@
 import {
+  CANCEL_LABEL,
+  DELETE_LABEL,
+  SAVE_LABEL,
   Button,
   createThemedStyles,
   NoticeSnackbar,
@@ -261,11 +264,11 @@ function RenameSheet({ menu, bottomInset }: SheetProps) {
         onClear={clear}
       />
       <View style={styles.row}>
-        <Button fill variant="ghost" label="Cancel" onPress={close} />
+        <Button fill variant="ghost" label={CANCEL_LABEL} onPress={close} />
         <Button
           fill
           variant="primary"
-          label="Save"
+          label={SAVE_LABEL}
           disabled={blank}
           accessibilityLabel={`Save the new name for ${title}`}
           onPress={save}
@@ -297,8 +300,13 @@ function DeleteSheet({ menu, bottomInset }: SheetProps) {
         used it keep their settings. This cannot be undone.
       </SheetHint>
       <View style={styles.row}>
-        <Button fill variant="ghost" label="Cancel" onPress={close} />
-        <Button fill variant="destructive" label="Delete" onPress={confirm} />
+        <Button fill variant="ghost" label={CANCEL_LABEL} onPress={close} />
+        <Button
+          fill
+          variant="destructive"
+          label={DELETE_LABEL}
+          onPress={confirm}
+        />
       </View>
     </Sheet>
   );

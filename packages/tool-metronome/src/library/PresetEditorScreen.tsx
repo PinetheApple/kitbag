@@ -1,4 +1,6 @@
 import {
+  DELETE_LABEL,
+  SAVE_LABEL,
   AppBar,
   Button,
   Chip,
@@ -87,7 +89,7 @@ function EditorBody(
   const fireDelete = useFire(cmd.destroy);
 
   const trailing = editor.dirty ? (
-    <Chip active label="Save" onPress={fireSave} />
+    <Chip active label={SAVE_LABEL} onPress={fireSave} />
   ) : (
     <StatusPill label="Saved" />
   );
@@ -113,7 +115,12 @@ function EditorBody(
           label="Duplicate"
           onPress={fireDuplicate}
         />
-        <Button fill variant="ghost" label="Delete" onPress={fireDelete} />
+        <Button
+          fill
+          variant="ghost"
+          label={DELETE_LABEL}
+          onPress={fireDelete}
+        />
       </View>
     </ScreenFrame>
   );

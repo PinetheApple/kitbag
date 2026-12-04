@@ -31,7 +31,7 @@ export const KEEP_MINE = 'Keep mine';
 export const TAKE_THEIRS = 'Take theirs';
 export const REPLACE_TITLE = 'Replace everything?';
 export const PICK_AGAIN = 'Choose another file';
-export const DONE_LABEL = 'Done';
+export { DONE_LABEL } from '@kitbag/core-design';
 export const PICK_AGAIN_HINT = 'Choose the backup file again.';
 export const STALE_NOTICE =
   'Your library changed while this was open. Check the new counts and restore again.';

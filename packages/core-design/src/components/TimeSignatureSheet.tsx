@@ -1,3 +1,4 @@
+import { CANCEL_LABEL } from '../actionLabels.ts';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -160,7 +161,7 @@ export function TimeSignatureSheet({
             fill
             size="sheet"
             variant="ghost"
-            label="Cancel"
+            label={CANCEL_LABEL}
             onPress={onDismiss}
           />
           <Button

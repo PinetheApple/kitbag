@@ -1,4 +1,8 @@
 import {
+  CANCEL_LABEL,
+  DISMISS_LABEL,
+  DONE_LABEL,
+  RETRY_LABEL,
   Button,
   Card,
   createThemedStyles,
@@ -90,7 +94,7 @@ function RunningCard({ song }: { readonly song: ExportSong }) {
           <Button
             variant="ghost"
             size="prompt"
-            label="Cancel"
+            label={CANCEL_LABEL}
             accessibilityLabel="Cancel the export"
             onPress={cancelExport}
           />
@@ -106,7 +110,7 @@ function DismissButton() {
     <Button
       variant="ghost"
       size="prompt"
-      label="Dismiss"
+      label={DISMISS_LABEL}
       onPress={dismissExport}
     />
   );
@@ -132,7 +136,7 @@ function ReadyCard({ fileName, bytes }: FileCardProps) {
     body: `${fileName} · ${megabytes(bytes)}`,
   };
   return (
-    <Card emphasis="success" statusIcon="success" statusLabel="Done">
+    <Card emphasis="success" statusIcon="success" statusLabel={DONE_LABEL}>
       <View style={styles.stack}>
         <CardText copy={copy} />
         <View style={styles.actions}>
@@ -191,7 +195,7 @@ function RetryButton() {
     <Button
       variant="ghost"
       size="prompt"
-      label="Retry"
+      label={RETRY_LABEL}
       accessibilityLabel={
         reason === null ? 'Retry the export' : `Retry the export: ${reason}`
       }

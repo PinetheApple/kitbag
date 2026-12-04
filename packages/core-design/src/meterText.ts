@@ -1,3 +1,4 @@
+import { DONE_LABEL } from './actionLabels.ts';
 const QUARTER_NOTE = 4;
 export const SECONDS_PER_MINUTE = 60;
 const MINUTES_PER_HOUR = 60;
@@ -12,7 +13,7 @@ export const meterCopy = {
   barOne: 'Bar 1',
   barOneHere: 'Bar 1 here',
   useDetected: 'Use detected',
-  done: 'Done',
+  done: DONE_LABEL,
   overriddenBadge: 'YOURS',
   overriddenSuffix: 'yours',
   close: 'Close the meter sheet',

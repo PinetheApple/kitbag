@@ -1,4 +1,6 @@
 import {
+  CANCEL_LABEL,
+  OK_LABEL,
   REANALYZE_LABEL,
   SET_TEMPO_COPY,
   setTempoKit,
@@ -18,8 +20,8 @@ export const SET_TEMPO_TEXT = {
   useAnalysedDetail: 'Drops your manual tempo',
   reanalyseTitle: 'Re-analyse this song?',
   reanalyse: REANALYZE_LABEL,
-  cancel: 'Cancel',
-  ok: 'OK',
+  cancel: CANCEL_LABEL,
+  ok: OK_LABEL,
   reanalysisFailed: 'Analysis failed. Your manual tempo is kept.',
   reanalysisNoBeat: 'Analysis found no beat. Your manual tempo is kept.',
   reanalysisAgrees: 'Analysis agrees with your manual tempo.',

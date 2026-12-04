@@ -5,10 +5,41 @@ import { describe, expect, it } from 'vitest';
 const PACKAGES = join(import.meta.dirname, '..', '..');
 const SOURCE_FILE = /\.tsx?$/;
 const TEST_FILE = /\.test(-helper)?\.tsx?$/;
-const LABEL_LITERAL = /['"`](Undo|Try again)['"`]|>\s*(Undo|Try again)\s*</g;
+const LABELS = [
+  'Back',
+  'Cancel',
+  'Close',
+  'Delete',
+  'Dismiss',
+  'Done',
+  'OK',
+  'Remove',
+  'Retry',
+  'Save',
+  'Try again',
+  'Undo',
+].join('|');
+const LABEL_LITERAL = new RegExp(
+  `['"\`](${LABELS})['"\`]|>\\s*(${LABELS})\\s*<`,
+  'g',
+);
 
 const LABEL_DEFINITIONS: Readonly<Record<string, readonly string[]>> = {
-  'core-design/src/actionLabels.ts': ['Try again', 'Undo'],
+  'core-design/src/actionLabels.ts': [
+    'Back',
+    'Cancel',
+    'Close',
+    'Delete',
+    'Dismiss',
+    'Done',
+    'OK',
+    'Remove',
+    'Retry',
+    'Save',
+    'Try again',
+    'Undo',
+  ],
+  'app-shell/src/practice/SessionRow.tsx': ['Delete'],
 };
 
 function labelLiterals(): Record<string, readonly string[]> {

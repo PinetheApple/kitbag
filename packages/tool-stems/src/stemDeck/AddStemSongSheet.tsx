@@ -1,4 +1,4 @@
-import { ListRow, Sheet } from '@kitbag/core-design';
+import { CLOSE_LABEL, ListRow, Sheet } from '@kitbag/core-design';
 
 export interface AddStemSongSheetProps {
   readonly visible: boolean;
@@ -20,7 +20,7 @@ export function AddStemSongSheet({
       visible={visible}
       title="Add a stem song"
       titleSize="large"
-      dismissLabel="Close"
+      dismissLabel={CLOSE_LABEL}
       bottomInset={bottomInset}
       onDismiss={onDismiss}
     >

@@ -1,4 +1,5 @@
 import {
+  DONE_LABEL,
   bodyLineHeight,
   Button,
   createThemedStyles,
@@ -112,7 +113,7 @@ export function ArrangeSheet({
           size="small"
           icon="confirm"
           iconSize="field"
-          label="Done"
+          label={DONE_LABEL}
           onPress={onDone}
         />
       }

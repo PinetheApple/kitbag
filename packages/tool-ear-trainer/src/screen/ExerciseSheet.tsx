@@ -1,4 +1,5 @@
 import {
+  DONE_LABEL,
   Button,
   createThemedStyles,
   DockHint,
@@ -319,7 +320,7 @@ export function ExerciseSheet({
           onSelect={pickIntro}
         />
         <DockHint>{introHint(settings, reference)}</DockHint>
-        <Button label="Done" variant="primary" onPress={onDismiss} />
+        <Button label={DONE_LABEL} variant="primary" onPress={onDismiss} />
       </View>
     </Sheet>
   );

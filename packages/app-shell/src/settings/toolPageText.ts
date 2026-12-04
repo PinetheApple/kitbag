@@ -1,4 +1,7 @@
 import {
+  DELETE_LABEL,
+  DONE_LABEL,
+  REMOVE_LABEL,
   countLabel,
   type FeedbackTone,
   type IconName,
@@ -36,7 +39,7 @@ export const SOURCE_VALUE = 'Kitbag releases on GitHub';
 export const SIGNED_BY_VALUE = 'Kitbag';
 export const NO_DATA_YET = 'None yet';
 export const KEPT_BRINGS_BACK = 'Installing brings them back.';
-export const DELETE_DATA = 'Delete';
+export const DELETE_DATA = DELETE_LABEL;
 export const SIZE_ON_PHONE_LABEL = 'Size on phone';
 export const PERMISSIONS_LABEL = 'Permissions';
 export const NO_PERMISSIONS = 'None';
@@ -62,8 +65,8 @@ export const CHECKING = 'Checking the signature';
 export const THEN_INSTALLING = 'Then installing';
 export const INSTALLING = 'Installing';
 export const OPEN_NOW = 'Open now';
-export const DONE = 'Done';
-export const REMOVE = 'Remove';
+export const DONE = DONE_LABEL;
+export const REMOVE = REMOVE_LABEL;
 export const REMOVE_AND_DELETE = 'Remove and delete';
 export const REMOVE_ANYWAY = 'Remove anyway';
 export const WARNING_LABEL = 'Warning';

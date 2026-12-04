@@ -1,3 +1,4 @@
+import { BACK_LABEL } from '@kitbag/core-design';
 import type { CardText } from '@/settings/toolPageText';
 import {
   FAILED_CHECK,
@@ -7,7 +8,7 @@ import {
 
 import { TOOL_FAILURE, type ToolFailure } from './toolFailure.ts';
 
-export const BACK = 'Back';
+export const BACK = BACK_LABEL;
 export const OPEN_TOOL_PAGE = 'Open tool page';
 export const YOUR_DATA_LABEL = 'Your data';
 export const AFTER_TURN_OFF_LABEL = 'After Turn off';

@@ -1,4 +1,5 @@
 import {
+  CANCEL_LABEL,
   Button,
   createThemedStyles,
   EditDivider,
@@ -106,7 +107,7 @@ export function ExportSheet({
           variant="ghost"
           size="sheet"
           fill
-          label="Cancel"
+          label={CANCEL_LABEL}
           onPress={onClose}
         />
         <Button

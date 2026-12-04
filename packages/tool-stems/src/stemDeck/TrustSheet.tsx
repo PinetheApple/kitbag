@@ -1,4 +1,6 @@
 import {
+  CANCEL_LABEL,
+  CLOSE_LABEL,
   Button,
   createThemedStyles,
   EditDivider,
@@ -23,7 +25,6 @@ const NEW_HINT =
   'This is the first time Kitbag has connected to this computer. StemDeck makes its own certificate, so Android can’t vouch for it. Kitbag remembers it and stops if it ever changes.';
 const NOT_RECORDED = 'Not recorded';
 const SERVER_NAME = 'StemDeck';
-const CANCEL = 'Cancel';
 
 const useStyles = createThemedStyles((theme) => ({
   value: { ...textStyle(textRoles.scrubTime), color: theme.color.text },
@@ -72,7 +73,7 @@ function NewServerSheet({
       title="Trust this StemDeck?"
       titleSize="large"
       titleIcon="trusted"
-      dismissLabel="Close"
+      dismissLabel={CLOSE_LABEL}
       bottomInset={bottomInset}
       onDismiss={onDecline}
     >
@@ -99,7 +100,7 @@ function NewServerSheet({
           fill
           size="target"
           variant="ghost"
-          label={CANCEL}
+          label={CANCEL_LABEL}
           onPress={onDecline}
         />
         <Button
@@ -128,7 +129,7 @@ function ChangedCertificateSheet({
       title="This StemDeck’s certificate changed"
       titleSize="large"
       titleIcon="certificateChanged"
-      dismissLabel="Close"
+      dismissLabel={CLOSE_LABEL}
       bottomInset={bottomInset}
       onDismiss={onDecline}
     >

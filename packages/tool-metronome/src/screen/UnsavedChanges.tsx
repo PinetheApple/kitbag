@@ -1,4 +1,5 @@
 import {
+  SAVE_LABEL,
   Button,
   createThemedStyles,
   hitBoxStyle,
@@ -144,7 +145,7 @@ const REVERT = {
 } as const;
 const SAVE = {
   icon: 'saveInto',
-  label: 'Save',
+  label: SAVE_LABEL,
   spoken: 'Save changes to the song',
 } as const;
 

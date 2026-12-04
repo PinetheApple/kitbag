@@ -1,9 +1,10 @@
+import { CANCEL_LABEL } from '@kitbag/core-design';
 import type { EmptyStateOption, IconName } from '@kitbag/core-design';
 import type { LibraryView } from '@kitbag/core-state';
 
 export const REPLACE_SHEET_TEXT = {
   dismiss: 'Keep the current song',
-  cancel: 'Cancel',
+  cancel: CANCEL_LABEL,
 } as const;
 
 export const replaceSheetTitle = (title: string) => `Replace “${title}”?`;

@@ -1,4 +1,5 @@
 import {
+  DONE_LABEL,
   Button,
   createThemedStyles,
   EllipsizedText,
@@ -215,7 +216,7 @@ export function AddSongSheet(props: AddSongSheetProps) {
           />
         )}
         {props.error === null ? null : <SheetHint>{props.error}</SheetHint>}
-        <Button variant="tonal" label="Done" onPress={props.onDismiss} />
+        <Button variant="tonal" label={DONE_LABEL} onPress={props.onDismiss} />
       </View>
     </Sheet>
   );

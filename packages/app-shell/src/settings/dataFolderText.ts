@@ -1,4 +1,4 @@
-import { countLabel } from '@kitbag/core-design';
+import { CANCEL_LABEL, OK_LABEL, countLabel } from '@kitbag/core-design';
 import type {
   DataFolderCodes,
   DataFolderVolume,
@@ -26,12 +26,12 @@ export const MOVING_CLOSE_HINT =
   'Close this and keep using Kitbag. The move carries on, and this row shows how it is going.';
 export const STOP_TITLE = 'Stop moving?';
 export const MOVE = 'Move';
-export const CANCEL = 'Cancel';
+export const CANCEL = CANCEL_LABEL;
 export const CANCEL_MOVE = 'Cancel move';
 export const KEEP_MOVING = 'Keep moving';
 export const STOP_MOVING = 'Stop moving';
 export const RESUME = 'Resume';
-export const OK = 'OK';
+export const OK = OK_LABEL;
 export const NOT_NOW = 'Not now';
 export const CHOOSE_ANOTHER = 'Choose another place';
 export const CLOSE_DATA_FOLDER = 'Close data folder';

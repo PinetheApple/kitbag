@@ -1,4 +1,6 @@
 import {
+  CANCEL_LABEL,
+  SAVE_LABEL,
   Button,
   createThemedStyles,
   QUEUE_TEXT,
@@ -162,11 +164,11 @@ function RenameSheet({ menu, bottomInset }: SheetProps) {
         onClear={clear}
       />
       <View style={styles.row}>
-        <Button fill variant="ghost" label="Cancel" onPress={close} />
+        <Button fill variant="ghost" label={CANCEL_LABEL} onPress={close} />
         <Button
           fill
           variant="primary"
-          label="Save"
+          label={SAVE_LABEL}
           disabled={cleaned === null}
           accessibilityLabel={`Save the new name for ${name}`}
           onPress={save}

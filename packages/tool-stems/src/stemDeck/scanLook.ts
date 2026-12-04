@@ -1,4 +1,5 @@
 import {
+  BACK_LABEL,
   inkOnScrim,
   minTouchTargetDp,
   palette,
@@ -13,7 +14,6 @@ import { useMemo } from 'react';
 export const SCAN_TITLE = 'Scan QR code';
 export const TYPE_ADDRESS = 'Type the address instead';
 const SCAN_PROMPT = 'Point at the QR code in StemDeck’s Settings';
-const BACK = 'Back';
 
 export function useScanLook(): StemDeckScanLook {
   const theme = useTheme();
@@ -22,7 +22,7 @@ export function useScanLook(): StemDeckScanLook {
       title: SCAN_TITLE,
       prompt: SCAN_PROMPT,
       typeAddress: TYPE_ADDRESS,
-      backLabel: BACK,
+      backLabel: BACK_LABEL,
       barColor: theme.color.bg,
       barInk: theme.color.text,
       actionInk: theme.color[theme.accentInk],

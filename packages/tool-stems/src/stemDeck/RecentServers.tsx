@@ -1,4 +1,5 @@
 import {
+  CANCEL_LABEL,
   Button,
   hitBoxStyle,
   hitExtension,
@@ -121,7 +122,7 @@ function ForgetSheet({ server, bottomInset, onClose }: ForgetSheetProps) {
           fill
           size="target"
           variant="ghost"
-          label="Cancel"
+          label={CANCEL_LABEL}
           onPress={onClose}
         />
         <Button
