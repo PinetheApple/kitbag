@@ -19,7 +19,12 @@ import { HoldProgress } from './HoldProgress.tsx';
 import { HoldReadout } from './HoldReadout.tsx';
 import { HoldStrip } from './HoldStrip.tsx';
 import { HoldSummarySheet } from './HoldSummarySheet.tsx';
-import { LevelUpCard, MicCard, SpeakerCard } from './SingCards.tsx';
+import {
+  LevelUpCard,
+  MicCard,
+  NoSoundCard,
+  SpeakerCard,
+} from './SingCards.tsx';
 import {
   holdDetail,
   HOLD_START_HINT,
@@ -68,6 +73,7 @@ export function SingOrPlayScreen(props: SingOrPlayScreenProps) {
   const { onRecord, bestRatio } = useTrainerHistory(MODE, target);
   const hold = store((s) => s.hold);
   const [speakerSeen, setSpeakerSeen] = useState(false);
+  const onSpeaker = host.outputRoute.useOnSpeaker();
   const drill = useHoldDrill({
     tone: host.tone,
     tuner: host.tuner,
@@ -153,7 +159,8 @@ export function SingOrPlayScreen(props: SingOrPlayScreenProps) {
       {state.issue === 'micDenied' ? (
         <MicCard onAllow={drill.start} onTuneByEar={tuneByEar} />
       ) : null}
-      {listening && !speakerSeen ? (
+      {listening && drill.heardNothing ? <NoSoundCard /> : null}
+      {listening && onSpeaker && !speakerSeen ? (
         <SpeakerCard onDismiss={dismissSpeaker} />
       ) : null}
       {listening && state.levelUp !== null ? (

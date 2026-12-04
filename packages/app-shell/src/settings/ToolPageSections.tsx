@@ -104,7 +104,7 @@ function StatusCard({
       <Text accessibilityLiveRegion="polite" style={styles.cardTitle}>
         {text.title}
       </Text>
-      <Text style={shared.body}>{text.body}</Text>
+      <Text style={shared.cardBody}>{text.body}</Text>
     </Card>
   );
 }

@@ -10,7 +10,11 @@ import {
 import { useCallback } from 'react';
 import { Text, View } from 'react-native';
 
-import type { HintAction, TunerHint } from '../logic/hints.ts';
+import {
+  NO_SOUND_LABEL,
+  type HintAction,
+  type TunerHint,
+} from '../logic/hints.ts';
 
 const useStyles = createThemedStyles((theme) => ({
   body: {
@@ -33,7 +37,7 @@ const STATUS_LABEL: Readonly<Record<TunerHint['kind'], string>> = {
   permission: 'Microphone needed',
   micUnavailable: 'Microphone error',
   wrongString: 'Check the string',
-  noSound: 'No sound',
+  noSound: NO_SOUND_LABEL,
 };
 
 export interface TunerHintCardProps {

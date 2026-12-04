@@ -9,6 +9,7 @@ const TONE_MINOR = 3;
 const TOOL_DATA_MINOR = 4;
 const INSTRUMENT_MINOR = 5;
 const SCREEN_MINOR = 6;
+const OUTPUT_ROUTE_MINOR = 7;
 const PUBLISHED_MINORS = [
   OLDEST_MINOR,
   LISTENING_MINOR,
@@ -17,11 +18,12 @@ const PUBLISHED_MINORS = [
   TOOL_DATA_MINOR,
   INSTRUMENT_MINOR,
   SCREEN_MINOR,
+  OUTPUT_ROUTE_MINOR,
 ];
 
 describe('host API', () => {
-  it('is 1.6, the screen frame and the absent Drone', () => {
-    expect(HOST_API).toEqual({ major: 1, minor: SCREEN_MINOR });
+  it('is 1.7, the output route and no-sound read', () => {
+    expect(HOST_API).toEqual({ major: 1, minor: OUTPUT_ROUTE_MINOR });
   });
 
   it.each(PUBLISHED_MINORS)('loads a tool built against 1.%i', (minMinor) => {

@@ -130,6 +130,7 @@ export function fakeTuner() {
       measuredNote: () => 0,
       targetNote: () => 0,
       canHear: () => false,
+      noSound: () => false,
     },
     noNote: -1,
     micDenied: -2,
@@ -237,6 +238,7 @@ export function fakeHost(withDrone: boolean, saved?: Map<string, string>) {
     haptics: { confirm: vi.fn(), reject: vi.fn() },
     screen: { useInsets: () => INSETS, useBack: () => back },
     useDroneAbsent: absent.use,
+    outputRoute: { useOnSpeaker: () => false },
   } satisfies ToolHost;
   Object.defineProperty(host, 'drone', {
     get: () => (installed ? drone.drone : undefined),

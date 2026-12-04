@@ -159,6 +159,7 @@ export {
   readTunerCanHear,
   readTunerCents,
   readTunerMeasuredNote,
+  readTunerNoSound,
   readTunerTargetNote,
 } from './host/tunerReads.ts';
 export {

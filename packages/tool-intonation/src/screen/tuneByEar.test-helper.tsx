@@ -6,6 +6,7 @@ import type {
   ToneInstrument,
   ToolDrone,
   ToolHost,
+  ToolOutputRoute,
   ToolStore,
   ToolStoreFactory,
   ToolTone,
@@ -119,6 +120,7 @@ export function fakeTone() {
 export interface FakePitch {
   heard: boolean;
   cents: number;
+  noSound?: boolean;
 }
 
 export function fakeTuner(pitch: FakePitch = { heard: false, cents: 0 }) {
@@ -132,6 +134,7 @@ export function fakeTuner(pitch: FakePitch = { heard: false, cents: 0 }) {
       measuredNote: () => 0,
       targetNote: () => (pitch.heard ? TUNER_TARGET : NO_NOTE),
       canHear: () => pitch.heard,
+      noSound: () => pitch.noSound === true,
     },
     noNote: NO_NOTE,
     micDenied: MIC_DENIED,
@@ -183,6 +186,27 @@ export function fakeDrone() {
     useSummary: () => 'A3 · root · Piano',
   };
   return drone;
+}
+
+export function fakeOutputRoute() {
+  let onSpeaker = true;
+  const listeners = new Set<() => void>();
+  const subscribe = (listener: () => void) => {
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  };
+  const route: ToolOutputRoute = {
+    useOnSpeaker: () => useSyncExternalStore(subscribe, () => onSpeaker),
+  };
+  const setSpeaker = (next: boolean) => {
+    onSpeaker = next;
+    listeners.forEach((listener) => {
+      listener();
+    });
+  };
+  return { route, setSpeaker };
 }
 
 export type SavedData = Map<string, Json>;
@@ -288,6 +312,7 @@ export function fakeHost(
   const tuner = fakeTuner(pitch);
   const stores = fakeStores({ saved, load });
   const drone = fakeDrone();
+  const output = fakeOutputRoute();
   let installed = withDrone;
   const host = {
     engine: {} as ToolHost['engine'],
@@ -309,6 +334,7 @@ export function fakeHost(
       useBack: () => vi.fn(),
     },
     useDroneAbsent: () => null,
+    outputRoute: output.route,
   } satisfies ToolHost;
   Object.defineProperty(host, 'drone', {
     get: () => (installed ? drone : undefined),
@@ -320,6 +346,7 @@ export function fakeHost(
     tuner,
     pitch,
     drone,
+    setSpeaker: output.setSpeaker,
     switchDrone: (on: boolean) => {
       installed = on;
     },

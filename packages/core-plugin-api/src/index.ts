@@ -286,6 +286,7 @@ export interface ToolTunerReads {
   readonly measuredNote: WorkletRead;
   readonly targetNote: WorkletRead;
   readonly canHear: WorkletFlagRead;
+  readonly noSound: WorkletFlagRead;
 }
 
 // Commands stay off the UI thread: a setter can wait on the engine lock.
@@ -351,6 +352,10 @@ export interface ToolHaptics {
   readonly reject: () => void;
 }
 
+export interface ToolOutputRoute {
+  readonly useOnSpeaker: () => boolean;
+}
+
 export interface ToolHost<Listening = ToolListening> {
   readonly engine: ToolEngine;
   readonly store: ToolStoreFactory;
@@ -361,6 +366,7 @@ export interface ToolHost<Listening = ToolListening> {
   readonly tuner: ToolTuner;
   readonly a4: ToolA4;
   readonly haptics: ToolHaptics;
+  readonly outputRoute: ToolOutputRoute;
   readonly drone?: ToolDrone;
   readonly screen: ToolScreen;
   readonly useDroneAbsent: () => DroneAbsent | null;
