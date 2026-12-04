@@ -6,6 +6,9 @@ export type QuestionKind = (typeof QUESTION_KINDS)[number];
 export const REFERENCES = ['drone', 'cadence'] as const;
 export type Reference = (typeof REFERENCES)[number];
 
+export const INTROS = ['root', 'degrees', 'cadence'] as const;
+export type Intro = (typeof INTROS)[number];
+
 export const LABEL_STYLES = ['numbers', 'solfege'] as const;
 export type LabelStyle = (typeof LABEL_STYLES)[number];
 
@@ -31,6 +34,7 @@ export interface EarSettings {
   readonly degrees: readonly Degree[];
   readonly labels: LabelStyle;
   readonly length: SessionLength;
+  readonly intro: Intro;
 }
 
 export type DroneAvailability = 'on' | 'off' | 'missing';

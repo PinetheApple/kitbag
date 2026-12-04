@@ -4,6 +4,7 @@ import { createContext, useContext } from 'react';
 
 import type { EarTrainerHost, UseTrainerDrone } from './drone.ts';
 import type { EarHistory } from './logic/history.ts';
+import { DEFAULT_INTRO } from './logic/intro.ts';
 import { SHORT_SESSION_QUESTIONS, type EarSettings } from './logic/settings.ts';
 
 const NO_TOOL =
@@ -22,6 +23,7 @@ export const INITIAL_STATE: EarTrainerState = {
     degrees: DEGREES,
     labels: 'numbers',
     length: SHORT_SESSION_QUESTIONS,
+    intro: DEFAULT_INTRO,
   },
   history: [],
 };
