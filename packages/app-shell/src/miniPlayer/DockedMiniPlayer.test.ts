@@ -16,14 +16,10 @@ const world = vi.hoisted(() => ({
   tools: [] as readonly FakeTool[],
 }));
 
-const recorder = vi.hoisted(
-  () =>
-    (name: string) =>
-    <P extends object>(props: P) => {
-      world.drawn.push([name, props as Props]);
-      return null;
-    },
-);
+const recorder = vi.hoisted(() => (name: string) => (props: object) => {
+  world.drawn.push([name, props as Props]);
+  return null;
+});
 
 vi.mock('expo-router', () => ({ useRouter: () => ({ push: world.push }) }));
 vi.mock('@/listening/MiniPlayer', () => ({
