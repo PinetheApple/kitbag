@@ -1,5 +1,6 @@
 import {
   Button,
+  Card,
   createThemedStyles,
   EditCheckRow,
   EditGroup,
@@ -23,10 +24,11 @@ import {
   DELETED_FOREVER,
   deleteDataBody,
   deleteDataTitle,
-  REMOVE,
-  REMOVE_AND_DELETE,
+  dependentsWarning,
   removeBody,
+  removeLabel,
   removeTitle,
+  WARNING_LABEL,
 } from './toolPageText.ts';
 import { useToolScreenStyles } from './toolScreenStyles.ts';
 
@@ -39,11 +41,27 @@ const useStyles = createThemedStyles((theme) => ({
   },
 }));
 
+function DependentsWarning({
+  name,
+  dependents,
+}: {
+  readonly name: string;
+  readonly dependents: readonly string[];
+}) {
+  const styles = useToolScreenStyles();
+  return (
+    <Card emphasis="warning" statusIcon="warning" statusLabel={WARNING_LABEL}>
+      <Text style={styles.cardBody}>{dependentsWarning(name, dependents)}</Text>
+    </Card>
+  );
+}
+
 export interface RemoveToolDialogProps {
   readonly visible: boolean;
   readonly name: string;
   readonly data: ToolDataUsage;
   readonly hasTile: boolean;
+  readonly dependents: readonly string[];
   readonly onConfirm: (deleteData: boolean) => void;
   readonly onCancel: () => void;
 }
@@ -53,6 +71,7 @@ export function RemoveToolDialog({
   name,
   data,
   hasTile,
+  dependents,
   onConfirm,
   onCancel,
 }: RemoveToolDialogProps) {
@@ -66,6 +85,7 @@ export function RemoveToolDialog({
   const toggle = useCallback(() => {
     setDeleting((value) => !value);
   }, []);
+  const needed = dependents.length > 0;
   const hasData = data.items > 0;
   const deletingData = hasData && deleting;
   const confirm = useCallback(() => {
@@ -79,6 +99,9 @@ export function RemoveToolDialog({
       bottomInset={insets.bottom}
       onDismiss={onCancel}
     >
+      {needed ? (
+        <DependentsWarning name={name} dependents={dependents} />
+      ) : null}
       <Text style={styles.body}>
         {removeBody(data.items, deletingData, hasTile)}
       </Text>
@@ -100,7 +123,7 @@ export function RemoveToolDialog({
           fill
           size="sheet"
           variant="destructive"
-          label={deletingData ? REMOVE_AND_DELETE : REMOVE}
+          label={removeLabel(deletingData, needed)}
           onPress={confirm}
         />
       </View>

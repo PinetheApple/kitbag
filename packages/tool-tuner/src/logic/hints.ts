@@ -24,6 +24,10 @@ export interface HintInputs {
   readonly discrete: TunerDiscrete;
 }
 
+export const NO_SOUND_TEXT =
+  "Can't hear anything. Hold the phone closer to the instrument.";
+export const NO_SOUND_LABEL = 'No sound';
+
 const LISTENS_WHILE_OPEN =
   'The tuner needs the microphone to hear your instrument. It listens only while this screen is open.';
 
@@ -83,7 +87,7 @@ export function tunerHint(inputs: HintInputs): TunerHint | undefined {
   if (discrete.noSound) {
     return {
       kind: 'noSound',
-      text: "Can't hear anything. Hold the phone closer to the instrument.",
+      text: NO_SOUND_TEXT,
     };
   }
   return undefined;
