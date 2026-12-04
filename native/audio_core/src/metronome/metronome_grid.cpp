@@ -85,7 +85,7 @@ GridView
 Metronome::AcquireGrid(uint64_t block_start_frame, uint32_t sample_rate) {
   // One acquire load per block. Change is detected by generation, never by
   // address: a freed grid's address can be recycled, a generation cannot.
-  const auto* node = grid_.Get();
+  const auto* node = LoadGrid();
   GridView view;
   if (node != nullptr && !node->value.beat_times_sec.empty()) {
     view.grid = &node->value;
