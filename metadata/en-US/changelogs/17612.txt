@@ -1,0 +1,1 @@
+• Play along now ends when a song started from its notification can't start, instead of staying on with no click.
