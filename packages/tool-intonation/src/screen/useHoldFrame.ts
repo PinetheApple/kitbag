@@ -28,6 +28,7 @@ export interface HoldFrame {
   readonly running: SharedValue<boolean>;
   readonly tightenings: SharedValue<number>;
   readonly finished: SharedValue<boolean>;
+  readonly quiet: SharedValue<boolean>;
   readonly arm: (fresh: HoldSession, target: IntonationTarget) => void;
 }
 
@@ -45,6 +46,7 @@ export function useHoldFrame(tone: ToolTone, tuner: ToolTuner): HoldFrame {
   const note = useSharedValue('');
   const tightenings = useSharedValue(0);
   const finished = useSharedValue(false);
+  const quiet = useSharedValue(false);
 
   const pureOffset = useCallback(
     (index: number) => {
@@ -58,6 +60,7 @@ export function useHoldFrame(tone: ToolTone, tuner: ToolTuner): HoldFrame {
     (frame: FrameInfo) => {
       'worklet';
       if (!running.value) return;
+      quiet.value = reads.noSound();
       const last = lastFrameMs.value;
       lastFrameMs.value = frame.timestamp;
       if (last === NO_FRAME) return;
@@ -81,6 +84,7 @@ export function useHoldFrame(tone: ToolTone, tuner: ToolTuner): HoldFrame {
     },
     [
       running,
+      quiet,
       lastFrameMs,
       reads,
       noNote,
@@ -103,13 +107,14 @@ export function useHoldFrame(tone: ToolTone, tuner: ToolTuner): HoldFrame {
       note.value = heading;
       lastFrameMs.value = NO_FRAME;
       finished.value = false;
+      quiet.value = false;
       paint(live, fresh, null, heading);
     },
-    [session, intervalIndex, note, lastFrameMs, finished, live],
+    [session, intervalIndex, note, lastFrameMs, finished, quiet, live],
   );
 
   return useMemo(
-    () => ({ live, session, running, tightenings, finished, arm }),
-    [live, session, running, tightenings, finished, arm],
+    () => ({ live, session, running, tightenings, finished, quiet, arm }),
+    [live, session, running, tightenings, finished, quiet, arm],
   );
 }

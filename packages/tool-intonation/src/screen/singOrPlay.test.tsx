@@ -60,6 +60,10 @@ const TEN_MINUTES_MS = 600_000;
 const B_PITCH_CLASS = 11;
 const B3 = 59;
 const PERCENT = 100;
+const SPEAKER_TITLE = 'Headphones work best';
+const NO_SOUND_TEXT =
+  "Can't hear anything. Hold the phone closer to the instrument.";
+const A_FEW_FRAMES = 0.1;
 
 function tick(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
@@ -146,6 +150,14 @@ async function mount({ withDrone = true, props = {} }: MountOptions = {}) {
       await tick();
     });
   };
+  const route = (onSpeaker: boolean) => {
+    act(() => {
+      fakes.setSpeaker(onSpeaker);
+    });
+  };
+  const hearNothing = (silent: boolean) => {
+    fakes.pitch.noSound = silent;
+  };
   const sing = (cents: number | null) => {
     fakes.pitch.heard = cents !== null;
     fakes.pitch.cents = cents ?? 0;
@@ -177,6 +189,8 @@ async function mount({ withDrone = true, props = {} }: MountOptions = {}) {
     find,
     byLabel,
     press,
+    route,
+    hearNothing,
     sing,
     frames,
   };
@@ -236,6 +250,56 @@ describe('Sing or play', () => {
     expect(screen.has('Headphones work best')).toBe(false);
     await screen.press('Stop');
     expect(disabled(screen.byLabel('Start'))).toBe(false);
+  });
+
+  it('shows the speaker warning only while the phone speaker is the output', async () => {
+    const screen = await mount();
+    await screen.press('Start');
+    expect(screen.has(SPEAKER_TITLE)).toBe(true);
+    screen.route(false);
+    expect(screen.has(SPEAKER_TITLE)).toBe(false);
+    screen.route(true);
+    expect(screen.has(SPEAKER_TITLE)).toBe(true);
+  });
+
+  it('never shows the speaker warning on headphones', async () => {
+    const screen = await mount();
+    screen.route(false);
+    await screen.press('Start');
+    expect(screen.find('Stop')).toBeDefined();
+    expect(screen.has(SPEAKER_TITLE)).toBe(false);
+  });
+
+  it('starts on the phone speaker without waiting on the warning', async () => {
+    const screen = await mount();
+    expect(disabled(screen.byLabel('Start'))).toBe(false);
+    await screen.press('Start');
+    expect(screen.tuner.start).toHaveBeenCalledOnce();
+    expect(screen.has(SPEAKER_TITLE)).toBe(true);
+    expect(screen.find('Stop')).toBeDefined();
+  });
+
+  it('shows the Can’t hear anything card once the tuner hears nothing, and clears it when a note returns', async () => {
+    const screen = await mount();
+    await screen.press('Start');
+    screen.frames(A_FEW_FRAMES);
+    expect(screen.has(NO_SOUND_TEXT)).toBe(false);
+    screen.hearNothing(true);
+    screen.frames(A_FEW_FRAMES);
+    expect(screen.has(NO_SOUND_TEXT)).toBe(true);
+    screen.hearNothing(false);
+    screen.sing(IN_BAND);
+    screen.frames(A_FEW_FRAMES);
+    expect(screen.has(NO_SOUND_TEXT)).toBe(false);
+  });
+
+  it('drops the Can’t hear anything card on Stop', async () => {
+    const screen = await mount();
+    await screen.press('Start');
+    screen.hearNothing(true);
+    screen.frames(A_FEW_FRAMES);
+    await screen.press('Stop');
+    expect(screen.has(NO_SOUND_TEXT)).toBe(false);
   });
 
   it('shows the mic card when the mic is denied and keeps the drone off', async () => {

@@ -21,7 +21,7 @@ export type UseTrainerDrone = () => TrainerDrone;
 
 export type IntonationHost = Pick<
   ToolHost,
-  'store' | 'tone' | 'tuner' | 'haptics' | 'drone'
+  'store' | 'tone' | 'tuner' | 'haptics' | 'drone' | 'outputRoute'
 >;
 
 const ignore = (): void => undefined;

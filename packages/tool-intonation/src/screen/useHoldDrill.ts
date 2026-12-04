@@ -15,6 +15,7 @@ import {
   type IntonationTarget,
 } from '../logic.ts';
 import type { HoldLive } from './holdLive.ts';
+import { useHeardNothing } from './useHeardNothing.ts';
 import { useHoldFrame } from './useHoldFrame.ts';
 import { useHoldMirror } from './useHoldMirror.ts';
 import { useLatest } from './useLatest.ts';
@@ -50,6 +51,7 @@ export interface HoldDrillOptions {
 export interface HoldDrill {
   readonly state: HoldState;
   readonly live: HoldLive;
+  readonly heardNothing: boolean;
   readonly start: () => void;
   readonly stop: () => void;
   readonly closeSummary: () => void;
@@ -94,6 +96,7 @@ export function useHoldDrill(options: HoldDrillOptions): HoldDrill {
   const frame = useHoldFrame(options.tone, options.tuner);
   const mic = useMicSession(options.tuner, options.tone.constants.ok);
   const card = useLevelUpCard(options.haptics, setState);
+  const heardNothing = useHeardNothing(frame.quiet);
   const starting = useRef(false);
   const ownsDrone = useRef(false);
   const startedAt = useRef(0);
@@ -240,5 +243,12 @@ export function useHoldDrill(options: HoldDrillOptions): HoldDrill {
     [close],
   );
 
-  return { state, live: frame.live, start, stop, closeSummary };
+  return {
+    state,
+    live: frame.live,
+    heardNothing,
+    start,
+    stop,
+    closeSummary,
+  };
 }
