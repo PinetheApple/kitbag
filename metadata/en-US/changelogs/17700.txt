@@ -1,0 +1,1 @@
+• A tool you used before that is no longer installed shows on Home as "Install to open", with your data kept.
