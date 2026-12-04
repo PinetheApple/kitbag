@@ -16,6 +16,7 @@ import {
   levelUpBody,
   levelUpTitle,
   MIC_CARD,
+  NO_SOUND_CARD,
   SPEAKER_CARD,
 } from './singText.ts';
 
@@ -80,6 +81,19 @@ export function SpeakerCard({ onDismiss }: { readonly onDismiss: () => void }) {
       <CardText title={SPEAKER_CARD.title} body={SPEAKER_CARD.body}>
         <Button label={SPEAKER_CARD.dismiss} size="small" onPress={onDismiss} />
       </CardText>
+    </Card>
+  );
+}
+
+export function NoSoundCard() {
+  const styles = useStyles();
+  return (
+    <Card
+      emphasis="warning"
+      statusIcon="warning"
+      statusLabel={NO_SOUND_CARD.label}
+    >
+      <Text style={styles.text}>{NO_SOUND_CARD.text}</Text>
     </Card>
   );
 }

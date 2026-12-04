@@ -6,6 +6,7 @@ import {
   readTunerCanHear,
   readTunerCents,
   readTunerMeasuredNote,
+  readTunerNoSound,
   readTunerTargetNote,
 } from './tunerReads.ts';
 
@@ -14,6 +15,7 @@ const HELD = {
   tuner_measured_midi: 54.875,
   tuner_target_midi: 55,
   tuner_can_hear_note: 1,
+  tuner_no_sound_issue: 0,
 };
 
 afterEach(() => {
@@ -44,6 +46,16 @@ describe('tuner worklet reads', () => {
     expect(readTunerCanHear()).toBe(false);
   });
 
+  it('raise the no-sound issue only while the engine reports it', () => {
+    Reflect.set(globalThis, KITBAG_HOST_OBJECT_KEY, HELD);
+    expect(readTunerNoSound()).toBe(false);
+    Reflect.set(globalThis, KITBAG_HOST_OBJECT_KEY, {
+      ...HELD,
+      tuner_no_sound_issue: 1,
+    });
+    expect(readTunerNoSound()).toBe(true);
+  });
+
   it('read no measured note while the engine measures none', () => {
     Reflect.set(globalThis, KITBAG_HOST_OBJECT_KEY, {
       ...HELD,
@@ -58,7 +70,8 @@ describe('tuner worklet reads', () => {
       readTunerMeasuredNote(),
       readTunerTargetNote(),
       readTunerCanHear(),
-    ]).toEqual([0, KB_TUNER_NO_NOTE, KB_TUNER_NO_NOTE, false]);
+      readTunerNoSound(),
+    ]).toEqual([0, KB_TUNER_NO_NOTE, KB_TUNER_NO_NOTE, false, false]);
   });
 
   it.each([
@@ -66,6 +79,7 @@ describe('tuner worklet reads', () => {
     readTunerMeasuredNote,
     readTunerTargetNote,
     readTunerCanHear,
+    readTunerNoSound,
   ])('%o is worklet-marked', (fn) => {
     expect(String(fn)).toMatch(/^function \w+\(\) \{\s*['"]worklet['"]/);
   });

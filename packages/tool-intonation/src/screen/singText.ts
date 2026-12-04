@@ -48,6 +48,11 @@ export const SPEAKER_CARD = {
   dismiss: 'Got it',
 } as const;
 
+export const NO_SOUND_CARD = {
+  label: 'No sound',
+  text: "Can't hear anything. Hold the phone closer to the instrument.",
+} as const;
+
 type HeardZone = Exclude<PitchZone, 'silent'>;
 
 const ZONE_WORDS: Readonly<Record<HeardZone, string>> = {
