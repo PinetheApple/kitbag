@@ -80,5 +80,4 @@ if ! uv run --script "$TOOL_DIR/build.py" "$WORK" "$OUT"; then
   echo "build failed" >&2
   exit "$EXIT_BUILD"
 fi
-cp "$WORK/MuseScore_General_License.md" "$OUT/strings/LICENSE-MuseScore_General.md"
 echo "rebuilt $OUT"
