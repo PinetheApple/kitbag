@@ -2342,8 +2342,8 @@ the supersession: ≤7 primary choices.)
   device identity) and takes the backup's for Bluetooth and the rest. Merge
   reviews a route measured differently as a conflict (#718).
 - **Backup:** Appearance and Home is its own Restore category, on by default:
-  theme, haptics, keep awake and the Home layout. The GetSongBPM key is never in
-  a backup. Both categories apply on restore without a restart (#718).
+  theme, haptics, keep awake, the Home layout and the shared tone instrument.
+  The GetSongBPM key is never in a backup. Both categories apply on restore without a restart (#718).
 - **Data moves through the system.** Backup goes out through the share sheet
   or the system save dialog, restore comes in through the picker. **Kitbag writes to no path of its own
   choosing.**

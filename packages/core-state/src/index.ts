@@ -378,6 +378,7 @@ export {
   configureInstrumentPersistence,
   createInstrumentStore,
   instrumentStore,
+  reloadInstrumentStore,
   type InstrumentActions,
   type InstrumentCommands,
   type InstrumentPersistence,
