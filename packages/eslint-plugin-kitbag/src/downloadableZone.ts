@@ -19,7 +19,7 @@ const DYNAMIC_IMPORT_MESSAGE =
 
 const MANIFEST = 'package.json';
 // Tests run under vitest in the workspace and never enter the bundle.
-const TEST_FILES = ['**/*.test.{ts,tsx}', '**/*.test-helper.{ts,tsx}'];
+export const TEST_FILES = ['**/*.test.{ts,tsx}', '**/*.test-helper.{ts,tsx}'];
 const NOT_RELATIVE = '(?![./])';
 
 interface Manifest {
