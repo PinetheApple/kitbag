@@ -1,4 +1,5 @@
 import type {
+  Json,
   PersistedToolStore,
   ToneConstants,
   ToolHost,
@@ -12,13 +13,21 @@ import type { DroneVoicing } from './voicings.ts';
 const FINE_CENTS_STEP = 1;
 const DEFAULT_VOICING: DroneVoicing = 'rootFifth';
 const SETTINGS_KEY = 'settings';
+const TIMBRE_FIELD = 'timbre';
 
-export type DroneHost = Pick<ToolHost, 'store' | 'tone' | 'a4'>;
+const ignore = () => undefined;
+
+function isJsonObject(
+  value: Json | null,
+): value is Readonly<Record<string, Json>> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export type DroneHost = Pick<ToolHost, 'data' | 'store' | 'tone' | 'a4'>;
 
 export interface DroneState {
   readonly note: number;
   readonly voicing: DroneVoicing;
-  readonly timbre: number;
   readonly fineCents: number;
   readonly level: number;
 }
@@ -34,7 +43,6 @@ export interface DroneCommands {
   readonly setRoot: (pitchClass: number) => void;
   readonly stepOctave: (step: number) => void;
   readonly setVoicing: (voicing: DroneVoicing) => void;
-  readonly setTimbre: (timbre: number) => void;
   readonly stepFineCents: (step: number) => void;
   readonly setLevel: (level: number) => void;
   readonly setA4: (hz: number) => void;
@@ -63,18 +71,14 @@ interface DroneParts {
 const DRONE_FIELDS = [
   'note',
   'voicing',
-  'timbre',
   'fineCents',
   'level',
 ] as const satisfies readonly DroneField[];
 
 function defaultState(constants: ToneConstants): DroneState {
-  const firstTimbre = constants.timbres[0];
-  if (firstTimbre === undefined) throw new Error('The engine has no timbre');
   return {
     note: constants.defaultNote,
     voicing: DEFAULT_VOICING,
-    timbre: firstTimbre.id,
     fineCents: 0,
     level: constants.defaultLevel,
   };
@@ -94,11 +98,9 @@ function validState(
   defaults: DroneState,
 ): DroneState {
   const knownVoicing = Object.keys(constants.voicings).includes(state.voicing);
-  const knownTimbre = constants.timbres.some(({ id }) => id === state.timbre);
   return {
     note: clampTo(state.note, constants.noteBounds),
     voicing: knownVoicing ? state.voicing : defaults.voicing,
-    timbre: knownTimbre ? state.timbre : defaults.timbre,
     fineCents: clampTo(state.fineCents, constants.fineCentsBounds),
     level: clampTo(state.level, constants.levelBounds),
   };
@@ -122,9 +124,6 @@ function droneSenders({ host, queue }: DroneParts): DroneSenders {
       queue.send('voicing', () =>
         tone.setVoicing(voice, constants.voicings[voicing]),
       );
-    },
-    timbre: ({ timbre }) => {
-      queue.send('timbre', () => tone.setTimbre(voice, timbre));
     },
     fineCents: ({ fineCents }) => {
       queue.send('fineCents', () => tone.setFineCents(voice, fineCents));
@@ -197,10 +196,6 @@ function settingCommands({ host, store }: DroneParts): SettingCommands {
     setVoicing: (voicing) => {
       store.setState({ voicing });
     },
-    setTimbre: (timbre) => {
-      if (constants.timbres.some(({ id }) => id === timbre))
-        store.setState({ timbre });
-    },
     stepFineCents: (step) => {
       const fineCents = current().fineCents + step * FINE_CENTS_STEP;
       store.setState({
@@ -213,6 +208,20 @@ function settingCommands({ host, store }: DroneParts): SettingCommands {
   };
 }
 
+async function moveSavedTimbre({ host, store }: DroneParts): Promise<void> {
+  await store.hydrated;
+  const saved = await host.data.get(SETTINGS_KEY);
+  const timbre: unknown = isJsonObject(saved) ? saved[TIMBRE_FIELD] : undefined;
+  if (typeof timbre !== 'number') return;
+  const { tone } = host;
+  await tone.setTimbre(tone.constants.voices.drone, timbre).catch(ignore);
+  const state = store.getState();
+  await host.data.set(
+    SETTINGS_KEY,
+    Object.fromEntries(DRONE_FIELDS.map((field) => [field, state[field]])),
+  );
+}
+
 export function createDrone(host: DroneHost): Drone {
   const { a4 } = host;
   const defaults = defaultState(host.tone.constants);
@@ -221,6 +230,7 @@ export function createDrone(host: DroneHost): Drone {
   });
   const power = host.store.createToolStore<DronePower>({ on: false });
   const parts: DroneParts = { host, store, power, queue: createCommandQueue() };
+  moveSavedTimbre(parts).catch(ignore);
   const actions: DroneCommands = {
     ...powerCommands(parts, syncEngine(parts, defaults)),
     ...settingCommands(parts),

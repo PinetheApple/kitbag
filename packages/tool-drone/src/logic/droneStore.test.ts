@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  BUSY,
-  CONSTANTS,
-  fakeHost,
-  REED,
-} from '../testing/fakeHost.test-helper.ts';
+import { BUSY, CONSTANTS, fakeHost } from '../testing/fakeHost.test-helper.ts';
 import { createDrone } from './droneStore.ts';
 
 const DRONE = CONSTANTS.voices.drone;
@@ -18,7 +13,6 @@ const SETTING_KINDS = [
   'setInterval',
   'setNote',
   'setVoicing',
-  'setTimbre',
   'setFineCents',
   'setLevel',
 ];
@@ -40,7 +34,6 @@ describe('the drone at rest', () => {
     expect(state()).toEqual({
       note: A3,
       voicing: 'rootFifth',
-      timbre: CONSTANTS.timbres[0]?.id,
       fineCents: 0,
       level: CONSTANTS.defaultLevel,
       on: false,
@@ -64,7 +57,6 @@ describe('play and stop', () => {
       ['setInterval', DRONE, UNISON],
       ['setNote', DRONE, A3],
       ['setVoicing', DRONE, CONSTANTS.voicings.rootFifth],
-      ['setTimbre', DRONE, CONSTANTS.timbres[0]?.id],
       ['setFineCents', DRONE, 0],
       ['setLevel', DRONE, CONSTANTS.defaultLevel],
       ['start', DRONE],
@@ -110,14 +102,12 @@ describe('live changes', () => {
     fake.calls.length = 0;
     drone.actions.setRoot(C_PITCH_CLASS);
     drone.actions.setVoicing('major');
-    drone.actions.setTimbre(REED);
     drone.actions.stepFineCents(1);
     drone.actions.setLevel(HALF_UP);
     await fake.settle();
     expect(fake.calls).toEqual([
       ['setNote', DRONE, A3 - 9],
       ['setVoicing', DRONE, CONSTANTS.voicings.major],
-      ['setTimbre', DRONE, REED],
       ['setFineCents', DRONE, 1],
       ['setLevel', DRONE, HALF_UP],
     ]);
@@ -137,12 +127,11 @@ describe('live changes', () => {
     drone.actions.play();
     await fake.settle();
     fake.calls.length = 0;
-    drone.store.setState({ note: A3 + OCTAVE, voicing: 'minor', timbre: REED });
+    drone.store.setState({ note: A3 + OCTAVE, voicing: 'minor' });
     await fake.settle();
     expect(fake.calls).toEqual([
       ['setNote', DRONE, A3 + OCTAVE],
       ['setVoicing', DRONE, CONSTANTS.voicings.minor],
-      ['setTimbre', DRONE, REED],
     ]);
   });
 
@@ -211,12 +200,9 @@ describe('octave and fine tune', () => {
     expect(state().level).toBe(CONSTANTS.levelBounds.max);
   });
 
-  it('ignores a timbre the engine does not have', async () => {
-    const { fake, drone, state } = setup();
-    drone.actions.setTimbre(CONSTANTS.timbres.length);
-    await fake.settle();
-    expect(state().timbre).toBe(CONSTANTS.timbres[0]?.id);
-    expect(fake.calls).toEqual([]);
+  it('keeps no instrument of its own: the host holds the one shared value', () => {
+    const { state } = setup();
+    expect(Object.keys(state())).not.toContain('timbre');
   });
 });
 

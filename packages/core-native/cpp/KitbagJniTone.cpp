@@ -3,6 +3,10 @@
 #include <jni.h>
 
 #include "KitbagCommands.h"
+#include "KitbagJniUtf.h"
+#include "kitbag_api.h"
+
+using kitbag::JniUtf;
 
 extern "C" {
 
@@ -61,6 +65,15 @@ Java_com_kitbag_corenative_KitbagCommandsModule_nativeToneSetLevel(JNIEnv*, jobj
                                                                    jdouble voice,
                                                                    jdouble level) {
   return static_cast<jint>(kitbag::commandToneSetLevel(voice, level));
+}
+
+JNIEXPORT jint JNICALL
+Java_com_kitbag_corenative_KitbagCommandsModule_nativeToneLoadInstrument(JNIEnv* env, jobject,
+                                                                         jdouble timbre,
+                                                                         jstring directory) {
+  const JniUtf utf(env, directory);
+  if (utf.get() == nullptr) return static_cast<jint>(KB_ERROR_INVALID_ARGUMENT);
+  return static_cast<jint>(kitbag::commandToneLoadInstrument(timbre, utf.get()));
 }
 
 }  // extern "C"

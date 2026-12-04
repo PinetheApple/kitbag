@@ -7,17 +7,19 @@ const LISTENING_MINOR = 1;
 const METRONOME_MINOR = 2;
 const TONE_MINOR = 3;
 const TOOL_DATA_MINOR = 4;
+const INSTRUMENT_MINOR = 5;
 const PUBLISHED_MINORS = [
   OLDEST_MINOR,
   LISTENING_MINOR,
   METRONOME_MINOR,
   TONE_MINOR,
   TOOL_DATA_MINOR,
+  INSTRUMENT_MINOR,
 ];
 
 describe('host API', () => {
-  it('is 1.4, saved tool data and persisted tool stores', () => {
-    expect(HOST_API).toEqual({ major: 1, minor: TOOL_DATA_MINOR });
+  it('is 1.5, the shared tone instrument', () => {
+    expect(HOST_API).toEqual({ major: 1, minor: INSTRUMENT_MINOR });
   });
 
   it.each(PUBLISHED_MINORS)('loads a tool built against 1.%i', (minMinor) => {

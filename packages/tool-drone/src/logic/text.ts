@@ -12,8 +12,14 @@ export function readoutCaption(voicing: DroneVoicing, hz: number): string {
   return `${label}${FACT_SEPARATOR}${hz.toFixed(HZ_DECIMALS)} HZ`;
 }
 
-export function homeSubtext(note: number, voicing: DroneVoicing): string {
-  return `${noteName(note)}${FACT_SEPARATOR}${voicingLabel(voicing).toLowerCase()}`;
+export function homeSubtext(
+  note: number,
+  voicing: DroneVoicing,
+  instrument: string,
+): string {
+  return [noteName(note), voicingLabel(voicing).toLowerCase(), instrument].join(
+    FACT_SEPARATOR,
+  );
 }
 
 export function fineTuneText(cents: number): string {

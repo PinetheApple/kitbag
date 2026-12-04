@@ -331,11 +331,30 @@ export const KB_TONE_TIMBRE = {
   KB_TONE_TIMBRE_SOFT: 1,
   KB_TONE_TIMBRE_REED: 2,
   KB_TONE_TIMBRE_ORGAN: 3,
+  KB_TONE_TIMBRE_PIANO: 4,
+  KB_TONE_TIMBRE_PAD: 5,
+  KB_TONE_TIMBRE_GUITAR: 6,
+  KB_TONE_TIMBRE_STRINGS: 7,
 } as const;
 export type KB_TONE_TIMBRE = (typeof KB_TONE_TIMBRE)[keyof typeof KB_TONE_TIMBRE];
 
 /** Display names by KB_TONE_TIMBRE value (KB_TONE_TIMBRE_NAMES). */
-export const KB_TONE_TIMBRE_NAMES = ['Sine', 'Soft', 'Reed', 'Organ'] as const;
+export const KB_TONE_TIMBRE_NAMES = ['Sine', 'Soft', 'Reed', 'Organ', 'Piano', 'Pad', 'Guitar', 'Strings'] as const;
+
+/** Whether each KB_TONE_TIMBRE plays recordings once loaded (KB_TONE_TIMBRE_SAMPLED). */
+export const KB_TONE_TIMBRE_SAMPLED = [false, false, false, false, true, false, true, true] as const;
+
+/** Each sampled KB_TONE_TIMBRE's folder under the shipped instruments directory; '' when synthesised (KB_TONE_TIMBRE_ASSETS). */
+export const KB_TONE_TIMBRE_ASSETS = ['', '', '', '', 'piano', '', 'guitar', 'strings'] as const;
+
+/** Whether each KB_TONE_TIMBRE's held note decays to a quiet ring (KB_TONE_TIMBRE_HOLDS_QUIETLY). */
+export const KB_TONE_TIMBRE_HOLDS_QUIETLY = [false, false, false, false, true, false, true, false] as const;
+
+/** The KB_TONE_TIMBRE a stored setting maps to, by KB_TONE_TIMBRE value (KB_TONE_TIMBRE_SUCCESSORS). */
+export const KB_TONE_TIMBRE_SUCCESSORS = [0, 5, 7, 5, 4, 5, 6, 7] as const;
+
+/** The KB_TONE_TIMBRE values an instrument choice offers, in order (KB_TONE_PICKER_TIMBRES). */
+export const KB_TONE_PICKER_TIMBRES = [4, 5, 6, 7, 0] as const;
 
 /** Pure interval ratios by semitones above the root, unison to octave (KB_TONE_INTERVAL_NUMERATORS / KB_TONE_INTERVAL_DENOMINATORS). */
 export const KB_TONE_INTERVAL_RATIOS = [

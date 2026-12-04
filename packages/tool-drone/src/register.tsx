@@ -8,6 +8,7 @@ import type { ComponentType } from 'react';
 
 import { createDrone, type DroneHost } from './logic/droneStore.ts';
 import { homeSubtext } from './logic/text.ts';
+import { voicingLabel } from './logic/voicings.ts';
 import { manifest } from './manifest.ts';
 import { DroneContext, type DroneBinding } from './screen/DroneContext.tsx';
 import { DroneScreen, type DroneScreenProps } from './screen/DroneScreen.tsx';
@@ -17,8 +18,10 @@ export interface DroneScreens {
   readonly panel: ComponentType<DroneScreenProps>;
 }
 
+export type ProvidedDrone = ToolDrone & Required<Pick<ToolDrone, 'useVoicing'>>;
+
 export interface DronePlugin extends ToolPlugin {
-  readonly drone: ToolDrone;
+  readonly drone: ProvidedDrone;
   readonly screens: DroneScreens;
   readonly useHomeSubtext: () => string;
   readonly isOn: () => boolean;
@@ -42,9 +45,13 @@ export function register(host: DroneHost): DronePlugin {
       </BridgedProvider>
     );
   }
-  const useSummary = () =>
-    store((state) => homeSubtext(state.note, state.voicing));
-  const drone: ToolDrone = {
+  const useSummary = () => {
+    const instrument = host.tone.instrument.use();
+    return store((state) =>
+      homeSubtext(state.note, state.voicing, instrument.name),
+    );
+  };
+  const drone: ProvidedDrone = {
     Sheet: BoundDroneSheet,
     actions: {
       play: actions.play,
@@ -53,6 +60,7 @@ export function register(host: DroneHost): DronePlugin {
     },
     useOn: () => power((state) => state.on),
     useRootMidi: () => store((state) => state.note),
+    useVoicing: () => store((state) => voicingLabel(state.voicing)),
     useSummary,
   };
   return {

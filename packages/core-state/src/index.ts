@@ -357,6 +357,25 @@ export {
 } from './appearance/store.ts';
 export { useTuner } from './tuner/useTuner.ts';
 export { useA4 } from './a4/useA4.ts';
+export { useInstrument } from './instrument/useInstrument.ts';
+export {
+  AUDITION_MS,
+  configureInstrumentPersistence,
+  createInstrumentStore,
+  instrumentStore,
+  type InstrumentActions,
+  type InstrumentCommands,
+  type InstrumentPersistence,
+  type InstrumentState,
+  type InstrumentStore,
+  type InstrumentStoreDeps,
+} from './instrument/store.ts';
+export {
+  defaultInstrument,
+  instrumentForTimbre,
+  instruments,
+  instrumentOf,
+} from './instrument/catalogue.ts';
 export {
   a4InForce,
   a4Store,

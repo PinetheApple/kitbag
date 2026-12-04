@@ -1,6 +1,9 @@
 import type {
+  Json,
   PersistedToolStore,
   ToneConstants,
+  ToneInstrument,
+  ToolData,
   ToolStateUpdate,
   ToolTone,
 } from '@kitbag/core-plugin-api';
@@ -26,6 +29,17 @@ export const CONSTANTS: ToneConstants = {
     { id: 1, name: 'Soft' },
     { id: REED, name: 'Reed' },
     { id: 3, name: 'Organ' },
+    { id: 4, name: 'Piano' },
+    { id: 5, name: 'Pad' },
+    { id: 6, name: 'Guitar' },
+    { id: 7, name: 'Strings' },
+  ],
+  instruments: [
+    { id: 4, name: 'Piano', fadesToHold: true },
+    { id: 5, name: 'Pad', fadesToHold: false },
+    { id: 6, name: 'Guitar', fadesToHold: true },
+    { id: 7, name: 'Strings', fadesToHold: false },
+    { id: 0, name: 'Sine', fadesToHold: false },
   ],
   noteBounds: { min: 0, max: 127 },
   levelBounds: { min: 0, max: 1 },
@@ -69,6 +83,22 @@ function createStore<S extends object>(initial: S): PersistedToolStore<S> {
   });
 }
 
+function memoryData(): ToolData {
+  const saved = new Map<string, Json>();
+  return {
+    get: <T extends Json>(key: string) =>
+      Promise.resolve((saved.get(key) ?? null) as T | null),
+    set: (key, value) => {
+      saved.set(key, value);
+      return Promise.resolve();
+    },
+    remove: (key) => {
+      saved.delete(key);
+      return Promise.resolve();
+    },
+  };
+}
+
 export interface FakeHost {
   readonly host: DroneHost;
   readonly calls: ToneCall[];
@@ -87,6 +117,11 @@ export function fakeHost(): FakeHost {
   let gate = NO_GATE;
   let result: number | 'reject' = OK;
   const a4 = createStore({ hz: A4_DEFAULT });
+  const [firstInstrument] = CONSTANTS.instruments;
+  if (firstInstrument === undefined) throw new Error('no instrument');
+  const shared = createStore<{ instrument: ToneInstrument }>({
+    instrument: firstInstrument,
+  });
   const send =
     (name: string) =>
     async (...args: number[]): Promise<number> => {
@@ -105,11 +140,24 @@ export function fakeHost(): FakeHost {
     setTimbre: send('setTimbre'),
     setFineCents: send('setFineCents'),
     setLevel: send('setLevel'),
+    instrument: {
+      use: () => shared((s) => s.instrument),
+      get: () => shared.getState().instrument,
+      set: (id) => {
+        const picked = CONSTANTS.instruments.find((i) => i.id === id);
+        calls.push(['setInstrument', id]);
+        if (picked !== undefined) shared.setState({ instrument: picked });
+      },
+      audition: (rootMidi) => {
+        calls.push(['audition', rootMidi]);
+      },
+    },
     reads: { sounding: () => false, field: () => CONSTANTS.noSetting },
     writeDetune: () => undefined,
     constants: CONSTANTS,
   };
   const host: DroneHost = {
+    data: memoryData(),
     store: { createToolStore: createStore },
     tone,
     a4: {

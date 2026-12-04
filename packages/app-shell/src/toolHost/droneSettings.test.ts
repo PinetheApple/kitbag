@@ -19,7 +19,7 @@ const D_PITCH_CLASS = 2;
 const QUIET = 0.25;
 const SHARPER = 3;
 const SAVED = { note: 62, voicing: 'minor', timbre: REED, level: QUIET };
-const OUT_OF_RANGE = { voicing: 'sus4', timbre: 99, level: 7 };
+const OUT_OF_RANGE = { voicing: 'sus4', level: 7 };
 
 function launcher() {
   const repository = createToolDataRepository(openTestDatabase());
@@ -35,13 +35,12 @@ function launcher() {
 }
 
 describe('Drone settings', () => {
-  it('keep root, voicing, timbre, level and fine tune across a restart', async () => {
+  it('keep root, voicing, level and fine tune across a restart', async () => {
     const { saved, launch } = launcher();
     const before = launch().drone;
     await before.store.hydrated;
     before.actions.setRoot(D_PITCH_CLASS);
     before.actions.setVoicing('major');
-    before.actions.setTimbre(REED);
     before.actions.setLevel(QUIET);
     before.actions.stepFineCents(SHARPER);
     before.actions.play();
@@ -53,7 +52,6 @@ describe('Drone settings', () => {
     expect(after.store.getState()).toEqual(before.store.getState());
     expect(after.store.getState()).toMatchObject({
       voicing: 'major',
-      timbre: REED,
       level: QUIET,
       fineCents: SHARPER,
     });
@@ -73,7 +71,6 @@ describe('Drone settings', () => {
       expect.arrayContaining([
         ['setNote', DRONE, SAVED.note],
         ['setVoicing', DRONE, CONSTANTS.voicings.minor],
-        ['setTimbre', DRONE, REED],
         ['setLevel', DRONE, QUIET],
       ]),
     );
@@ -89,9 +86,26 @@ describe('Drone settings', () => {
 
     expect(drone.store.getState()).toMatchObject({
       voicing: 'rootFifth',
-      timbre: CONSTANTS.timbres[0]?.id,
       level: CONSTANTS.levelBounds.max,
     });
     expect(fake.calls.flat()).not.toContain(undefined);
+  });
+
+  it('move a timbre saved by the 1.4 Drone to the shared instrument once, then drop it', async () => {
+    const { saved, launch } = launcher();
+    await saved.set(SETTINGS_KEY, JSON.stringify(SAVED));
+    const first = launch();
+    await first.drone.store.hydrated;
+    await first.fake.settle();
+
+    expect(first.fake.calls).toEqual([['setTimbre', DRONE, REED]]);
+    const row: unknown = JSON.parse((await saved.get(SETTINGS_KEY)) ?? 'null');
+    expect(row).not.toHaveProperty('timbre');
+    expect(row).toMatchObject({ note: SAVED.note, level: QUIET });
+
+    const second = launch();
+    await second.drone.store.hydrated;
+    await second.fake.settle();
+    expect(second.fake.calls).toEqual([]);
   });
 });

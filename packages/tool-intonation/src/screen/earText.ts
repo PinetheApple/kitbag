@@ -166,8 +166,14 @@ export function droneTitle(rootMidi: number): string {
   return `Drone${SEP}${noteName(rootMidi)}`;
 }
 
-export function droneSubtitle(summary: string, on: boolean): string {
-  return [summary, on ? 'playing' : 'off'].filter(Boolean).join(SEP);
+export function droneSubtitle(
+  voicing: string,
+  instrument: string,
+  on: boolean,
+): string {
+  return [voicing, instrument, on ? 'playing' : 'off']
+    .filter(Boolean)
+    .join(SEP);
 }
 
 export function targetCaption(rootMidi: number, intervalIndex: number): string {

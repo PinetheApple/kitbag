@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <numbers>
 
 #include "tuner/tuning_rules.h"
 
@@ -10,47 +9,20 @@ namespace kitbag {
 
 namespace {
 
-constexpr double kTau = 2.0 * std::numbers::pi;
-constexpr double kAttackSeconds = 0.015;
-constexpr double kReleaseSeconds = 0.06;
+constexpr double kSettledGap = 1e-6;
 constexpr double kDipSeconds = 0.005;
 constexpr double kRampSeconds = 0.03;
 
 }  // namespace
 
-template <size_t Size>
-void ToneVoice::Crossfade<Size>::Retarget(
-    const std::array<double, Size>& target
-) {
-  from = now;
-  to = target;
-  progress = 0.0;
-}
-
-template <size_t Size>
-void ToneVoice::Crossfade<Size>::Step(double step) {
-  if (progress >= 1.0) return;
-  progress = std::min(1.0, progress + step);
-  for (size_t i = 0; i < Size; ++i) {
-    now[i] = from[i] + (to[i] - from[i]) * progress;
-  }
-}
-
-template <size_t Size>
-void ToneVoice::Crossfade<Size>::Finish() {
-  now = to;
-  progress = 1.0;
-}
-
-void ToneVoice::Init(double sample_rate) {
+void ToneVoice::Init(double sample_rate, int32_t voice) {
   sample_rate_ = sample_rate;
-  nyquist_hz_ = sample_rate / 2.0;
+  holds_peak_ = voice == KB_TONE_VOICE_DRONE;
   ramp_step_ = 1.0 / (kRampSeconds * sample_rate);
-  attack_step_ = 1.0 / (kAttackSeconds * sample_rate);
-  release_step_ = 1.0 / (kReleaseSeconds * sample_rate);
+  TakeEnvelope(KB_TONE_TIMBRE_SINE);
   dip_rate_ = 1.0 / (kDipSeconds * sample_rate);
   detune_step_ = KB_TONE_DETUNE_CENTS_PER_SECOND / sample_rate;
-  partials_.Retarget(tone::kTimbreTable[KB_TONE_TIMBRE_SINE]);
+  sources_.Init(sample_rate);
   RetargetGains();
   SnapToTargets();
 }
@@ -63,6 +35,7 @@ void ToneVoice::Begin(uint32_t token, uint64_t hold_frames, bool articulate) {
     dipping_ = true;
     dip_step_ = envelope_ * dip_rate_;
   }
+  if (!gate_) attacking_ = true;
   gate_ = true;
   hold_frames_ = hold_frames;
   token_ = token;
@@ -98,7 +71,16 @@ void ToneVoice::SetFineCents(double cents) {
 }
 
 void ToneVoice::SetTimbre(int32_t timbre) {
-  partials_.Retarget(tone::kTimbreTable[timbre]);
+  sources_.SetTimbre(timbre);
+  TakeEnvelope(timbre);
+}
+
+void ToneVoice::TakeEnvelope(int32_t timbre) {
+  const tone::Envelope& envelope = tone::kEnvelopeTable[timbre];
+  attack_step_ = 1.0 / (envelope.attack_seconds * sample_rate_);
+  decay_rate_ = -std::expm1(-1.0 / (envelope.decay_seconds * sample_rate_));
+  sustain_level_ = envelope.sustain;
+  release_step_ = 1.0 / (envelope.release_seconds * sample_rate_);
 }
 
 void ToneVoice::SetDetuneTarget(double cents) {
@@ -128,7 +110,10 @@ void ToneVoice::Adopt() {
 void ToneVoice::RetargetGains() {
   const int32_t tones = tone::kVoicingTable[pitch_.voicing].tones;
   Gains target{};
-  for (int32_t t = 0; t < tones; ++t) target[t] = level_ / tones;
+  for (int32_t t = 0; t < tones; ++t) {
+    target[t] = level_ / tones;
+    if (gains_.now[t] == 0.0) sources_.Strike(t);
+  }
   gains_.Retarget(target);
 }
 
@@ -138,7 +123,7 @@ void ToneVoice::SnapToTargets() {
   snap_detune_ = true;
   detune_cents_ = detune_target_;
   gains_.Finish();
-  partials_.Finish();
+  sources_.Snap();
   retune_ = true;
 }
 
@@ -154,12 +139,7 @@ void ToneVoice::Retune() {
       tone::IntervalRatio(pitch_.interval);
   const tone::Voicing& voicing = tone::kVoicingTable[pitch_.voicing];
   for (int32_t t = 0; t < voicing.tones; ++t) {
-    const double hz = root_hz * tone::IntervalRatio(voicing.intervals[t]);
-    increment_[t] = hz / sample_rate_;
-    const double below_nyquist = std::floor(nyquist_hz_ / hz);
-    partial_limit_[t] = static_cast<int32_t>(
-        std::clamp(below_nyquist, 0.0, static_cast<double>(tone::kPartials))
-    );
+    sources_.Tune(t, root_hz * tone::IntervalRatio(voicing.intervals[t]));
   }
   retune_ = false;
 }
@@ -168,6 +148,7 @@ void ToneVoice::StepDip() {
   envelope_ = std::max(0.0, envelope_ - dip_step_);
   if (envelope_ > 0.0) return;
   dipping_ = false;
+  attacking_ = true;
   Adopt();
   SnapToTargets();
 }
@@ -184,9 +165,25 @@ void ToneVoice::StepEnvelope() {
       --hold_frames_;
     }
   }
-  envelope_ = gate_ ? std::min(1.0, envelope_ + attack_step_)
-                    : std::max(0.0, envelope_ - release_step_);
+  if (gate_) {
+    StepOpen();
+  } else {
+    envelope_ = std::max(0.0, envelope_ - release_step_);
+  }
   if (!sounding()) Adopt();
+}
+
+// The decay glides toward its target from either side, so a timbre change
+// mid-note moves the level without a step.
+void ToneVoice::StepOpen() {
+  if (attacking_) {
+    envelope_ = std::min(1.0, envelope_ + attack_step_);
+    attacking_ = envelope_ < 1.0;
+    return;
+  }
+  const double target = holds_peak_ ? 1.0 : sustain_level_;
+  envelope_ += (target - envelope_) * decay_rate_;
+  if (std::fabs(target - envelope_) < kSettledGap) envelope_ = target;
 }
 
 void ToneVoice::StepDetune() {
@@ -201,33 +198,14 @@ void ToneVoice::StepControls() {
   StepEnvelope();
   StepDetune();
   gains_.Step(ramp_step_);
-  partials_.Step(ramp_step_);
+  sources_.Step(ramp_step_);
   if (retune_) Retune();
-}
-
-double ToneVoice::ToneSample(int32_t tone) const {
-  if (partial_limit_[tone] == 0) return 0.0;
-  const double theta = kTau * phase_[tone];
-  const double sine = std::sin(theta);
-  const double twice_cos = 2.0 * std::cos(theta);
-  double previous = 0.0;
-  double current = sine;
-  double sum = partials_.now[0] * sine;
-  for (int32_t k = 1; k < partial_limit_[tone]; ++k) {
-    const double next = twice_cos * current - previous;
-    previous = current;
-    current = next;
-    sum += partials_.now[k] * current;
-  }
-  return sum;
 }
 
 double ToneVoice::NextSample() {
   double sum = 0.0;
   for (int32_t t = 0; t < tone::kMaxChordTones; ++t) {
-    if (gains_.now[t] > 0.0) sum += gains_.now[t] * ToneSample(t);
-    phase_[t] += increment_[t];
-    if (phase_[t] >= 1.0) phase_[t] -= 1.0;
+    if (gains_.now[t] > 0.0) sum += gains_.now[t] * sources_.Sample(t);
   }
   return sum * envelope_;
 }

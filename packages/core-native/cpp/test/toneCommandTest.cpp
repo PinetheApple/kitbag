@@ -1,7 +1,11 @@
+#include <chrono>
 #include <cstdint>
 #include <cstdio>
+#include <future>
 #include <limits>
+#include <memory>
 #include <string>
+#include <thread>
 
 #include "KitbagCommands.h"
 #include "KitbagEngine.h"
@@ -10,7 +14,14 @@
 namespace {
 
 char engineStorage;
+char bankStorage;
+const std::thread::id mainThread = std::this_thread::get_id();
 int failures = 0;
+kb_result decodeResult = KB_OK;
+bool loadedAlready = false;
+bool lockFreeInDecode = false;
+bool lockHeldInPublish = false;
+constexpr auto kLockProbe = std::chrono::milliseconds(200);
 std::string calls;
 kb_result queueResult = KB_OK;
 kb_result startResult = KB_OK;
@@ -24,8 +35,14 @@ constexpr double kMidi = 62.0;
 constexpr double kFifth = 7.0;
 constexpr double kCents = -12.5;
 constexpr double kLevel = 0.25;
+constexpr double kPiano = KB_TONE_TIMBRE_PIANO;
+constexpr double kSine = KB_TONE_TIMBRE_SINE;
+constexpr double kPad = KB_TONE_TIMBRE_PAD;
+constexpr double kTimbreCount = KB_TONE_TIMBRES;
+constexpr const char* kInstrumentDir = "/cache/instruments/piano";
 
 void record(const char* name, int32_t voice) {
+  if (std::this_thread::get_id() != mainThread) return;
   calls += std::string(name) + (voice == KB_TONE_VOICE_NOTE ? " " : "-wrong-voice ");
 }
 
@@ -75,6 +92,54 @@ void expectSettersPassThrough() {
          KB_OK, "timbre ");
   expect("fine", [] { return kitbag::commandToneSetFineCents(kVoice, kCents); }, KB_OK, "fine ");
   expect("level", [] { return kitbag::commandToneSetLevel(kVoice, kLevel); }, KB_OK, "level ");
+}
+
+kb_tone_bank* bankHandle() { return reinterpret_cast<kb_tone_bank*>(&bankStorage); }
+
+bool commandLockFree() {
+  auto done = std::make_shared<std::promise<void>>();
+  auto ready = done->get_future();
+  std::thread([done] {
+    kitbag::commandToneStop(kVoice);
+    done->set_value();
+  }).detach();
+  return ready.wait_for(kLockProbe) == std::future_status::ready;
+}
+
+void failLoad(const char* what, int32_t got) {
+  std::fprintf(stderr, "%s: %d, calls '%s'\n", what, got, calls.c_str());
+  ++failures;
+}
+
+void expectLoadDecodesOffTheLockAndPublishesUnderIt() {
+  calls.clear();
+  int32_t got = kitbag::commandToneLoadInstrument(kPiano, kInstrumentDir);
+  if (got != KB_OK || calls != "decode publish ") failLoad("load", got);
+  if (!lockFreeInDecode) failLoad("decode ran under the command lock", got);
+  if (!lockHeldInPublish) failLoad("publish ran outside the command lock", got);
+  decodeResult = KB_ERROR_INVALID_ARGUMENT;
+  calls.clear();
+  got = kitbag::commandToneLoadInstrument(kPiano, kInstrumentDir);
+  if (got != KB_ERROR_INVALID_ARGUMENT || calls != "decode ") failLoad("failed decode", got);
+  decodeResult = KB_OK;
+  loadedAlready = true;
+  calls.clear();
+  got = kitbag::commandToneLoadInstrument(kPiano, kInstrumentDir);
+  if (got != KB_OK || !calls.empty()) failLoad("already loaded", got);
+  loadedAlready = false;
+  for (const double bad : {kNaN, kInfinity, kHalfVoice}) {
+    calls.clear();
+    got = kitbag::commandToneLoadInstrument(bad, kInstrumentDir);
+    if (got != KB_ERROR_INVALID_ARGUMENT || !calls.empty()) failLoad("bad timbre load", got);
+  }
+  for (const double synthesised : {kSine, kPad, kTimbreCount}) {
+    calls.clear();
+    got = kitbag::commandToneLoadInstrument(synthesised, kInstrumentDir);
+    if (got != KB_ERROR_INVALID_ARGUMENT || !calls.empty()) failLoad("unsampled timbre load", got);
+  }
+  calls.clear();
+  got = kitbag::commandToneLoadInstrument(kPiano, nullptr);
+  if (got != KB_ERROR_INVALID_ARGUMENT || !calls.empty()) failLoad("null directory load", got);
 }
 
 void expectCorruptingArgumentsRefused() {
@@ -143,11 +208,29 @@ extern "C" kb_result kb_tone_set_level(kb_engine*, int32_t voice, double level) 
   return queueResult;
 }
 
+extern "C" int32_t kb_tone_instrument_loaded(const kb_engine*, int32_t) {
+  return loadedAlready ? 1 : 0;
+}
+extern "C" kb_result kb_tone_decode_instrument(const kb_engine*, const char* directory,
+                                               kb_tone_bank** out) {
+  calls += std::string(directory) == kInstrumentDir ? "decode " : "wrong-decode ";
+  lockFreeInDecode = commandLockFree();
+  *out = decodeResult == KB_OK ? bankHandle() : nullptr;
+  return decodeResult;
+}
+extern "C" kb_result kb_tone_publish_instrument(kb_engine*, int32_t timbre, kb_tone_bank* bank) {
+  const bool right = timbre == KB_TONE_TIMBRE_PIANO && bank == bankHandle();
+  calls += right ? "publish " : "wrong-publish ";
+  lockHeldInPublish = !commandLockFree();
+  return KB_OK;
+}
+
 int main() {
   expectSoundsThenStartsDevice();
   expectRefusedDeviceStopsTheVoice();
   expectBusyQueueLeavesTheDevice();
   expectSettersPassThrough();
   expectCorruptingArgumentsRefused();
+  expectLoadDecodesOffTheLockAndPublishesUnderIt();
   return failures == 0 ? 0 : 1;
 }

@@ -1,6 +1,7 @@
 import type {
   DroneSheetProps,
   PersistedToolStore,
+  ToneInstrument,
   ToolDrone,
   ToolHost,
   ToolStore,
@@ -43,6 +44,38 @@ export function deferred<T>(): Deferred<T> {
   return { promise, resolve };
 }
 
+export const INSTRUMENTS: readonly ToneInstrument[] = [
+  { id: 4, name: 'Piano', fadesToHold: true },
+  { id: 5, name: 'Pad', fadesToHold: false },
+  { id: 6, name: 'Guitar', fadesToHold: true },
+  { id: 7, name: 'Strings', fadesToHold: false },
+  { id: 0, name: 'Sine', fadesToHold: false },
+];
+
+export function fakeInstrument() {
+  const [first] = INSTRUMENTS;
+  if (first === undefined) throw new Error('no instrument');
+  let current: ToneInstrument = first;
+  const listeners = new Set<() => void>();
+  const subscribe = (listener: () => void) => {
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  };
+  return {
+    use: () => useSyncExternalStore(subscribe, () => current),
+    get: () => current,
+    set: vi.fn((id: number) => {
+      current = INSTRUMENTS.find((i) => i.id === id) ?? current;
+      listeners.forEach((listener) => {
+        listener();
+      });
+    }),
+    audition: vi.fn(),
+  };
+}
+
 export function fakeTone() {
   const command = () => vi.fn(() => Promise.resolve(OK));
   return {
@@ -55,12 +88,14 @@ export function fakeTone() {
     setTimbre: command(),
     setFineCents: command(),
     setLevel: command(),
+    instrument: fakeInstrument(),
     reads: { sounding: () => false, field: () => 0 },
     writeDetune: vi.fn(),
     constants: {
       voices: { drone: 0, note: NOTE_VOICE },
       voicings: { root: 0, rootFifth: 1, major: 2, minor: 3, diminished: 4 },
       timbres: [],
+      instruments: INSTRUMENTS,
       noteBounds: { min: 0, max: 127 },
       levelBounds: { min: 0, max: 1 },
       fineCentsBounds: { min: -50, max: 50 },
@@ -141,7 +176,8 @@ export function fakeDrone() {
     actions,
     useOn: () => useSyncExternalStore(subscribe, () => on),
     useRootMidi: () => useSyncExternalStore(subscribe, () => rootMidi),
-    useSummary: () => 'Root · Sine',
+    useVoicing: () => 'Root',
+    useSummary: () => 'A3 · root · Piano',
   };
   return drone;
 }

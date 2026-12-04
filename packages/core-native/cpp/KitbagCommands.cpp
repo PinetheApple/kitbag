@@ -1,5 +1,6 @@
 #include "KitbagCommands.h"
 
+#include <array>
 #include <cassert>
 #include <cmath>
 #include <limits>
@@ -416,6 +417,21 @@ int32_t commandToneSetFineCents(double voice, double cents) {
 }
 int32_t commandToneSetLevel(double voice, double level) {
   return setToneReal(voice, level, kb_tone_set_level);
+}
+// Decoding stays off the command lock so other commands never wait for it; the
+// publish takes the lock like every other engine mutation from the app.
+int32_t commandToneLoadInstrument(double timbre, const char* directory) {
+  constexpr std::array<int32_t, KB_TONE_TIMBRES> kSampled = KB_TONE_TIMBRE_SAMPLED;
+  const auto wholeTimbre = wholeInt32(timbre);
+  if (!wholeTimbre || directory == nullptr) return KB_ERROR_INVALID_ARGUMENT;
+  if (*wholeTimbre < 0 || *wholeTimbre >= KB_TONE_TIMBRES || kSampled[*wholeTimbre] == 0) {
+    return KB_ERROR_INVALID_ARGUMENT;
+  }
+  if (kb_tone_instrument_loaded(kitbagEngine(), *wholeTimbre) != 0) return KB_OK;
+  kb_tone_bank* bank = nullptr;
+  const int32_t decoded = kb_tone_decode_instrument(kitbagEngine(), directory, &bank);
+  if (decoded != KB_OK) return decoded;
+  return kb_tone_publish_instrument(commandEngine(), *wholeTimbre, bank);
 }
 
 }  // namespace kitbag

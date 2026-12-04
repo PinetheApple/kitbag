@@ -23,9 +23,17 @@ import type {
   ToneConstants,
   ToneField,
   ToneInterval,
+  ToneValueCommand,
   ToneVoice,
   ToolTone,
+  ToolToneInstrument,
 } from '@kitbag/core-plugin-api';
+import {
+  instrumentOf,
+  instruments,
+  instrumentStore,
+  useInstrument,
+} from '@kitbag/core-state';
 import { SEMITONES_PER_OCTAVE } from '@kitbag/core-theory';
 
 const CENTS_PER_OCTAVE = 1200;
@@ -76,6 +84,9 @@ const constants: ToneConstants = {
     id,
     name: KB_TONE_TIMBRE_NAMES[id],
   })),
+  get instruments() {
+    return instruments();
+  },
   noteBounds: KB_TONE_NOTE_BOUNDS,
   levelBounds: KB_TONE_LEVEL_BOUNDS,
   fineCentsBounds: KB_TONE_FINE_CENTS_BOUNDS,
@@ -89,6 +100,23 @@ const constants: ToneConstants = {
   ok: KB_RESULT.KB_OK,
 };
 
+const instrument: ToolToneInstrument = {
+  use: () => useInstrument((state) => instrumentOf(state.instrument)),
+  get: () => instrumentOf(instrumentStore.getState().instrument),
+  set: (id) => {
+    instrumentStore
+      .getState()
+      .set(id)
+      .catch(() => undefined);
+  },
+  audition: (rootMidi) => {
+    instrumentStore.getState().audition(rootMidi);
+  },
+};
+
+const setSharedTimbre: ToneValueCommand = (_voice, timbre) =>
+  instrumentStore.getState().set(timbre);
+
 export const tone: ToolTone = {
   start: (voice) => getKitbagCommands().toneStart(voice),
   play: (voice, lengthMs) => getKitbagCommands().tonePlay(voice, lengthMs),
@@ -99,11 +127,11 @@ export const tone: ToolTone = {
     getKitbagCommands().toneSetInterval(voice, interval),
   setVoicing: (voice, voicing) =>
     getKitbagCommands().toneSetVoicing(voice, voicing),
-  setTimbre: (voice, timbre) =>
-    getKitbagCommands().toneSetTimbre(voice, timbre),
+  setTimbre: setSharedTimbre,
   setFineCents: (voice, cents) =>
     getKitbagCommands().toneSetFineCents(voice, cents),
   setLevel: (voice, level) => getKitbagCommands().toneSetLevel(voice, level),
+  instrument,
   reads: { sounding: readSounding, field: readField },
   writeDetune,
   constants,

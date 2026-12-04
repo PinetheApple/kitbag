@@ -1752,6 +1752,7 @@ the core renders and tools reuse), the metronome slice (`countInLabel`,
 `polyRatioLabel`, `useCustomSoundViews`), the tone slice (the tone voices'
 commands, worklet reads and worklet detune write), the tuner's worklet reads
 (cents, measured and target note, can-hear), the shared A4 (read, hook and set),
+the shared tone instrument (read, hook, set and audition),
 its own data rows, navigation scoped to its routes,
 its bundle's assets, and the permissions and domain services its manifest names.
 

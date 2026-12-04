@@ -16,7 +16,9 @@ const THIRD_PARTY = join(
   'audio_core',
   'third_party',
 );
+const INSTRUMENTS = join(THIRD_PARTY, '..', 'assets', 'instruments');
 const LICENCE_FILE = /^(UN)?LICEN[CS]E|^COPYING/i;
+const NOTICE_NAME = /^LICEN[CS]E-(.+)\.md$/i;
 
 const isFile = (path: string) => statSync(path).isFile();
 
@@ -56,6 +58,17 @@ describe('attributions', () => {
       a.vendoredAt === undefined ? [] : [a.vendoredAt],
     ).sort();
     expect(listed).toEqual(vendoredLibraries());
+  });
+});
+
+describe('instrument recordings', () => {
+  it('credit every licence notice shipped with them', () => {
+    const notices = readdirSync(INSTRUMENTS, { recursive: true })
+      .map((entry) => NOTICE_NAME.exec(basename(String(entry)))?.[1])
+      .filter((name) => name !== undefined);
+    expect(notices.length).toBeGreaterThan(0);
+    const named = ATTRIBUTIONS.map((a) => a.name);
+    for (const notice of notices) expect(named).toContain(notice);
   });
 });
 

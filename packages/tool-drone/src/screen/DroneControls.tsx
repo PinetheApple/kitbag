@@ -3,9 +3,12 @@ import {
   a4HzText,
   a4RowLabel,
   createThemedStyles,
+  DockHint,
   EditGroup,
   EditRow,
   EditValue,
+  instrumentIdOf,
+  instrumentOptions,
   SegmentedControl,
   space,
   StepControl,
@@ -17,7 +20,7 @@ import { View } from 'react-native';
 import { octaveOf, pitchClassOf } from '../logic/pitch.ts';
 import { fineTuneText } from '../logic/text.ts';
 import { DRONE_VOICINGS, type DroneVoicing } from '../logic/voicings.ts';
-import { ROW_LABEL } from './droneCopy.ts';
+import { holdLine, ROW_LABEL } from './droneCopy.ts';
 import { useDrone } from './DroneContext.tsx';
 import { RootKeys } from './RootKeys.tsx';
 import { VolumeRow } from './VolumeRow.tsx';
@@ -40,22 +43,19 @@ export function DroneControls({ onOpenA4 }: DroneControlsProps) {
   const { actions } = drone;
   const note = drone.store((s) => s.note);
   const voicing = drone.store((s) => s.voicing);
-  const timbre = drone.store((s) => s.timbre);
+  const instrument = host.tone.instrument.use();
   const fineCents = drone.store((s) => s.fineCents);
   const a4Hz = host.a4.useHz();
-  const timbreOptions = useMemo(
-    () =>
-      host.tone.constants.timbres.map(({ id, name }) => ({
-        value: String(id),
-        label: name,
-      })),
-    [host.tone.constants.timbres],
+  const options = useMemo(
+    () => instrumentOptions(host.tone.constants.instruments),
+    [host.tone.constants.instruments],
   );
-  const selectTimbre = useCallback(
+  const selectInstrument = useCallback(
     (id: string) => {
-      actions.setTimbre(Number(id));
+      host.tone.instrument.set(instrumentIdOf(id));
+      host.tone.instrument.audition(drone.store.getState().note);
     },
-    [actions],
+    [host.tone.instrument, drone.store],
   );
   return (
     <View style={styles.controls}>
@@ -71,11 +71,14 @@ export function DroneControls({ onOpenA4 }: DroneControlsProps) {
       <SegmentedControl
         fill
         size="tab"
-        accessibilityLabel={ROW_LABEL.timbre}
-        options={timbreOptions}
-        selected={String(timbre)}
-        onSelect={selectTimbre}
+        accessibilityLabel={ROW_LABEL.instrument}
+        options={options}
+        selected={String(instrument.id)}
+        onSelect={selectInstrument}
       />
+      {instrument.fadesToHold ? (
+        <DockHint>{holdLine(instrument.name)}</DockHint>
+      ) : null}
       <EditGroup>
         <EditRow label={ROW_LABEL.octave} singleLine>
           <StepControl

@@ -12,6 +12,9 @@ namespace {
 using kitbag_test::Check;
 
 constexpr double kNoteMs = 250.0;
+constexpr double kMatchedRms = 0.1;
+constexpr double kHeld = 0.9;
+constexpr double kFading = 0.2;
 
 void TestShortNote() {
   kb_engine* engine = NewEngine();
@@ -19,10 +22,23 @@ void TestShortNote() {
   kb_tone_set_level(engine, kNote, KB_TONE_DEFAULT_LEVEL);
   Check(kb_tone_play(engine, kNote, kNoteMs) == KB_OK, "note: play accepted");
   const std::vector<float> mono = RenderMono(engine, 0.5);
-  Check(Peak(mono, Frames(0.05), Frames(0.1)) > 0.45, "note: full level");
-  Check(Peak(mono, Frames(0.235), Frames(0.245)) > 0.45, "note: lasts 250 ms");
-  Check(Peak(mono, Frames(0.27), Frames(0.28)) < 0.45, "note: then releases");
-  Check(Peak(mono, Frames(0.27), Frames(0.28)) > 0.1, "note: over a fade");
+  const double full = KB_TONE_DEFAULT_LEVEL * kMatchedRms * std::sqrt(2.0);
+  Check(
+      Peak(mono, Frames(0.05), Frames(0.1)) > kHeld * full,
+      "note: full level"
+  );
+  Check(
+      Peak(mono, Frames(0.235), Frames(0.245)) > kHeld * full,
+      "note: lasts 250 ms"
+  );
+  Check(
+      Peak(mono, Frames(0.27), Frames(0.28)) < kHeld * full,
+      "note: then releases"
+  );
+  Check(
+      Peak(mono, Frames(0.27), Frames(0.28)) > kFading * full,
+      "note: over a fade"
+  );
   Check(Peak(mono, Frames(0.35), mono.size()) == 0.0, "note: silent after");
   Check(kb_tone_is_sounding(engine, kNote) == 0, "note: mirror reads ended");
   Check(kb_engine_idle(engine) == 1, "note: lets the stream go idle");

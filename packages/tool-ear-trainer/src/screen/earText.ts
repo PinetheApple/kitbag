@@ -32,6 +32,9 @@ export const STREAK_LABEL = 'Streak';
 export const SUMMARY_TITLE = 'Session done';
 export const SAVED_NOTE = 'Saved on this phone.';
 export const RESULT_WORDS = { right: 'right', wrong: 'wrong' } as const;
+export const INSTRUMENT_LABEL = 'Instrument';
+export const INSTRUMENT_HINT =
+  'Shared with Drone and the Intonation trainer. Tap one to hear the root.';
 
 export interface DroneAbsentCopy {
   readonly title: string;
@@ -60,12 +63,17 @@ export function exerciseSubtitle(
   reference: Reference,
   settings: EarSettings,
   drone: { readonly note: string; readonly on: boolean },
+  instrument: string,
 ): string {
   const degrees = `degrees ${degreesText(settings.degrees)}`;
-  if (reference === 'cadence') return ['Cadence', degrees].join(SEP);
-  return [`Drone on ${drone.note}`, degrees, drone.on ? 'playing' : 'off'].join(
-    SEP,
-  );
+  if (reference === 'cadence')
+    return ['Cadence', instrument, degrees].join(SEP);
+  return [
+    `Drone on ${drone.note}`,
+    instrument,
+    degrees,
+    drone.on ? 'playing' : 'off',
+  ].join(SEP);
 }
 
 export function idleIntro(

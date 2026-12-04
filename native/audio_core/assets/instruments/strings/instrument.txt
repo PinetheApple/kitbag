@@ -1,0 +1,17 @@
+kitbag-instrument 1
+rate 32000
+zone 37 5.335 28385 101792 strings-037.flac
+zone 40 -13.306 39284 102005 strings-040.flac
+zone 43 -3.889 46601 97557 strings-043.flac
+zone 47 -2.388 22677 75671 strings-047.flac
+zone 49 -0.334 54610 101241 strings-049.flac
+zone 52 -8.236 33204 124597 strings-052.flac
+zone 58 -3.297 54814 148735 strings-058.flac
+zone 61 2.024 38140 68984 strings-061.flac
+zone 64 1.357 44337 115562 strings-064.flac
+zone 67 -0.64 36459 73133 strings-067.flac
+zone 70 -4.127 29011 60239 strings-070.flac
+zone 73 3.101 10595 41648 strings-073.flac
+zone 76 4.107 20892 48406 strings-076.flac
+zone 79 5.869 6483 24774 strings-079.flac
+zone 83 -3.171 20239 43523 strings-083.flac

@@ -1,0 +1,19 @@
+kitbag-instrument 1
+rate 32000
+zone 36 2.778 54620 80000 guitar-036.flac
+zone 39 0.55 63954 80000 guitar-039.flac
+zone 41 6.726 54752 80000 guitar-041.flac
+zone 45 -0.047 54641 80000 guitar-045.flac
+zone 48 -1.35 54507 80000 guitar-048.flac
+zone 50 4.633 63904 80000 guitar-050.flac
+zone 54 5.669 58383 80000 guitar-054.flac
+zone 57 10.705 59036 80000 guitar-057.flac
+zone 60 8.113 60864 76877 guitar-060.flac
+zone 63 8.246 63107 80000 guitar-063.flac
+zone 66 3.028 54435 80000 guitar-066.flac
+zone 69 4.603 55073 80000 guitar-069.flac
+zone 72 10.688 36996 50014 guitar-072.flac
+zone 75 3.66 24411 40223 guitar-075.flac
+zone 78 0.04 29430 43701 guitar-078.flac
+zone 81 8.335 37805 51665 guitar-081.flac
+zone 84 5.766 21376 28637 guitar-084.flac

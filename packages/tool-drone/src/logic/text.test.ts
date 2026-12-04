@@ -20,8 +20,10 @@ describe('drone text', () => {
     expect(readoutCaption('root', 207.6523)).toBe('ROOT · 207.7 HZ');
   });
 
-  it('gives Home the root and the voicing', () => {
-    expect(homeSubtext(A3, 'rootFifth')).toBe('A3 · root + 5th');
+  it('gives Home the root, the voicing and the instrument', () => {
+    expect(homeSubtext(A3, 'rootFifth', 'Guitar')).toBe(
+      'A3 · root + 5th · Guitar',
+    );
   });
 
   it('signs the fine tune away from zero', () => {

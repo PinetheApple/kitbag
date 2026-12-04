@@ -16,6 +16,7 @@ import {
 import {
   a4Store,
   configureTunerRuntime,
+  instrumentStore,
   type TunerCommands,
 } from '@kitbag/core-state';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -26,6 +27,7 @@ const commands = vi.hoisted(() => ({
   calls: [] as unknown[][],
   result: 0,
   script: [] as number[],
+  refuse: [] as string[],
 }));
 
 const haptics = vi.hoisted(() => ({
@@ -53,6 +55,8 @@ vi.mock('@kitbag/core-native', async (importOriginal) => ({
           (_, name) =>
           (...args: unknown[]) => {
             commands.calls.push([name, ...args]);
+            if (commands.refuse.includes(String(name)))
+              return Promise.reject(new Error(`${String(name)} refused`));
             return Promise.resolve(commands.script.shift() ?? commands.result);
           },
       },
@@ -91,6 +95,9 @@ const LENGTH_MS = 800;
 const DETUNE_CENTS = -20;
 const BAROQUE_A4 = 415;
 const TARGET_MIDI = 57;
+const STRINGS = KB_TONE_TIMBRE.KB_TONE_TIMBRE_STRINGS;
+const SINE = KB_TONE_TIMBRE.KB_TONE_TIMBRE_SINE;
+const NOT_A_TIMBRE = 99;
 const { KB_OK, KB_ERROR_BUSY, KB_ERROR_INVALID_ARGUMENT } = KB_RESULT;
 const TUNER = {
   tuner_error_cents: 7.5,
@@ -100,6 +107,8 @@ const TUNER = {
 };
 
 afterEach(() => {
+  instrumentStore.setState(instrumentStore.getInitialState(), true);
+  commands.refuse.length = 0;
   Reflect.deleteProperty(globalThis, KITBAG_HOST_OBJECT_KEY);
   commands.calls.length = 0;
   commands.script.length = 0;
@@ -128,7 +137,6 @@ describe('toolHost.tone', () => {
       tone.setNote(NOTE, ROOT),
       tone.setInterval(NOTE, FIFTH),
       tone.setVoicing(DRONE, KB_TONE_VOICING.KB_TONE_VOICING_MAJOR),
-      tone.setTimbre(DRONE, KB_TONE_TIMBRE.KB_TONE_TIMBRE_REED),
       tone.setFineCents(DRONE, DETUNE_CENTS),
       tone.setLevel(NOTE, LEVEL),
     ]);
@@ -139,10 +147,57 @@ describe('toolHost.tone', () => {
       ['toneSetNote', NOTE, ROOT],
       ['toneSetInterval', NOTE, FIFTH],
       ['toneSetVoicing', DRONE, KB_TONE_VOICING.KB_TONE_VOICING_MAJOR],
-      ['toneSetTimbre', DRONE, KB_TONE_TIMBRE.KB_TONE_TIMBRE_REED],
       ['toneSetFineCents', DRONE, DETUNE_CENTS],
       ['toneSetLevel', NOTE, LEVEL],
     ]);
+  });
+
+  it('sets the one shared instrument from setTimbre, whatever the voice', async () => {
+    await expect(
+      tone.setTimbre(DRONE, KB_TONE_TIMBRE.KB_TONE_TIMBRE_REED),
+    ).resolves.toBe(KB_OK);
+    expect(commands.calls).toEqual([
+      ['toneLoadInstrument', STRINGS, 'strings'],
+      ['toneSetTimbre', DRONE, STRINGS],
+      ['toneSetTimbre', NOTE, STRINGS],
+    ]);
+    expect(tone.instrument.get().name).toBe('Strings');
+  });
+
+  it('rejects setTimbre when the engine call is refused', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    commands.refuse.push('toneSetTimbre');
+    await expect(
+      tone.setTimbre(NOTE, KB_TONE_TIMBRE.KB_TONE_TIMBRE_SINE),
+    ).rejects.toThrow('toneSetTimbre refused');
+    warn.mockRestore();
+  });
+
+  it('starts every test from a fresh store, so a recording loads again', async () => {
+    await tone.setTimbre(DRONE, KB_TONE_TIMBRE.KB_TONE_TIMBRE_REED);
+    expect(commands.calls[0]).toEqual([
+      'toneLoadInstrument',
+      STRINGS,
+      'strings',
+    ]);
+  });
+
+  it('refuses a setTimbre that names no timbre', async () => {
+    await expect(tone.setTimbre(NOTE, NOT_A_TIMBRE)).resolves.toBe(
+      KB_ERROR_INVALID_ARGUMENT,
+    );
+    expect(commands.calls).toEqual([]);
+  });
+
+  it('hands every tool the same instrument', async () => {
+    tone.instrument.set(SINE);
+    expect(tone.instrument.get()).toEqual({
+      id: SINE,
+      name: 'Sine',
+      fadesToHold: false,
+    });
+    await instrumentStore.getState().push();
+    expect(commands.calls.at(-1)).toEqual(['toneSetTimbre', NOTE, SINE]);
   });
 
   it('resolves the engine result', async () => {
@@ -195,6 +250,17 @@ describe('toolHost.tone', () => {
       { id: 1, name: 'Soft' },
       { id: 2, name: 'Reed' },
       { id: 3, name: 'Organ' },
+      { id: 4, name: 'Piano' },
+      { id: 5, name: 'Pad' },
+      { id: 6, name: 'Guitar' },
+      { id: 7, name: 'Strings' },
+    ]);
+    expect(constants.instruments.map(({ name }) => name)).toEqual([
+      'Piano',
+      'Pad',
+      'Guitar',
+      'Strings',
+      'Sine',
     ]);
   });
 
