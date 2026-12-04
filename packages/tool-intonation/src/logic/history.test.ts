@@ -6,6 +6,7 @@ import {
   earRecord,
   holdRecord,
   inBandRatio,
+  MAX_HISTORY_SESSIONS,
   nextSessionStart,
   removeSession,
   type HoldSessionRecord,
@@ -109,6 +110,15 @@ describe('history reducers', () => {
     const history = addSession(addSession([first, second], resaved), resaved);
     expect(history).toHaveLength(2);
     expect(history.find((record) => record.id === 'a')).toBe(resaved);
+  });
+
+  it('drops the oldest sessions past the cap on save', () => {
+    const history = Array.from({ length: MAX_HISTORY_SESSIONS + 1 }, (_, i) =>
+      recorded(holdRecord(held, meta(String(i), i))),
+    ).reduce(addSession, []);
+    expect(history).toHaveLength(MAX_HISTORY_SESSIONS);
+    expect(history.map((record) => record.id)).not.toContain('0');
+    expect(history[0]?.id).toBe(String(MAX_HISTORY_SESSIONS));
   });
 
   it('deletes a session and restores it in place on undo', () => {

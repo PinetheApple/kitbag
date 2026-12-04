@@ -43,6 +43,8 @@ export type IntonationSessionRecord = HoldSessionRecord | EarSessionRecord;
 
 export type IntonationHistory = readonly IntonationSessionRecord[];
 
+export const MAX_HISTORY_SESSIONS = 30;
+
 export function holdRecord(
   session: HoldSession,
   meta: SessionMeta,
@@ -89,9 +91,9 @@ export function addSession(
   history: IntonationHistory,
   record: IntonationSessionRecord,
 ): IntonationHistory {
-  return [...removeSession(history, record.id), record].sort(
-    (a, b) => b.startedAtMs - a.startedAtMs,
-  );
+  return [...removeSession(history, record.id), record]
+    .sort((a, b) => b.startedAtMs - a.startedAtMs)
+    .slice(0, MAX_HISTORY_SESSIONS);
 }
 
 export function removeSession(
