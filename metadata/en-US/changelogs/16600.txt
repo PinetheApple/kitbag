@@ -1,0 +1,1 @@
+• New instruments for the Drone and both trainers: Piano, Pad, Guitar and Strings, plus Sine, in one shared setting. Soft and Organ become Pad, and Reed becomes Strings. Every sound now plays at the same loudness, so the Sine drone is quieter than before.
