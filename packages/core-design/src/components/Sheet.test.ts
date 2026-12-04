@@ -24,6 +24,9 @@ vi.mock('react', async (importOriginal) => ({
   useEffect: (effect: () => void) => {
     effect();
   },
+  useLayoutEffect: (effect: () => void) => {
+    effect();
+  },
 }));
 vi.mock('react-native', () => ({
   Platform: platform,
@@ -58,7 +61,10 @@ vi.mock('./IconGlyph.tsx', () => ({ InlineIcon: 'InlineIcon' }));
 vi.mock('./hardwareBack', () => ({
   onHardwareBack: (handler: () => void) => {
     back.handlers.push(handler);
-    return () => undefined;
+    return () => {
+      const at = back.handlers.indexOf(handler);
+      if (at >= 0) back.handlers.splice(at, 1);
+    };
   },
 }));
 vi.mock('../readerFocus', () => ({ focusReaderOn }));
@@ -344,5 +350,20 @@ it('closes on hardware Back', () => {
   back.handlers.forEach((handler) => {
     handler();
   });
+  expect(onDismiss).toHaveBeenCalledOnce();
+});
+
+function pressBack(): boolean {
+  const handler = back.handlers.at(-1);
+  handler?.();
+  return handler !== undefined;
+}
+
+it('leaves the second Back to the screen when the first closed the sheet before effects flush', () => {
+  back.handlers.length = 0;
+  const onDismiss = vi.fn();
+  openSheet({ onDismiss });
+  expect(pressBack()).toBe(true);
+  expect(pressBack()).toBe(false);
   expect(onDismiss).toHaveBeenCalledOnce();
 });
