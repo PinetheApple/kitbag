@@ -43,8 +43,6 @@ class GridFeed {
     return true;
   }
 
-  // Return to constant-tempo mode, keeping the click's phase: the first bpm_
-  // click falls one whole beat after the last grid beat (SPEC.md §4.2.1).
   void ClearGrid(FrameClock clock, bool engine_running) {
     grid_.Publish(nullptr, clock, engine_running);
   }
