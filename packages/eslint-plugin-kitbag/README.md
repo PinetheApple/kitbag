@@ -21,7 +21,7 @@ Core-state bundle rule, enabled by `plugin.configs.crossBundle` for
 
 | Rule | Enforces |
 | --- | --- |
-| `no-cross-bundle-import` | A relative import never reaches a tool bundle's core-state folder (`coreStateBundles` in `src/boundaries.ts`) from core or from another bundle; folders of one bundle may import each other — plugin-delivery-design §8.2. |
+| `no-cross-bundle-import` | A relative or `@kitbag/core-state` self import never reaches a tool bundle's core-state folder (`coreStateBundles` in `src/boundaries.ts`) from core or from another bundle; folders of one bundle may import each other — plugin-delivery-design §8.2. |
 
 Downloadable-zone rules, enabled only by `downloadableZoneConfig(files)`:
 

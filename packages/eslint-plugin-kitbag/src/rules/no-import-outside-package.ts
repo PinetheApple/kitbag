@@ -3,19 +3,15 @@ import path from 'node:path';
 import type { TSESTree } from '@typescript-eslint/utils';
 
 import { createRule } from '../utils/create-rule.ts';
+import { isRelative, toPosix } from '../utils/package-path.ts';
 
 const PACKAGES_MARKER = '/packages/';
-const RELATIVE_PREFIX = '.';
 
 type MessageIds = 'outsidePackage';
 type SourcedNode =
   | TSESTree.ExportAllDeclaration
   | TSESTree.ExportNamedDeclaration
   | TSESTree.ImportDeclaration;
-
-function toPosix(filename: string): string {
-  return filename.replaceAll('\\', '/');
-}
 
 function packageRoot(filename: string): string | undefined {
   const posix = toPosix(filename);
@@ -28,7 +24,7 @@ function packageRoot(filename: string): string | undefined {
 
 function staysInPackage(filename: string, specifier: string): boolean {
   const root = packageRoot(filename);
-  if (root === undefined || !specifier.startsWith(RELATIVE_PREFIX)) return true;
+  if (root === undefined || !isRelative(specifier)) return true;
   const target = path.posix.resolve(
     path.posix.dirname(toPosix(filename)),
     specifier,

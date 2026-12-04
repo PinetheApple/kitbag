@@ -35,8 +35,49 @@ ruleTester.run('no-cross-bundle-import', noCrossBundleImport, {
     },
     { code: "import { create } from 'zustand';", filename: METRONOME },
     { code: "import { lock } from '../playAlong/store';", filename: TOOL },
+    { code: "import { a } from '.';", filename: ROOT_FILE },
+    { code: "import { a } from '..';", filename: TUNER },
+    { code: "import { a } from '.';", filename: TUNER },
+    {
+      code: "import { a4 } from '@kitbag/core-state/a4/store';",
+      filename: METRONOME,
+    },
+    {
+      code: "import { t } from '@kitbag/core-state/tuner/store';",
+      filename: TUNER,
+    },
+    { code: "import { create } from '@kitbag/core-state';", filename: A4 },
+    {
+      code: "type A = import('../a4/store').A;",
+      filename: TUNER,
+    },
   ],
   invalid: [
+    {
+      code: "import { t } from '../../src/tuner/store';",
+      filename: A4,
+      errors: [{ messageId: 'coreImportsBundle' }],
+    },
+    {
+      code: "import { t } from '@kitbag/core-state/tuner/store';",
+      filename: A4,
+      errors: [{ messageId: 'coreImportsBundle' }],
+    },
+    {
+      code: "import { l } from '@kitbag/core-state/playAlong/store';",
+      filename: STEM_DECK,
+      errors: [{ messageId: 'bundleImportsBundle' }],
+    },
+    {
+      code: "type D = import('../stemDeck/x').Y;",
+      filename: METRONOME,
+      errors: [{ messageId: 'coreImportsBundle' }],
+    },
+    {
+      code: "type D = import('../playAlong/x').Y;",
+      filename: STEM_DECK,
+      errors: [{ messageId: 'bundleImportsBundle' }],
+    },
     {
       code: "import { lock } from '../playAlong/store';",
       filename: STEM_DECK,

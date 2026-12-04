@@ -4,20 +4,12 @@ import { AST_NODE_TYPES, type TSESTree } from '@typescript-eslint/utils';
 
 import { coreStateBundles } from '../boundaries.ts';
 import { createRule } from '../utils/create-rule.ts';
+import { isRelative, toPosix } from '../utils/package-path.ts';
 
 const SRC_MARKER = '/packages/core-state/src/';
-const RELATIVE_PREFIX = '.';
+const SELF_PREFIX = '@kitbag/core-state/';
 
 type MessageIds = 'coreImportsBundle' | 'bundleImportsBundle';
-type SourcedNode =
-  | TSESTree.ExportAllDeclaration
-  | TSESTree.ExportNamedDeclaration
-  | TSESTree.ImportDeclaration
-  | TSESTree.ImportExpression;
-
-function toPosix(filename: string): string {
-  return filename.replaceAll('\\', '/');
-}
 
 function srcRoot(filename: string): string | undefined {
   const posix = toPosix(filename);
@@ -37,6 +29,27 @@ function bundleOf(folder: string | undefined): string | undefined {
 function specifierOf(source: TSESTree.Node | null): string | undefined {
   if (source?.type !== AST_NODE_TYPES.Literal) return undefined;
   return typeof source.value === 'string' ? source.value : undefined;
+}
+
+function importTypeSource(node: TSESTree.TSImportType): TSESTree.Node | null {
+  const { argument } = node;
+  return argument.type === AST_NODE_TYPES.TSLiteralType
+    ? argument.literal
+    : null;
+}
+
+function resolveTarget(
+  root: string,
+  fromFile: string,
+  specifier: string,
+): string | undefined {
+  if (isRelative(specifier)) {
+    return path.posix.resolve(path.posix.dirname(fromFile), specifier);
+  }
+  if (specifier.startsWith(SELF_PREFIX)) {
+    return root + specifier.slice(SELF_PREFIX.length);
+  }
+  return undefined;
 }
 
 export const noCrossBundleImport = createRule<[], MessageIds>({
@@ -64,27 +77,36 @@ export const noCrossBundleImport = createRule<[], MessageIds>({
     if (root === undefined) return {};
     const fromFile = toPosix(context.filename);
     const from = bundleOf(folderOf(root, fromFile));
-    const check = (node: SourcedNode): void => {
-      const specifier = specifierOf(node.source);
-      if (!specifier?.startsWith(RELATIVE_PREFIX)) return;
-      const resolved = path.posix.resolve(
-        path.posix.dirname(fromFile),
-        specifier,
-      );
+    const check = (source: TSESTree.Node | null): void => {
+      const specifier = specifierOf(source);
+      if (source === null || specifier === undefined) return;
+      const resolved = resolveTarget(root, fromFile, specifier);
+      if (resolved === undefined) return;
       const target = bundleOf(folderOf(root, resolved));
       if (target === undefined || target === from) return;
       context.report({
-        node: node.source ?? node,
+        node: source,
         messageId:
           from === undefined ? 'coreImportsBundle' : 'bundleImportsBundle',
         data: { source: specifier, target, from },
       });
     };
     return {
-      ImportDeclaration: check,
-      ExportNamedDeclaration: check,
-      ExportAllDeclaration: check,
-      ImportExpression: check,
+      ImportDeclaration: (node) => {
+        check(node.source);
+      },
+      ExportNamedDeclaration: (node) => {
+        check(node.source);
+      },
+      ExportAllDeclaration: (node) => {
+        check(node.source);
+      },
+      ImportExpression: (node) => {
+        check(node.source);
+      },
+      TSImportType: (node) => {
+        check(importTypeSource(node));
+      },
     };
   },
 });
