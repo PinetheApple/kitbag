@@ -1,7 +1,9 @@
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <complex>
 #include <cstdio>
+#include <iterator>
 
 #include "check.h"
 #include "tone_test_support.h"
@@ -110,6 +112,22 @@ double MeasureHz(const std::vector<float>& mono, double expected_hz) {
   const double predicted = kTau * coarse_hz * static_cast<double>(hop) / kRate;
   const double slip = std::remainder(turned - predicted, kTau);
   return coarse_hz + slip * kRate / (kTau * static_cast<double>(hop));
+}
+
+// Recordings drift by a few cents within a note, so the pitch is the median
+// over the starts the asset pipeline calibrated with.
+double MedianOverStarts(
+    const std::vector<float>& mono,
+    const std::function<double(const std::vector<float>&)>& measure
+) {
+  std::array<double, std::size(kMeasureStarts)> values{};
+  for (size_t i = 0; i < values.size(); ++i) {
+    values[i] = measure(
+        std::vector<float>(mono.begin() + Frames(kMeasureStarts[i]), mono.end())
+    );
+  }
+  std::sort(values.begin(), values.end());
+  return values[values.size() / 2];
 }
 
 void CheckPitch(
