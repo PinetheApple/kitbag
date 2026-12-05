@@ -1,0 +1,1 @@
+• Old Ear trainer links open the Ear trainer, or its install page when it is not installed, and Home shows tools to reinstall after a backup restore.
