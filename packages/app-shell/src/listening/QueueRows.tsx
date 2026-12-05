@@ -5,6 +5,7 @@ import {
   type DragHandleLook,
   Icon,
   minTouchTargetDp,
+  needsInstallRowLabel,
   PlainListRow,
   QUEUE_TEXT,
   queueSheet,
@@ -21,12 +22,15 @@ import {
 } from '@kitbag/core-design';
 import {
   entryName,
+  installToPlayText,
+  isAbsentEntry,
   isPresetEntry,
   queuedSongFacts,
   queuedSongOf,
   queuedSongTitle,
   STEMS_BADGE,
   stemFacts,
+  useAbsentPlayerList,
   useLibrary,
   useLibrarySongs,
   usePlayOrder,
@@ -35,6 +39,8 @@ import {
   useSongPlayer,
   useLiveStemPlayer,
   useStemSongs,
+  type AbsentPlayer,
+  type PlayerKind,
   type PlayOrderStore,
   type QueuedSong,
   type SetlistEntry,
@@ -44,7 +50,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { useShownPlaying } from './nowPlaying.ts';
 import { playStateSubtitle } from './rowText.ts';
-import { setlistRowSubtitle } from './upNextText.ts';
+import { absentSetlistSubtitle, setlistRowSubtitle } from './upNextText.ts';
 
 type PlayQueueEntry = PlayOrderStore['queue'][number];
 
@@ -79,14 +85,26 @@ function MetronomeBadge() {
   );
 }
 
-export function MetronomeHint() {
+export function QueueHint({ text }: { readonly text: string }) {
   const styles = useStyles();
   return (
     <View style={styles.hint}>
       <Icon name="info" size="action" color="text2" />
-      <Text style={styles.hintText}>{QUEUE_TEXT.metronomeHint}</Text>
+      <Text style={styles.hintText}>{text}</Text>
     </View>
   );
+}
+
+export function MetronomeHint() {
+  return <QueueHint text={QUEUE_TEXT.metronomeHint} />;
+}
+
+export type OpenTool = (kind: PlayerKind) => void;
+
+function useAbsentPlayer(
+  isMissing: (player: AbsentPlayer) => boolean,
+): AbsentPlayer | undefined {
+  return useAbsentPlayerList().find(isMissing);
 }
 
 interface NowPlayingRowProps {
@@ -193,14 +211,22 @@ interface QueuedRowProps {
   readonly index: number;
   readonly count: number;
   readonly onPlay: (song: QueuedSong) => void;
+  readonly onOpenTool: OpenTool;
 }
 
-export function QueuedRow({ entry, index, count, onPlay }: QueuedRowProps) {
+export function QueuedRow({
+  entry,
+  index,
+  count,
+  onPlay,
+  onOpenTool,
+}: QueuedRowProps) {
   const styles = useStyles();
   const library = useLibrarySongs();
   const moveQueued = usePlayOrder((s) => s.moveQueued);
   const removeQueued = usePlayOrder((s) => s.removeQueued);
   const song = useMemo(() => queuedSongOf(entry), [entry]);
+  const absent = useAbsentPlayer(({ kind }) => kind === song.kind);
   const title = queuedSongTitle(song, library);
   const onMove = useCallback(
     (_from: number, to: number) => {
@@ -213,8 +239,9 @@ export function QueuedRow({ entry, index, count, onPlay }: QueuedRowProps) {
     [index, count, onMove],
   );
   const play = useCallback(() => {
-    onPlay(song);
-  }, [onPlay, song]);
+    if (absent === undefined) onPlay(song);
+    else onOpenTool(absent.kind);
+  }, [absent, onPlay, onOpenTool, song]);
   const remove = useCallback(() => {
     void removeQueued(song);
   }, [removeQueued, song]);
@@ -228,7 +255,12 @@ export function QueuedRow({ entry, index, count, onPlay }: QueuedRowProps) {
   return (
     <DragListRow
       title={title}
-      subtitle={queuedSongFacts(song, library)}
+      subtitle={
+        absent === undefined
+          ? queuedSongFacts(song, library)
+          : installToPlayText(absent.tool)
+      }
+      needsInstall={absent !== undefined}
       reorder={reorder}
       swipe={swipe}
       handle={QUEUE_HANDLE}
@@ -238,7 +270,15 @@ export function QueuedRow({ entry, index, count, onPlay }: QueuedRowProps) {
           <RemoveKey label={removeFromQueueLabel(title)} onPress={remove} />
         </View>
       }
-      accessibilityLabel={queuedRowLabel(index + 1, title)}
+      accessibilityLabel={
+        absent === undefined
+          ? queuedRowLabel(index + 1, title)
+          : needsInstallRowLabel(
+              index + 1,
+              title,
+              installToPlayText(absent.tool),
+            )
+      }
       onPress={play}
     />
   );
@@ -275,30 +315,48 @@ interface SetlistRowProps {
   readonly entry: SetlistEntry;
   readonly setlistName: string;
   readonly onOpen: (entry: SetlistEntry) => void;
+  readonly onOpenTool: OpenTool;
 }
 
-export function SetlistRow({ entry, setlistName, onOpen }: SetlistRowProps) {
+export function SetlistRow({
+  entry,
+  setlistName,
+  onOpen,
+  onOpenTool,
+}: SetlistRowProps) {
   const styles = useStyles();
   const stems = useStemSongs();
   const skipSetlistEntry = useLibrary((s) => s.skipSetlistEntry);
+  const absent = useAbsentPlayer(({ kind }) => isAbsentEntry([kind], entry));
   const open = useCallback(() => {
-    onOpen(entry);
-  }, [onOpen, entry]);
+    if (absent === undefined) onOpen(entry);
+    else onOpenTool(absent.kind);
+  }, [absent, onOpen, onOpenTool, entry]);
   const skip = useCallback(() => {
     skipSetlistEntry(entry.item.id);
   }, [skipSetlistEntry, entry]);
   const title = entryName(entry, stems);
+  const from = `${title}, from ${setlistName}`;
   return (
     <PlainListRow
       title={title}
-      subtitle={setlistRowSubtitle(entry, setlistName, stems)}
+      subtitle={
+        absent === undefined
+          ? setlistRowSubtitle(entry, setlistName, stems)
+          : absentSetlistSubtitle(setlistName, absent.tool)
+      }
+      needsInstall={absent !== undefined}
       trailing={
         <View style={styles.trailing}>
           {isPresetEntry(entry) ? <MetronomeBadge /> : <StemsBadge />}
           <RemoveKey label={`Skip ${title} this time`} onPress={skip} />
         </View>
       }
-      accessibilityLabel={`${title}, from ${setlistName}`}
+      accessibilityLabel={
+        absent === undefined
+          ? from
+          : `${from}, ${installToPlayText(absent.tool)}`
+      }
       onPress={open}
     />
   );

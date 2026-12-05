@@ -64,6 +64,14 @@ export function queuedRowLabel(position: number, title: string): string {
   return `${String(position)}. ${title}, queued. Plays it now`;
 }
 
+export function needsInstallRowLabel(
+  position: number,
+  title: string,
+  install: string,
+): string {
+  return `${String(position)}. ${title}, ${install}`;
+}
+
 export function removeFromQueueLabel(title: string): string {
   return `Remove ${title} from the queue`;
 }

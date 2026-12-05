@@ -32,5 +32,5 @@ export function useLeaveAfterClose(routes: PlayOrderRoutes, visible: boolean) {
     },
     [after, routes],
   );
-  return { leaveFor, closed };
+  return { leaveFor, after, closed };
 }
