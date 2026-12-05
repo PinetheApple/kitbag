@@ -3,9 +3,8 @@ import {
   EllipsizedText,
   hitBoxStyle,
   hitExtension,
-  Icon,
-  libraryMix,
   lineRatio,
+  MenuOpenTint,
   minTouchTargetDp,
   practiceHistory,
   practiceHistoryText,
@@ -15,8 +14,8 @@ import {
   SwipeDeleteRow,
   textRoles,
   textStyle,
+  RowMore,
   unshared,
-  withAlpha,
 } from '@kitbag/core-design';
 import type { PracticeSessionListing } from '@kitbag/core-db';
 import type { SwipeDirection } from '@kitbag/core-state';
@@ -45,9 +44,6 @@ const useStyles = createThemedStyles((theme) => ({
     borderBottomWidth: size.stroke,
     borderBottomColor: theme.color.line,
   },
-  selected: {
-    backgroundColor: withAlpha(theme.color.text, libraryMix.selectedRow),
-  },
   body: {
     flex: 1,
     alignSelf: 'stretch',
@@ -70,13 +66,7 @@ const useStyles = createThemedStyles((theme) => ({
     ...textStyle(practiceHistoryText.length),
     color: theme.color.text,
   },
-  more: {
-    ...MORE_HIT_BOX,
-    width: practiceHistory.moreWidth,
-    height: minTouchTargetDp,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  more: MORE_HIT_BOX,
 }));
 
 export interface SessionRowProps {
@@ -110,7 +100,8 @@ export function SessionRow({
   const remove = useCallback(() => onDelete(session), [onDelete, session]);
   return (
     <SwipeDeleteRow side={swipe} deleteLabel={DELETE_LABEL} onDelete={remove}>
-      <View style={[styles.row, selected && styles.selected]}>
+      <View style={styles.row}>
+        <MenuOpenTint visible={selected} radius={0} />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={rowLabel(
@@ -129,14 +120,7 @@ export function SessionRow({
           </View>
           <Text style={styles.length}>{length}</Text>
         </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Actions for ${text.title}`}
-          style={styles.more}
-          onPress={actions}
-        >
-          <Icon name="more" size="bar" color="text2" />
-        </Pressable>
+        <RowMore subject={text.title} onPress={actions} style={styles.more} />
       </View>
     </SwipeDeleteRow>
   );

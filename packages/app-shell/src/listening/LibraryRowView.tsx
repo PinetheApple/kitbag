@@ -9,10 +9,11 @@ import {
   type IconName,
   isTextScaled,
   libraryList,
-  libraryMix,
   lineRatio,
+  MenuOpenTint,
   minTouchTargetDp,
   opacity,
+  RowMore,
   size,
   space,
   textIconScale,
@@ -20,7 +21,6 @@ import {
   textStyle,
   unshared,
   useTheme,
-  withAlpha,
 } from '@kitbag/core-design';
 import {
   rowTap,
@@ -71,9 +71,6 @@ const useStyles = createThemedStyles((theme) => ({
     height: size.stroke,
     backgroundColor: theme.color.line,
   },
-  selected: {
-    backgroundColor: withAlpha(theme.color.text, libraryMix.selectedRow),
-  },
   body: {
     flex: 1,
     alignSelf: 'stretch',
@@ -119,13 +116,7 @@ const useStyles = createThemedStyles((theme) => ({
     alignItems: 'flex-start',
     marginTop: libraryList.badgeGap,
   },
-  more: {
-    ...MORE_HIT_BOX,
-    width: libraryList.moreWidth,
-    height: minTouchTargetDp,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  more: MORE_HIT_BOX,
 }));
 
 function rowStatus(row: LibraryRow): SongBadge {
@@ -264,7 +255,8 @@ function RowView({
       </View>
     ) : null;
   return (
-    <View style={[styles.row, selected && styles.selected]}>
+    <View style={styles.row}>
+      <MenuOpenTint visible={selected} radius={0} />
       <View pointerEvents="none" style={divider} />
       <Pressable
         accessible
@@ -308,14 +300,7 @@ function RowView({
         </View>
         {!badgesUnderText && badges}
       </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Actions for ${row.title}`}
-        style={styles.more}
-        onPress={openActions}
-      >
-        <Icon name="more" size="bar" color="text2" />
-      </Pressable>
+      <RowMore subject={row.title} onPress={openActions} style={styles.more} />
     </View>
   );
 }

@@ -1,5 +1,5 @@
 import type { LibrarySongRow } from '@kitbag/core-state';
-import { createElement, type ReactNode } from 'react';
+import { createElement, type FC, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -45,6 +45,7 @@ vi.mock('react-native', async () => {
 
 vi.mock('@kitbag/core-design', async (original) => {
   const { createElement: h } = await import('react');
+  const { Pressable } = await import('react-native');
   return {
     ...(await original<Record<string, unknown>>()),
     Badge: () => h('i', null, 'badge-mark'),
@@ -52,6 +53,9 @@ vi.mock('@kitbag/core-design', async (original) => {
       h('span', { 'data-lines': props.numberOfLines }, props.children),
     libraryList: new Proxy({}, { get: () => 0 }),
     Icon: () => null,
+    MenuOpenTint: () => null,
+    RowMore: (props: Props) =>
+      h(Pressable as unknown as FC<Props>, { style: props.style }),
     createThemedStyles: () => () =>
       new Proxy(
         {},

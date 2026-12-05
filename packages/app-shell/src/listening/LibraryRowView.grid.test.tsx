@@ -32,6 +32,8 @@ vi.mock('@kitbag/core-design', async (original) => {
   return {
     ...(await original<Record<string, unknown>>()),
     Badge: (props: Props) => h('i', null, String(props.label)),
+    MenuOpenTint: () => null,
+    RowMore: () => null,
     EllipsizedText: (props: Props) => h('span', null, props.children),
     libraryList: new Proxy({}, { get: () => 0 }),
     Icon: (props: Props) => h('i', null, `icon:${String(props.name)}`),

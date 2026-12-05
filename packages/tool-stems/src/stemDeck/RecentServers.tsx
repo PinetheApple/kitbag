@@ -4,7 +4,9 @@ import {
   hitExtension,
   Icon,
   libraryList,
+  MenuOpenTint,
   minTouchTargetDp,
+  RowMore,
   SectionHeader,
   Sheet,
   SheetHint,
@@ -31,23 +33,24 @@ const MORE_HIT_BOX = hitBoxStyle(
 );
 
 const useStyles = createThemedStyles(() => ({
-  more: {
-    ...MORE_HIT_BOX,
-    width: libraryList.moreWidth,
-    height: minTouchTargetDp,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  more: MORE_HIT_BOX,
 }));
 
 interface ServerRowProps {
   readonly server: StemDeckRecentServer;
   readonly now: number;
+  readonly menuOpen: boolean;
   readonly onConnect: (origin: string) => void;
   readonly onMenu: (server: StemDeckRecentServer) => void;
 }
 
-function ServerRow({ server, now, onConnect, onMenu }: ServerRowProps) {
+function ServerRow({
+  server,
+  now,
+  menuOpen,
+  onConnect,
+  onMenu,
+}: ServerRowProps) {
   const shared = useStemDeckStyles();
   const styles = useStyles();
   const address = displayAddress(server.origin);
@@ -60,6 +63,7 @@ function ServerRow({ server, now, onConnect, onMenu }: ServerRowProps) {
   }, [onMenu, server]);
   return (
     <View style={shared.row}>
+      <MenuOpenTint visible={menuOpen} radius={0} />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Connect to ${address}, ${subtitle}`}
@@ -78,14 +82,7 @@ function ServerRow({ server, now, onConnect, onMenu }: ServerRowProps) {
           <EllipsizedText style={shared.facts}>{subtitle}</EllipsizedText>
         </View>
       </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Actions for ${address}`}
-        style={styles.more}
-        onPress={openMenu}
-      >
-        <Icon name="more" size="bar" />
-      </Pressable>
+      <RowMore subject={address} onPress={openMenu} style={styles.more} />
     </View>
   );
 }
@@ -159,6 +156,7 @@ export function RecentServers({ bottomInset, onConnect }: RecentServersProps) {
             key={server.origin}
             server={server}
             now={now}
+            menuOpen={menu?.origin === server.origin}
             onConnect={onConnect}
             onMenu={setMenu}
           />

@@ -1,4 +1,9 @@
-import { themes } from '@kitbag/core-design';
+import {
+  libraryList,
+  libraryMix,
+  themes,
+  withAlpha,
+} from '@kitbag/core-design';
 import { stemDeckStore } from '@kitbag/core-state';
 import { act } from 'react';
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
@@ -22,6 +27,19 @@ const BARS = { top: 24, bottom: 16 };
 const FINGERPRINT = '4f2a91c07be355d8'.padEnd(64, '0');
 const NEW_PRINT = 'c81e0d47a9f32b66'.padEnd(64, '0');
 const DAY_MS = 86_400_000;
+
+const ROW_TINT = withAlpha(themes.dark.color.text, libraryMix.selectedRow);
+
+function tints(screen: Awaited<ReturnType<typeof mount>>) {
+  return screen
+    .hosts()
+    .filter(
+      (node) =>
+        node.props.pointerEvents === 'none' &&
+        StyleSheet.flatten(node.props.style as StyleProp<ViewStyle>)
+          ?.backgroundColor === ROW_TINT,
+    );
+}
 
 function connectScreen(
   onExplainCamera = vi.fn(),
@@ -192,6 +210,31 @@ describe('connecting', () => {
     await screen.press('Actions for 192.168.1.50:8443');
     await screen.press('Forget');
     expect(native.forget).toHaveBeenCalledWith(ORIGIN);
+  });
+
+  it('opens a recent server sheet from the shared actions button and tints the row while it is open', async () => {
+    const { native } = resetStemDeck();
+    const now = Date.now();
+    native.knownServers.mockResolvedValue([
+      {
+        origin: ORIGIN,
+        fingerprint: FINGERPRINT,
+        trustedAt: now,
+        lastUsedAt: now,
+        plain: false,
+      },
+    ]);
+    const screen = await mount(connectScreen());
+    const more = screen.byLabel('Actions for 192.168.1.50:8443');
+    expect(more.props.android_ripple).toEqual(
+      expect.objectContaining({ radius: libraryList.moreWidth / 2 }),
+    );
+    expect(tints(screen)).toHaveLength(0);
+    await screen.press('Actions for 192.168.1.50:8443');
+    expect(screen.has('Forget')).toBe(true);
+    expect(tints(screen)).toHaveLength(1);
+    await screen.press('Cancel');
+    expect(tints(screen)).toHaveLength(0);
   });
 });
 

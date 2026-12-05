@@ -27,6 +27,8 @@ vi.mock('@kitbag/core-design', async (original) => {
     ...pure,
     usePlayingEdge,
     Badge: 'Badge',
+    MenuOpenTint: () => null,
+    RowMore: () => null,
     EllipsizedText: 'EllipsizedText',
     Icon: () => null,
     libraryList: new Proxy({}, { get: () => 0 }),
