@@ -50,7 +50,7 @@ describe('restoring a deleted song', () => {
     await insert('a');
     expect(await records.restoreSong(deleted)).toEqual({ restored: false });
     expect(await paths(records)).toEqual([PATH]);
-    expect(await records.listHeldSongFiles()).toEqual([]);
+    expect(await records.listHeldSongFiles()).toHaveLength(1);
   });
 
   it('still happens when another song shares its file', async () => {

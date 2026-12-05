@@ -65,10 +65,7 @@ export async function restoreSong(
 ): Promise<{ restored: boolean }> {
   const { row, presetIds, queued } = deleted;
   const inserted = await insertUnlessBack(db, row);
-  if (inserted.length === 0) {
-    await releaseSongFiles(db, row.id);
-    return { restored: false };
-  }
+  if (inserted.length === 0) return { restored: false };
   if (presetIds.length > 0)
     await db
       .update(songPresets)
