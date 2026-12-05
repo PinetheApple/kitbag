@@ -259,7 +259,6 @@ void RunEngineHoldAbiTests() {
   TestPreviewIssuedWhileRunning();
   TestPreviewQueuedWhileStopped();
   TestOutputDeviceIdOffAndroid();
-  RunEngineLifecycleStress();
 }
 
 }  // namespace abi_test

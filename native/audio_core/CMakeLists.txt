@@ -276,6 +276,15 @@ if(KITBAG_BUILD_TOOLS)
   target_include_directories(abi_verify PRIVATE src tools tools/media)
   target_link_libraries(abi_verify PRIVATE kitbag_core Threads::Threads)
 
+  add_executable(engine_stress_verify
+    tools/engine_stress_verify.cpp
+    tools/abi_test_engine_stress.cpp
+    src/engine.cpp)
+  kitbag_core_flags(engine_stress_verify)
+  target_include_directories(engine_stress_verify PRIVATE tools)
+  target_link_libraries(engine_stress_verify PRIVATE kitbag_core_objects
+    qm_dsp signalsmith_stretch Threads::Threads ${CMAKE_DL_LIBS} m)
+
   # A6 (#11): streams a real WAV end to end through the C ABI (kb_player_load ->
   # kb_engine_render), so playback crosses the interface the app will, not the
   # C++ behind it. Links the shared library, like abi_verify; writes its fixtures.

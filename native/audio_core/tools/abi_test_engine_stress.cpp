@@ -72,7 +72,10 @@ void CheckSettledState(kb_engine* engine) {
   kb_engine_release(engine);
   Check(StopsWithin(engine), "stress: then idles out with nothing playing");
   kb_metronome_start(engine);
-  kb_engine_start(engine);
+  Check(
+      kb_engine_start(engine) == KB_OK,
+      "stress: a Play afterwards starts the device"
+  );
   std::this_thread::sleep_for(kSeveralWatchTicks);
   Check(
       kb_engine_device_running(engine) == 1,
@@ -82,10 +85,7 @@ void CheckSettledState(kb_engine* engine) {
 
 }  // namespace
 
-void RunEngineLifecycleStress() {
-  kb_engine* engine = nullptr;
-  Check(kb_engine_create(&engine) == KB_OK, "stress: an engine is created");
-  if (engine == nullptr) return;
+void RunEngineLifecycleStress(kb_engine* engine) {
   kb_engine_set_idle_grace_ms(engine, 0);
   std::thread metronome(HoldAndPlayMetronome, engine);
   std::thread mixer(HoldAndPlayMixer, engine);
@@ -94,7 +94,6 @@ void RunEngineLifecycleStress() {
   mixer.join();
   raw.join();
   CheckSettledState(engine);
-  kb_engine_destroy(engine);
 }
 
 }  // namespace abi_test
