@@ -24,6 +24,12 @@ void AdvanceClockAfterSwap(void* frames) {
   static_cast<std::atomic<uint64_t>*>(frames)->fetch_add(kPreemptedFrames);
 }
 
+// Stands in for a watchdog reopen landing after the caller read "stopped": the
+// new callback may already hold the payload the swap replaced.
+void StartReaderAfterSwap(void* running) {
+  static_cast<std::atomic<bool>*>(running)->store(true);
+}
+
 void TestRtPublisher() {
   kitbag::RtPublisher<int> publisher;
   Check(publisher.Get() == nullptr, "publisher: empty until published");
@@ -73,6 +79,27 @@ void TestRtPublisherReclaimsWithNoReader() {
   Check(
       stopped.retired_size() == 0,
       "reclaim: publishing with no reader frees immediately"
+  );
+}
+
+void TestStaleStoppedReadDefers() {
+  std::atomic<uint64_t> frames{0};
+  std::atomic<bool> running{false};
+  const FrameClock clock = FrameClock::Reading(frames, &running);
+  kitbag::RtPublisher<int> publisher;
+  publisher.Publish(std::make_unique<int>(1), clock, false);
+  publisher.set_after_swap_hook(StartReaderAfterSwap, &running);
+  publisher.Publish(std::make_unique<int>(2), clock, false);
+  Check(
+      publisher.retired_size() == 1,
+      "stale stop: a reader started since the caller's read defers the free"
+  );
+  publisher.set_after_swap_hook(nullptr, nullptr);
+  running.store(false);
+  publisher.Publish(std::make_unique<int>(3), clock, false);
+  Check(
+      publisher.retired_size() == 0,
+      "stale stop: the deferred payload is freed once the reader has stopped"
   );
 }
 
@@ -128,6 +155,7 @@ void RunPublisherTests() {
   TestRtPublisher();
   TestRtPublisherGraceWindow();
   TestRtPublisherReclaimsWithNoReader();
+  TestStaleStoppedReadDefers();
   TestRetireDatedAtTheSwap();
   TestPinnedClockHoldsThenDrains();
 }
