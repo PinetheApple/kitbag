@@ -1,91 +1,87 @@
+import type { SavedPracticeSession } from '@kitbag/core-db';
 import type {
   PracticeDetail,
   PracticeDetailRoutes,
-  PracticeTimelineRow,
+  PracticeListing,
+  PracticeLoad,
+  PracticeRepeat,
 } from '@kitbag/core-plugin-api';
-import {
-  REPEAT_PLAN,
-  SESSION_LOAD,
-  TIMELINE_ENTRY,
-  type TimelineEntry,
-} from '@kitbag/core-state';
+import { REPEAT_PLAN, SESSION_LOAD } from '@kitbag/core-state';
 import { useMemo } from 'react';
 
 import {
-  pauseText,
-  playClock,
-  positionText,
-  stretchBadges,
-  stretchFacts,
+  timelineRow,
   type BadgeLabels,
   type CustomSounds,
 } from '../practice/timelineText.ts';
 import { useSessionDetail } from '../practice/useSessionDetail.ts';
 
-type SetlistSize = (setlistUuid: string) => number | undefined;
-
 export type PracticeMetronome = BadgeLabels & {
   readonly useCustomSoundViews: () => CustomSounds;
 };
 
-function rowOf(
-  entry: TimelineEntry,
-  setlistSize: SetlistSize,
-  custom: CustomSounds,
-  metronome: PracticeMetronome,
-): PracticeTimelineRow {
-  if (entry.kind === TIMELINE_ENTRY.pause)
-    return { kind: entry.kind, text: pauseText(entry.ms) };
-  const { song, setlist } = entry.stretch;
+function listingOf(session: SavedPracticeSession): PracticeListing {
+  const { uuid, startedAt, durationSeconds, avgBpm } = session;
+  const { setlistId, setlistName, songUuids } = session;
   return {
-    kind: entry.kind,
-    time: playClock(entry.atMs),
-    title: song?.title ?? null,
-    place:
-      setlist === null
-        ? null
-        : positionText(setlist.position, setlistSize(setlist.uuid)),
-    facts: stretchFacts(entry, custom),
-    badges: stretchBadges(entry, metronome),
-    length: playClock(entry.playedMs),
+    uuid,
+    startedAt,
+    durationSeconds,
+    avgBpm,
+    setlistId,
+    setlistName,
+    songUuids,
   };
 }
 
-export function detailHook(metronome: PracticeMetronome) {
+export function detailHookOf(metronome: PracticeMetronome) {
   return function useDetail(
     uuid: string,
     routes: PracticeDetailRoutes,
   ): PracticeDetail {
     const detail = useSessionDetail(uuid, routes);
     const custom = metronome.useCustomSoundViews();
-    const { timeline, setlistSize, plan, load, repeat, loadSession } = detail;
+    const { session, timeline, setlistSize, plan, load } = detail;
+    const { repeat: startRepeat, loadSession } = detail;
+    const listing = useMemo(
+      () => (session === null ? null : listingOf(session)),
+      [session],
+    );
     const rows = useMemo(
       () =>
         timeline?.map((entry) =>
-          rowOf(entry, setlistSize, custom, metronome),
+          timelineRow(entry, setlistSize, custom, metronome),
         ) ?? null,
       [timeline, setlistSize, custom],
     );
-    return {
-      session: detail.session,
-      now: detail.now,
-      timeline: rows,
-      repeat:
+    const repeat = useMemo<PracticeRepeat | null>(
+      () =>
         plan === null
           ? null
           : {
               setlistName:
                 plan.kind === REPEAT_PLAN.setlist ? plan.load.name : null,
-              start: repeat,
+              start: startRepeat,
             },
-      load:
+      [plan, startRepeat],
+    );
+    const loadAction = useMemo<PracticeLoad | null>(
+      () =>
         load === null
           ? null
           : {
               name: load.name,
-              song: load.kind === SESSION_LOAD.song,
+              isSong: load.kind === SESSION_LOAD.song,
               start: loadSession,
             },
+      [load, loadSession],
+    );
+    return {
+      session: listing,
+      now: detail.now,
+      timeline: rows,
+      repeat,
+      load: loadAction,
       remove: detail.deleteSession,
     };
   };

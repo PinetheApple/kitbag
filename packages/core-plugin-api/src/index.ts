@@ -447,7 +447,7 @@ export interface PracticeRepeat {
 
 export interface PracticeLoad {
   readonly name: string;
-  readonly song: boolean;
+  readonly isSong: boolean;
   readonly start: () => void;
 }
 

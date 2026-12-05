@@ -28,7 +28,7 @@ import {
   formatPracticeSummary,
 } from '../settings/practiceText.ts';
 import { SEPARATOR } from '../settings/separator.ts';
-import { detailHook, type PracticeMetronome } from './practiceDetail.ts';
+import { detailHookOf, type PracticeMetronome } from './practiceDetail.ts';
 
 export const practiceOf = (metronome: PracticeMetronome): ToolPractice => ({
   useHistory: usePracticeHistory,
@@ -45,7 +45,7 @@ export const practiceOf = (metronome: PracticeMetronome): ToolPractice => ({
     format: formatClockSeconds,
     pad,
   },
-  useDetail: detailHook(metronome),
+  useDetail: detailHookOf(metronome),
   text: {
     separator: SEPARATOR,
     formatDuration,
