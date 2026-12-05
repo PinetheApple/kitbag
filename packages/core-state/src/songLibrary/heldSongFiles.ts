@@ -11,7 +11,7 @@ import type { SongFileRecord } from './runtime.ts';
 import type { SongLibraryDeps } from './store.ts';
 import { deleteLeftovers, loadCodes, warn, type Get } from './storeSupport.ts';
 
-export async function deleteHeldSongFiles(
+async function deleteHeldSongFiles(
   deps: SongLibraryDeps,
   songId: number,
   removals: readonly Removal[],
