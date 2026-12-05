@@ -3,11 +3,14 @@ import {
   type AppBarAction,
   Button,
   createThemedStyles,
+  NoticeSnackbar,
   screenFrameInsets,
+  snackbar,
   space,
   ToolGrid,
   ToolRow,
   type ToolGridItem,
+  useNotice,
 } from '@kitbag/core-design';
 import {
   pausedMove,
@@ -30,6 +33,7 @@ import { useQueueSheet } from '../queue/useQueueSheet.tsx';
 import { useSettingsRoutes } from '../settings/settingsRoutes.ts';
 import { progressPercent } from '../settings/toolPageText.ts';
 import { ArrangeSheet } from './ArrangeSheet.tsx';
+import { HomeBridgeCards } from './BridgeCards.tsx';
 import { MoreToolsRow } from './MoreToolsRow.tsx';
 import { MoreToolsSheet, type MoreToolsItem } from './MoreToolsSheet.tsx';
 import { moreTools, toolFor } from './arrangement.ts';
@@ -120,7 +124,8 @@ export function HomeScreen() {
   const router = useRouter();
   const lastToolId = useLastTool((s) => s.toolId);
   const lastTile = useLastTool((s) => s.tile);
-  const { openSettings, openToolPage, openTools } = useSettingsRoutes();
+  const { openSettings, openToolPage, openTools, openToolDownloads } =
+    useSettingsRoutes();
   const isOn = useToolOn();
   const canResume = useResumeTest(isOn);
   const home = useHomeTools();
@@ -141,6 +146,7 @@ export function HomeScreen() {
   const liveText = useLiveText(usePracticeTileText(practiceListed));
   const docked = useAnyMiniPlayerDocked();
   const queue = useQueueSheet(insets.bottom);
+  const notice = useNotice();
   const movePaused = useDataFolder((s) => pausedMove(s) !== null);
   const [arranging, setArranging] = useState(false);
   const openArrange = useCallback(() => {
@@ -260,6 +266,12 @@ export function HomeScreen() {
           }
         />
 
+        <HomeBridgeCards
+          onOptIn={openToolDownloads}
+          onChoose={openTools}
+          showMessage={notice.showMessage}
+        />
+
         {movePaused ? <MovePausedBanner /> : resumeRow}
 
         <ToolGrid tiles={tiles} />
@@ -304,6 +316,10 @@ export function HomeScreen() {
         <HomeDock bottomInset={insets.bottom} onOpenQueue={queue.open} />
       ) : null}
       {queue.sheet}
+      <NoticeSnackbar
+        notice={notice}
+        bottom={insets.bottom + snackbar.aboveSheet}
+      />
     </View>
   );
 }

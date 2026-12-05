@@ -7,6 +7,7 @@ import {
 import { KB_TOOL_INSTALL_STAGE } from '@kitbag/core-native';
 import {
   INSTALL_FAILURE,
+  listedNames,
   type ToolDataUsage,
   type ToolJob,
 } from '@kitbag/core-state';
@@ -70,11 +71,6 @@ export const WARNING_LABEL = 'Warning';
 export const ALSO_DELETE_DATA = 'Also delete its data';
 
 const PAIR = 2;
-
-function clauses(parts: readonly string[]): string {
-  if (parts.length <= PAIR) return parts.join(' and ');
-  return `${parts.slice(0, -1).join(', ')}, and ${parts.at(-1) ?? ''}`;
-}
 
 export function itemCount(items: number): string {
   return countLabel(items, 'item', 'items');
@@ -177,12 +173,12 @@ export function downloadingLabel(
 function tileClause(tiled: readonly string[]): string | null {
   if (tiled.length === 0) return null;
   return tiled.length === 1
-    ? `${clauses(tiled)} gets its own Home tile.`
-    : `${clauses(tiled)} each get their own Home tile.`;
+    ? `${listedNames(tiled)} gets its own Home tile.`
+    : `${listedNames(tiled)} each get their own Home tile.`;
 }
 
 function removingWhich(names: readonly string[]): string {
-  if (names.length === 1) return clauses(names);
+  if (names.length === 1) return listedNames(names);
   return names.length === PAIR ? 'either' : 'any of them';
 }
 
@@ -201,7 +197,7 @@ export function unavailableHint(
   unavailable: readonly string[],
 ): string {
   const verb = unavailable.length === 1 ? 'isn’t' : 'aren’t';
-  return `${name} needs ${clauses(unavailable)}, which ${verb} available for this Kitbag.`;
+  return `${name} needs ${listedNames(unavailable)}, which ${verb} available for this Kitbag.`;
 }
 
 export interface CardText {
@@ -295,7 +291,7 @@ export function removeBody(
       ? [`its ${itemCount(items)} ${one ? 'is' : 'are'} deleted`]
       : []),
   ];
-  const removed = `${clauses(parts)}.`;
+  const removed = `${listedNames(parts)}.`;
   if (items === 0 || deleting) return removed;
   return `${removed} Your ${itemCount(items)} ${one ? 'stays' : 'stay'}, so installing it again brings ${one ? 'it' : 'them'} back.`;
 }
@@ -305,7 +301,7 @@ export function dependentsWarning(
   dependents: readonly string[],
 ): string {
   const one = dependents.length === 1;
-  return `${clauses(dependents)} ${one ? 'needs' : 'need'} ${name}. ${one ? 'It' : 'They'} won’t open until ${name} is back.`;
+  return `${listedNames(dependents)} ${one ? 'needs' : 'need'} ${name}. ${one ? 'It' : 'They'} won’t open until ${name} is back.`;
 }
 
 export function removeLabel(deletingData: boolean, needed: boolean): string {

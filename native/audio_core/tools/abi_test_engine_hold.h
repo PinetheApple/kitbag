@@ -12,6 +12,8 @@ using Clock = std::chrono::steady_clock;
 
 inline constexpr auto kPoll = std::chrono::milliseconds(10);
 inline constexpr auto kStopWithin = std::chrono::milliseconds(1500);
+// Grace 0 puts a wrong idle stop on the first watchdog tick, well inside this;
+// a tick delayed by load can only hide that failure, never fake one.
 inline constexpr auto kSeveralWatchTicks = std::chrono::milliseconds(700);
 
 inline bool StopsWithin(const kb_engine* engine) {
@@ -24,7 +26,6 @@ inline bool StopsWithin(const kb_engine* engine) {
 }
 
 void RunEngineHoldAbiTests();
-void RunEngineLifecycleStress();
 
 }  // namespace abi_test
 

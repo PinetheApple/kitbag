@@ -39,6 +39,7 @@ import {
   type Back,
   type BackFrom,
 } from './previous.ts';
+import { absentSkipNow } from './absentSkip.ts';
 import { SKIP, type SkippedSong } from './queuedSongText.ts';
 import {
   notePlayedQueued,
@@ -130,6 +131,7 @@ export interface AutoAdvanceDeps {
   readonly back: BackDeps;
   readonly repeat?: () => RepeatMode;
   readonly notePlayed?: (song: QueuedSong) => void;
+  readonly absentSkip?: (songs: readonly QueuedSong[]) => SkippedSong | null;
 }
 
 export interface BackDeps {
@@ -248,6 +250,7 @@ export const autoAdvanceDeps = (bars: WaveformBars): AutoAdvanceDeps => ({
   },
   repeat: () => repeatStore.getState().mode,
   notePlayed: notePlayedQueued,
+  absentSkip: absentSkipNow,
 });
 
 type Arrive = (arrival: ArrivalEvent) => void;
@@ -371,6 +374,13 @@ async function play(
     : { played: PLAYED.settled, by: song.kind };
 }
 
+function passedOver(
+  deps: AutoAdvanceDeps,
+  songs: readonly QueuedSong[] = [],
+): SkippedSong | null {
+  return songs.length === 0 ? null : (deps.absentSkip?.(songs) ?? null);
+}
+
 async function advance(
   deps: AutoAdvanceDeps,
   arrive: Arrive,
@@ -393,6 +403,8 @@ async function advance(
     if (!player.stillEnded()) return;
     if (step.skipped !== null)
       skipped = { reason: SKIP.deleted, kind: step.skipped };
+    const absentSkip = failedOpen ? null : passedOver(deps, step.passedAbsent);
+    if (absentSkip !== null) skipped = absentSkip;
     const next = step.advance;
     lastAdvance = next.kind;
     if (next.kind === ADVANCE.open && cause !== ADVANCE_CAUSE.ended) {
@@ -448,8 +460,12 @@ async function tryBack(
     return outcome;
   }
   await deps.back.settle(back, start);
+  const skipped = passedOver(
+    deps,
+    back.passed === undefined ? [] : [back.passed],
+  );
   if (outcome === ADVANCE_OUTCOME.playing)
-    arrive({ kind: ARRIVAL.playing, song, place, skipped: null, inApp });
+    arrive({ kind: ARRIVAL.playing, song, place, skipped, inApp });
   return outcome;
 }
 

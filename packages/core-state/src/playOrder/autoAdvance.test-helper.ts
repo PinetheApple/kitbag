@@ -66,6 +66,7 @@ export interface EndingSetup {
   readonly outcomes?: readonly AdvanceOutcome[];
   readonly candidates?: number;
   readonly loopHeld?: boolean;
+  readonly absentSkip?: AutoAdvanceDeps['absentSkip'];
 }
 
 const running: (() => void)[] = [];
@@ -83,6 +84,7 @@ export function endingHarness({
   outcomes = [],
   candidates = Math.max(steps.length, 1),
   loopHeld = false,
+  absentSkip,
 }: EndingSetup) {
   let leave: AdvanceListener = () => undefined;
   const peekNext = vi.fn<AutoAdvanceDeps['peekNext']>();
@@ -128,6 +130,7 @@ export function endingHarness({
       ...NO_BACK,
       repeat: () => mode,
       notePlayed,
+      ...(absentSkip === undefined ? {} : { absentSkip }),
     }),
   );
   const happens = async (cause: AdvanceCause) => {

@@ -72,6 +72,7 @@ import { applyAppearance } from '@/runtime/appearanceRuntime';
 import { useKitbagRuntime } from '@/runtime/bootstrapRuntime';
 import { NotificationPromptSheet } from '@/notifications/NotificationPromptSheet';
 import { useIntake } from '@/intake/useIntake';
+import { useAbsentPlayers } from '@/home/absentPlayers';
 import { designFonts } from '@/runtime/designFonts';
 import { startMediaSessions } from '@/runtime/mediaSessionsRuntime';
 import { useSongLibraryAnalysis } from '@/runtime/songLibraryRuntime';
@@ -153,6 +154,7 @@ function AppStack({
   >;
 }) {
   useSongLibraryAnalysis();
+  useAbsentPlayers();
   const intakeNotice = useIntake();
   return (
     <CompiledToolsContext.Provider value={compiledTools}>
