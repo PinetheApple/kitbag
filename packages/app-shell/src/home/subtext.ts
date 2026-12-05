@@ -1,5 +1,5 @@
 import type { PracticeSessionListing } from '@kitbag/core-db';
-import { countLabel } from '@kitbag/core-design';
+import { countLabel, SONG_NOUNS, STEM_SONG_NOUNS } from '@kitbag/core-design';
 import {
   DOWNLOAD_OFFER,
   formatClockSeconds,
@@ -15,7 +15,7 @@ import { SEPARATOR } from '../settings/separator.ts';
 import { itemsKept } from '../settings/toolPageText.ts';
 import { joined, toDownload, toolName } from '../settings/toolsText.ts';
 
-import { SONG_NOUNS, STEM_SONG_NOUNS, TOOL_NOUNS } from '../nouns.ts';
+import { TOOL_NOUNS } from '../nouns.ts';
 
 export const UPCOMING_SUBTEXT = 'Coming soon';
 export const INSTALL_TO_OPEN = 'Install to open';

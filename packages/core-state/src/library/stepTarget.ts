@@ -1,4 +1,10 @@
-import { isAbsentEntry, NO_ABSENT_KINDS } from '../playOrder/absent.ts';
+import type { QueuedSong } from '@kitbag/core-db';
+
+import {
+  isAbsentEntry,
+  NO_ABSENT_KINDS,
+  songsOfEntries,
+} from '../playOrder/absent.ts';
 import type { PlayerKind } from '../playOrder/order.ts';
 import {
   activeSetlistOf,
@@ -14,7 +20,7 @@ import type { LibraryState } from './store.ts';
 export interface StepTarget {
   readonly entry: SetlistEntry;
   readonly setlistId: number;
-  readonly passed: readonly SetlistEntry[];
+  readonly passedAbsent: readonly QueuedSong[];
 }
 
 export interface PlayableStep {
@@ -33,9 +39,11 @@ export function stepPastAbsent(
   let from = position;
   for (;;) {
     const entry = steppedEntry(entries, from, step, wraps);
-    if (entry === undefined || !isAbsentEntry(absent, entry))
-      return { entry, passed };
-    if (passed.includes(entry)) return { entry: undefined, passed };
+    if (entry === undefined) return { entry, passed };
+    const backOnStage = passed.length > 0 && entry.item.id === position?.itemId;
+    if (backOnStage || passed.includes(entry))
+      return { entry: undefined, passed };
+    if (!isAbsentEntry(absent, entry)) return { entry, passed };
     passed.push(entry);
     from = { itemId: entry.item.id };
   }
@@ -61,7 +69,8 @@ export function stepTarget(
     wraps,
     absent,
   );
-  return entry === undefined ? undefined : { entry, setlistId, passed };
+  if (entry === undefined) return undefined;
+  return { entry, setlistId, passedAbsent: songsOfEntries(passed) };
 }
 
 export function wasDeleted(state: Stage, target: StepTarget): boolean {

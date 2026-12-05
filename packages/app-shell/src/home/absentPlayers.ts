@@ -12,11 +12,9 @@ import { toolName } from '../settings/toolsText.ts';
 export function absentPlayers(
   absent: readonly AbsentTool[],
 ): readonly AbsentPlayer[] {
-  return absent.flatMap(({ tool, data }) => {
+  return absent.flatMap(({ tool }) => {
     const kind = playerKindOfTool(tool.toolId);
-    return kind === undefined
-      ? []
-      : [{ kind, tool: toolName(tool), kept: data.items }];
+    return kind === undefined ? [] : [{ kind, tool: toolName(tool) }];
   });
 }
 

@@ -6,6 +6,7 @@ import {
   isPresetEntry,
   type AbsentPlayer,
   type ActiveSet,
+  type PlayerKind,
   type SetlistEntry,
   type StemSongs,
 } from '@kitbag/core-state';
@@ -31,10 +32,17 @@ export function songRowTempo(row: SongListRow): string | null {
   return row.bpm ?? TEMPO_FROM_SONG;
 }
 
-export function absentEntriesHint({ tool, kept }: AbsentPlayer): string {
-  const why = `${tool} is not installed: Previous, Next and the end of a song skip its entries. Tap one to install ${tool}.`;
-  if (kept === undefined) return why;
-  return `${why} ${countLabel(kept, ...STEM_SONG_NOUNS)} kept.`;
+const KEPT_NOUNS: Readonly<Record<PlayerKind, readonly [string, string]>> = {
+  song: SONG_NOUNS,
+  stems: STEM_SONG_NOUNS,
+};
+
+export function absentEntriesHint(
+  { kind, tool }: AbsentPlayer,
+  kept: number,
+): string {
+  const [one, many] = KEPT_NOUNS[kind];
+  return `${tool} is not installed: Previous, Next and the end of a song skip its entries. Tap one to install ${tool}. ${countLabel(kept, one, many)} kept.`;
 }
 
 export function songRowSpoken(row: SongListRow): string {

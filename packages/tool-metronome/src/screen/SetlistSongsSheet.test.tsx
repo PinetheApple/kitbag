@@ -10,6 +10,7 @@ const SETLIST_ID = 4;
 const NIGHT_BUS = 9;
 const STEM_ITEM = 2;
 const UNTIMED_ITEM = 3;
+const KEPT_ONLY = 10;
 
 const fake = vi.hoisted(() => ({
   openStemEntry: vi.fn(() => Promise.resolve(true)),
@@ -32,8 +33,13 @@ vi.mock('@kitbag/core-design', async (original) => ({
 }));
 vi.mock('@kitbag/core-state', async (original) => ({
   ...(await original<Record<string, unknown>>()),
-  useStemSongs: () =>
-    new Map([[NIGHT_BUS, { id: NIGHT_BUS, title: 'Night Bus' }]]),
+  useLibrarySongs: () => ({
+    songs: new Map(),
+    stems: new Map([
+      [NIGHT_BUS, { id: NIGHT_BUS, title: 'Night Bus' }],
+      [KEPT_ONLY, { id: KEPT_ONLY, title: 'Hum' }],
+    ]),
+  }),
   useLibrary: (select: (state: unknown) => unknown) =>
     select({
       loaded: null,
@@ -50,7 +56,7 @@ vi.mock('@kitbag/core-state', async (original) => ({
     }),
   useMetronome: (select: (state: unknown) => unknown) =>
     select({ stop: fake.stop }),
-  useAbsentPlayerTools: () => fake.absent,
+  useAbsentPlayerList: () => fake.absent,
 }));
 vi.mock('./sheetStyles.ts', () => ({ useSheetStyles: () => ({}) }));
 vi.mock('./UnsavedChanges.tsx', () => ({
@@ -64,7 +70,7 @@ const { SetlistSongsSheet } = await import('./SetlistSongsSheet.tsx');
 const onDismiss = vi.fn();
 const onOpenStemSet = vi.fn();
 const onOpenPlayerTool = vi.fn();
-const STEMS_GONE = { kind: 'stems', tool: 'Stem songs', kept: 6 };
+const STEMS_GONE = { kind: 'stems', tool: 'Stem songs' };
 
 function mount(): ReactTestRenderer {
   let tree: ReactTestRenderer | undefined;
@@ -171,7 +177,7 @@ describe('a stem row while Stem songs is not installed', () => {
       .root.findAll((node) => node.type === ('SheetHint' as never))
       .map(nodeText);
     expect(hints).toEqual([
-      'Stem songs is not installed: Previous, Next and the end of a song skip its entries. Tap one to install Stem songs. 6 stem songs kept.',
+      'Stem songs is not installed: Previous, Next and the end of a song skip its entries. Tap one to install Stem songs. 2 stem songs kept.',
     ]);
   });
 

@@ -46,13 +46,25 @@ describe('stepping a setlist past entries whose tool is not installed', () => {
   it('wraps past them under Repeat all', () => {
     expect(
       stepPastAbsent(
+        [one, two, four, three],
+        { itemId: 4 },
+        SONG_STEP.next,
+        true,
+        stemsGone,
+      ),
+    ).toEqual({ entry: one, passed: [three] });
+  });
+
+  it('lands nowhere when wrapping past them comes back to the song on stage', () => {
+    expect(
+      stepPastAbsent(
         [two, one, three],
         { itemId: 1 },
         SONG_STEP.next,
         true,
         stemsGone,
       ),
-    ).toEqual({ entry: one, passed: [three, two] });
+    ).toEqual({ entry: undefined, passed: [three, two] });
   });
 
   it('stops when every entry it could wrap to is absent', () => {
@@ -64,7 +76,7 @@ describe('stepping a setlist past entries whose tool is not installed', () => {
         true,
         stemsGone,
       ),
-    ).toEqual({ entry: undefined, passed: [three, two] });
+    ).toEqual({ entry: undefined, passed: [three] });
   });
 
   it('steps as before with every tool installed', () => {

@@ -37,7 +37,7 @@ import {
 import { metronomeSongsOf } from './metronomeSongs.ts';
 import { serialised, stepTarget, wasDeleted } from './stepTarget.ts';
 import { repeatsAll } from '../playOrder/repeat.ts';
-import { absentKindsNow, songOfEntry } from '../playOrder/absent.ts';
+import { absentKindsNow } from '../playOrder/absent.ts';
 import {
   sessionStateOf,
   setlistSessionActions,
@@ -298,9 +298,6 @@ const NO_STEP: SongStepResult = {
   passedAbsent: [],
 };
 
-const songsOf = (entries: readonly SetlistEntry[]): QueuedSong[] =>
-  entries.flatMap((entry) => songOfEntry(entry) ?? []);
-
 function loadActions(deps: LibraryDeps, set: SetState, get: Get) {
   const inOrder = serialised();
   const pin = (setlistId: number, itemId: number) =>
@@ -410,8 +407,7 @@ function loadActions(deps: LibraryDeps, set: SetState, get: Get) {
       const skipped = wasDeleted(get(), first);
       const next = stepTarget(get(), step, wraps, absent);
       if (next === undefined) return { ...NO_STEP, skipped };
-      const { entry, setlistId } = next;
-      const passedAbsent = songsOf(next.passed);
+      const { entry, setlistId, passedAbsent } = next;
       if (isPresetEntry(entry)) {
         await get().loadSong(entry.preset.id, entry.item.id, setlistId);
         return { entry, skipped, passedAbsent };

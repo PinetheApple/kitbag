@@ -20,6 +20,7 @@ import {
   isAbsentSong,
   NO_ABSENT_KINDS,
   songOfEntry,
+  songsOfEntries,
 } from './absent.ts';
 import {
   cursorOf,
@@ -38,7 +39,7 @@ interface Leaving {
   readonly left: QueuedSong;
   readonly requeue: QueuedSong | null;
   readonly fromHistory: boolean;
-  readonly passed?: QueuedSong;
+  readonly passed?: readonly QueuedSong[];
 }
 
 export type Back =
@@ -81,8 +82,11 @@ function playableBefore(
 ) {
   const playable = heard.filter(({ song }) => !isAbsentSong(absent, song));
   const before = playable.at(-1);
-  const last = heard.at(-1);
-  const passed = last === before ? undefined : last?.song;
+  const after = before === undefined ? 0 : heard.lastIndexOf(before) + 1;
+  const passed = heard
+    .slice(after)
+    .map(({ song }) => song)
+    .reverse();
   return { before, passed };
 }
 
@@ -96,7 +100,8 @@ export function backOf({
   const left = current.song;
   const leftEntry = stageEntry(stage, current.setlistItemId);
   const kept = droppedTrailing(heard, left);
-  const { before, passed } = playableBefore(kept, absent);
+  const playable = playableBefore(kept, absent);
+  const { before } = playable;
   if (before !== undefined) {
     const entry = stageEntry(stage, before.setlistItemId);
     const requeue =
@@ -105,7 +110,7 @@ export function backOf({
       left,
       requeue,
       fromHistory: true,
-      ...(passed === undefined ? {} : { passed }),
+      ...(playable.passed.length === 0 ? {} : { passed: playable.passed }),
     };
     return entry === undefined
       ? { kind: BACK.song, song: before.song, ...leaving }
@@ -121,15 +126,14 @@ export function backOf({
   );
   const { entry } = step;
   if (entry === undefined) return null;
-  const [nearest] = step.passed;
-  const stepped = nearest === undefined ? null : songOfEntry(nearest);
+  const passed = songsOfEntries(step.passed);
   return {
     kind: BACK.setlist,
     entry,
     left,
     requeue: null,
     fromHistory: false,
-    ...(stepped === null ? {} : { passed: stepped }),
+    ...(passed.length === 0 ? {} : { passed }),
   };
 }
 

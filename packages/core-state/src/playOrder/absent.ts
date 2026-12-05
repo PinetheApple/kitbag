@@ -7,7 +7,6 @@ import type { PlayerKind } from './order.ts';
 export interface AbsentPlayer {
   readonly kind: PlayerKind;
   readonly tool: string;
-  readonly kept?: number;
 }
 
 export interface AbsentPlayersState {
@@ -40,6 +39,10 @@ export function isAbsentSong(
 
 export function songOfEntry(entry: SetlistEntry): QueuedSong | null {
   return isPresetEntry(entry) ? null : { kind: 'stems', id: entry.stemSetId };
+}
+
+export function songsOfEntries(entries: readonly SetlistEntry[]): QueuedSong[] {
+  return entries.flatMap((entry) => songOfEntry(entry) ?? []);
 }
 
 export function isAbsentEntry(

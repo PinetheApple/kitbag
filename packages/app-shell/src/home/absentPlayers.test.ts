@@ -19,8 +19,8 @@ describe('the song kinds an absent tool stops from playing', () => {
         absentTool(TOOL_ID.stems, 'Stem songs'),
       ]),
     ).toEqual([
-      { kind: 'song', tool: 'Songs', kept: 1 },
-      { kind: 'stems', tool: 'Stem songs', kept: 1 },
+      { kind: 'song', tool: 'Songs' },
+      { kind: 'stems', tool: 'Stem songs' },
     ]);
   });
 

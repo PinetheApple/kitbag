@@ -533,7 +533,7 @@ export {
   useUpNext,
   useAbsentAhead,
   useAbsentKinds,
-  useAbsentPlayerTools,
+  useAbsentPlayerList,
   useCanGoBack,
   useUpNextCount,
   useRepeatAllHintSeen,
@@ -600,6 +600,7 @@ export {
 } from './playOrder/stemSongText.ts';
 export {
   installToPlayText,
+  keptSongCount,
   queuedSongFacts,
   queuedSongTitle,
   SKIP,

@@ -11,10 +11,14 @@ import { useCallback, useState } from 'react';
 
 import { ABOVE_TRANSPORT } from './snackbarPlacement.ts';
 
+export interface AbsentSkip {
+  readonly skip: SkippedSong;
+  readonly kind: PlayerKind;
+}
+
 export interface SkippedNotice {
   readonly shownAt: number;
-  readonly skip: SkippedSong | null;
-  readonly kind: PlayerKind | null;
+  readonly absent: AbsentSkip | null;
 }
 
 export interface SkippedSongSnackbarProps {
@@ -30,14 +34,14 @@ export function SkippedSongSnackbar({
   onDone,
   onOpenPlayerTool,
 }: SkippedSongSnackbarProps) {
-  const kind = notice?.kind ?? null;
+  const kind = notice?.absent?.kind;
   const handleOpen = useCallback(() => {
-    if (kind !== null) onOpenPlayerTool?.(kind);
+    if (kind !== undefined) onOpenPlayerTool?.(kind);
     onDone();
   }, [kind, onOpenPlayerTool, onDone]);
   if (notice === null) return null;
   const bottom = bottomInset + ABOVE_TRANSPORT;
-  if (notice.skip === null)
+  if (notice.absent === null)
     return (
       <Snackbar
         key={notice.shownAt}
@@ -49,7 +53,7 @@ export function SkippedSongSnackbar({
   return (
     <Snackbar
       key={notice.shownAt}
-      message={skippedText(notice.skip)}
+      message={skippedText(notice.absent.skip)}
       actionLabel={QUEUE_TEXT.open}
       onAction={handleOpen}
       bottom={bottom}
@@ -62,10 +66,13 @@ export function useSkippedNotice() {
   const [notice, setNotice] = useState<SkippedNotice | null>(null);
   const show = useCallback((passedAbsent: readonly QueuedSong[]) => {
     const [first] = passedAbsent;
+    const skip = absentSkipNow(passedAbsent);
     setNotice({
       shownAt: Date.now(),
-      skip: first === undefined ? null : absentSkipNow(passedAbsent),
-      kind: first?.kind ?? null,
+      absent:
+        first === undefined || skip === null
+          ? null
+          : { skip, kind: first.kind },
     });
   }, []);
   const hide = useCallback(() => {

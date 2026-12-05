@@ -39,11 +39,13 @@ describe('the skip snackbar on the metronome', () => {
   it('names the song stepped over and opens its tool page', () => {
     const bar = snackbar({
       shownAt: 1,
-      kind: 'stems',
-      skip: {
-        reason: SKIP.absent,
-        titles: ['Goodness of God'],
-        tools: ['Stem songs'],
+      absent: {
+        kind: 'stems',
+        skip: {
+          reason: SKIP.absent,
+          titles: ['Goodness of God'],
+          tools: ['Stem songs'],
+        },
       },
     });
     expect(bar?.props.message).toBe(
@@ -58,7 +60,7 @@ describe('the skip snackbar on the metronome', () => {
   });
 
   it('says a deleted song was skipped, with no action', () => {
-    const bar = snackbar({ shownAt: 1, kind: null, skip: null });
+    const bar = snackbar({ shownAt: 1, absent: null });
     expect(bar?.props.message).toBe(SKIPPED_STEM_SONG);
     expect(bar?.props.actionLabel).toBeUndefined();
   });

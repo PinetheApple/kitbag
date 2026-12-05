@@ -101,12 +101,12 @@ export function useStage(): Stage {
   }, [setlists, entries, loaded, session, mode, played, restart]);
 }
 
-export function useAbsentPlayerTools(): readonly AbsentPlayer[] {
+export function useAbsentPlayerList(): readonly AbsentPlayer[] {
   return useStore(absentPlayersStore, (s) => s.absent);
 }
 
 export function useAbsentKinds(): readonly PlayerKind[] {
-  const absent = useStore(absentPlayersStore, (s) => s.absent);
+  const absent = useAbsentPlayerList();
   return useMemo(() => kindsOf(absent), [absent]);
 }
 
