@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { readClickFrame, writeIfChanged } from './clickFrame.ts';
+import { syncClickFrame, writeIfChanged } from './clickFrame.ts';
 
 function countingValue(initial: number) {
   let current = initial;
@@ -25,14 +25,14 @@ describe('click-frame reads', () => {
   it('write bar_phase and current_beat from the host', () => {
     const barPhase = countingValue(0);
     const currentBeat = countingValue(-1);
-    readClickFrame(HOST, barPhase, currentBeat);
+    syncClickFrame(HOST, barPhase, currentBeat);
     expect([barPhase.value, currentBeat.value]).toEqual([0.75, 2]);
   });
 
   it('write bar_phase every frame but current_beat only when it moves', () => {
     const barPhase = countingValue(0.75);
     const currentBeat = countingValue(2);
-    readClickFrame(HOST, barPhase, currentBeat);
+    syncClickFrame(HOST, barPhase, currentBeat);
     expect([barPhase.writes, currentBeat.writes]).toEqual([1, 0]);
   });
 
@@ -43,7 +43,7 @@ describe('click-frame reads', () => {
     expect([target.value, target.writes]).toEqual([4, 1]);
   });
 
-  it.each([readClickFrame, writeIfChanged])('%o is worklet-marked', (read) => {
+  it.each([syncClickFrame, writeIfChanged])('%o is worklet-marked', (read) => {
     expect(String(read)).toMatch(/^function \w+\([^)]*\) \{\s*['"]worklet['"]/);
   });
 });

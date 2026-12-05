@@ -2,7 +2,7 @@ import type { BeatDotGridFrame } from '@kitbag/core-design';
 import {
   installedHostOrUndefined,
   KB_STOPPED_BEAT,
-  readClickFrame,
+  syncClickFrame,
   writeIfChanged,
 } from '@kitbag/core-native';
 import { useEffect, useMemo } from 'react';
@@ -20,7 +20,7 @@ export function useClickFrame(running: boolean): BeatDotGridFrame {
     'worklet';
     const host = installedHostOrUndefined();
     if (host === undefined) return;
-    readClickFrame(host, barPhase, currentBeat);
+    syncClickFrame(host, barPhase, currentBeat);
     writeIfChanged(barMuted, host.bar_muted);
   }, false);
 

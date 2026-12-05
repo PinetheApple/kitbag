@@ -3,8 +3,8 @@ import {
   KB_POLY_PHASE_NONE,
   KB_RAMP_STATE,
   KB_STOPPED_BEAT,
-  readClickFrame,
-  writeIfChanged as assign,
+  syncClickFrame,
+  writeIfChanged,
 } from '@kitbag/core-native';
 import { useEffect } from 'react';
 import {
@@ -87,26 +87,26 @@ export function useMetronomeFrame(
       countingIn.value,
       currentBeat.value,
     );
-    readClickFrame(host, barPhase, currentBeat);
-    assign(currentPolyBeat, host.current_poly_beat);
-    assign(polyDownbeatPhase, host.poly_downbeat_phase);
-    assign(currentBpm, host.current_bpm);
-    assign(countingIn, host.counting_in);
-    assign(countInBar, host.count_in_bar);
-    assign(countInBarsTotal, host.count_in_bars_total);
-    assign(barMuted, host.bar_muted);
-    assign(barMutePosition, host.bar_mute_position);
-    assign(rampState, host.ramp_state);
-    assign(rampNextBpm, host.ramp_next_bpm);
-    assign(rampRemaining, host.ramp_remaining);
-    assign(rampStepProgress, host.ramp_step_progress);
+    syncClickFrame(host, barPhase, currentBeat);
+    writeIfChanged(currentPolyBeat, host.current_poly_beat);
+    writeIfChanged(polyDownbeatPhase, host.poly_downbeat_phase);
+    writeIfChanged(currentBpm, host.current_bpm);
+    writeIfChanged(countingIn, host.counting_in);
+    writeIfChanged(countInBar, host.count_in_bar);
+    writeIfChanged(countInBarsTotal, host.count_in_bars_total);
+    writeIfChanged(barMuted, host.bar_muted);
+    writeIfChanged(barMutePosition, host.bar_mute_position);
+    writeIfChanged(rampState, host.ramp_state);
+    writeIfChanged(rampNextBpm, host.ramp_next_bpm);
+    writeIfChanged(rampRemaining, host.ramp_remaining);
+    writeIfChanged(rampStepProgress, host.ramp_step_progress);
     // counting_in publishes at block end, after that block's first count-in beat,
     // so one read can straddle them; a later frame cannot.
     if (
       lastReadPlayed &&
       isPlayedBeatRead(countingIn.value, currentBeat.value)
     ) {
-      assign(beatPlayed, 1);
+      writeIfChanged(beatPlayed, 1);
     }
   }, false);
 

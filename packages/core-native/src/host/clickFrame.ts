@@ -9,7 +9,7 @@ export function writeIfChanged(target: WritableFrameValue, next: number): void {
   if (target.value !== next) target.value = next;
 }
 
-export function readClickFrame(
+export function syncClickFrame(
   host: Pick<KitbagHostObject, 'bar_phase' | 'current_beat'>,
   barPhase: WritableFrameValue,
   currentBeat: WritableFrameValue,

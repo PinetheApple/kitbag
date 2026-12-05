@@ -152,7 +152,7 @@ export {
   publishHost,
 } from './host/KitbagHostObject.ts';
 export {
-  readClickFrame,
+  syncClickFrame,
   writeIfChanged,
   type WritableFrameValue,
 } from './host/clickFrame.ts';
