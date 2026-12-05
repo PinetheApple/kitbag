@@ -1,6 +1,9 @@
+import { LEGACY_TOOL_IDS } from '@kitbag/core-plugin-api';
+
 import { TOOL_MANIFESTS } from '../toolManifests.ts';
 
 const { drone, intonation, library, stems, sync, tuner } = TOOL_MANIFESTS;
+const [practiceHistory] = LEGACY_TOOL_IDS;
 
 export const TOOL_ID = {
   metronome: 'metronome',
@@ -10,7 +13,7 @@ export const TOOL_ID = {
   drone: drone.id,
   intonation: intonation.id,
   sync: sync.id,
-  practiceHistory: 'practiceHistory',
+  practiceHistory,
 } as const;
 
 export const HOME_ROUTE = '/';
