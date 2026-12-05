@@ -74,6 +74,7 @@ class ToolInstallerTest {
     hostRuntime = TestTool.RUNTIME,
     state = state,
     downloader = ToolDownloader(connector),
+    bundled = ToolBundleSource { _, _ -> null },
     space = space,
     retry = ToolRetry(tries = TRIES, firstBackoffMs = 0),
     commit = commit,

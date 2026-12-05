@@ -24,14 +24,19 @@ const tools = vi.hoisted(() => ({
   installTool: vi.fn(),
   cancelToolInstall: vi.fn(),
   removeTool: vi.fn(),
+  installBundledTool: vi.fn(),
   onToolInstall: vi.fn(),
   checkToolStatus: vi.fn(),
 }));
 
 vi.mock('./NativeKitbagTools', () => ({ getKitbagTools: () => tools }));
 
-const { checkToolStatus, nativeToolInstaller, toolLifecycle } =
-  await import('./toolInstaller.ts');
+const {
+  checkToolStatus,
+  installBundledTool,
+  nativeToolInstaller,
+  toolLifecycle,
+} = await import('./toolInstaller.ts');
 
 const NEWER_KITBAG = '0.32.0';
 
@@ -219,4 +224,41 @@ it('reads a status check as a generated outcome with the newer Kitbag, and refus
   });
   await expect(checkToolStatus()).rejects.toThrow('TOOL_STATUS_CHECK_MAYBE');
   expect(tools.checkToolStatus).toHaveBeenCalledTimes(3);
+});
+
+function nativeRejection(code: string): Error {
+  return Object.assign(new Error(code), { code });
+}
+
+it('installs a bundled copy with only the id and resolves no failure', async () => {
+  tools.installBundledTool.mockResolvedValue(undefined);
+
+  await expect(installBundledTool('tuner')).resolves.toBeNull();
+
+  expect(tools.installBundledTool).toHaveBeenCalledExactlyOnceWith('tuner');
+});
+
+it('resolves a bundled install refusal as its generated code', async () => {
+  tools.installBundledTool.mockRejectedValueOnce(
+    nativeRejection(KB_TOOL_REJECTION.notBundled),
+  );
+  tools.installBundledTool.mockRejectedValueOnce(
+    nativeRejection(KB_TOOL_REJECTION.signature),
+  );
+
+  await expect(installBundledTool('tuner')).resolves.toBe(
+    KB_TOOL_REJECTION.notBundled,
+  );
+  await expect(installBundledTool('tuner')).resolves.toBe(
+    KB_TOOL_REJECTION.signature,
+  );
+});
+
+it('rethrows a bundled install failure that carries no known code', async () => {
+  const unknown = nativeRejection('E_TOOL_GREMLINS');
+  tools.installBundledTool.mockRejectedValueOnce(unknown);
+  tools.installBundledTool.mockRejectedValueOnce(new Error('torn down'));
+
+  await expect(installBundledTool('tuner')).rejects.toBe(unknown);
+  await expect(installBundledTool('tuner')).rejects.toThrow('torn down');
 });

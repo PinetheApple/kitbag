@@ -49,6 +49,7 @@ internal class ToolInstaller(
   hostRuntime: ToolRuntime,
   private val state: ToolInstallerState,
   private val downloader: ToolDownloader,
+  private val bundled: ToolBundleSource,
   private val space: ToolSpace,
   private val retry: ToolRetry = ToolRetry(),
   private val commit: (File, File) -> Boolean = File::renameTo,
@@ -117,7 +118,7 @@ internal class ToolInstaller(
     installed.requireValidId(id)
     requireDownloads()
     val index = verifiedIndex()
-    val entry = index.entry(id) ?: reject(ToolRejection.NOT_IN_INDEX, "$id is not in this release's ${rules.indexFile}")
+    val entry = indexed(index, id)
     checkRollback(id, entry.version, request.allowOlder)
     val free = space.freeBytes()
     if (free < entry.size) throw NoSpace(entry.size, free)
@@ -128,11 +129,38 @@ internal class ToolInstaller(
       val tool = checked(part.readBytes(), entry)
       if (job.cancelled) throw ToolInstallStopped(entry.size)
       listener.onEvent(ToolInstallEvent(id, ToolInstallStage.INSTALLING, entry.size, entry.size))
-      state.raiseHighWater(id, HighWaterMark(tool.manifest.version, tool.manifestSha256))
-      moveIntoPlace(part, id)
+      place(part, tool)
     } finally {
       part.delete()
     }
+  }
+
+  fun installBundled(id: String) {
+    installed.requireValidId(id)
+    val entry = indexed(verifiedIndex(), id)
+    checkRollback(id, entry.version, allowOlder = false)
+    val kbt = bundled.read(entry.asset, entry.size) ?: reject(ToolRejection.NOT_BUNDLED, "this build carries no copy of $id")
+    val free = space.freeBytes()
+    if (free < entry.size) reject(ToolRejection.NO_SPACE, "$id needs ${entry.size} bytes, $free are free")
+    val tool = checked(kbt, entry)
+    val part = File(ensureDir(installed.stagingDir), UUID.randomUUID().toString() + PART_SUFFIX)
+    try {
+      FileOutputStream(part).use { output ->
+        output.write(kbt)
+        disk.file(output)
+      }
+      place(part, tool)
+    } finally {
+      part.delete()
+    }
+  }
+
+  private fun indexed(index: ToolIndex, id: String): ToolIndexEntry =
+    index.entry(id) ?: reject(ToolRejection.NOT_IN_INDEX, "$id is not in this release's ${rules.indexFile}")
+
+  private fun place(part: File, tool: VerifiedTool) {
+    state.raiseHighWater(tool.id, HighWaterMark(tool.manifest.version, tool.manifestSha256))
+    moveIntoPlace(part, tool.id)
   }
 
   private fun requireDownloads() {

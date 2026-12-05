@@ -20,6 +20,7 @@ describe('toolInstaller (fdroid)', () => {
   it('refuses to install or check status', async () => {
     expect(() => stub.nativeToolInstaller()).toThrow();
     await expect(stub.checkToolStatus()).rejects.toThrow();
+    await expect(stub.installBundledTool('tuner')).rejects.toThrow();
   });
 
   it('still reads a lifecycle', () => {

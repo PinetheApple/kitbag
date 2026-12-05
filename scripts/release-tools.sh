@@ -9,6 +9,7 @@ readonly EXIT_BUILD_FAILED=4
 readonly EXIT_SIGN_FAILED=5
 readonly EXIT_UNSIGNED_STATUS=6
 readonly EXIT_CANNOT_RUN=7
+readonly EXIT_BRIDGE=8
 
 SCRIPTS=$(cd "$(dirname "$0")" && pwd)
 readonly SCRIPTS
@@ -18,6 +19,7 @@ readonly APP_SHELL="$ROOT/packages/app-shell"
 readonly CLI="$APP_SHELL/src/toolBuild/cli.ts"
 readonly RULES="$APP_SHELL/tool-bundle-rules.json"
 readonly GITHUB_ASSETS="$APP_SHELL/android/app/src/github/assets"
+readonly BRIDGE="$APP_SHELL/tool-bridge.json"
 readonly SIG_SUFFIX=.sig
 source "$SCRIPTS/lib/tool-signing-key.sh"
 
@@ -25,7 +27,7 @@ usage() {
   cat <<USAGE
 usage: release-tools.sh --out DIR [--release] [--host-version X.Y.Z] [--keys FILE]
                         [--status FILE] [--packages DIR]
-       release-tools.sh --embed [--assets DIR] STAGED
+       release-tools.sh --embed [--assets DIR] [--bridge FILE] [--today YYYY-MM-DD] STAGED
 
 Builds every downloadable tool package in --packages (none is an empty set),
 signs the bundles and the index with TOOLS_SIGNING_KEY (base64 of the PEM) as
@@ -37,7 +39,9 @@ revocation key (docs/research/plugin-delivery-design.md 4.5). Only signing
 sees the key: the builds and the gate run without it in their environment.
 
 --embed copies the index and its signature from STAGED into --assets (default:
-the github source set's assets, ${GITHUB_ASSETS#"$ROOT/"}).
+the github source set's assets, ${GITHUB_ASSETS#"$ROOT/"}), with the .kbt of
+every tool --bridge (default: ${BRIDGE#"$ROOT/"}) bridges on --today (default:
+today, UTC), replacing any .kbt already there.
 
 --release       gate as a release: no test- key pinned or signing
 --host-version  the host release (default: version.sh current)
@@ -53,6 +57,7 @@ exit ${EXIT_BUILD_FAILED}  a tool did not build, or the tool packages could not 
 exit ${EXIT_SIGN_FAILED}  signing failed
 exit ${EXIT_UNSIGNED_STATUS}  the status file has no signature
 exit ${EXIT_CANNOT_RUN}  cannot run: version.sh failed, or creating or copying into a directory failed
+exit ${EXIT_BRIDGE}  --embed: the bridge file is malformed, or bridges a tool the staged index does not list
 USAGE
 }
 
@@ -73,20 +78,38 @@ keyless() {
   env -u TOOLS_SIGNING_KEY -u TOOLS_SIGNING_KEY_ID "$@"
 }
 
+bridged_assets() {
+  keyless node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON "$CLI" bridged --index "$1" \
+    ${today:+--today "$today"} "$bridge"
+}
+
 embed() {
-  local assets=$1 staged=$2 name
+  local assets=$1 staged=$2 name listed
+  local -a bundles stale
   [[ -d $assets ]] || fail "no such directory: $assets" "$EXIT_USAGE"
   for name in "$(rule index)" "$(rule indexSig)"; do
     [[ -f $staged/$name ]] || fail "no $name in $staged" "$EXIT_USAGE"
+  done
+  listed=$(bridged_assets "$staged/$(rule index)") || fail "cannot tell which tools $bridge bridges" "$EXIT_BRIDGE"
+  mapfile -t bundles < <(printf '%s' "$listed" | sed '/^$/d')
+  for name in ${bundles[@]+"${bundles[@]}"}; do
+    [[ -f $staged/$name ]] || fail "no $name in $staged" "$EXIT_USAGE"
+  done
+  shopt -s nullglob
+  stale=("$assets"/*"$(rule kbtExtension)")
+  ((${#stale[@]} == 0)) || rm -f "${stale[@]}" || fail "cannot clear the old bundles in $assets" "$EXIT_CANNOT_RUN"
+  for name in "$(rule index)" "$(rule indexSig)" ${bundles[@]+"${bundles[@]}"}; do
     cp "$staged/$name" "$assets/$name" || fail "cannot copy $name into $assets" "$EXIT_CANNOT_RUN"
   done
-  echo "release-tools: ok — embedded the signed index in $assets"
+  echo "release-tools: ok — embedded the signed index and ${#bundles[@]} bridged tool(s) in $assets"
   exit "$EXIT_OK"
 }
 
 out=""
 embed=false
 assets=$GITHUB_ASSETS
+bridge=$BRIDGE
+today=""
 release=()
 host_version=""
 keys="$GITHUB_ASSETS/$(rule keyPins)"
@@ -95,11 +118,13 @@ packages="$ROOT/packages"
 args=()
 while (($#)); do
   case $1 in
-    --out | --assets | --host-version | --keys | --status | --packages)
+    --out | --assets | --bridge | --today | --host-version | --keys | --status | --packages)
       need_value "$@"
       case $1 in
         --out) out=$2 ;;
         --assets) assets=$2 ;;
+        --bridge) bridge=$2 ;;
+        --today) today=$2 ;;
         --host-version) host_version=$2 ;;
         --keys) keys=$2 ;;
         --status) status=$2 ;;

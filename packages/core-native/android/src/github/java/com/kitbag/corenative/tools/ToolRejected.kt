@@ -17,6 +17,7 @@ internal enum class ToolRejection {
   INDEX,
   OTHER_RELEASE,
   NOT_IN_INDEX,
+  NOT_BUNDLED,
   NOT_AS_INDEXED,
   DOWNLOADS_OFF,
   ROLLBACK,

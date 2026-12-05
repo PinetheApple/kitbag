@@ -1,7 +1,11 @@
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 
+import { readFileSync } from 'node:fs';
+
 import { downloadablePackages } from 'eslint-plugin-kitbag';
+
+import { bridgedTools, parseToolBridge } from '../tools/toolBridge.ts';
 
 import { buildTool } from './buildTool.ts';
 import { BuildError } from './paths.ts';
@@ -25,6 +29,8 @@ const OPTIONS = {
   'key-id': { type: 'string' },
   'host-version': { type: 'string' },
   'host-version-code': { type: 'string' },
+  index: { type: 'string' },
+  today: { type: 'string' },
   release: { type: 'boolean', default: false },
 } as const;
 
@@ -52,6 +58,41 @@ function host(values: Values): HostRelease {
 function report(problems: readonly string[]): void {
   for (const problem of problems) console.error(problem);
   if (problems.length > 0) process.exitCode = EXIT_FAILED;
+}
+
+function readJson(file: string): unknown {
+  return JSON.parse(readFileSync(file, 'utf8'));
+}
+
+function indexedAssets(indexFile: string): ReadonlyMap<string, string> {
+  const tools: unknown = Reflect.get(Object(readJson(indexFile)), 'tools');
+  if (!Array.isArray(tools))
+    throw new BuildError(`${indexFile} has no tools list`);
+  return new Map(
+    tools.map((tool: unknown) => [
+      String(Reflect.get(Object(tool), 'id')),
+      String(Reflect.get(Object(tool), 'asset')),
+    ]),
+  );
+}
+
+function bridgedAssets(values: Values, bridgeFile: string): string[] {
+  const indexFile = required(values, 'index');
+  const assets = indexedAssets(indexFile);
+  const today =
+    values.today === undefined ? new Date() : new Date(values.today);
+  if (Number.isNaN(today.getTime()))
+    throw new BuildError(`--today ${String(values.today)} is not a day`);
+  return bridgedTools(parseToolBridge(readJson(bridgeFile)), today).map(
+    (toolId) => {
+      const asset = assets.get(toolId);
+      if (asset === undefined)
+        throw new BuildError(
+          `${bridgeFile} bridges ${toolId}, which ${indexFile} does not list`,
+        );
+      return asset;
+    },
+  );
 }
 
 function printPairs(pairs: readonly SigningPair[]): void {
@@ -114,6 +155,9 @@ async function main(argv: string[]): Promise<void> {
           release: values.release,
         }),
       );
+      return;
+    case 'bridged':
+      for (const asset of bridgedAssets(values, dir)) console.log(asset);
       return;
     case 'downloadable':
       for (const name of downloadablePackages(dir))

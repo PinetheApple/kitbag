@@ -44,6 +44,7 @@ export type {
 export { getKitbagStemDeck } from './NativeKitbagStemDeck';
 export {
   checkToolStatus,
+  installBundledTool,
   nativeToolInstaller,
   toolLifecycle,
   type NativeToolInstaller,
