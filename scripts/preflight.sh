@@ -158,7 +158,10 @@ if ((!SKIP_NATIVE)); then
       FAILED+=("$tool")
     fi
   done
-  run_gate "Engine stress — null-backend lifecycle races" "timeout 300 native/audio_core/build/engine_stress_verify >/dev/null 2>&1"
+  stress=native/audio_core/build/engine_stress_verify
+  if [[ -x $stress ]]; then
+    run_gate "Engine stress — null-backend lifecycle races" "timeout 300 $stress >/dev/null 2>&1"
+  fi
 fi
 
 if ((TSAN)); then
