@@ -7,7 +7,7 @@ const getKitbagCommands = vi.fn();
 vi.mock('@kitbag/core-native', () => ({
   getKitbagCommands,
   getKitbagHostObject: vi.fn(),
-  KITBAG_HOST_OBJECT_KEY: '__KitbagHostObject',
+  publishHost: vi.fn(),
 }));
 
 vi.mock('react-native-worklets', () => ({

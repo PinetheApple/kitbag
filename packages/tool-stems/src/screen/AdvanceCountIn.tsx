@@ -10,9 +10,9 @@ import {
   withAlpha,
 } from '@kitbag/core-design';
 import {
+  installedHostOrUndefined,
   KB_STOPPED_BEAT,
-  KITBAG_HOST_OBJECT_KEY,
-  type HostGlobal,
+  writeIfChanged,
 } from '@kitbag/core-native';
 import { useStemPlayer } from '@kitbag/core-state';
 import { useCallback, useMemo, useState } from 'react';
@@ -61,14 +61,13 @@ function CountPanel({ beats, onOver }: CountPanelProps) {
   const counting = useSharedValue(NOT_COUNTING);
   useFrameCallback(() => {
     'worklet';
-    const host = (globalThis as unknown as HostGlobal)[KITBAG_HOST_OBJECT_KEY];
+    const host = installedHostOrUndefined();
     if (host === undefined) return;
     const now = host.counting_in;
     if (counting.value !== NOT_COUNTING && now === NOT_COUNTING)
       scheduleOnRN(onOver);
-    if (counting.value !== now) counting.value = now;
-    if (currentBeat.value !== host.current_beat)
-      currentBeat.value = host.current_beat;
+    writeIfChanged(counting, now);
+    writeIfChanged(currentBeat, host.current_beat);
   });
   const shown = useAnimatedStyle(() => ({
     opacity: counting.value === NOT_COUNTING ? 0 : 1,
