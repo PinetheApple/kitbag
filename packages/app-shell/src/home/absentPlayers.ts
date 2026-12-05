@@ -1,6 +1,6 @@
 import {
-  setAbsentKinds,
-  type AbsentKind,
+  setAbsentPlayers,
+  type AbsentPlayer,
   type AbsentTool,
   type PlayerKind,
 } from '@kitbag/core-state';
@@ -15,18 +15,18 @@ const PLAYER_KIND_OF_TOOL: ReadonlyMap<string, PlayerKind> = new Map([
   [TOOL_ID.stems, 'stems'],
 ]);
 
-export function absentPlayKinds(
+export function absentPlayers(
   absent: readonly AbsentTool[],
-): readonly AbsentKind[] {
+): readonly AbsentPlayer[] {
   return absent.flatMap(({ tool }) => {
     const kind = PLAYER_KIND_OF_TOOL.get(tool.toolId);
     return kind === undefined ? [] : [{ kind, tool: toolName(tool) }];
   });
 }
 
-export function useAbsentPlayKinds(): void {
+export function useAbsentPlayers(): void {
   const absent = useAbsentTools();
   useEffect(() => {
-    setAbsentKinds(absentPlayKinds(absent));
+    setAbsentPlayers(absentPlayers(absent));
   }, [absent]);
 }

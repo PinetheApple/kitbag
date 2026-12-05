@@ -7,6 +7,7 @@ import { cardOrderOf } from './cardOrder.ts';
 import {
   absentAhead,
   cursorAt,
+  passedAbsent,
   entriesAfter,
   setlistWraps,
   UP_NEXT_SOURCE,
@@ -19,6 +20,7 @@ const SETLIST_ID = 5;
 const STEM_SET = 11;
 const SONG_ID = 41;
 const LATER_STEM_SET = 12;
+const OTHER_SONG_ID = 42;
 
 const queuedStems = (stemSetId: number, position: number): PlayQueueEntry => ({
   id: 100 + position,
@@ -104,6 +106,37 @@ describe('up next with a tool not installed', () => {
     expect(cardOrderOf(order, false).next).toBe(false);
   });
 
+  it('names every absent song passed over in one go, Up next naming the first', () => {
+    const order: PlayOrder = {
+      queue: [
+        queuedSong(SONG_ID, 0),
+        queuedSong(OTHER_SONG_ID, 1),
+        queuedStems(STEM_SET, 2),
+      ],
+      stage: alone,
+      cursor: null,
+      absent: songsGone,
+    };
+    expect(passedAbsent(order)).toEqual([
+      { kind: 'song', id: SONG_ID },
+      { kind: 'song', id: OTHER_SONG_ID },
+    ]);
+    expect(absentAhead(order)).toEqual({ kind: 'song', id: SONG_ID });
+  });
+
+  it('carries on into the setlist when every queued song is absent', () => {
+    const order: PlayOrder = {
+      queue: [queuedSong(SONG_ID, 0)],
+      stage: gig,
+      cursor: cursorAt(gig, 1),
+      absent: ['song', 'stems'],
+    };
+    expect(passedAbsent(order)).toEqual([
+      { kind: 'song', id: SONG_ID },
+      { kind: 'stems', id: STEM_SET },
+    ]);
+  });
+
   it('names nothing passed over when the next song plays', () => {
     const order: PlayOrder = {
       queue: [queuedStems(STEM_SET, 0)],
@@ -146,6 +179,22 @@ describe('Repeat all with a tool not installed', () => {
         absent: songsGone,
       }),
     ).toEqual({ source: UP_NEXT_SOURCE.queue, song: played[1] });
+  });
+
+  it('drops absent played songs from the wrap without naming them', () => {
+    const played = [
+      { kind: 'song', id: SONG_ID },
+      { kind: 'stems', id: STEM_SET },
+    ] as const;
+    expect(
+      passedAbsent({
+        queue: [],
+        stage: alone,
+        cursor: null,
+        round: { ...round, played },
+        absent: songsGone,
+      }),
+    ).toEqual([]);
   });
 });
 

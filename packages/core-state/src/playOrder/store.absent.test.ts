@@ -21,7 +21,7 @@ describe('play order with a tool not installed', () => {
     const step = await order.getState().peekNext();
     expect(step).toMatchObject({
       advance: { kind: ADVANCE.stems, stemSetId: c },
-      absent: song(single),
+      passedAbsent: [song(single)],
     });
     await order.getState().commitNext(step.advance);
     expect(queuedSongs(order)).toEqual([song(single)]);
@@ -35,6 +35,22 @@ describe('play order with a tool not installed', () => {
     const undo = await order.getState().commitNext(step.advance);
     await undo?.();
     expect(queuedSongs(order)).toEqual([song(single), stems(c)]);
+  });
+
+  it('keeps the absent songs a tapped queued song steps over', async () => {
+    const { order, single, c } = await setup(NO_WRITE, ['song']);
+    await order.getState().enqueue(song(single));
+    await order.getState().enqueue(stems(c));
+    await order.getState().playQueued(stems(c));
+    expect(queuedSongs(order)).toEqual([song(single)]);
+  });
+
+  it('does nothing when the tapped queued song is absent', async () => {
+    const { order, single, c } = await setup(NO_WRITE, ['song']);
+    await order.getState().enqueue(stems(c));
+    await order.getState().enqueue(song(single));
+    await order.getState().playQueued(song(single));
+    expect(queuedSongs(order)).toEqual([stems(c), song(single)]);
   });
 
   it('does not start the setlist from an absent entry', async () => {

@@ -14,8 +14,6 @@ import {
 import type { PreviousListener } from '../stemPlayer/cardPresses.ts';
 import { stemPlayerStore } from '../stemPlayer/store.ts';
 import { songPlayerStore } from '../songPlayer/store.ts';
-import { songLibraryStore } from '../songLibrary/store.ts';
-import { absentKindsStore } from './absent.ts';
 import {
   ADVANCE,
   cursorOf,
@@ -41,13 +39,8 @@ import {
   type Back,
   type BackFrom,
 } from './previous.ts';
-import {
-  absentSkipOf,
-  singleSongsById,
-  SKIP,
-  type SkippedSong,
-} from './queuedSongText.ts';
-import { stemSongsById } from './stemSongText.ts';
+import { absentSkipNow } from './absentSkip.ts';
+import { SKIP, type SkippedSong } from './queuedSongText.ts';
 import {
   notePlayedQueued,
   REPEAT,
@@ -138,7 +131,7 @@ export interface AutoAdvanceDeps {
   readonly back: BackDeps;
   readonly repeat?: () => RepeatMode;
   readonly notePlayed?: (song: QueuedSong) => void;
-  readonly absentSkip?: (song: QueuedSong) => SkippedSong | null;
+  readonly absentSkip?: (songs: readonly QueuedSong[]) => SkippedSong | null;
 }
 
 export interface BackDeps {
@@ -155,12 +148,6 @@ function onStageNow() {
 }
 
 export type WaveformBars = Readonly<Record<PlayerKind, number>>;
-
-function absentSkipNow(song: QueuedSong): SkippedSong | null {
-  const { rows } = songLibraryStore.getState();
-  const library = { stems: stemSongsById(rows), songs: singleSongsById(rows) };
-  return absentSkipOf(song, library, absentKindsStore.getState().absent);
-}
 
 const stemSongs = (bars: number): AdvancingPlayer => ({
   onSongEnd: (listener) => stemPlayerStore.getState().onSongEnd(listener),
@@ -389,9 +376,9 @@ async function play(
 
 function passedOver(
   deps: AutoAdvanceDeps,
-  song: QueuedSong | undefined,
+  songs: readonly QueuedSong[] = [],
 ): SkippedSong | null {
-  return song === undefined ? null : (deps.absentSkip?.(song) ?? null);
+  return songs.length === 0 ? null : (deps.absentSkip?.(songs) ?? null);
 }
 
 async function advance(
@@ -416,8 +403,8 @@ async function advance(
     if (!player.stillEnded()) return;
     if (step.skipped !== null)
       skipped = { reason: SKIP.deleted, kind: step.skipped };
-    const absent = passedOver(deps, step.absent);
-    if (absent !== null) skipped = absent;
+    const absentSkip = failedOpen ? null : passedOver(deps, step.passedAbsent);
+    if (absentSkip !== null) skipped = absentSkip;
     const next = step.advance;
     lastAdvance = next.kind;
     if (next.kind === ADVANCE.open && cause !== ADVANCE_CAUSE.ended) {
@@ -473,7 +460,10 @@ async function tryBack(
     return outcome;
   }
   await deps.back.settle(back, start);
-  const skipped = passedOver(deps, back.passed);
+  const skipped = passedOver(
+    deps,
+    back.passed === undefined ? [] : [back.passed],
+  );
   if (outcome === ADVANCE_OUTCOME.playing)
     arrive({ kind: ARRIVAL.playing, song, place, skipped, inApp });
   return outcome;

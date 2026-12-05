@@ -1,5 +1,5 @@
 import { libraryStore } from '../library/store.ts';
-import { absentKindsNow, absentKindsStore } from './absent.ts';
+import { absentKindsNow, absentPlayersStore } from './absent.ts';
 import { cursorOf, onStageOf, type PlayOrder } from './order.ts';
 import { repeatStore } from './repeat.ts';
 import { roundNow } from './repeatWrap.ts';
@@ -22,7 +22,7 @@ export function subscribePlayOrder(listener: () => void): () => void {
     playOrderStore.subscribe(listener),
     libraryStore.subscribe(listener),
     repeatStore.subscribe(listener),
-    absentKindsStore.subscribe(listener),
+    absentPlayersStore.subscribe(listener),
   ];
   return () => {
     stops.forEach((stop) => {

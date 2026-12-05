@@ -4,30 +4,31 @@ import { createStore } from 'zustand/vanilla';
 import { isPresetEntry, type SetlistEntry } from '../library/snapshot.ts';
 import type { PlayerKind } from './order.ts';
 
-export interface AbsentKind {
+export interface AbsentPlayer {
   readonly kind: PlayerKind;
   readonly tool: string;
 }
 
-export interface AbsentKindsState {
-  readonly absent: readonly AbsentKind[];
+export interface AbsentPlayersState {
+  readonly absent: readonly AbsentPlayer[];
 }
 
 export const NO_ABSENT_KINDS: readonly PlayerKind[] = [];
 
-export const absentKindsStore = createStore<AbsentKindsState>(() => ({
+export const absentPlayersStore = createStore<AbsentPlayersState>(() => ({
   absent: [],
 }));
 
-export function setAbsentKinds(absent: readonly AbsentKind[]): void {
-  absentKindsStore.setState({ absent });
+export function setAbsentPlayers(absent: readonly AbsentPlayer[]): void {
+  absentPlayersStore.setState({ absent });
 }
 
-export const kindsOf = (absent: readonly AbsentKind[]): readonly PlayerKind[] =>
-  absent.map(({ kind }) => kind);
+export const kindsOf = (
+  absent: readonly AbsentPlayer[],
+): readonly PlayerKind[] => absent.map(({ kind }) => kind);
 
 export const absentKindsNow = (): readonly PlayerKind[] =>
-  kindsOf(absentKindsStore.getState().absent);
+  kindsOf(absentPlayersStore.getState().absent);
 
 export function isAbsentSong(
   absent: readonly PlayerKind[],

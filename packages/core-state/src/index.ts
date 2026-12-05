@@ -491,12 +491,12 @@ export {
   type SongStep,
 } from './library/setlistPosition.ts';
 export {
-  absentKindsStore,
+  absentPlayersStore,
   firstPlayable,
   isAbsentEntry,
   isAbsentSong,
-  setAbsentKinds,
-  type AbsentKind,
+  setAbsentPlayers,
+  type AbsentPlayer,
 } from './playOrder/absent.ts';
 export {
   absentAhead,
@@ -504,6 +504,7 @@ export {
   advanceOf,
   entriesAfter,
   onStageOf,
+  passedAbsent,
   setlistWraps,
   UP_NEXT_SOURCE,
   upNext,
@@ -1047,6 +1048,7 @@ export {
   clockParts,
   clockTime,
   formatClockSeconds,
+  listedNames,
   MINUS,
   pad,
   roundedSpeed,

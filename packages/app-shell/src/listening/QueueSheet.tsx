@@ -302,7 +302,8 @@ function useQueueRowActions(props: QueueSheetProps) {
   const playQueue = useCallback(() => {
     if (first !== undefined) play(first);
   }, [first, play]);
-  return { play, open, leave, closed, playQueue, queued: first !== undefined };
+  const hasPlayable = first !== undefined;
+  return { play, open, leave, closed, playQueue, hasPlayable };
 }
 
 function useRepeatAllHint(): string | undefined {
@@ -359,7 +360,7 @@ export function QueueSheet(props: QueueSheetProps) {
         notice={<NoticeSnackbar inline notice={props.notice} />}
         footer={
           <Footer
-            canPlay={idle && actions.queued}
+            canPlay={idle && actions.hasPlayable}
             onDone={dismiss}
             onPlayQueue={actions.playQueue}
           />

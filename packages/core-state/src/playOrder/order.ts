@@ -186,17 +186,22 @@ function aheadOf(order: PlayOrder): UpNext | undefined {
   return setlistUpNext(order.stage, cursorAfterRestart(order), absent);
 }
 
-function leadOf(order: PlayOrder): QueuedSong | null {
-  const [queued] = order.queue;
-  if (queued !== undefined) return queuedSongOf(queued);
-  const [entry] = entriesAfter(order.stage, cursorAfterRestart(order));
-  return entry === undefined ? null : songOfEntry(entry);
+export function passedAbsent(order: PlayOrder): readonly QueuedSong[] {
+  const absent = absentOf(order);
+  const ahead = [
+    ...order.queue.map(queuedSongOf),
+    ...entriesAfter(order.stage, cursorAfterRestart(order)).map(songOfEntry),
+  ];
+  const passed: QueuedSong[] = [];
+  for (const song of ahead) {
+    if (song === null || !isAbsentSong(absent, song)) break;
+    passed.push(song);
+  }
+  return passed;
 }
 
-export function absentAhead(order: PlayOrder): QueuedSong | null {
-  const lead = leadOf(order);
-  return lead !== null && isAbsentSong(absentOf(order), lead) ? lead : null;
-}
+export const absentAhead = (order: PlayOrder): QueuedSong | null =>
+  passedAbsent(order)[0] ?? null;
 
 export function wrapOf(order: PlayOrder): Wrap | null {
   const { round, stage } = order;

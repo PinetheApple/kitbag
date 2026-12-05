@@ -103,7 +103,7 @@ export async function setup(
     stage,
     cursor: () => cursorOf(stage(), loaded),
     round: () => roundOf(repeatStore.getState(), gig.id, loaded),
-    absent: () => absent,
+    absentKinds: () => absent,
     loaded: () => loaded,
     refreshStage: reload,
     playSetlistEntry: (itemId) => {

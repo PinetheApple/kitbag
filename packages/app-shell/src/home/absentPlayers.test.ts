@@ -2,7 +2,7 @@ import type { AbsentTool } from '@kitbag/core-state';
 import { describe, expect, it } from 'vitest';
 
 import { TOOL_ID } from './toolRoutes.ts';
-import { absentPlayKinds } from './absentPlayKinds.ts';
+import { absentPlayers } from './absentPlayers.ts';
 
 const absentTool = (toolId: string, name: string) =>
   ({
@@ -13,7 +13,7 @@ const absentTool = (toolId: string, name: string) =>
 describe('the song kinds an absent tool stops from playing', () => {
   it('maps Songs to single songs and Stem songs to stem songs, by tool name', () => {
     expect(
-      absentPlayKinds([
+      absentPlayers([
         absentTool(TOOL_ID.library, 'Songs'),
         absentTool(TOOL_ID.stems, 'Stem songs'),
       ]),
@@ -24,6 +24,6 @@ describe('the song kinds an absent tool stops from playing', () => {
   });
 
   it('ignores absent tools that play no songs', () => {
-    expect(absentPlayKinds([absentTool(TOOL_ID.tuner, 'Tuner')])).toEqual([]);
+    expect(absentPlayers([absentTool(TOOL_ID.tuner, 'Tuner')])).toEqual([]);
   });
 });

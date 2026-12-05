@@ -1,7 +1,8 @@
 import type { LibrarySongRow, QueuedSong } from '@kitbag/core-db';
 
 import { bpmFact } from '../stemPlayer/facts.ts';
-import type { AbsentKind } from './absent.ts';
+import { listedNames } from '../text.ts';
+import type { AbsentPlayer } from './absent.ts';
 import { UP_NEXT_SOURCE, type PlayerKind, type UpNext } from './order.ts';
 import {
   entryName,
@@ -10,6 +11,7 @@ import {
   SKIPPED_STEM_SONG,
   SKIPPED_UNOPENED_STEM_SONG,
   stemFacts,
+  stemSongsById,
   stemSongTitle,
   type StemSongs,
 } from './stemSongText.ts';
@@ -32,10 +34,11 @@ export type SkippedSong =
   | { readonly reason: UnnamedSkip; readonly kind: PlayerKind }
   | {
       readonly reason: typeof SKIP.absent;
-      readonly kind: PlayerKind;
-      readonly title: string;
-      readonly tool: string;
+      readonly titles: readonly string[];
+      readonly tools: readonly string[];
     };
+
+const ONE_TOOL = 1;
 
 export const skipsText = (title: string) => `Skips ${title}`;
 
@@ -55,8 +58,11 @@ const SKIPPED_TEXT: Readonly<
 };
 
 export function skippedText(skipped: SkippedSong): string {
-  if (skipped.reason === SKIP.absent)
-    return `Skipped ${skipped.title}: ${skipped.tool} is not installed`;
+  if (skipped.reason === SKIP.absent) {
+    const { titles, tools } = skipped;
+    const verb = tools.length > ONE_TOOL ? 'are' : 'is';
+    return `Skipped ${listedNames(titles)}: ${listedNames(tools)} ${verb} not installed`;
+  }
   return SKIPPED_TEXT[skipped.kind][skipped.reason];
 }
 
@@ -77,14 +83,19 @@ export function queuedSongTitle(
 }
 
 export function absentSkipOf(
-  song: QueuedSong,
+  songs: readonly QueuedSong[],
   library: LibrarySongs,
-  absent: readonly AbsentKind[],
+  absent: readonly AbsentPlayer[],
 ): SkippedSong | null {
-  const missing = absent.find(({ kind }) => kind === song.kind);
-  if (missing === undefined) return null;
-  const title = queuedSongTitle(song, library);
-  return { reason: SKIP.absent, kind: song.kind, title, tool: missing.tool };
+  const missing = songs.flatMap((song) => {
+    const player = absent.find(({ kind }) => kind === song.kind);
+    if (player === undefined) return [];
+    return [{ title: queuedSongTitle(song, library), tool: player.tool }];
+  });
+  if (missing.length === 0) return null;
+  const titles = missing.map(({ title }) => title);
+  const tools = [...new Set(missing.map(({ tool }) => tool))];
+  return { reason: SKIP.absent, titles, tools };
 }
 
 export function upNextTitle(next: UpNext, library: LibrarySongs): string {
@@ -111,4 +122,10 @@ export function singleSongsById(
     (row): row is LibrarySongRow => row.kind === 'song',
   );
   return new Map(songs.map((row) => [row.id, row]));
+}
+
+export function librarySongsOf(
+  rows: readonly { readonly kind: string }[],
+): LibrarySongs {
+  return { stems: stemSongsById(rows), songs: singleSongsById(rows) };
 }

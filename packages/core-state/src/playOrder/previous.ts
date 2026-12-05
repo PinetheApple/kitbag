@@ -14,7 +14,12 @@ import {
   type HeardSong,
 } from './heard.ts';
 import { shownSong } from './nowPlaying.ts';
-import { absentKindsNow, isAbsentSong, NO_ABSENT_KINDS } from './absent.ts';
+import {
+  absentKindsNow,
+  isAbsentSong,
+  NO_ABSENT_KINDS,
+  songOfEntry,
+} from './absent.ts';
 import {
   cursorOf,
   onStageOf,
@@ -77,7 +82,7 @@ function playableBefore(
   const before = playable.at(-1);
   const last = heard.at(-1);
   const passed = last === before ? undefined : last?.song;
-  return { before, passed: passed === undefined ? {} : { passed } };
+  return { before, passed };
 }
 
 export function backOf({
@@ -95,7 +100,12 @@ export function backOf({
     const entry = stageEntry(stage, before.setlistItemId);
     const requeue =
       leftEntry !== undefined && entry !== undefined ? null : left;
-    const leaving = { left, requeue, fromHistory: true, ...passed };
+    const leaving = {
+      left,
+      requeue,
+      fromHistory: true,
+      ...(passed === undefined ? {} : { passed }),
+    };
     return entry === undefined
       ? { kind: BACK.song, song: before.song, ...leaving }
       : { kind: BACK.setlist, entry, ...leaving };
@@ -107,9 +117,7 @@ export function backOf({
 }
 
 export function songOfBack(back: Back): QueuedSong | null {
-  if (back.kind === BACK.song) return back.song;
-  const { entry } = back;
-  return isPresetEntry(entry) ? null : { kind: 'stems', id: entry.stemSetId };
+  return back.kind === BACK.song ? back.song : songOfEntry(back.entry);
 }
 
 export function presetOfBack(back: Back): PresetSetlistEntry | null {
