@@ -1,4 +1,5 @@
 import type { SavedPracticeSession } from '@kitbag/core-db';
+import type { PracticeDetailRoutes } from '@kitbag/core-plugin-api';
 import {
   getRepeatOverlay,
   repeatPlanOf,
@@ -46,12 +47,9 @@ function useSession(uuid: string) {
   return { session, now };
 }
 
-export interface SessionDetailRoutes {
-  readonly onLoaded: () => void;
-  readonly onDeleted: () => void;
-}
+export type SetlistSize = (setlistUuid: string) => number | undefined;
 
-export function useSessionDetail(uuid: string, routes: SessionDetailRoutes) {
+export function useSessionDetail(uuid: string, routes: PracticeDetailRoutes) {
   const { onLoaded, onDeleted } = routes;
   const { session, now } = useSession(uuid);
   const library = useLibraryView();
@@ -73,7 +71,7 @@ export function useSessionDetail(uuid: string, routes: SessionDetailRoutes) {
   );
   const names = useSessionNames();
   const remove = usePracticeHistory((s) => s.remove);
-  const setlistSize = useCallback(
+  const setlistSize: SetlistSize = useCallback(
     (setlistUuid: string) =>
       library.setlists.find((s) => s.setlist.uuid === setlistUuid)?.songCount,
     [library.setlists],

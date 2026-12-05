@@ -24,7 +24,7 @@
   "routePrefix": "/t/",
   "hostApi": {
     "major": 1,
-    "minor": 8
+    "minor": 9
   },
   "release": {
     "host": "github.com",
