@@ -423,6 +423,70 @@ export interface ToolClock {
   readonly pad: (value: number) => string;
 }
 
+export interface PracticeStretchRow {
+  readonly kind: 'stretch';
+  readonly time: string;
+  readonly title: string | null;
+  readonly place: string | null;
+  readonly facts: string;
+  readonly badges: readonly string[];
+  readonly length: string;
+}
+
+export interface PracticePauseRow {
+  readonly kind: 'pause';
+  readonly text: string;
+}
+
+export type PracticeTimelineRow = PracticeStretchRow | PracticePauseRow;
+
+export interface PracticeRepeat {
+  readonly setlistName: string | null;
+  readonly start: () => void;
+}
+
+export interface PracticeLoad {
+  readonly name: string;
+  readonly isSong: boolean;
+  readonly start: () => void;
+}
+
+export interface PracticeDetail {
+  readonly session: PracticeListing | null;
+  readonly now: Date;
+  readonly timeline: readonly PracticeTimelineRow[] | null;
+  readonly repeat: PracticeRepeat | null;
+  readonly load: PracticeLoad | null;
+  readonly remove: () => void;
+}
+
+export interface PracticeDetailRoutes {
+  readonly onLoaded: () => void;
+  readonly onDeleted: () => void;
+}
+
+export interface PracticeSummaryText {
+  readonly lead: string | null;
+  readonly detail: string;
+}
+
+export interface PracticeDates {
+  readonly weekdayName: (at: Date) => string;
+  readonly monthName: (at: Date) => string;
+  readonly fullMonthName: (at: Date) => string;
+  readonly dayMonth: (at: Date) => string;
+  readonly weekdayDate: (at: Date) => string;
+  readonly daysBetween: (earlier: Date, later: Date) => number;
+  readonly daysAgoText: (at: Date, now: Date) => string | null;
+}
+
+export interface PracticeText {
+  readonly separator: string;
+  readonly formatDuration: (totalSeconds: number) => string;
+  readonly formatSummary: (totals: PracticeTotals) => PracticeSummaryText;
+  readonly dates: PracticeDates;
+}
+
 export interface ToolPractice {
   readonly useHistory: <T>(selector: (history: PracticeHistory) => T) => T;
   readonly usePrefs: <T>(selector: (prefs: PracticePrefs) => T) => T;
@@ -440,6 +504,11 @@ export interface ToolPractice {
   readonly periodStart: (at: Date, grouping: PracticeGrouping) => Date;
   readonly longestBar: (bars: readonly PracticeGraphBar[]) => number;
   readonly clock: ToolClock;
+  readonly useDetail: (
+    uuid: string,
+    routes: PracticeDetailRoutes,
+  ) => PracticeDetail;
+  readonly text: PracticeText;
 }
 
 export interface ToolHost<Listening = ToolListening> {
