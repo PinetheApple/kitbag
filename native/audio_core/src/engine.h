@@ -233,6 +233,8 @@ class Engine {
   bool ReopenDevice();
   bool StartOrReopen();
   bool StartDevice();
+  bool CanRestartInPlace() const;
+  bool HasWorkerThread() const;
   void MarkStopped();
   void ResolveDeviceIdReader();
   void RefreshOutputDeviceId();
@@ -241,6 +243,7 @@ class Engine {
   ma_context* context_ = nullptr;
   ma_device device_{};
   bool device_ready_ = false;
+  bool device_ever_started_ = false;
   uint32_t callback_frames_ = 0;
   bool initialized_ = false;
 

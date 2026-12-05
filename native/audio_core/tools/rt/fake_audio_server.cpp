@@ -18,13 +18,15 @@ constexpr int64_t kSpeedup = 5;
 constexpr int64_t kNsPerSecond = 1000000000;
 constexpr std::chrono::milliseconds kFrozenPoll{1};
 constexpr int kPullsBeforeStartReturns = 4;
+constexpr std::chrono::milliseconds kSlowWrite{200};
 
 }  // namespace
 
 namespace fake_server {
 
-FakeAudioServer::FakeAudioServer(size_t capture_frames)
-    : block_(static_cast<size_t>(kWidePeriodFrames) * kChannels) {
+FakeAudioServer::FakeAudioServer(size_t capture_frames, Threading threading)
+    : threading_(threading),
+      block_(static_cast<size_t>(kWidePeriodFrames) * kChannels) {
   capture_.resize(capture_frames);
   ma_context_config config = ma_context_config_init();
   config.pUserData = this;
@@ -34,6 +36,7 @@ FakeAudioServer::FakeAudioServer(size_t capture_frames)
 }
 
 FakeAudioServer::~FakeAudioServer() {
+  JoinStream();
   if (ok_) ma_context_uninit(&context_);
 }
 
@@ -61,13 +64,16 @@ ma_result FakeAudioServer::OnContextInit(
     const ma_context_config* config,
     ma_backend_callbacks* callbacks
 ) {
-  (void)context;
   (void)config;
+  const FakeAudioServer* self =
+      static_cast<const FakeAudioServer*>(context->pUserData);
   callbacks->onDeviceInit = OnDeviceInit;
   callbacks->onDeviceUninit = OnDeviceUninit;
   callbacks->onDeviceStart = OnDeviceStart;
   callbacks->onDeviceStop = OnDeviceStop;
-  callbacks->onDeviceDataLoop = OnDataLoop;
+  if (self->threading_ == Threading::kWorker) {
+    callbacks->onDeviceDataLoop = OnDataLoop;
+  }
   return MA_SUCCESS;
 }
 
@@ -106,17 +112,31 @@ ma_result FakeAudioServer::OnDeviceStart(ma_device* device) {
   for (int i = 0; i < kPullsBeforeStartReturns; ++i) {
     self->Pull(device, device->playback.internalPeriodSizeInFrames);
   }
+  if (self->threading_ == Threading::kAsync) {
+    self->stream_thread_ =
+        std::thread([self, device] { self->RunStream(device); });
+  }
   return MA_SUCCESS;
 }
 
 ma_result FakeAudioServer::OnDeviceStop(ma_device* device) {
-  (void)device;
+  Self(device)->JoinStream();
   return MA_SUCCESS;
 }
 
 ma_result FakeAudioServer::OnDeviceUninit(ma_device* device) {
-  (void)device;
+  Self(device)->JoinStream();
   return MA_SUCCESS;
+}
+
+void FakeAudioServer::JoinStream() {
+  if (stream_thread_.joinable()) stream_thread_.join();
+}
+
+// An async stream begins while miniaudio still says starting.
+bool FakeAudioServer::Live(ma_device* device) {
+  const ma_device_state state = ma_device_get_state(device);
+  return state == ma_device_state_started || state == ma_device_state_starting;
 }
 
 bool FakeAudioServer::StreamDead() const {
@@ -124,22 +144,39 @@ bool FakeAudioServer::StreamDead() const {
 }
 
 ma_result FakeAudioServer::OnDataLoop(ma_device* device) {
-  FakeAudioServer* self = Self(device);
+  Self(device)->RunStream(device);
+  return MA_SUCCESS;
+}
+
+void FakeAudioServer::RunStream(ma_device* device) {
+  streaming_.store(true);
+  Stream(device);
+  streaming_.store(false);
+}
+
+void FakeAudioServer::Stream(ma_device* device) {
   const uint32_t period = device->playback.internalPeriodSizeInFrames;
   const std::chrono::nanoseconds pace{
       static_cast<int64_t>(period) * kNsPerSecond / (kRate * kSpeedup)
   };
-  while (ma_device_get_state(device) == ma_device_state_started) {
-    if (self->drop_.exchange(false)) return MA_SUCCESS;
-    if (self->StreamDead()) {
-      if (!self->freeze_dead_.load()) return MA_SUCCESS;
+  while (Live(device)) {
+    if (drop_.exchange(false)) return;
+    if (StreamDead()) {
+      if (!freeze_dead_.load()) return;
       std::this_thread::sleep_for(kFrozenPoll);
       continue;
     }
-    self->Pull(device, period);
+    if (slow_write_.load()) BlockInWrite();
+    Pull(device, period);
     std::this_thread::sleep_for(pace);
   }
-  return MA_SUCCESS;
+}
+
+// A stop requested now still sees one more callback.
+void FakeAudioServer::BlockInWrite() {
+  blocked_in_write_.store(true);
+  std::this_thread::sleep_for(kSlowWrite);
+  blocked_in_write_.store(false);
 }
 
 // Frames miniaudio already holds were rendered ahead, so the pull starts that
