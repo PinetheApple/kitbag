@@ -14,6 +14,8 @@ import {
 import type { PreviousListener } from '../stemPlayer/cardPresses.ts';
 import { stemPlayerStore } from '../stemPlayer/store.ts';
 import { songPlayerStore } from '../songPlayer/store.ts';
+import { songLibraryStore } from '../songLibrary/store.ts';
+import { absentKindsStore } from './absent.ts';
 import {
   ADVANCE,
   cursorOf,
@@ -39,7 +41,13 @@ import {
   type Back,
   type BackFrom,
 } from './previous.ts';
-import { SKIP, type SkippedSong } from './queuedSongText.ts';
+import {
+  absentSkipOf,
+  singleSongsById,
+  SKIP,
+  type SkippedSong,
+} from './queuedSongText.ts';
+import { stemSongsById } from './stemSongText.ts';
 import {
   notePlayedQueued,
   REPEAT,
@@ -130,6 +138,7 @@ export interface AutoAdvanceDeps {
   readonly back: BackDeps;
   readonly repeat?: () => RepeatMode;
   readonly notePlayed?: (song: QueuedSong) => void;
+  readonly absentSkip?: (song: QueuedSong) => SkippedSong | null;
 }
 
 export interface BackDeps {
@@ -146,6 +155,12 @@ function onStageNow() {
 }
 
 export type WaveformBars = Readonly<Record<PlayerKind, number>>;
+
+function absentSkipNow(song: QueuedSong): SkippedSong | null {
+  const { rows } = songLibraryStore.getState();
+  const library = { stems: stemSongsById(rows), songs: singleSongsById(rows) };
+  return absentSkipOf(song, library, absentKindsStore.getState().absent);
+}
 
 const stemSongs = (bars: number): AdvancingPlayer => ({
   onSongEnd: (listener) => stemPlayerStore.getState().onSongEnd(listener),
@@ -248,6 +263,7 @@ export const autoAdvanceDeps = (bars: WaveformBars): AutoAdvanceDeps => ({
   },
   repeat: () => repeatStore.getState().mode,
   notePlayed: notePlayedQueued,
+  absentSkip: absentSkipNow,
 });
 
 type Arrive = (arrival: ArrivalEvent) => void;
@@ -371,6 +387,13 @@ async function play(
     : { played: PLAYED.settled, by: song.kind };
 }
 
+function passedOver(
+  deps: AutoAdvanceDeps,
+  song: QueuedSong | undefined,
+): SkippedSong | null {
+  return song === undefined ? null : (deps.absentSkip?.(song) ?? null);
+}
+
 async function advance(
   deps: AutoAdvanceDeps,
   arrive: Arrive,
@@ -393,6 +416,8 @@ async function advance(
     if (!player.stillEnded()) return;
     if (step.skipped !== null)
       skipped = { reason: SKIP.deleted, kind: step.skipped };
+    const absent = passedOver(deps, step.absent);
+    if (absent !== null) skipped = absent;
     const next = step.advance;
     lastAdvance = next.kind;
     if (next.kind === ADVANCE.open && cause !== ADVANCE_CAUSE.ended) {
@@ -448,8 +473,9 @@ async function tryBack(
     return outcome;
   }
   await deps.back.settle(back, start);
+  const skipped = passedOver(deps, back.passed);
   if (outcome === ADVANCE_OUTCOME.playing)
-    arrive({ kind: ARRIVAL.playing, song, place, skipped: null, inApp });
+    arrive({ kind: ARRIVAL.playing, song, place, skipped, inApp });
   return outcome;
 }
 

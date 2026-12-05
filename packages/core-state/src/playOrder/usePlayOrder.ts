@@ -3,13 +3,16 @@ import { useEffect, useMemo } from 'react';
 import { useStore } from 'zustand';
 
 import { libraryStore } from '../library/store.ts';
+import { absentKindsStore, kindsOf } from './absent.ts';
 import type { SetlistPlace } from './autoAdvance.ts';
 import {
+  absentAhead,
   cursorOf,
   onStageOf,
   upcoming,
   upNext,
   type OnStage,
+  type PlayerKind,
   type PlayOrder,
   type RepeatRound,
   type SetlistCursor,
@@ -98,13 +101,24 @@ export function useStage(): Stage {
   }, [setlists, entries, loaded, session, mode, played, restart]);
 }
 
+export function useAbsentKinds(): readonly PlayerKind[] {
+  const absent = useStore(absentKindsStore, (s) => s.absent);
+  return useMemo(() => kindsOf(absent), [absent]);
+}
+
 function usePlayOrderNow(): PlayOrder {
   const queue = usePlayOrder((s) => s.queue);
   const { stage, cursor, round } = useStage();
+  const absent = useAbsentKinds();
   return useMemo(
-    () => ({ queue, stage, cursor, round }),
-    [queue, stage, cursor, round],
+    () => ({ queue, stage, cursor, round, absent }),
+    [queue, stage, cursor, round, absent],
   );
+}
+
+export function useAbsentAhead(): QueuedSong | null {
+  const order = usePlayOrderNow();
+  return useMemo(() => absentAhead(order), [order]);
 }
 
 export function useUpNext(): UpNext | undefined {
@@ -143,7 +157,8 @@ export function useCanGoBack(): boolean {
   const heard = useStore(heardStore, (s) => s.heard);
   const loaded = useStore(libraryStore, (s) => s.loaded);
   const { stage } = useStage();
-  const from = backFromOf(useShownSong(), heard, loaded, stage);
+  const absent = useAbsentKinds();
+  const from = backFromOf(useShownSong(), heard, loaded, stage, absent);
   return from !== null && backOf(from) !== null;
 }
 

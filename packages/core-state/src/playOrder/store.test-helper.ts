@@ -12,7 +12,7 @@ import { queuedSongOf } from '@kitbag/core-db';
 
 import { takeSnapshot } from '../library/snapshot.ts';
 import type { LoadedSong } from '../library/store.ts';
-import { cursorOf } from './order.ts';
+import { cursorOf, type PlayerKind } from './order.ts';
 import { repeatStore, roundOf } from './repeat.ts';
 import { createPlayOrderStore } from './store.ts';
 
@@ -48,6 +48,7 @@ export function heldWrite() {
 
 export async function setup(
   afterWrite: () => Promise<void> = () => Promise.resolve(),
+  absent: readonly PlayerKind[] = [],
 ) {
   const handle = openTestDatabase();
   handles.push(handle);
@@ -102,6 +103,7 @@ export async function setup(
     stage,
     cursor: () => cursorOf(stage(), loaded),
     round: () => roundOf(repeatStore.getState(), gig.id, loaded),
+    absent: () => absent,
     loaded: () => loaded,
     refreshStage: reload,
     playSetlistEntry: (itemId) => {
@@ -143,6 +145,8 @@ export async function setup(
     last,
     reload,
     putOnStage,
+    entries: () => entries,
+    onStage: () => onStage,
   };
 }
 

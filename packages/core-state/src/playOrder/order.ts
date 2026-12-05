@@ -12,6 +12,13 @@ import {
   type SetlistEntry,
 } from '../library/snapshot.ts';
 import type { LibraryState } from '../library/store.ts';
+import {
+  firstPlayable,
+  isAbsentEntry,
+  isAbsentSong,
+  NO_ABSENT_KINDS,
+  songOfEntry,
+} from './absent.ts';
 
 export const UP_NEXT_SOURCE = { queue: 'queue', setlist: 'setlist' } as const;
 
@@ -41,6 +48,7 @@ export interface PlayOrder {
   readonly stage: OnStage;
   readonly cursor: SetlistCursor | null;
   readonly round?: RepeatRound;
+  readonly absent?: readonly PlayerKind[];
 }
 
 export interface RepeatRound {
@@ -126,6 +134,7 @@ function isSkipped({ skipped }: OnStage, entry: SetlistEntry): boolean {
 function nextSetlistEntry(
   stage: OnStage,
   cursor: SetlistCursor | null,
+  absent = NO_ABSENT_KINDS,
 ): SetlistEntry | undefined {
   const { setlistId, entries } = stage;
   const after =
@@ -135,11 +144,18 @@ function nextSetlistEntry(
   if (after === undefined) return undefined;
   return entries
     .slice(entries.indexOf(after))
-    .find((entry) => !isSkipped(stage, entry));
+    .find((entry) => !isSkipped(stage, entry) && !isAbsentEntry(absent, entry));
 }
 
-export function setlistWraps(stage: OnStage): boolean {
-  const last = stage.entries.filter((entry) => !isSkipped(stage, entry)).at(-1);
+export function setlistWraps(
+  stage: OnStage,
+  absent = NO_ABSENT_KINDS,
+): boolean {
+  const last = stage.entries
+    .filter(
+      (entry) => !isSkipped(stage, entry) && !isAbsentEntry(absent, entry),
+    )
+    .at(-1);
   return stage.setlistId !== null && last !== undefined && !isPresetEntry(last);
 }
 
@@ -153,28 +169,45 @@ function cursorAfterRestart({
 function setlistUpNext(
   stage: OnStage,
   cursor: SetlistCursor | null,
+  absent: readonly PlayerKind[],
 ): UpNext | undefined {
-  const entry = nextSetlistEntry(stage, cursor);
+  const entry = nextSetlistEntry(stage, cursor, absent);
   return entry === undefined
     ? undefined
     : { source: UP_NEXT_SOURCE.setlist, entry };
 }
 
+const absentOf = (order: PlayOrder) => order.absent ?? NO_ABSENT_KINDS;
+
 function aheadOf(order: PlayOrder): UpNext | undefined {
+  const absent = absentOf(order);
+  const song = firstPlayable(order.queue.map(queuedSongOf), absent);
+  if (song !== undefined) return { source: UP_NEXT_SOURCE.queue, song };
+  return setlistUpNext(order.stage, cursorAfterRestart(order), absent);
+}
+
+function leadOf(order: PlayOrder): QueuedSong | null {
   const [queued] = order.queue;
-  if (queued !== undefined)
-    return { source: UP_NEXT_SOURCE.queue, song: queuedSongOf(queued) };
-  return setlistUpNext(order.stage, cursorAfterRestart(order));
+  if (queued !== undefined) return queuedSongOf(queued);
+  const [entry] = entriesAfter(order.stage, cursorAfterRestart(order));
+  return entry === undefined ? null : songOfEntry(entry);
+}
+
+export function absentAhead(order: PlayOrder): QueuedSong | null {
+  const lead = leadOf(order);
+  return lead !== null && isAbsentSong(absentOf(order), lead) ? lead : null;
 }
 
 export function wrapOf(order: PlayOrder): Wrap | null {
   const { round, stage } = order;
   if (round?.all !== true) return null;
   if (aheadOf(order) !== undefined) return null;
-  const restartsSetlist = setlistWraps(stage);
+  const absent = absentOf(order);
+  const restartsSetlist = setlistWraps(stage, absent);
   if (stage.setlistId !== null && !restartsSetlist) return null;
-  if (!restartsSetlist && round.played.length === 0) return null;
-  return { songs: round.played, restartsSetlist };
+  const songs = round.played.filter((song) => !isAbsentSong(absent, song));
+  if (!restartsSetlist && songs.length === 0) return null;
+  return { songs, restartsSetlist };
 }
 
 export function upNext(order: PlayOrder): UpNext | undefined {
@@ -184,7 +217,7 @@ export function upNext(order: PlayOrder): UpNext | undefined {
   if (wrap === null) return undefined;
   const [song] = wrap.songs;
   if (song !== undefined) return { source: UP_NEXT_SOURCE.queue, song };
-  return setlistUpNext(order.stage, null);
+  return setlistUpNext(order.stage, null, absentOf(order));
 }
 
 export function upcoming(order: PlayOrder): Upcoming {

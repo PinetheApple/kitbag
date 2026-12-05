@@ -14,10 +14,12 @@ import {
   type HeardSong,
 } from './heard.ts';
 import { shownSong } from './nowPlaying.ts';
+import { absentKindsNow, isAbsentSong, NO_ABSENT_KINDS } from './absent.ts';
 import {
   cursorOf,
   onStageOf,
   type OnStage,
+  type PlayerKind,
   type SetlistCursor,
 } from './order.ts';
 import { playOrderStore, stageMarkOf, type Undo } from './store.ts';
@@ -30,6 +32,7 @@ interface Leaving {
   readonly left: QueuedSong;
   readonly requeue: QueuedSong | null;
   readonly fromHistory: boolean;
+  readonly passed?: QueuedSong;
 }
 
 export type Back =
@@ -44,6 +47,7 @@ export interface BackFrom {
   readonly current: HeardSong;
   readonly stage: OnStage;
   readonly cursor: SetlistCursor | null;
+  readonly absent?: readonly PlayerKind[];
 }
 
 export function heardOf(
@@ -65,20 +69,33 @@ function stageEntry(
   return stage.entries.find((entry) => entry.item.id === itemId);
 }
 
+function playableBefore(
+  heard: readonly HeardSong[],
+  absent: readonly PlayerKind[],
+) {
+  const playable = heard.filter(({ song }) => !isAbsentSong(absent, song));
+  const before = playable.at(-1);
+  const last = heard.at(-1);
+  const passed = last === before ? undefined : last?.song;
+  return { before, passed: passed === undefined ? {} : { passed } };
+}
+
 export function backOf({
   heard,
   current,
   stage,
   cursor,
+  absent = NO_ABSENT_KINDS,
 }: BackFrom): Back | null {
   const left = current.song;
   const leftEntry = stageEntry(stage, current.setlistItemId);
-  const before = droppedTrailing(heard, left).at(-1);
+  const kept = droppedTrailing(heard, left);
+  const { before, passed } = playableBefore(kept, absent);
   if (before !== undefined) {
     const entry = stageEntry(stage, before.setlistItemId);
     const requeue =
       leftEntry !== undefined && entry !== undefined ? null : left;
-    const leaving = { left, requeue, fromHistory: true };
+    const leaving = { left, requeue, fromHistory: true, ...passed };
     return entry === undefined
       ? { kind: BACK.song, song: before.song, ...leaving }
       : { kind: BACK.setlist, entry, ...leaving };
@@ -114,10 +131,11 @@ export function backFromOf(
   heard: readonly HeardSong[],
   loaded: LoadedSong | null,
   stage: OnStage,
+  absent = NO_ABSENT_KINDS,
 ): BackFrom | null {
   if (song === null) return null;
   const current = heardOf(song, loaded);
-  return { heard, current, stage, cursor: cursorOf(stage, loaded) };
+  return { heard, current, stage, cursor: cursorOf(stage, loaded), absent };
 }
 
 export function backFromNow(): BackFrom | null {
@@ -127,6 +145,7 @@ export function backFromNow(): BackFrom | null {
     heardStore.getState().heard,
     library.loaded,
     onStageOf(library),
+    absentKindsNow(),
   );
 }
 

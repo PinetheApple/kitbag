@@ -18,6 +18,13 @@ import {
   type SetlistEntry,
 } from '../library/snapshot.ts';
 import {
+  absentKindsNow,
+  isAbsentEntry,
+  isAbsentSong,
+  NO_ABSENT_KINDS,
+} from './absent.ts';
+import {
+  absentAhead,
   ADVANCE,
   advanceOf,
   cursorOf,
@@ -45,6 +52,7 @@ export interface PlayOrderState {
 export interface SkipResult {
   readonly advance: Advance;
   readonly skipped: PlayerKind | null;
+  readonly absent?: QueuedSong;
 }
 
 export interface PlayOrderActions {
@@ -76,6 +84,7 @@ export interface PlayOrderDeps {
   readonly cursor: () => SetlistCursor | null;
   readonly round?: () => RepeatRound;
   readonly loaded?: () => LoadedSong | null;
+  readonly absent?: () => readonly PlayerKind[];
   readonly refreshStage: () => Promise<void>;
   readonly playSetlistEntry: (
     itemId: number,
@@ -125,6 +134,7 @@ const defaultDeps: PlayOrderDeps = {
   cursor: () => cursorOf(stageNow(), libraryStore.getState().loaded),
   round: roundNow,
   loaded: () => libraryStore.getState().loaded,
+  absent: absentKindsNow,
   refreshStage: () => libraryStore.getState().refresh(),
   playSetlistEntry: (itemId, setlistId) =>
     libraryStore.getState().openStemEntry(itemId, setlistId),
@@ -183,28 +193,36 @@ const ALWAYS = () => true;
 
 const NOTHING_TO_UNDO: Undo = () => Promise.resolve();
 
+const absentNow = (deps: PlayOrderDeps) => deps.absent?.() ?? NO_ABSENT_KINDS;
+
 function queueCommit(
   deps: PlayOrderDeps,
   get: Get,
   edits: QueueEdits,
   song: QueuedSong,
 ): Commit {
-  const { queue } = get();
-  const through = queue.findIndex((entry) =>
-    sameQueuedSong(queuedSongOf(entry), song),
-  );
-  const taken = queue.slice(0, through + 1);
+  const songs = get().queue.map(queuedSongOf);
+  const through = songs.findIndex((each) => sameQueuedSong(each, song));
+  const absent = absentNow(deps);
+  const keepsAbsent =
+    through > 0 &&
+    songs.slice(0, through).every((each) => isAbsentSong(absent, each));
+  const taken = songs
+    .map((each, position) => ({ song: each, position }))
+    .slice(keepsAbsent ? through : 0, through + 1);
   let ours = edits.count;
   return {
     write: () => {
-      const taking = get().playQueued(song);
+      const taking = keepsAbsent
+        ? get().removeQueued(song)
+        : get().playQueued(song);
       ours = edits.count;
       return taking;
     },
     revert: async () => {
       if (edits.count !== ours) return;
-      for (const [position, entry] of taken.entries())
-        await deps.queue().add(queuedSongOf(entry), position);
+      for (const each of taken)
+        await deps.queue().add(each.song, each.position);
       await get().refresh();
     },
   };
@@ -277,6 +295,7 @@ function wrapCrossing(deps: PlayOrderDeps, get: Get) {
     stage: deps.stage(),
     cursor: deps.cursor(),
     ...(deps.round === undefined ? {} : { round: deps.round() }),
+    absent: absentNow(deps),
   });
   const crossOver = (wrap: Wrap): Promise<UndoWrap> => {
     const place = { stage: deps.stage(), loaded: deps.loaded?.() ?? null };
@@ -326,7 +345,12 @@ function orderActions(
     const expected = get().upNext();
     await Promise.all([get().refresh(), deps.refreshStage()]);
     const next = advanceOf(get().upNext());
-    return { advance: next, skipped: skippedKindOf(expected, next) };
+    const absent = absentAhead(orderNow());
+    return {
+      advance: next,
+      skipped: skippedKindOf(expected, next),
+      ...(absent === null ? {} : { absent }),
+    };
   };
   const commitNext = (next: Advance, stands = ALWAYS) => {
     if (next.kind === ADVANCE.end) return Promise.resolve(NOTHING_TO_UNDO);
@@ -351,7 +375,7 @@ function orderActions(
   };
   const openEntry = async (entry: SetlistEntry) => {
     const { setlistId } = deps.stage();
-    if (setlistId === null) return;
+    if (setlistId === null || isAbsentEntry(absentNow(deps), entry)) return;
     await cross();
     if (isPresetEntry(entry)) await commitOpen(entry);
     else await deps.playSetlistEntry(entry.item.id, setlistId);
