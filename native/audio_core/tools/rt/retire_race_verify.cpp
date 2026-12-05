@@ -134,7 +134,7 @@ void TestGridSwapsRaceTheCallback() {
 
 #if defined(__SANITIZE_THREAD__)
 // The racing read is a grace window of rendering old; TSan drops races whose access
-// left the history. 256 is ~36x the idle engine's need; halting keeps reports cheap.
+// left the history. The idle engine needs ~6; halting stops 256 slowing the report.
 extern "C" __attribute__((visibility("default"))) const char*
 __tsan_default_options() {
   return "history_size=256:halt_on_error=1";
