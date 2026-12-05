@@ -391,7 +391,6 @@ export interface PracticePrefs {
   readonly grouping: PracticeGrouping;
   readonly swipeDirection: PracticeSwipeDirection;
   readonly setGrouping: (grouping: PracticeGrouping) => void;
-  readonly setSwipeDirection: (direction: PracticeSwipeDirection) => void;
 }
 
 export interface PracticeGroup {
@@ -422,7 +421,6 @@ export interface ToolClock {
   readonly time: (at: Date) => string;
   readonly format: (totalSeconds: number) => string;
   readonly pad: (value: number) => string;
-  readonly secondsPerMinute: number;
 }
 
 export interface ToolPractice {
@@ -430,10 +428,6 @@ export interface ToolPractice {
   readonly usePrefs: <T>(selector: (prefs: PracticePrefs) => T) => T;
   readonly useNames: () => PracticeNames;
   readonly grouping: Readonly<Record<PracticeGrouping, PracticeGrouping>>;
-  readonly groupings: readonly PracticeGrouping[];
-  readonly swipeDirection: Readonly<
-    Record<PracticeSwipeDirection, PracticeSwipeDirection>
-  >;
   readonly groupSessions: (
     sessions: readonly PracticeListing[],
     grouping: PracticeGrouping,

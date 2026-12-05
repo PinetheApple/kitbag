@@ -1,15 +1,10 @@
 /* eslint-disable @typescript-eslint/no-deprecated */
-import type {
-  DeletedPracticeSession,
-  PracticeSessionListing,
-  Preferences,
-} from '@kitbag/core-db';
+import type { PracticeSessionListing, Preferences } from '@kitbag/core-db';
 import type { PracticeHistory, PracticePrefs } from '@kitbag/core-plugin-api';
 import {
   configureHistoryPrefsPersistence,
   configurePracticeHistory,
   HISTORY_GROUPING,
-  SWIPE_DIRECTION,
   type PracticeHistoryRepository,
 } from '@kitbag/core-state';
 import { act } from 'react';
@@ -25,6 +20,7 @@ import { practice } from './practice.ts';
 
 const SESSION_SECONDS = 600;
 const SESSION_BPM = 96;
+const SWIPE_RIGHT = 'right';
 const STATS = {
   sessions: 1,
   totalSeconds: SESSION_SECONDS,
@@ -45,12 +41,27 @@ const rows = new Map([[listing.uuid, listing]]);
 const repo: PracticeHistoryRepository = {
   list: () => Promise.resolve([...rows.values()]),
   stats: () => Promise.resolve(STATS),
-  get: (uuid) => Promise.resolve(rows.get(uuid) && { ...listing, log: null }),
+  get: (uuid) => {
+    const row = rows.get(uuid);
+    return Promise.resolve(row && { ...row, log: null });
+  },
   delete: (uuid) => {
     const row = rows.get(uuid);
     rows.delete(uuid);
     return Promise.resolve(
-      row && ({ session: { ...row, log: null } } as DeletedPracticeSession),
+      row && {
+        session: { ...row, log: null },
+        stored: {
+          uuid: row.uuid,
+          startTime: row.startedAt,
+          durationSeconds: row.durationSeconds,
+          avgBpm: row.avgBpm,
+          setlistId: row.setlistId,
+          setlistName: row.setlistName,
+          songsPlayed: null,
+          log: null,
+        },
+      },
     );
   },
   restore: (deleted) => {
@@ -59,7 +70,9 @@ const repo: PracticeHistoryRepository = {
   },
 };
 
-const stored = new Map<string, string>();
+const stored = new Map<string, string>([
+  ['practice_history_swipe_direction', SWIPE_RIGHT],
+]);
 const preferences: Preferences = {
   get: (key) => stored.get(key),
   set: (key, value) => {
@@ -90,13 +103,12 @@ function probe() {
   act(() => {
     renderer = create(<Probe />);
   });
-  const read = () => {
+  return () => {
     const { history, prefs } = seen;
     if (history === undefined || prefs === undefined)
       throw new Error('the probe did not render');
     return { history, prefs };
   };
-  return read;
 }
 
 describe('the practice history slice', () => {
@@ -117,18 +129,13 @@ describe('the practice history slice', () => {
     const read = probe();
     act(() => {
       read().prefs.setGrouping(practice.grouping.week);
-      read().prefs.setSwipeDirection(practice.swipeDirection.right);
     });
     expect(read().prefs.grouping).toBe(HISTORY_GROUPING.week);
+    expect(read().prefs.swipeDirection).toBe(SWIPE_RIGHT);
     expect(Object.fromEntries(stored)).toEqual({
       practice_history_grouping: 'week',
-      practice_history_swipe_direction: 'right',
+      practice_history_swipe_direction: SWIPE_RIGHT,
     });
-  });
-
-  it('offers the same groupings and swipe directions the app persists', () => {
-    expect(practice.grouping).toEqual(HISTORY_GROUPING);
-    expect(practice.swipeDirection).toEqual(SWIPE_DIRECTION);
   });
 
   it('groups and graphs sessions by the chosen period', () => {
