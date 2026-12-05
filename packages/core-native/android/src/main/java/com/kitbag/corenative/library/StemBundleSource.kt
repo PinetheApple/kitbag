@@ -1,6 +1,5 @@
 package com.kitbag.corenative.library
 
-import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.util.zip.ZipInputStream
 
@@ -64,15 +63,5 @@ class ZipBundleSource(private val size: Long, private val open: () -> InputStrea
   }
 }
 
-// At most cap + one buffer is read.
-internal fun readCapped(input: InputStream, cap: Int): String? {
-  val out = ByteArrayOutputStream()
-  val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-  while (true) {
-    val n = input.read(buffer)
-    if (n < 0) break
-    if (out.size() + n > cap) return null
-    out.write(buffer, 0, n)
-  }
-  return out.toString(Charsets.UTF_8.name())
-}
+internal fun readCapped(input: InputStream, cap: Int): String? =
+  readBytesCapped(input, cap.toLong())?.toString(Charsets.UTF_8)

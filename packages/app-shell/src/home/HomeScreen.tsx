@@ -3,11 +3,14 @@ import {
   type AppBarAction,
   Button,
   createThemedStyles,
+  NoticeSnackbar,
   screenFrameInsets,
+  snackbar,
   space,
   ToolGrid,
   ToolRow,
   type ToolGridItem,
+  useNotice,
 } from '@kitbag/core-design';
 import {
   pausedMove,
@@ -28,7 +31,9 @@ import { HomeDock } from '../miniPlayer/HomeDock.tsx';
 import { useAnyMiniPlayerDocked } from '../miniPlayer/useMiniPlayerDocked.ts';
 import { useQueueSheet } from '../queue/useQueueSheet.tsx';
 import { useSettingsRoutes } from '../settings/settingsRoutes.ts';
+import { progressPercent } from '../settings/toolPageText.ts';
 import { ArrangeSheet } from './ArrangeSheet.tsx';
+import { HomeBridgeCards } from './BridgeCards.tsx';
 import { MoreToolsRow } from './MoreToolsRow.tsx';
 import { MoreToolsSheet, type MoreToolsItem } from './MoreToolsSheet.tsx';
 import { moreTools, toolFor } from './arrangement.ts';
@@ -45,6 +50,7 @@ import {
   metronomeResumeSubtitle,
   metronomeTileSubtext,
   moreToolsSubtext,
+  queuedInstallSubtext,
   songsTileSubtext,
   stemsTileSubtext,
   LIBRARY_UNAVAILABLE_SUBTEXT,
@@ -54,6 +60,7 @@ import {
 import { useResumeTest, useToolOn } from './toolsOn.ts';
 import { useArrangement } from './useArrangement.ts';
 import { useHomeTools } from './useHomeTools.ts';
+import { useQueueView } from './useQueueView.ts';
 import { useMoreToolsDownloads } from './useMoreToolsDownloads.ts';
 import { usePracticeTileText } from './usePracticeTileText.ts';
 import { useToolSubtexts, type LiveText } from './useToolSubtexts.ts';
@@ -117,7 +124,8 @@ export function HomeScreen() {
   const router = useRouter();
   const lastToolId = useLastTool((s) => s.toolId);
   const lastTile = useLastTool((s) => s.tile);
-  const { openSettings, openToolPage, openTools } = useSettingsRoutes();
+  const { openSettings, openToolPage, openTools, openToolDownloads } =
+    useSettingsRoutes();
   const isOn = useToolOn();
   const canResume = useResumeTest(isOn);
   const home = useHomeTools();
@@ -138,6 +146,7 @@ export function HomeScreen() {
   const liveText = useLiveText(usePracticeTileText(practiceListed));
   const docked = useAnyMiniPlayerDocked();
   const queue = useQueueSheet(insets.bottom);
+  const notice = useNotice();
   const movePaused = useDataFolder((s) => pausedMove(s) !== null);
   const [arranging, setArranging] = useState(false);
   const openArrange = useCallback(() => {
@@ -172,13 +181,23 @@ export function HomeScreen() {
     return hasHomeTile(tool) ? openBuilt(tool) : undefined;
   };
 
+  const queued = useQueueView();
+
   const subtextOf = (tool: HomeToolEntry) => {
-    if (tool.kept !== undefined) return installToOpenSubtext(tool.kept);
+    if (tool.kept !== undefined)
+      return (
+        queuedInstallSubtext(tool.id, queued) ?? installToOpenSubtext(tool.kept)
+      );
     return (
       liveText[tool.id]?.tile ??
       tool.summary ??
       (hasHomeTile(tool) ? undefined : UPCOMING_SUBTEXT)
     );
+  };
+
+  const progressOf = (tool: HomeToolEntry) => {
+    if (tool.kept === undefined || tool.id !== queued.active) return undefined;
+    return queued.job === undefined ? null : progressPercent(queued.job);
   };
 
   const resumeOf = (tool: HomeToolEntry) =>
@@ -213,6 +232,7 @@ export function HomeScreen() {
         title: tool.name,
         subtext: subtextOf(tool),
         status: toolStatus(tool),
+        progressPercent: progressOf(tool),
         onPress: open(tool),
         onLongPress: openArrange,
       },
@@ -244,6 +264,12 @@ export function HomeScreen() {
               onPress={openArrange}
             />
           }
+        />
+
+        <HomeBridgeCards
+          onOptIn={openToolDownloads}
+          onChoose={openTools}
+          showMessage={notice.showMessage}
         />
 
         {movePaused ? <MovePausedBanner /> : resumeRow}
@@ -290,6 +316,10 @@ export function HomeScreen() {
         <HomeDock bottomInset={insets.bottom} onOpenQueue={queue.open} />
       ) : null}
       {queue.sheet}
+      <NoticeSnackbar
+        notice={notice}
+        bottom={insets.bottom + snackbar.aboveSheet}
+      />
     </View>
   );
 }

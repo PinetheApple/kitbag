@@ -22,6 +22,7 @@ using recovery_test::ClockWatch;
 using recovery_test::Engine;
 using recovery_test::FakeAudioServer;
 using recovery_test::kFramesPerSecond;
+using recovery_test::kRecoverWithin;
 using recovery_test::MakeGrid;
 using recovery_test::Ms;
 using recovery_test::OnGrid;
@@ -30,26 +31,15 @@ using recovery_test::Rig;
 using recovery_test::StartClick;
 using recovery_test::WaitFor;
 using recovery_test::WaitRendered;
+using recovery_test::Warm;
 
-constexpr int kExpectedChecks = 40;
-constexpr uint64_t kWarmFrames = kFramesPerSecond / 2;
+constexpr int kExpectedChecks = 50;
 constexpr int kKillCycles = 40;
-constexpr Ms kRecoverWithin{2000};
 constexpr Ms kStallRecoverWithin{3500};
 constexpr Ms kSettle{300};
 constexpr Ms kStableFor{1000};
 constexpr uint32_t kIdleGraceMs = 50;
 constexpr size_t kMinClicksAfterKill = 2;
-
-uint64_t Warm(Rig* rig, ClockWatch* clock_watch) {
-  StartClick(&rig->engine);
-  rig->engine.Start();
-  Check(
-      WaitRendered(rig->engine, kWarmFrames, kRecoverWithin, clock_watch),
-      "warm: the first stream renders before any fault"
-  );
-  return rig->engine.frames_rendered();
-}
 
 void CheckClicks(
     const std::vector<float>& capture,
@@ -244,7 +234,7 @@ void TestWiderStreamAfterReopen() {
   );
 }
 
-void TestDroppedStreamRestarts() {
+void TestDroppedStreamIsReplaced() {
   Rig rig;
   ClockWatch watch;
   const uint64_t frames = Warm(&rig, &watch);
@@ -256,9 +246,12 @@ void TestDroppedStreamRestarts() {
           kRecoverWithin,
           &watch
       ),
-      "control: a stream stopped with the server alive restarts"
+      "control: a stream stopped with the server alive is replaced and renders"
   );
-  Check(rig.server.inits() == 1, "control: and needs no new stream");
+  Check(
+      rig.server.inits() == 2,
+      "control: a worker-thread stream that stopped itself is replaced"
+  );
   rig.engine.Stop();
 }
 
@@ -349,9 +342,10 @@ int main() {
   TestWatchdogReopensWhenServerReturns();
   TestStartWhileServerDown();
   TestWiderStreamAfterReopen();
-  TestDroppedStreamRestarts();
+  TestDroppedStreamIsReplaced();
   TestPublishDuringRecovery();
   TestFailedReopenDrainsTone();
+  recovery_test::TestStopWaitsForCallback();
   if (kitbag_test::g_checks != kExpectedChecks) {
     std::fprintf(
         stderr,

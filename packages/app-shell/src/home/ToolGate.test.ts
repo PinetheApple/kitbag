@@ -18,6 +18,7 @@ vi.mock('@kitbag/core-state', async (original) => ({
       setOff: () => undefined,
       loadSwitches: () => undefined,
       storedSwitch: () => undefined,
+      freshInstall: false,
     }),
 }));
 

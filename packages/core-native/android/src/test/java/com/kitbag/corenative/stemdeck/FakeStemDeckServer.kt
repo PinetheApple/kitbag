@@ -11,18 +11,17 @@ import java.net.Socket
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLSocket
 import kotlin.concurrent.thread
 
 class FakeStemDeckServer(
   tls: SSLContext? = null,
-  port: Int = 0,
   private val respond: (String, Socket) -> Unit,
 ) : Closeable {
-  private val server: ServerSocket = (tls?.serverSocketFactory?.createServerSocket() ?: ServerSocket()).apply {
-    reuseAddress = true
-    bind(InetSocketAddress(LOOPBACK, port), BACKLOG)
-  }
+  private val server = ServerSocket().apply { bind(InetSocketAddress(LOOPBACK, 0), BACKLOG) }
   private val scheme = if (tls == null) ServerOrigin.HTTP else ServerOrigin.HTTPS
+
+  @Volatile private var context: SSLContext? = tls
 
   val requests = CopyOnWriteArrayList<String>()
   val failures = CopyOnWriteArrayList<Throwable>()
@@ -47,12 +46,26 @@ class FakeStemDeckServer(
     }
   }
 
-  private fun handle(socket: Socket) {
+  // A fresh context shares no session to resume.
+  fun present(tls: SSLContext) {
+    check(scheme == ServerOrigin.HTTPS) { "A plain server cannot present a certificate" }
+    context = tls
+  }
+
+  private fun secured(raw: Socket): Socket {
+    val tls = context ?: return raw
+    val socket = tls.socketFactory.createSocket(raw, raw.inetAddress.hostAddress, raw.port, true) as SSLSocket
+    return socket.apply { useClientMode = false }
+  }
+
+  private fun handle(raw: Socket) {
     try {
-      socket.use {
-        val head = readHead(it.getInputStream())
-        requests.add(head.lineSequence().first())
-        respond(head, it)
+      raw.use { plain ->
+        secured(plain).use { socket ->
+          val head = readHead(socket.getInputStream())
+          requests.add(head.lineSequence().first())
+          respond(head, socket)
+        }
       }
     } catch (e: IOException) {
       failures.add(e)

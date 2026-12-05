@@ -47,6 +47,7 @@ import {
 import { ToolsNote } from './ToolsNote.tsx';
 import { UpdatesSection } from './UpdatesSection.tsx';
 import { UsedBeforeSection } from './UsedBeforeSection.tsx';
+import { useInstallAbsent } from './useInstallAbsent.ts';
 import { useSwitchTool } from './useSwitchTool.ts';
 
 function BuiltInSwitch({
@@ -168,11 +169,21 @@ function withoutAbsent(
 function ToolGroups({ downloadsTools, onSwitch, ...rest }: ToolGroupsProps) {
   const { sections, on: onIds } = useToolCatalogue(BUILT_TOOL_IDS);
   const absent = useAbsentTools();
+  const { installOne, installAll } = useInstallAbsent(
+    absent,
+    rest.onOpenOptIn,
+    rest.showMessage,
+  );
   if (!downloadsTools)
     return <CompiledGroups onIds={onIds} onSwitch={onSwitch} />;
   return (
     <>
-      <UsedBeforeSection tools={absent} onOpen={rest.onOpenTool} />
+      <UsedBeforeSection
+        tools={absent}
+        onOpen={rest.onOpenTool}
+        onInstall={installOne}
+        onInstallAll={installAll}
+      />
       <UpdatesSection />
       <SwitchGroup
         label={BUILT_IN_LABEL}

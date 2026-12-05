@@ -17,6 +17,7 @@ readonly EXIT_USAGE=3
 readonly EXIT_BUILD_FAILED=4
 readonly EXIT_UNSIGNED_STATUS=6
 readonly EXIT_CANNOT_RUN=7
+readonly EXIT_BRIDGE=8
 
 readonly TOOL_KEY=test-tools-1
 readonly REVOCATION_KEY=test-revocation-1
@@ -186,6 +187,70 @@ expect "embeds the staged index and its signature" "$EXIT_OK" "embedded" \
 check "the assets hold exactly the index and its signature" \
   test "$(staged_names "$ASSETS")" == "$(printf '%s\n' "$(rule index)" "$(rule indexSig)" | sort)"
 check "the embedded index is the staged one byte for byte" cmp -s "$STAGED/$(rule index)" "$ASSETS/$(rule index)"
+readonly BRIDGED_ASSET=tool-tuner-1.0.0.kbt
+readonly OTHER_ASSET=tool-chords-1.0.0.kbt
+readonly BRIDGE_STAGED="$SCRATCH/bridge-staged"
+mkdir -p "$BRIDGE_STAGED"
+cp "$STAGED/$(rule indexSig)" "$BRIDGE_STAGED/"
+printf '{"tools":[{"id":"tuner","asset":"%s"},{"id":"chords","asset":"%s"}]}' "$BRIDGED_ASSET" "$OTHER_ASSET" \
+  >"$BRIDGE_STAGED/$(rule index)"
+printf 'tuner bundle' >"$BRIDGE_STAGED/$BRIDGED_ASSET"
+printf 'chords bundle' >"$BRIDGE_STAGED/$OTHER_ASSET"
+readonly NO_BUNDLE_STAGED="$SCRATCH/no-bundle-staged"
+mkdir -p "$NO_BUNDLE_STAGED"
+cp "$BRIDGE_STAGED/$(rule index)" "$BRIDGE_STAGED/$(rule indexSig)" "$NO_BUNDLE_STAGED/"
+
+readonly SHIPPED_ON=2027-01-10
+readonly IN_WINDOW=2027-02-01
+readonly AFTER_IN_WINDOW=2027-06-01
+readonly AFTER_WINDOW=2028-01-01
+
+bridge_file() {
+  printf '%s' "$2" >"$SCRATCH/bridge-$1.json"
+  echo "$SCRATCH/bridge-$1.json"
+}
+
+BRIDGE_TUNER=$(bridge_file tuner \
+  "{\"windowDays\":180,\"conversions\":[{\"toolId\":\"tuner\",\"shippedOn\":\"$SHIPPED_ON\"},{\"toolId\":\"library\"}]}")
+readonly BRIDGE_TUNER
+BRIDGE_ALL_SHIPPED=$(bridge_file all-shipped \
+  "{\"windowDays\":180,\"conversions\":[{\"toolId\":\"tuner\",\"shippedOn\":\"$SHIPPED_ON\"}]}")
+readonly BRIDGE_ALL_SHIPPED
+BRIDGE_UNBUILT=$(bridge_file unbuilt \
+  "{\"windowDays\":180,\"conversions\":[{\"toolId\":\"sync\",\"shippedOn\":\"$SHIPPED_ON\"},{\"toolId\":\"library\"}]}")
+readonly BRIDGE_UNBUILT
+BRIDGE_BROKEN=$(bridge_file broken '{"windowDays":180}')
+readonly BRIDGE_BROKEN
+BRIDGE_UNRECORDED=$(bridge_file unrecorded \
+  "{\"windowDays\":180,\"conversions\":[{\"toolId\":\"tuner\",\"shippedOn\":\"$SHIPPED_ON\"},{\"toolId\":\"chords\"}]}")
+readonly BRIDGE_UNRECORDED
+BRIDGE_FUTURE=$(bridge_file future \
+  "{\"windowDays\":180,\"conversions\":[{\"toolId\":\"tuner\",\"shippedOn\":\"$SHIPPED_ON\"},{\"toolId\":\"chords\",\"shippedOn\":\"$AFTER_IN_WINDOW\"}]}")
+readonly BRIDGE_FUTURE
+
+readonly BRIDGE_ASSETS="$SCRATCH/bridge-assets"
+mkdir -p "$BRIDGE_ASSETS" && printf 'stale' >"$BRIDGE_ASSETS/tool-stale-0.1.0.kbt"
+expect "embeds each bridged tool's bundle with the index" "$EXIT_OK" "1 bridged tool(s)" \
+  "$SCRIPT" --embed --assets "$BRIDGE_ASSETS" --bridge "$BRIDGE_TUNER" --today "$IN_WINDOW" "$BRIDGE_STAGED"
+check "the assets hold the index, its signature and only the bridged bundle, stale bundles gone" \
+  test "$(staged_names "$BRIDGE_ASSETS")" == "$(printf '%s\n' "$(rule index)" "$(rule indexSig)" "$BRIDGED_ASSET" | sort)"
+check "the embedded bundle is the staged one byte for byte" \
+  cmp -s "$BRIDGE_STAGED/$BRIDGED_ASSET" "$BRIDGE_ASSETS/$BRIDGED_ASSET"
+expect "embeds no bundle once the window has passed since the last conversion" "$EXIT_OK" "0 bridged tool(s)" \
+  "$SCRIPT" --embed --assets "$BRIDGE_ASSETS" --bridge "$BRIDGE_ALL_SHIPPED" --today "$AFTER_WINDOW" "$BRIDGE_STAGED"
+check "a closed window leaves only the index and its signature" \
+  test "$(staged_names "$BRIDGE_ASSETS")" == "$(printf '%s\n' "$(rule index)" "$(rule indexSig)" | sort)"
+expect "fails when a bridged tool is not in the staged index" "$EXIT_BRIDGE" "sync" \
+  "$SCRIPT" --embed --assets "$SCRATCH/bridge-assets" --bridge "$BRIDGE_UNBUILT" --today "$IN_WINDOW" "$BRIDGE_STAGED"
+expect "fails when the staged index lists a conversion with no ship day" "$EXIT_BRIDGE" "lists chords" \
+  "$SCRIPT" --embed --assets "$SCRATCH/bridge-assets" --bridge "$BRIDGE_UNRECORDED" --today "$IN_WINDOW" "$BRIDGE_STAGED"
+expect "fails when the staged index lists a conversion shipping after today" "$EXIT_BRIDGE" "lists chords" \
+  "$SCRIPT" --embed --assets "$SCRATCH/bridge-assets" --bridge "$BRIDGE_FUTURE" --today "$IN_WINDOW" "$BRIDGE_STAGED"
+expect "fails when tool-bridge.json is malformed" "$EXIT_BRIDGE" "conversions" \
+  "$SCRIPT" --embed --assets "$SCRATCH/bridge-assets" --bridge "$BRIDGE_BROKEN" "$BRIDGE_STAGED"
+expect "fails when the staged set lacks a bridged bundle" "$EXIT_USAGE" "no $BRIDGED_ASSET" \
+  "$SCRIPT" --embed --assets "$SCRATCH/bridge-assets" --bridge "$BRIDGE_TUNER" --today "$IN_WINDOW" "$NO_BUNDLE_STAGED"
+
 expect "refuses to embed from a directory with no index" "$EXIT_USAGE" "no $(rule index)" \
   "$SCRIPT" --embed --assets "$ASSETS" "$NO_TOOLS"
 expect "refuses to embed into a directory that does not exist" "$EXIT_USAGE" "no such directory" \

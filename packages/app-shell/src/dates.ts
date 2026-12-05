@@ -1,6 +1,6 @@
 const LOCALE = 'en-US';
 const DAYS_AGO_LIMIT = 7;
-const MS_PER_DAY = 86_400_000;
+export const MS_PER_DAY = 86_400_000;
 
 const weekday = new Intl.DateTimeFormat(LOCALE, { weekday: 'short' });
 const shortMonth = new Intl.DateTimeFormat(LOCALE, { month: 'short' });

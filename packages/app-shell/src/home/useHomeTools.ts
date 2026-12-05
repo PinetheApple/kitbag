@@ -3,6 +3,7 @@ import {
   absentTools,
   toolSections,
   useToolBreaker,
+  useToolBridge,
   useToolInstall,
   useTools,
   type AbsentTool,
@@ -60,14 +61,22 @@ export function useAbsentTools(): readonly AbsentTool[] {
   const catalogue = useToolInstall((s) => s.catalogue);
   const data = useToolInstall((s) => s.data);
   const storedSwitch = useTools((s) => s.storedSwitch);
+  const freshInstall = useTools((s) => s.freshInstall);
+  const bridging = useToolBridge((s) => s.bridging);
   return useMemo(
     () =>
-      absentTools(catalogue, BUILT_TOOL_IDS, {
-        storedSwitch,
-        builtBeforeTracking: TOOL_IDS_BEFORE_SWITCH_TRACKING,
-        data,
-      }),
-    [catalogue, data, storedSwitch],
+      absentTools(
+        catalogue,
+        BUILT_TOOL_IDS,
+        {
+          storedSwitch,
+          builtBeforeTracking: TOOL_IDS_BEFORE_SWITCH_TRACKING,
+          freshInstall,
+          data,
+        },
+        bridging,
+      ),
+    [catalogue, data, storedSwitch, freshInstall, bridging],
   );
 }
 

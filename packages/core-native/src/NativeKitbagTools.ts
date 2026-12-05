@@ -73,6 +73,7 @@ export interface Spec extends TurboModule {
   setToolDownloads(downloads: string): Promise<void>;
   toolCatalogue(): Promise<ToolCatalogue>;
   installTool(toolId: string, allowOlder: boolean): Promise<boolean>;
+  installBundledTool(toolId: string): Promise<void>;
   cancelToolInstall(toolId: string): void;
   removeTool(toolId: string): Promise<void>;
   checkToolStatus(): Promise<ToolStatusCheckResult>;

@@ -53,6 +53,9 @@ jobs:
         run: ./native/audio_core/build/metronome_verify
       - name: ABI — exercise the exported C surface against the shared library
         run: ./native/audio_core/build/abi_verify
+      - name: Engine stress — hold, play and start/stop races leave a consistent lifecycle
+        timeout-minutes: 5
+        run: ./native/audio_core/build/engine_stress_verify
       - name: Beat tracker — synthetic onsets, assert tempo and beat times
         run: ./native/audio_core/build/beat_tracker_verify
       - name: Mixer — transport and mix-down

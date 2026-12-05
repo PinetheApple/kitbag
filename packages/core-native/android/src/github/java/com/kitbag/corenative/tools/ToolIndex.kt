@@ -55,7 +55,7 @@ internal class ToolIndexVerifier(
 
   private fun verified(signed: SignedToolIndex): JSONObject {
     val json = parse(signed.bytes)
-    val keyId = signingKeyId(json)
+    val keyId = ToolSignature.keyId(json.opt(SIGNATURE), rules, ::fail)
     val key = keys.signer(keyId, ToolKeyUse.INSTALL)
       ?: reject(ToolRejection.UNTRUSTED_KEY, "${rules.indexFile} is signed by $keyId, not a pinned, unrevoked current or next tool key")
     if (!keys.verify(signed.bytes, signed.signature, key)) {
@@ -77,12 +77,6 @@ internal class ToolIndexVerifier(
     } catch (error: JSONException) {
       fail("is not a JSON object")
     }
-
-  private fun signingKeyId(json: JSONObject): String {
-    val signature = json.optJSONObject(SIGNATURE)
-    if (signature == null || signature.opt(ALG) != rules.signatureAlg) fail("signature must be { alg: ${rules.signatureAlg}, keyId }")
-    return text(signature.opt(KEY_ID), rules.keyId) ?: fail("signature has no keyId")
-  }
 
   private fun entry(value: Any?): ToolIndexEntry? {
     val fields = value as? JSONObject ?: return null
@@ -137,8 +131,6 @@ internal class ToolIndexVerifier(
     const val VERSION_NAME = "versionName"
     const val TOOLS = "tools"
     const val SIGNATURE = "signature"
-    const val ALG = "alg"
-    const val KEY_ID = "keyId"
     const val ID = "id"
     const val VERSION = "version"
     const val NAME = "name"

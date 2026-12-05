@@ -103,6 +103,7 @@ describe('removing a downloaded tool', () => {
       storedSwitch: (toolId) =>
         tools.getState().off.includes(toolId) ? false : undefined,
       builtBeforeTracking: [],
+      freshInstall: false,
       data: { drone: { bytes: 40, items: 3 } },
     });
     expect(absent).toEqual([]);

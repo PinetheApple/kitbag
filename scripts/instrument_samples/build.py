@@ -27,6 +27,10 @@ MEASURE_SECONDS = 1.0
 HOP_SECONDS = 0.5
 MEASURE_STARTS = (0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0)
 HARMONICS = (1, 2, 3, 4)
+FUNDAMENTAL = (1,)
+# High piano partials run sharp of whole multiples, so a harmonic median reads
+# the fundamental several cents sharp there.
+PIANO_FUNDAMENTAL_FROM_MIDI = 72
 SCAN_CENTS = 60
 SCAN_STEPS = 31
 CENTS_PER_OCTAVE = 1200
@@ -52,6 +56,7 @@ INSTRUMENTS = {
         "sfz": "UprightPianoKW-small-SFZ+FLAC-20190703/UprightPianoKW-small-20190703.sfz",
         "step": 3,
         "seconds": 3.0,
+        "fundamental_from": PIANO_FUNDAMENTAL_FROM_MIDI,
     },
     "guitar": {
         "set": "FreePats Spanish Classical Guitar (nylon), 2019-06-18",
@@ -119,14 +124,14 @@ def unrolled(x, loop_start, loop_end, seconds):
     return np.array(out[:frames])
 
 
-def measure_cents(x, root):
+def measure_cents(x, root, harmonics):
     hz = nominal_hz(root)
-    estimates = [harmonic_hz(x, k * hz) / k for k in HARMONICS]
+    estimates = [harmonic_hz(x, k * hz) / k for k in harmonics]
     return CENTS_PER_OCTAVE * np.log2(np.median(estimates) / hz)
 
 
-def settled_cents(played, root):
-    starts = [measure_cents(played[int(s * RATE):], root) for s in MEASURE_STARTS]
+def settled_cents(played, root, harmonics):
+    starts = [measure_cents(played[int(s * RATE):], root, harmonics) for s in MEASURE_STARTS]
     return float(np.median(starts))
 
 
@@ -159,27 +164,26 @@ def level(x, loop_start, loop_end, sustained):
     return float(np.sqrt(np.mean(window ** 2)))
 
 
-def sampled_zone(root, source, seconds):
+def measured_harmonics(spec, root):
+    return FUNDAMENTAL if "fundamental_from" in spec and root >= spec["fundamental_from"] else HARMONICS
+
+
+def sampled_zone(root, source, spec):
     x = decode(source)
     start = onset(x)
-    x = x[start:start + int(seconds * RATE)]
+    x = x[start:start + int(spec["seconds"] * RATE)]
     loop_start, loop_end, x = loops.tail_loop(x, RATE)
-    return measured(root, x, loop_start, loop_end, sustained=False)
-
-
-def zone_cents(root, x, loop_start, loop_end, sustained):
-    if sustained:
-        return pitch.mean_cents(x[loop_start:loop_end], nominal_hz(root), RATE)
     played = unrolled(x, loop_start, loop_end, max(MEASURE_STARTS) + MEASURE_SECONDS + HOP_SECONDS)
-    return settled_cents(played, root)
+    cents = settled_cents(played, root, measured_harmonics(spec, root))
+    return measured(root, x, loop_start, loop_end, cents, sustained=False)
 
 
-def measured(root, x, loop_start, loop_end, sustained):
+def measured(root, x, loop_start, loop_end, cents, sustained):
     rms = level(x, loop_start, loop_end, sustained)
     limited = loops.limit_crest(x, rms, CREST_LIMIT, RATE)
     return {
         "root": root, "x": limited, "loop_start": loop_start, "loop_end": loop_end,
-        "cents": round(zone_cents(root, x, loop_start, loop_end, sustained), 3), "level": rms,
+        "cents": round(cents, 3), "level": rms,
         "crest": float(np.max(np.abs(limited))) / rms,
     }
 
@@ -204,7 +208,7 @@ def build_sfz(name, spec, work):
     roots = pick_roots(list(regions), spec["step"])
     zones = []
     for root in roots:
-        zone = sampled_zone(root, regions[root], spec["seconds"])
+        zone = sampled_zone(root, regions[root], spec)
         zone["source"] = str(regions[root].relative_to(work / name))
         zones.append(zone)
     return zones
@@ -223,7 +227,8 @@ def sustained_zone(root, path):
         sys.exit(f"{path.name}: best loop seam correlates {seam:.3f}, below {MIN_SEAM}")
     if pitch.octave_above(x[loop_start:loop_end], nominal_hz(root), RATE):
         sys.exit(f"{path.name}: sounds an octave above MIDI {root}")
-    zone = measured(root, x, loop_start, loop_end, sustained=True)
+    cents = pitch.mean_cents(x[loop_start:loop_end], nominal_hz(root), RATE)
+    zone = measured(root, x, loop_start, loop_end, cents, sustained=True)
     if abs(zone["cents"]) > MAX_ZONE_CENTS:
         sys.exit(f"{path.name}: {zone['cents']} cents from MIDI {root}; wrong root?")
     zone["seam_correlation"] = round(seam, 4)

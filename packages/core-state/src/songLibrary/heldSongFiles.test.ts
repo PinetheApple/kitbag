@@ -1,3 +1,5 @@
+import { createPlayQueueRepository } from '@kitbag/core-db/src/play-queue-repository';
+import { createSongPresetRepository } from '@kitbag/core-db/src/song-preset-repository';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -6,6 +8,7 @@ import {
   importOne,
   JOB_ID,
   setup,
+  SONG_PATH,
 } from './store.test-helper.ts';
 import { createSongLibraryStore } from './store.ts';
 
@@ -42,7 +45,9 @@ async function replaceRestores(env: Env) {
   const deleted = env.store.getState().deletedSong;
   if (deleted === null) throw new Error('no Undo offered');
   const { uuid, filePath, id } = deleted.song.row;
-  expect(await addSong(env, uuid, filePath)).not.toBe(id);
+  const back = await addSong(env, uuid, filePath);
+  expect(back).not.toBe(id);
+  return back;
 }
 
 describe('files of a deleted song', () => {
@@ -100,7 +105,7 @@ describe('files of a deleted song', () => {
     let undoing = Promise.resolve();
     vi.spyOn(env.records, 'restoreSong').mockImplementation(async (song) => {
       await read;
-      await restore(song);
+      return restore(song);
     });
     vi.spyOn(env.records, 'listHeldSongFiles').mockImplementation(async () => {
       const held = await listHeld();
@@ -182,6 +187,77 @@ describe('files of a deleted song', () => {
     await env.store.getState().undoDeleteSong();
     expect(env.files.deleteSongFolder).not.toHaveBeenCalled();
     expect(env.files.deleteLibraryFile).not.toHaveBeenCalled();
+  });
+
+  it('come back as one row when Undo is tapped after a Replace restored them', async () => {
+    const env = setup();
+    const row = await importOne(env.store);
+    await env.store.getState().deleteRowWithUndo(row);
+    await replaceRestores(env);
+    await env.store.getState().undoDeleteSong();
+    const paths = (await env.records.listSongFiles()).map((s) => s.filePath);
+    expect(paths).toEqual([SONG_PATH]);
+    expect(env.store.getState().rows).toHaveLength(1);
+    expect(env.files.deleteSongFolder).not.toHaveBeenCalled();
+    expect(env.files.deleteLibraryFile).not.toHaveBeenCalled();
+    expect(await env.records.listHeldSongFiles()).toEqual([]);
+  });
+
+  it('get their presets and queue place back when Undo is tapped after a Replace restored them', async () => {
+    const env = setup();
+    const row = await importOne(env.store);
+    const presets = createSongPresetRepository(env.handle);
+    const queue = createPlayQueueRepository(env.handle);
+    const preset = await presets.saveForLibrarySong(row.id, {
+      name: row.title,
+      bpm: 120,
+      beatsPerBar: 4,
+      subdivision: 1,
+      accents: new Uint8Array([2, 1, 1, 1]),
+      polyEnabled: false,
+      polyBeats: 0,
+      sound: 0,
+    });
+    await queue.add({ kind: 'song', id: row.id });
+    await env.store.getState().deleteRowWithUndo(row);
+    const back = await replaceRestores(env);
+    await env.store.getState().undoDeleteSong();
+    expect((await presets.get(preset.id))?.librarySongId).toBe(back);
+    expect((await queue.list()).map(({ songId }) => songId)).toEqual([back]);
+  });
+
+  it('stay on disk when a delete without Undo removes a row sharing them', async () => {
+    const env = setup();
+    const row = await importOne(env.store);
+    await addSong(env, 'f1', SONG_PATH);
+    await env.store.getState().deleteRow(row);
+    expect(env.files.deleteSongFolder).not.toHaveBeenCalled();
+    expect(env.files.deleteLibraryFile).not.toHaveBeenCalled();
+    expect(await env.records.listHeldSongFiles()).toEqual([]);
+  });
+
+  it('come back with their row when Undo is tapped while another song shares them', async () => {
+    const env = setup();
+    const row = await importOne(env.store);
+    await addSong(env, 'other', SONG_PATH);
+    await env.store.getState().deleteRowWithUndo(row);
+    await env.store.getState().undoDeleteSong();
+    expect(await env.records.listSongFiles()).toHaveLength(2);
+    expect(env.store.getState().rows).toContainEqual(row);
+    expect(await env.records.listHeldSongFiles()).toEqual([]);
+  });
+
+  it('stay on disk, and stay held, when the Library cannot be read on a delete without Undo', async () => {
+    const env = setup();
+    const row = await importOne(env.store);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(env.records, 'listSongFiles').mockRejectedValueOnce(
+      new Error('locked'),
+    );
+    await env.store.getState().deleteRow(row);
+    expect(env.files.deleteSongFolder).not.toHaveBeenCalled();
+    expect(env.files.deleteLibraryFile).not.toHaveBeenCalled();
+    expect(await env.records.listHeldSongFiles()).toHaveLength(1);
   });
 
   it('are forgotten once Undo is dismissed and the folder is gone', async () => {

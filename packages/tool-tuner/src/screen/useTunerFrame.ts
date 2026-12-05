@@ -7,9 +7,8 @@ import {
   type TuneGlyph,
 } from '@kitbag/core-design';
 import {
+  installedHostOrUndefined,
   KB_TUNER_NO_STRING,
-  KITBAG_HOST_OBJECT_KEY,
-  type KitbagHostObject,
 } from '@kitbag/core-native';
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import {
@@ -45,11 +44,6 @@ import {
   tuneDirection,
   tunerCaption,
 } from '../logic/readout.ts';
-
-type HostGlobal = Record<
-  typeof KITBAG_HOST_OBJECT_KEY,
-  KitbagHostObject | undefined
->;
 
 /** Shown in place of a note until the first one is heard. */
 export const NO_NOTE_TEXT = '—';
@@ -128,9 +122,7 @@ export function useTunerFrame({
   const onFrame = useCallback(
     (info: FrameInfo) => {
       'worklet';
-      const host = (globalThis as unknown as HostGlobal)[
-        KITBAG_HOST_OBJECT_KEY
-      ];
+      const host = installedHostOrUndefined();
       if (host === undefined) return;
 
       if (host.tuner_measurement_id !== lastId.value) {
@@ -227,8 +219,9 @@ export function useTunerFrame({
   // Runs before `listening` turns the poll on, because entry starts the mic
   // asynchronously; a new tuning or mode while listening resets in place.
   useLayoutEffect(() => {
-    const host = (globalThis as unknown as HostGlobal)[KITBAG_HOST_OBJECT_KEY];
-    const id = host?.tuner_measurement_id ?? Number.NEGATIVE_INFINITY;
+    const id =
+      installedHostOrUndefined()?.tuner_measurement_id ??
+      Number.NEGATIVE_INFINITY;
     resetIdOnJs.current = id;
     resetId.value = id;
     armed.value = false;

@@ -50,3 +50,4 @@ loop.log
 .env
 
 packages/app-shell/android/app/src/github/assets/tools-index.json*
+packages/app-shell/android/app/src/github/assets/*.kbt

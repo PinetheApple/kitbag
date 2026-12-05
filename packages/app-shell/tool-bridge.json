@@ -1,0 +1,20 @@
+{
+  "windowDays": 180,
+  "conversions": [
+    {
+      "toolId": "tuner"
+    },
+    {
+      "toolId": "library"
+    },
+    {
+      "toolId": "stems"
+    },
+    {
+      "toolId": "sync"
+    },
+    {
+      "toolId": "practiceHistory"
+    }
+  ]
+}
