@@ -1,0 +1,1 @@
+• Undoing a song delete after a backup restore brought the song back no longer adds a second copy of it to the Library.
