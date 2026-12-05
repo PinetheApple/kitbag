@@ -43,6 +43,7 @@ vi.mock('../useOneLineFit.tsx', async () => {
 });
 
 vi.mock('./IconGlyph.tsx', () => ({ InlineIcon: () => null }));
+vi.mock('./LinearProgress.tsx', () => ({ LinearProgress: () => null }));
 
 const { ToolGrid } = await import('./ToolTile.tsx');
 

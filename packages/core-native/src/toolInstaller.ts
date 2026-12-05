@@ -75,6 +75,24 @@ export async function checkToolStatus(): Promise<ToolStatusReport> {
   };
 }
 
+function rejectionCode(error: unknown): KB_TOOL_REJECTION | undefined {
+  const code: unknown = Reflect.get(Object(error), 'code');
+  return typeof code === 'string' ? oneOf(KB_TOOL_REJECTION, code) : undefined;
+}
+
+export async function installBundledTool(
+  toolId: string,
+): Promise<KB_TOOL_REJECTION | null> {
+  try {
+    await getKitbagTools().installBundledTool(toolId);
+    return null;
+  } catch (error) {
+    const code = rejectionCode(error);
+    if (code === undefined) throw error;
+    return code;
+  }
+}
+
 export function nativeToolInstaller(): NativeToolInstaller {
   const tools = getKitbagTools();
   return {

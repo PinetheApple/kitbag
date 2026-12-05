@@ -452,6 +452,7 @@ export const KB_TOOL_REJECTION = {
   index: 'E_TOOL_INDEX',
   otherRelease: 'E_TOOL_OTHER_RELEASE',
   notInIndex: 'E_TOOL_NOT_IN_INDEX',
+  notBundled: 'E_TOOL_NOT_BUNDLED',
   notAsIndexed: 'E_TOOL_NOT_AS_INDEXED',
   downloadsOff: 'E_TOOL_DOWNLOADS_OFF',
   rollback: 'E_TOOL_ROLLBACK',

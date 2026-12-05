@@ -178,3 +178,20 @@ describe('first-launch switches by build', () => {
     expect(off).toContain(TOOL_ID.drone);
   });
 });
+
+describe('the fresh-install fact', () => {
+  it('holds from the first launch of a fresh install onward', () => {
+    const { stored } = memory();
+    expect(toolsPersistence(stored, ROSTER, FRESH).freshInstall?.()).toBe(true);
+    expect(toolsPersistence(stored, ROSTER, EXISTING).freshInstall?.()).toBe(
+      true,
+    );
+  });
+
+  it('does not hold for an install that ran before it was recorded', () => {
+    const { stored } = memory();
+    expect(toolsPersistence(stored, ROSTER, EXISTING).freshInstall?.()).toBe(
+      false,
+    );
+  });
+});

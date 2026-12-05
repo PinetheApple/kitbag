@@ -321,10 +321,32 @@ export {
   type AbsentTool,
   type ToolUseHistory,
 } from './tools/absent.ts';
+export {
+  configureToolBridge,
+  createToolBridgeStore,
+  getToolBridgeStore,
+  NO_BRIDGE_CARDS,
+  type BridgeCards,
+  type BridgeLaunch,
+  type BridgeOutcome,
+  type ToolBridgePersistence,
+  type ToolBridgeRuntime,
+  type ToolBridgeStore,
+} from './tools/bridge.ts';
+export { useToolBridge } from './tools/useToolBridge.ts';
 export { followDownloadedSwitches } from './tools/downloadedSwitches.ts';
 export { newToolsOff, type ToolsHistory } from './tools/newTools.ts';
 export { useToolCatalogue } from './tools/useToolCatalogue.ts';
 export { useToolInstall } from './tools/useToolInstall.ts';
+export {
+  createInstallQueueStore,
+  getInstallQueueStore,
+  type InstallQueueRuntime,
+  type InstallFailed,
+  type InstallQueueStore,
+  type QueuedInstalls,
+} from './tools/installQueue.ts';
+export { useInstallQueue } from './tools/useInstallQueue.ts';
 export {
   configureToolUpdateCheck,
   createToolUpdateCheckStore,

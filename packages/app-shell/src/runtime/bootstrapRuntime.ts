@@ -31,17 +31,10 @@
 import {
   getKitbagCommands,
   getKitbagHostObject,
-  KITBAG_HOST_OBJECT_KEY,
-  type KitbagHostObject,
+  publishHost,
 } from '@kitbag/core-native';
 import { useEffect } from 'react';
 import { runOnUISync } from 'react-native-worklets';
-
-// Keyed off the single owned host key (§13.7) — never a retyped literal.
-type HostGlobal = Record<
-  typeof KITBAG_HOST_OBJECT_KEY,
-  KitbagHostObject | undefined
->;
 
 let installed = false;
 
@@ -67,7 +60,7 @@ export function bootstrapKitbagRuntime(): void {
   const host = getKitbagHostObject(); // the JS-runtime instance from step (1)
   runOnUISync(() => {
     'worklet';
-    (globalThis as unknown as HostGlobal)[KITBAG_HOST_OBJECT_KEY] = host;
+    publishHost(host);
   });
 
   installed = true;

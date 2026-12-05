@@ -145,6 +145,7 @@ jobs:
             echo "ARTIFACT_DIR=${RUNNER_TEMP}/release"
             echo "NOTES_FILE=${RUNNER_TEMP}/notes.md"
             echo "TOOLS_ASSETS_DIR=${RUNNER_TEMP}/tools-assets"
+            echo "TOOLS_DAY=$(date -u +%F)"
           } >> "$GITHUB_ENV"
       - name: Install git-cliff (pinned, checksum-verified)
         run: |
@@ -212,7 +213,7 @@ jobs:
           name: tools-assets
           path: ${{ env.TOOLS_ASSETS_DIR }}
       - name: Tools — embed the signed index in the github APK's assets
-        run: scripts/release-tools.sh --embed "$TOOLS_ASSETS_DIR"
+        run: scripts/release-tools.sh --embed --today "$TOOLS_DAY" "$TOOLS_ASSETS_DIR"
       - name: Keystore — decode to the runner's temp dir
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -234,7 +235,7 @@ jobs:
         if: always()
         run: rm -f "$KEYSTORE_FILE"
       - name: github APK — embeds the staged tool index and its signature byte for byte
-        run: scripts/check-apk-tools-index.sh "$APK" "$TOOLS_ASSETS_DIR"
+        run: scripts/check-apk-tools-index.sh --today "$TOOLS_DAY" "$APK" "$TOOLS_ASSETS_DIR"
       - name: fdroid APK — no tool download code; checked, never published
         run: scripts/check-fdroid-apk.sh --mapping "$FDROID_MAPPING" "$FDROID_APK"
       - name: Gate — pinned certificate, versionName, versionCode; stage the APK + sha256

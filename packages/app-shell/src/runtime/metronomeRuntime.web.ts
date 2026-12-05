@@ -1,5 +1,4 @@
 import {
-  KITBAG_HOST_OBJECT_KEY,
   KB_POLY_PHASE_NONE,
   KB_RAMP_STATE,
   KB_RESULT,
@@ -8,6 +7,7 @@ import {
   KB_TUNER_NO_STRING,
   KB_TUNING_STATUS,
   KB_WRONG_STRING,
+  publishHost,
   type KitbagHostObject,
 } from '@kitbag/core-native';
 import {
@@ -113,8 +113,7 @@ const presentationHost: KitbagHostObject = Object.freeze({
   tuner_no_sound_issue: 0,
 });
 
-(globalThis as Record<string, unknown>)[KITBAG_HOST_OBJECT_KEY] =
-  presentationHost;
+publishHost(presentationHost);
 
 configureMetronomeRuntime({
   commands: webCommands,

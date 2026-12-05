@@ -11,6 +11,9 @@ const NO_DOWNLOADS = 'this build has no tool downloads';
 export const checkToolStatus: typeof Native.checkToolStatus = () =>
   Promise.reject(new Error(NO_DOWNLOADS));
 
+export const installBundledTool: typeof Native.installBundledTool = () =>
+  Promise.reject(new Error(NO_DOWNLOADS));
+
 export const nativeToolInstaller: typeof Native.nativeToolInstaller = () => {
   throw new Error(NO_DOWNLOADS);
 };

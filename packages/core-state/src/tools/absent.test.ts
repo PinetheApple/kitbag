@@ -10,10 +10,12 @@ const KEPT = { bytes: 40, items: 3 };
 function history(
   stored: Readonly<Record<string, boolean>>,
   data: ToolUseHistory['data'] = {},
+  freshInstall = false,
 ): ToolUseHistory {
   return {
     storedSwitch: (toolId) => stored[toolId],
     builtBeforeTracking: [TRACKED],
+    freshInstall,
     data,
   };
 }
@@ -34,6 +36,11 @@ describe('hadTool', () => {
     ['missing with its data kept', UNTRACKED, {}, { [UNTRACKED]: KEPT }, true],
   ] as const)('%s', (_, toolId, stored, data, had) => {
     expect(hadTool(toolId, history(stored, data))).toBe(had);
+  });
+
+  it('does not count a tool built before tracking on a fresh install', () => {
+    expect(hadTool(TRACKED, history({}, {}, true))).toBe(false);
+    expect(hadTool(TRACKED, history({}, { [TRACKED]: KEPT }, true))).toBe(true);
   });
 });
 
@@ -61,6 +68,13 @@ describe('absentTools', () => {
       BUILT,
       history({ [TRACKED]: true, drone: false }, { drone: KEPT }),
     );
+    expect(found).toEqual([]);
+  });
+
+  it('leaves out a tool still being bridged', () => {
+    const found = absentTools(listed, BUILT, history({ [UNTRACKED]: true }), [
+      UNTRACKED,
+    ]);
     expect(found).toEqual([]);
   });
 

@@ -5,6 +5,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -21,6 +22,9 @@ constexpr double kStepMargin = 1.5;
 constexpr double kTau = 6.283185307179586;
 constexpr double kCentsPerOctave = 1200.0;
 constexpr double kConcertA4Hz = 440.0;
+constexpr int32_t kPianoFundamentalFromMidi = 72;
+constexpr double kMeasureStarts[] =
+    {0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0};
 
 struct Steady {
   double step;
@@ -37,6 +41,10 @@ size_t Frames(double seconds);
 
 double ExpectedHz(double a4_hz, int32_t midi, double ratio, double cents);
 double MeasureHz(const std::vector<float>& mono, double expected_hz);
+double MedianOverStarts(
+    const std::vector<float>& mono,
+    const std::function<double(const std::vector<float>&)>& measure
+);
 double CentsBetween(double hz, double reference_hz);
 void CheckPitch(
     const std::vector<float>& mono,
@@ -97,6 +105,7 @@ void RunInstrumentTests();
 void RunPadTests();
 void RunSamplePitchTests();
 void RunZoneTests();
+void RunPianoTests();
 void RunSampleSoundTests();
 void RunSampleExactTests();
 void RunSampleRejectTests();
