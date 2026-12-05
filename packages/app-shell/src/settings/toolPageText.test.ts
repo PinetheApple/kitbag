@@ -24,6 +24,7 @@ import {
   removeBody,
   unavailableHint,
   keptBody,
+  keptSongsBody,
   needsInstallingTitle,
 } from './toolPageText.ts';
 
@@ -253,6 +254,18 @@ describe('the page of a tool the user had', () => {
     );
     expect(keptBody('Ear trainer', 1)).toBe(
       'Your 1 item is kept. Install Ear trainer to open it again.',
+    );
+  });
+
+  it('counts kept songs and says their setlist places stay', () => {
+    expect(keptSongsBody('Stem songs', 'stems', 6)).toBe(
+      'Your 6 stem songs and their setlist places are kept. Install Stem songs to open them again.',
+    );
+    expect(keptSongsBody('Songs', 'song', 34)).toBe(
+      'Your 34 songs, their beat grids and setlist places are kept. Install Songs to open them again.',
+    );
+    expect(keptSongsBody('Stem songs', 'stems', 1)).toBe(
+      'Your 1 stem song and its setlist places are kept. Install Stem songs to open it again.',
     );
   });
 });

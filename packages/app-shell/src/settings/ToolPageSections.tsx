@@ -357,7 +357,7 @@ export function PageBody({
         />
       )}
       {model.card === null && kept !== null ? (
-        <KeptCard name={toolName(tool)} data={kept} />
+        <KeptCard toolId={tool.toolId} name={toolName(tool)} data={kept} />
       ) : null}
       <Hero
         tool={tool}

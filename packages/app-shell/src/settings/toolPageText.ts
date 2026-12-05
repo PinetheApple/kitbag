@@ -1,5 +1,6 @@
 import {
   countLabel,
+  SONG_KIND_NOUNS,
   type FeedbackTone,
   type IconName,
   REMOVE_LABEL,
@@ -8,6 +9,7 @@ import { KB_TOOL_INSTALL_STAGE } from '@kitbag/core-native';
 import {
   INSTALL_FAILURE,
   listedNames,
+  type PlayerKind,
   type ToolDataUsage,
   type ToolJob,
 } from '@kitbag/core-state';
@@ -94,6 +96,27 @@ export function needsInstallingTitle(name: string): string {
 export function keptBody(name: string, items: number): string {
   const one = items === 1;
   return `Your ${itemCount(items)} ${one ? 'is' : 'are'} kept. Install ${name} to open ${one ? 'it' : 'them'} again.`;
+}
+
+const KEPT_WITH_SONGS: Readonly<
+  Record<PlayerKind, readonly [one: string, many: string]>
+> = {
+  song: [
+    ', its beat grid and setlist places',
+    ', their beat grids and setlist places',
+  ],
+  stems: [' and its setlist places', ' and their setlist places'],
+};
+
+export function keptSongsBody(
+  name: string,
+  kind: PlayerKind,
+  songs: number,
+): string {
+  const one = songs === 1;
+  const [song, many] = SONG_KIND_NOUNS[kind];
+  const [withOne, withMany] = KEPT_WITH_SONGS[kind];
+  return `Your ${countLabel(songs, song, many)}${one ? withOne : withMany} are kept. Install ${name} to open ${one ? 'it' : 'them'} again.`;
 }
 
 export function dataValue(data: ToolDataUsage): string {
