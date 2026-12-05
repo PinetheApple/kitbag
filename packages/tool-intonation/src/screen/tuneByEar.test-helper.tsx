@@ -267,6 +267,7 @@ export function fakeHost(
     data: {} as ToolHost['data'],
     listening: {} as ToolHost['listening'],
     metronome: {} as ToolHost['metronome'],
+    practice: {} as ToolHost['practice'],
     tone,
     tuner,
     a4: {

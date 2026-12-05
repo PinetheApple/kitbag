@@ -356,12 +356,105 @@ export interface ToolOutputRoute {
   readonly useOnSpeaker: () => boolean;
 }
 
+export type PracticeGrouping = 'day' | 'week' | 'month';
+export type PracticeSwipeDirection = 'left' | 'right';
+
+export interface PracticeListing {
+  readonly uuid: string;
+  readonly startedAt: Date;
+  readonly durationSeconds: number;
+  readonly avgBpm: number;
+  readonly setlistId: number | null;
+  readonly setlistName: string | null;
+  readonly songUuids: readonly string[];
+}
+
+export interface PracticeTotals {
+  readonly sessions: number;
+  readonly totalSeconds: number;
+  readonly avgBpm: number | null;
+}
+
+export interface PracticeHistory {
+  readonly ready: boolean;
+  readonly failed: boolean;
+  readonly sessions: readonly PracticeListing[];
+  readonly stats: PracticeTotals | null;
+  readonly deleted: { readonly session: PracticeListing } | null;
+  readonly refresh: () => Promise<void>;
+  readonly remove: (uuid: string) => Promise<void>;
+  readonly undo: () => Promise<void>;
+  readonly dismissDeleted: () => void;
+}
+
+export interface PracticePrefs {
+  readonly grouping: PracticeGrouping;
+  readonly swipeDirection: PracticeSwipeDirection;
+  readonly setGrouping: (grouping: PracticeGrouping) => void;
+  readonly setSwipeDirection: (direction: PracticeSwipeDirection) => void;
+}
+
+export interface PracticeGroup {
+  readonly start: Date;
+  readonly sessions: readonly PracticeListing[];
+  readonly totalSeconds: number;
+}
+
+export interface PracticeGraphBar {
+  readonly start: Date;
+  readonly seconds: number;
+  readonly current: boolean;
+}
+
+export interface PracticeNames {
+  readonly song: (uuid: string) => string | undefined;
+  readonly setlist: (setlistId: number) => string | undefined;
+}
+
+export interface ClockParts {
+  readonly hours: number;
+  readonly minutes: number;
+  readonly seconds: number;
+}
+
+export interface ToolClock {
+  readonly parts: (totalSeconds: number) => ClockParts;
+  readonly time: (at: Date) => string;
+  readonly format: (totalSeconds: number) => string;
+  readonly pad: (value: number) => string;
+  readonly secondsPerMinute: number;
+}
+
+export interface ToolPractice {
+  readonly useHistory: <T>(selector: (history: PracticeHistory) => T) => T;
+  readonly usePrefs: <T>(selector: (prefs: PracticePrefs) => T) => T;
+  readonly useNames: () => PracticeNames;
+  readonly grouping: Readonly<Record<PracticeGrouping, PracticeGrouping>>;
+  readonly groupings: readonly PracticeGrouping[];
+  readonly swipeDirection: Readonly<
+    Record<PracticeSwipeDirection, PracticeSwipeDirection>
+  >;
+  readonly groupSessions: (
+    sessions: readonly PracticeListing[],
+    grouping: PracticeGrouping,
+  ) => readonly PracticeGroup[];
+  readonly historyGraph: (
+    sessions: readonly PracticeListing[],
+    grouping: PracticeGrouping,
+    now: Date,
+  ) => readonly PracticeGraphBar[];
+  readonly periodStart: (at: Date, grouping: PracticeGrouping) => Date;
+  readonly longestBar: (bars: readonly PracticeGraphBar[]) => number;
+  readonly clock: ToolClock;
+}
+
 export interface ToolHost<Listening = ToolListening> {
   readonly engine: ToolEngine;
   readonly store: ToolStoreFactory;
   readonly data: ToolData;
   readonly listening: Listening;
   readonly metronome: ToolMetronome;
+  readonly practice: ToolPractice;
   readonly tone: ToolTone;
   readonly tuner: ToolTuner;
   readonly a4: ToolA4;

@@ -8,6 +8,7 @@ import {
 import type { ToolHost } from '@kitbag/core-plugin-api';
 
 import { a4 } from './a4.ts';
+import { practice } from './practice.ts';
 import { tone } from './tone.ts';
 import { tuner } from './tuner.ts';
 
@@ -28,6 +29,7 @@ export const toolHost: Omit<
       currentBpm: readCurrentBpm,
     },
   },
+  practice,
   tone,
   tuner,
   a4,
