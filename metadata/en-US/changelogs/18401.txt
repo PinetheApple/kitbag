@@ -1,0 +1,1 @@
+• Fixed a rare crash when the audio output switched (for example to or from Bluetooth) while a song or tempo was changing.
