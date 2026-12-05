@@ -12,7 +12,7 @@ import { create, type ReactTestRenderer } from 'react-test-renderer';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { historyPrefsPreference } from '../runtime/historyPrefsPreference.ts';
-import { practice } from './practice.ts';
+import { practiceOf } from './practice.ts';
 
 (
   globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }
@@ -83,6 +83,12 @@ const preferences: Preferences = {
 
 configurePracticeHistory(() => repo);
 configureHistoryPrefsPersistence(historyPrefsPreference(() => preferences));
+
+const practice = practiceOf({
+  countInLabel: String,
+  polyRatioLabel: () => '',
+  useCustomSoundViews: () => [],
+});
 
 let renderer: ReactTestRenderer | undefined;
 
