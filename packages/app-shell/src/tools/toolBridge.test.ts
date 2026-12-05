@@ -7,6 +7,7 @@ import { TOOL_ID } from '../home/toolRoutes.ts';
 import {
   bridgedTools,
   parseToolBridge,
+  unrecordedConversions,
   type ToolBridge,
 } from './toolBridge.ts';
 
@@ -77,6 +78,36 @@ describe('bridgedTools', () => {
   });
 });
 
+describe('unrecordedConversions', () => {
+  it('names a released tool whose conversion has no ship day or one after today', () => {
+    const released = new Set(['tuner', 'library', 'chords']);
+
+    expect(
+      unrecordedConversions(PART_SHIPPED, on(FIRST_SHIP), released),
+    ).toEqual(['library']);
+    expect(
+      unrecordedConversions(PART_SHIPPED, on('2027-01-09'), released),
+    ).toEqual(['tuner', 'library']);
+  });
+
+  it('names nothing when every released conversion has shipped, window open or closed', () => {
+    const released = new Set(['tuner', 'library']);
+
+    expect(unrecordedConversions(ALL_SHIPPED, on(LAST_SHIP), released)).toEqual(
+      [],
+    );
+    expect(
+      unrecordedConversions(ALL_SHIPPED, on(FIRST_DAY_CLOSED), released),
+    ).toEqual([]);
+  });
+
+  it('ignores conversions still compiled in', () => {
+    expect(
+      unrecordedConversions(PART_SHIPPED, on(FIRST_SHIP), new Set(['tuner'])),
+    ).toEqual([]);
+  });
+});
+
 describe('parseToolBridge', () => {
   it('reads a well-formed bridge', () => {
     expect(parseToolBridge(ALL_SHIPPED)).toEqual(ALL_SHIPPED);
@@ -115,7 +146,7 @@ describe('tool-bridge.json', () => {
     ),
   );
 
-  it('lists only compiled-in tools by their ids', () => {
+  it('names only ids in TOOL_ID', () => {
     const ids: readonly string[] = Object.values(TOOL_ID);
     for (const { toolId } of shipped.conversions) expect(ids).toContain(toolId);
   });

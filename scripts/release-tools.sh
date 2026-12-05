@@ -22,6 +22,7 @@ readonly GITHUB_ASSETS="$APP_SHELL/android/app/src/github/assets"
 readonly BRIDGE="$APP_SHELL/tool-bridge.json"
 readonly SIG_SUFFIX=.sig
 source "$SCRIPTS/lib/tool-signing-key.sh"
+source "$SCRIPTS/lib/bridged-assets.sh"
 
 usage() {
   cat <<USAGE
@@ -57,7 +58,8 @@ exit ${EXIT_BUILD_FAILED}  a tool did not build, or the tool packages could not 
 exit ${EXIT_SIGN_FAILED}  signing failed
 exit ${EXIT_UNSIGNED_STATUS}  the status file has no signature
 exit ${EXIT_CANNOT_RUN}  cannot run: version.sh failed, or creating or copying into a directory failed
-exit ${EXIT_BRIDGE}  --embed: the bridge file is malformed, or bridges a tool the staged index does not list
+exit ${EXIT_BRIDGE}  --embed: the bridge file is malformed, bridges a tool the staged index does not list,
+        or does not record as shipped a conversion the staged index lists
 USAGE
 }
 
@@ -78,30 +80,25 @@ keyless() {
   env -u TOOLS_SIGNING_KEY -u TOOLS_SIGNING_KEY_ID "$@"
 }
 
-bridged_assets() {
-  keyless node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON "$CLI" bridged --index "$1" \
-    ${today:+--today "$today"} "$bridge"
-}
-
 embed() {
-  local assets=$1 staged=$2 name listed
-  local -a bundles stale
+  local assets=$1 staged=$2 name
+  local -a stale
   [[ -d $assets ]] || fail "no such directory: $assets" "$EXIT_USAGE"
   for name in "$(rule index)" "$(rule indexSig)"; do
     [[ -f $staged/$name ]] || fail "no $name in $staged" "$EXIT_USAGE"
   done
-  listed=$(bridged_assets "$staged/$(rule index)") || fail "cannot tell which tools $bridge bridges" "$EXIT_BRIDGE"
-  mapfile -t bundles < <(printf '%s' "$listed" | sed '/^$/d')
-  for name in ${bundles[@]+"${bundles[@]}"}; do
+  read_bridged_assets "$staged/$(rule index)" "$bridge" "$today" ||
+    fail "cannot tell which tools $bridge bridges" "$EXIT_BRIDGE"
+  for name in ${BRIDGED_ASSETS[@]+"${BRIDGED_ASSETS[@]}"}; do
     [[ -f $staged/$name ]] || fail "no $name in $staged" "$EXIT_USAGE"
   done
   shopt -s nullglob
   stale=("$assets"/*"$(rule kbtExtension)")
   ((${#stale[@]} == 0)) || rm -f "${stale[@]}" || fail "cannot clear the old bundles in $assets" "$EXIT_CANNOT_RUN"
-  for name in "$(rule index)" "$(rule indexSig)" ${bundles[@]+"${bundles[@]}"}; do
+  for name in "$(rule index)" "$(rule indexSig)" ${BRIDGED_ASSETS[@]+"${BRIDGED_ASSETS[@]}"}; do
     cp "$staged/$name" "$assets/$name" || fail "cannot copy $name into $assets" "$EXIT_CANNOT_RUN"
   done
-  echo "release-tools: ok — embedded the signed index and ${#bundles[@]} bridged tool(s) in $assets"
+  echo "release-tools: ok — embedded the signed index and ${#BRIDGED_ASSETS[@]} bridged tool(s) in $assets"
   exit "$EXIT_OK"
 }
 

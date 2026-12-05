@@ -11,7 +11,7 @@ trap 'rm -rf "$SCRATCH"' EXIT
 
 readonly EXIT_OK=0
 readonly EXIT_MISMATCH=1
-readonly EXIT_CANNOT_CHECK=2
+readonly EXIT_BRIDGE=4
 readonly EXIT_USAGE=3
 
 rule() {
@@ -107,7 +107,7 @@ expect "fails an APK whose bridged bundle differs from the staged one" "$EXIT_MI
   bridged "$(apk other-bundle "$BRIDGED_INDEX" signature "$BRIDGED_ASSET=forged")"
 expect "fails an APK that carries a bundle the release does not bridge" "$EXIT_MISMATCH" "assets/tool-stale-0.1.0.kbt" \
   bridged "$(apk stale-bundle "$BRIDGED_INDEX" signature "$BRIDGED_ASSET=$BUNDLE" "tool-stale-0.1.0.kbt=stale")"
-expect "cannot check against a malformed tool-bridge.json" "$EXIT_CANNOT_CHECK" "conversions" \
+expect "fails against a malformed tool-bridge.json" "$EXIT_BRIDGE" "conversions" \
   "$SCRIPT" --bridge "$BROKEN_BRIDGE" "$(apk broken-bridge "$BRIDGED_INDEX" signature)" "$BRIDGE_STAGED"
 
 echo

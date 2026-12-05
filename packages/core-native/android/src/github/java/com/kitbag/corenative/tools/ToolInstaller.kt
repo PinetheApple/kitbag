@@ -55,8 +55,6 @@ internal class ToolInstaller(
   private val commit: (File, File) -> Boolean = File::renameTo,
   private val disk: DiskSync = SystemDiskSync,
 ) {
-  private class NoSpace(val needed: Long, val free: Long) : Exception()
-
   private val source = ToolReleaseSource(rules)
   private val compatibility = ToolCompatibility(rules, hostVersionCode, hostRuntime)
   private val check = InstalledToolCheck(installed, rules, compatibility, trust)
@@ -85,6 +83,14 @@ internal class ToolInstaller(
     return try {
       installOrThrow(request, job, listener)
       ToolInstallEvent(id, ToolInstallStage.INSTALLED)
+    } catch (failure: ToolNoSpace) {
+      ToolInstallEvent(
+        toolId = id,
+        stage = ToolInstallStage.FAILED,
+        failure = ToolRejection.NO_SPACE,
+        neededBytes = failure.needed,
+        freeBytes = failure.free,
+      )
     } catch (failure: ToolRejected) {
       failed(id, failure.rejection, failure.message)
     } catch (stopped: ToolInstallStopped) {
@@ -95,14 +101,6 @@ internal class ToolInstaller(
       }
     } catch (failure: ToolDownloadFailed) {
       failed(id, failure.rejection, failure.message, failure.receivedBytes)
-    } catch (failure: NoSpace) {
-      ToolInstallEvent(
-        toolId = id,
-        stage = ToolInstallStage.FAILED,
-        failure = ToolRejection.NO_SPACE,
-        neededBytes = failure.needed,
-        freeBytes = failure.free,
-      )
     } catch (failure: IOException) {
       failed(id, ToolRejection.IO, failure.message)
     } catch (failure: Throwable) {
@@ -120,18 +118,14 @@ internal class ToolInstaller(
     val index = verifiedIndex()
     val entry = indexed(index, id)
     checkRollback(id, entry.version, request.allowOlder)
-    val free = space.freeBytes()
-    if (free < entry.size) throw NoSpace(entry.size, free)
-    val part = File(ensureDir(installed.stagingDir), UUID.randomUUID().toString() + PART_SUFFIX)
-    try {
+    requireSpace(entry)
+    staged { part ->
       download(source.kbtUrl(index.hostVersionName, entry.asset), entry, part, job, listener)
       listener.onEvent(ToolInstallEvent(id, ToolInstallStage.CHECKING, entry.size, entry.size))
       val tool = checked(part.readBytes(), entry)
       if (job.cancelled) throw ToolInstallStopped(entry.size)
       listener.onEvent(ToolInstallEvent(id, ToolInstallStage.INSTALLING, entry.size, entry.size))
       place(part, tool)
-    } finally {
-      part.delete()
     }
   }
 
@@ -140,16 +134,26 @@ internal class ToolInstaller(
     val entry = indexed(verifiedIndex(), id)
     checkRollback(id, entry.version, allowOlder = false)
     val kbt = bundled.read(entry.asset, entry.size) ?: reject(ToolRejection.NOT_BUNDLED, "this build carries no copy of $id")
-    val free = space.freeBytes()
-    if (free < entry.size) reject(ToolRejection.NO_SPACE, "$id needs ${entry.size} bytes, $free are free")
+    requireSpace(entry)
     val tool = checked(kbt, entry)
-    val part = File(ensureDir(installed.stagingDir), UUID.randomUUID().toString() + PART_SUFFIX)
-    try {
+    staged { part ->
       FileOutputStream(part).use { output ->
         output.write(kbt)
         disk.file(output)
       }
       place(part, tool)
+    }
+  }
+
+  private fun requireSpace(entry: ToolIndexEntry) {
+    val free = space.freeBytes()
+    if (free < entry.size) throw ToolNoSpace(entry.size, free)
+  }
+
+  private fun staged(work: (File) -> Unit) {
+    val part = File(ensureDir(installed.stagingDir), UUID.randomUUID().toString() + PART_SUFFIX)
+    try {
+      work(part)
     } finally {
       part.delete()
     }

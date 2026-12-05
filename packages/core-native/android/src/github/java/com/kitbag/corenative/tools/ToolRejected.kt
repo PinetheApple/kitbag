@@ -42,11 +42,14 @@ internal enum class ToolRejection {
   }
 }
 
-internal class ToolRejected(
+internal open class ToolRejected(
   val rejection: ToolRejection,
   message: String,
   cause: Throwable? = null,
 ) : Exception(message, cause)
+
+internal class ToolNoSpace(val needed: Long, val free: Long) :
+  ToolRejected(ToolRejection.NO_SPACE, "needs $needed bytes, $free are free")
 
 internal fun reject(rejection: ToolRejection, message: String, cause: Throwable? = null): Nothing =
   throw ToolRejected(rejection, message, cause)

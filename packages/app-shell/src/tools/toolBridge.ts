@@ -46,16 +46,40 @@ export function parseToolBridge(json: unknown): ToolBridge {
   return { windowDays: Number(windowDays), conversions: parsed };
 }
 
+function shippedBy(
+  { shippedOn }: ToolConversion,
+  day: number,
+): number | undefined {
+  if (shippedOn === undefined) return undefined;
+  const shipped = utcDay(shippedOn);
+  return shipped <= day ? shipped : undefined;
+}
+
 export function bridgedTools(bridge: ToolBridge, today: Date): string[] {
   const day = utcDay(today);
-  const shipped = bridge.conversions.flatMap(({ toolId, shippedOn }) =>
-    shippedOn !== undefined && utcDay(shippedOn) <= day
-      ? [{ toolId, day: utcDay(shippedOn) }]
-      : [],
-  );
-  const lastShipped = Math.max(...shipped.map((each) => each.day));
+  const shipped = bridge.conversions.flatMap((conversion) => {
+    const on = shippedBy(conversion, day);
+    return on === undefined ? [] : [{ toolId: conversion.toolId, on }];
+  });
+  if (shipped.length === 0) return [];
+  const lastShipped = Math.max(...shipped.map(({ on }) => on));
   const closed =
     shipped.length === bridge.conversions.length &&
     day - lastShipped >= bridge.windowDays;
   return closed ? [] : shipped.map(({ toolId }) => toolId);
+}
+
+export function unrecordedConversions(
+  bridge: ToolBridge,
+  today: Date,
+  indexed: ReadonlySet<string>,
+): string[] {
+  const day = utcDay(today);
+  return bridge.conversions
+    .filter(
+      (conversion) =>
+        indexed.has(conversion.toolId) &&
+        shippedBy(conversion, day) === undefined,
+    )
+    .map(({ toolId }) => toolId);
 }

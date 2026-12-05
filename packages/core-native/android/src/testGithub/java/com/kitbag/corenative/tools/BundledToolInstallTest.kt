@@ -152,25 +152,29 @@ class BundledToolInstallTest {
   }
 
   @Test
-  fun `not enough space installs nothing`() {
-    assertEquals(ToolRejection.NO_SPACE, refusal(bundling(v1, space = ToolSpace { v1.size - 1L })))
+  fun `not enough space reports what is needed and free and installs nothing`() {
+    val free = v1.size - 1L
+
+    val refused = rejectedWith { bundling(v1, space = ToolSpace { free }).installBundled(TestTool.ID) } as? ToolNoSpace
+
+    assertEquals(v1.size.toLong(), refused?.needed)
+    assertEquals(free, refused?.free)
     nothingInstalled()
   }
 
   @Test
-  fun `the asset source reads at most one byte past the cap, and an absent asset as none`() {
-    val bytes = ByteArray(BIG_ASSET_BYTES) { it.toByte() }
+  fun `the asset source reads a copy within its cap, refuses a larger one, and reads an absent asset as none`() {
+    val bytes = ByteArray(ASSET_BYTES) { it.toByte() }
     val source = AssetBundledToolSource { name ->
       if (name == TestIndex.asset()) ByteArrayInputStream(bytes) else throw FileNotFoundException(name)
     }
 
     assertArrayEquals(bytes, source.read(TestIndex.asset(), bytes.size.toLong()))
-    assertArrayEquals(bytes.copyOf(SMALL_CAP + 1), source.read(TestIndex.asset(), SMALL_CAP.toLong()))
+    assertEquals(ToolRejection.TOO_LARGE, rejectedWith { source.read(TestIndex.asset(), bytes.size - 1L) }?.rejection)
     assertNull(source.read("absent.kbt", bytes.size.toLong()))
   }
 
   private companion object {
-    const val BIG_ASSET_BYTES = 200_000
-    const val SMALL_CAP = 70_000
+    const val ASSET_BYTES = 200_000
   }
 }
