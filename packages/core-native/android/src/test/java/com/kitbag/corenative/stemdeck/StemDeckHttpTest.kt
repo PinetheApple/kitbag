@@ -31,8 +31,8 @@ class StemDeckHttpTest {
     resolve: (String) -> Array<InetAddress> = InetAddress::getAllByName,
   ) = StemDeckHttp(TlsContexts(NothingTrusted), allowsPlain, resolve)
 
-  private fun server(key: TestKey? = null, port: Int = 0, respond: (String, java.net.Socket) -> Unit) =
-    FakeStemDeckServer(key?.serverContext(), port, respond).also { servers += it }
+  private fun server(key: TestKey? = null, respond: (String, java.net.Socket) -> Unit) =
+    FakeStemDeckServer(key?.serverContext(), respond).also { servers += it }
 
   private fun healthServer(key: TestKey? = null) = server(key) { _, socket -> FakeStemDeckServer.reply(socket, 200, health) }
 
@@ -177,11 +177,10 @@ class StemDeckHttpTest {
   fun `a second connection through one cached pin still reports the changed certificate`() {
     val http = http()
     val pinned = { TrustPolicy.Pinned(TestKey.A.fingerprint) }
-    val first = healthServer(TestKey.A)
-    http.text(first.origin, StemDeckApi.HEALTH_PATH, pinned(), 1024)
-    first.close()
-    val second = server(TestKey.B, first.origin.port) { _, socket -> FakeStemDeckServer.reply(socket, 200, health) }
-    val changed = changedFailure { http.text(second.origin, StemDeckApi.HEALTH_PATH, pinned(), 1024) }
+    val server = healthServer(TestKey.A)
+    http.text(server.origin, StemDeckApi.HEALTH_PATH, pinned(), 1024)
+    server.present(TestKey.B.serverContext())
+    val changed = changedFailure { http.text(server.origin, StemDeckApi.HEALTH_PATH, pinned(), 1024) }
     assertEquals(TestKey.B.fingerprint, changed.presentedFingerprint)
   }
 
