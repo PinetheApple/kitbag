@@ -52,7 +52,8 @@ vi.mock('./UnsavedChanges.tsx', () => ({
 vi.mock('./useStepSong.ts', () => ({ useStepSong: () => vi.fn() }));
 
 const { MetronomeAppBar } = await import('./MetronomeAppBar.tsx');
-const { REPEAT, repeatStore } = await import('@kitbag/core-state');
+const { ENTRY_KIND, REPEAT, repeatStore, setAbsentPlayers } =
+  await import('@kitbag/core-state');
 
 function stepKeys() {
   let tree: ReactTestRenderer | undefined;
@@ -60,6 +61,15 @@ function stepKeys() {
     tree = create(createElement(MetronomeAppBar, { bottomInset: 0 }));
   });
   return tree?.root.findAll((node) => node.type === ('BarIconButton' as never));
+}
+
+function stepLabels(): Record<string, string> {
+  return Object.fromEntries(
+    (stepKeys() ?? []).map((key) => [
+      key.props.icon as string,
+      key.props.label as string,
+    ]),
+  );
 }
 
 function stepButtons(): Record<string, boolean> {
@@ -123,5 +133,32 @@ describe('the stage bar keys under Repeat all', () => {
     stage.entries = [entry(4, 'A'), entry(REMOVED_ITEM, 'B')];
     stage.index = 1;
     expect(stepButtons()).toEqual({ previous: false, next: false });
+  });
+});
+
+describe('the stage bar keys while Stem songs is not installed', () => {
+  const stem = (itemId: number) => ({
+    kind: ENTRY_KIND.stem,
+    item: { id: itemId },
+    stemSetId: itemId,
+  });
+
+  afterEach(() => {
+    setAbsentPlayers([]);
+  });
+
+  it('names the next song that can play, past the absent one', () => {
+    setAbsentPlayers([{ kind: 'stems', tool: 'Stem songs' }]);
+    stage.entries = [entry(REMOVED_ITEM, 'A'), stem(5), entry(4, 'C')];
+    stage.index = 0;
+    expect(stepLabels().next).toBe('Next song, C');
+    expect(stepButtons()).toEqual({ previous: true, next: false });
+  });
+
+  it('disables Next when only absent songs are left', () => {
+    setAbsentPlayers([{ kind: 'stems', tool: 'Stem songs' }]);
+    stage.entries = [stem(5), entry(REMOVED_ITEM, 'A'), stem(6)];
+    stage.index = 1;
+    expect(stepButtons()).toEqual({ previous: true, next: true });
   });
 });

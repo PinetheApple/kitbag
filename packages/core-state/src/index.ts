@@ -512,6 +512,8 @@ export {
   type StagePosition,
   type SongStep,
 } from './library/setlistPosition.ts';
+export { stepPastAbsent } from './library/stepTarget.ts';
+export { absentSkipNow } from './playOrder/absentSkip.ts';
 export {
   absentPlayersStore,
   firstPlayable,
@@ -553,6 +555,7 @@ export {
   useUpNext,
   useAbsentAhead,
   useAbsentKinds,
+  useAbsentPlayerList,
   useCanGoBack,
   useUpNextCount,
   useRepeatAllHintSeen,
@@ -619,6 +622,7 @@ export {
 } from './playOrder/stemSongText.ts';
 export {
   installToPlayText,
+  keptSongCount,
   queuedSongFacts,
   queuedSongTitle,
   SKIP,

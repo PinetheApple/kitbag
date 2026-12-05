@@ -1,4 +1,9 @@
-import type { NewSongPreset, Setlist, SongPreset } from '@kitbag/core-db';
+import type {
+  NewSongPreset,
+  QueuedSong,
+  Setlist,
+  SongPreset,
+} from '@kitbag/core-db';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 
 import { applyCountInTransiently } from '../metronome/countInPersistence.ts';
@@ -32,6 +37,7 @@ import {
 import { metronomeSongsOf } from './metronomeSongs.ts';
 import { serialised, stepTarget, wasDeleted } from './stepTarget.ts';
 import { repeatsAll } from '../playOrder/repeat.ts';
+import { absentKindsNow } from '../playOrder/absent.ts';
 import {
   sessionStateOf,
   setlistSessionActions,
@@ -76,6 +82,7 @@ export type LoadedSong = LoadedPreset | LoadedStem;
 export interface SongStepResult {
   readonly entry: SetlistEntry | undefined;
   readonly skipped: boolean;
+  readonly passedAbsent: readonly QueuedSong[];
 }
 
 export interface DiscardedChanges {
@@ -285,7 +292,11 @@ function presetEditActions(deps: LibraryDeps, get: Get) {
   };
 }
 
-const NO_STEP: SongStepResult = { entry: undefined, skipped: false };
+const NO_STEP: SongStepResult = {
+  entry: undefined,
+  skipped: false,
+  passedAbsent: [],
+};
 
 function loadActions(deps: LibraryDeps, set: SetState, get: Get) {
   const inOrder = serialised();
@@ -389,19 +400,20 @@ function loadActions(deps: LibraryDeps, set: SetState, get: Get) {
     },
     stepSong: async (step: SongStep): Promise<SongStepResult> => {
       const wraps = repeatsAll();
-      const first = stepTarget(get(), step, wraps);
+      const absent = absentKindsNow();
+      const first = stepTarget(get(), step, wraps, absent);
       if (first === undefined) return NO_STEP;
       if (!isPresetEntry(first.entry)) await get().refresh();
       const skipped = wasDeleted(get(), first);
-      const next = stepTarget(get(), step, wraps);
-      if (next === undefined) return { entry: undefined, skipped };
-      const { entry, setlistId } = next;
+      const next = stepTarget(get(), step, wraps, absent);
+      if (next === undefined) return { ...NO_STEP, skipped };
+      const { entry, setlistId, passedAbsent } = next;
       if (isPresetEntry(entry)) {
         await get().loadSong(entry.preset.id, entry.item.id, setlistId);
-        return { entry, skipped };
+        return { entry, skipped, passedAbsent };
       }
       const opened = await get().openStemEntry(entry.item.id, setlistId);
-      return { entry: opened ? entry : undefined, skipped };
+      return { entry: opened ? entry : undefined, skipped, passedAbsent };
     },
     carrySkip: (carried: boolean) => {
       set({ carriedSkip: carried });

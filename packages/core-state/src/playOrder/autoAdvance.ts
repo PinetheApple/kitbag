@@ -460,10 +460,7 @@ async function tryBack(
     return outcome;
   }
   await deps.back.settle(back, start);
-  const skipped = passedOver(
-    deps,
-    back.passed === undefined ? [] : [back.passed],
-  );
+  const skipped = passedOver(deps, back.passed ?? []);
   if (outcome === ADVANCE_OUTCOME.playing)
     arrive({ kind: ARRIVAL.playing, song, place, skipped, inApp });
   return outcome;

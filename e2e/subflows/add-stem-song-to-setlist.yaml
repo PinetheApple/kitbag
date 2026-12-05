@@ -5,6 +5,10 @@ appId: com.kitbag.app
     env:
       STEM_SONG: ${STEM_SONG}
 - tapOn: 'Add to setlist'
+# The branches below read the picker, so it must be open before either check runs.
+- extendedWaitUntil:
+    visible: 'New setlist'
+    timeout: 10000
 # The snackbar lasts 6 s and a skipped `when: visible` check waits about 7 s,
 # so each branch waits for it before the other branch's check runs.
 - runFlow:
