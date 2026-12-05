@@ -1,7 +1,7 @@
-import { countLabel } from '@kitbag/core-design';
+import { countLabel, SONG_NOUNS, STEM_SONG_NOUNS } from '@kitbag/core-design';
 import type { AbsentTool, LibrarySummary } from '@kitbag/core-state';
 
-import { SONG_NOUNS, STEM_SONG_NOUNS, TOOL_NOUNS } from '../nouns.ts';
+import { TOOL_NOUNS } from '../nouns.ts';
 import { formatBytes } from '../settings/bytes.ts';
 import { installLabel, itemCount } from '../settings/toolPageText.ts';
 import { joined, toolName } from '../settings/toolsText.ts';
