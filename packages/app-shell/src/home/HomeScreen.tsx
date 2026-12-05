@@ -29,6 +29,7 @@ import { useAnyMiniPlayerDocked } from '../miniPlayer/useMiniPlayerDocked.ts';
 import { useQueueSheet } from '../queue/useQueueSheet.tsx';
 import { useSettingsRoutes } from '../settings/settingsRoutes.ts';
 import { ArrangeSheet } from './ArrangeSheet.tsx';
+import { HomeBridgeCards } from './BridgeCards.tsx';
 import { MoreToolsRow } from './MoreToolsRow.tsx';
 import { MoreToolsSheet, type MoreToolsItem } from './MoreToolsSheet.tsx';
 import { moreTools, toolFor } from './arrangement.ts';
@@ -117,7 +118,11 @@ export function HomeScreen() {
   const router = useRouter();
   const lastToolId = useLastTool((s) => s.toolId);
   const lastTile = useLastTool((s) => s.tile);
-  const { openSettings, openToolPage, openTools } = useSettingsRoutes();
+  const { openSettings, openToolPage, openTools, openToolDownloads } =
+    useSettingsRoutes();
+  const optIn = useCallback(() => {
+    openToolDownloads();
+  }, [openToolDownloads]);
   const isOn = useToolOn();
   const canResume = useResumeTest(isOn);
   const home = useHomeTools();
@@ -245,6 +250,8 @@ export function HomeScreen() {
             />
           }
         />
+
+        <HomeBridgeCards onOptIn={optIn} onChoose={openTools} />
 
         {movePaused ? <MovePausedBanner /> : resumeRow}
 

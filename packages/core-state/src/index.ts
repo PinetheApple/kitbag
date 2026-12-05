@@ -321,6 +321,18 @@ export {
   type AbsentTool,
   type ToolUseHistory,
 } from './tools/absent.ts';
+export {
+  configureToolBridge,
+  createToolBridgeStore,
+  getToolBridgeStore,
+  NO_BRIDGE_CARDS,
+  type BridgeCards,
+  type BridgeLaunch,
+  type ToolBridgePersistence,
+  type ToolBridgeRuntime,
+  type ToolBridgeStore,
+} from './tools/bridge.ts';
+export { useToolBridge } from './tools/useToolBridge.ts';
 export { followDownloadedSwitches } from './tools/downloadedSwitches.ts';
 export { newToolsOff, type ToolsHistory } from './tools/newTools.ts';
 export { useToolCatalogue } from './tools/useToolCatalogue.ts';
