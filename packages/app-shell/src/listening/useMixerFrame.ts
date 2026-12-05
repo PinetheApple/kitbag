@@ -1,8 +1,4 @@
-import {
-  hostStarted,
-  KITBAG_HOST_OBJECT_KEY,
-  type HostGlobal,
-} from '@kitbag/core-native';
+import { hostStarted, installedHostOrUndefined } from '@kitbag/core-native';
 import type {
   MixerFrameOptions,
   MixerFrameValues,
@@ -151,7 +147,7 @@ export function useMixerFrame(
     const now = frame.timestamp;
     if (skipsFrame(now, idleSince.value, polledAt.value)) return;
     polledAt.value = now;
-    const host = (globalThis as unknown as HostGlobal)[KITBAG_HOST_OBJECT_KEY];
+    const host = installedHostOrUndefined();
     if (host === undefined) return;
     const position = host.mixer_position;
     const isPlaying = host.mixer_playing;

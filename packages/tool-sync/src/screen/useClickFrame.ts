@@ -1,16 +1,12 @@
 import type { BeatDotGridFrame } from '@kitbag/core-design';
 import {
+  installedHostOrUndefined,
   KB_STOPPED_BEAT,
-  KITBAG_HOST_OBJECT_KEY,
-  type KitbagHostObject,
+  readClickFrame,
+  writeIfChanged,
 } from '@kitbag/core-native';
 import { useEffect, useMemo } from 'react';
 import { useFrameCallback, useSharedValue } from 'react-native-reanimated';
-
-type HostGlobal = Record<
-  typeof KITBAG_HOST_OBJECT_KEY,
-  KitbagHostObject | undefined
->;
 
 const IDLE_BAR_PHASE = 0;
 const IDLE_BAR_MUTED = 0;
@@ -22,12 +18,10 @@ export function useClickFrame(running: boolean): BeatDotGridFrame {
 
   const frame = useFrameCallback(() => {
     'worklet';
-    const host = (globalThis as unknown as HostGlobal)[KITBAG_HOST_OBJECT_KEY];
+    const host = installedHostOrUndefined();
     if (host === undefined) return;
-    barPhase.value = host.bar_phase;
-    if (currentBeat.value !== host.current_beat)
-      currentBeat.value = host.current_beat;
-    if (barMuted.value !== host.bar_muted) barMuted.value = host.bar_muted;
+    readClickFrame(host, barPhase, currentBeat);
+    writeIfChanged(barMuted, host.bar_muted);
   }, false);
 
   useEffect(() => {

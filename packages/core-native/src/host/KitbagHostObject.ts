@@ -124,7 +124,12 @@ export function installedHostOrUndefined(): InstalledHost | undefined {
   return (globalThis as HostGlobal)[KITBAG_HOST_OBJECT_KEY];
 }
 
-/** JS-thread setup only; worklets read the global property directly. */
+export function publishHost(host: KitbagHostObject): void {
+  'worklet';
+  (globalThis as HostGlobal)[KITBAG_HOST_OBJECT_KEY] = host as InstalledHost;
+}
+
+/** JS-thread setup only; worklets read through installedHostOrUndefined. */
 export function getKitbagHostObject(): KitbagHostObject {
   return installedHost();
 }

@@ -5,8 +5,8 @@
 // EngineBpmReadout).
 //
 // The HostObject is not installed on any runtime until the device build (#33),
-// so the worklet reads global[KITBAG_HOST_OBJECT_KEY] DEFENSIVELY and holds the
-// last value when it is absent. The JS-thread getKitbagHostObject() accessor is
+// so the worklet reads it through installedHostOrUndefined() DEFENSIVELY and
+// holds the last value when it is absent. The JS-thread getKitbagHostObject() accessor is
 // for setup only (it throws), never for this frame path.
 //
 // CAVEAT for #33: this worklet runs on the Reanimated UI runtime, whose global
@@ -16,20 +16,16 @@
 // "not wired yet" (frozen, no crash), #33 must assert the values CHANGE on
 // device, not merely that nothing throws.
 
-import { KB_STOPPED_BEAT, KITBAG_HOST_OBJECT_KEY } from '@kitbag/core-native';
-import type { KitbagHostObject } from '@kitbag/core-native';
+import {
+  installedHostOrUndefined,
+  KB_STOPPED_BEAT,
+  readClickFrame,
+} from '@kitbag/core-native';
 import {
   useFrameCallback,
   useSharedValue,
   type SharedValue,
 } from 'react-native-reanimated';
-
-// Keyed over the single owned host key (§13.7) — never a retyped literal. On
-// the UI runtime the host, once #33 installs it, lives under this key.
-type HostGlobal = Record<
-  typeof KITBAG_HOST_OBJECT_KEY,
-  KitbagHostObject | undefined
->;
 
 export interface BeatSweepValues {
   /** bar_phase [0,1) — drives the sweep. */
@@ -47,13 +43,11 @@ export function useBeatSweep(): BeatSweepValues {
 
   useFrameCallback(() => {
     'worklet';
-    const host = (globalThis as unknown as HostGlobal)[KITBAG_HOST_OBJECT_KEY];
+    const host = installedHostOrUndefined();
     if (host === undefined) {
       return;
     }
-    // Each read is an allocation-free JSI double (§13.3).
-    barPhase.value = host.bar_phase;
-    currentBeat.value = host.current_beat;
+    readClickFrame(host, barPhase, currentBeat);
     currentBpm.value = host.current_bpm;
   });
 
