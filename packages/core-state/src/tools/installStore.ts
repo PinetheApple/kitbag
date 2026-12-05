@@ -30,6 +30,7 @@ export interface ToolInstallRuntime {
   readonly native: NativeToolInstaller;
   readonly toolData: ToolDataRepository;
   readonly builtIds?: readonly string[];
+  readonly compiledIds?: readonly string[];
   readonly now?: () => number;
 }
 
@@ -105,6 +106,18 @@ const NO_INSTALLER: ToolInstallRuntime = {
   },
 };
 
+function withoutCompiled(
+  catalogue: ToolCatalogue,
+  compiledIds: readonly string[],
+): ToolCatalogue {
+  const tools = catalogue.tools.filter(
+    ({ toolId }) => !compiledIds.includes(toolId),
+  );
+  return tools.length === catalogue.tools.length
+    ? catalogue
+    : { ...catalogue, tools };
+}
+
 function nextTick(): Promise<void> {
   return new Promise((resolve) => {
     setTimeout(resolve, 0);
@@ -146,6 +159,7 @@ function init(
     native,
     toolData,
     builtIds = NOTHING_BUILT,
+    compiledIds = builtIds,
     now = Date.now,
   }: ToolInstallRuntime,
   { getState, setState }: StoreAccess<ToolInstallStore>,
@@ -173,10 +187,11 @@ function init(
   const readCatalogue = async () => {
     const read = ++started;
     try {
-      const [downloads, catalogue] = await Promise.all([
+      const [downloads, listed] = await Promise.all([
         native.downloads(),
         native.catalogue(),
       ]);
+      const catalogue = withoutCompiled(listed, compiledIds);
       const usage = await Promise.all(
         catalogue.tools.map(
           async ({ toolId }) =>

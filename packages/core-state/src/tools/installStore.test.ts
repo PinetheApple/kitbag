@@ -348,3 +348,36 @@ describe('remove and data', () => {
     expect(tools.getState().catalogue).toBe(CATALOGUE);
   });
 });
+
+describe('a tool compiled into this build', () => {
+  const COMPILED_ID = 'practiceHistory';
+  const SHADOWED: ToolCatalogue = {
+    ...CATALOGUE,
+    tools: [
+      ...CATALOGUE.tools,
+      ...CATALOGUE.tools.map((tool) => ({ ...tool, toolId: COMPILED_ID })),
+    ],
+  };
+
+  const compiledStore = () =>
+    createToolInstallStore({
+      native,
+      toolData: { forTool },
+      compiledIds: [COMPILED_ID],
+    });
+
+  it('hides a downloaded bundle that shares its id', async () => {
+    ({ native } = fakeInstaller(() => SHADOWED));
+    const tools = compiledStore();
+    await tools.getState().refresh();
+    expect(tools.getState().catalogue?.tools.map((t) => t.toolId)).toEqual([
+      ID,
+    ]);
+  });
+
+  it('keeps the catalogue as read when nothing shares its id', async () => {
+    const tools = compiledStore();
+    await tools.getState().refresh();
+    expect(tools.getState().catalogue).toBe(CATALOGUE);
+  });
+});

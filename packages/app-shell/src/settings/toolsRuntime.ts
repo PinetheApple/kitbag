@@ -7,7 +7,7 @@ import {
   getToolsStore,
 } from '@kitbag/core-state';
 
-import { BUILT_TOOL_IDS } from '@/home/registry';
+import { BUILT_TOOL_IDS, HOME_TOOL_IDS } from '@/home/registry';
 import { databaseExisted, getDatabase } from '@/runtime/database';
 import { storedPreference } from '@/runtime/storedPreference';
 
@@ -29,6 +29,7 @@ if (withDownloads) {
     native: nativeToolInstaller(),
     toolData: getDatabase().toolData,
     builtIds: BUILT_TOOL_IDS,
+    compiledIds: HOME_TOOL_IDS,
   });
   void getToolInstallStore().getState().refresh();
 }

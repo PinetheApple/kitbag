@@ -1,3 +1,4 @@
+import { LEGACY_TOOL_IDS } from '@kitbag/core-plugin-api';
 import { describe, expect, it } from 'vitest';
 
 import { BUNDLE_RULES } from './bundleRules.ts';
@@ -6,7 +7,7 @@ const ID = new RegExp(BUNDLE_RULES.patterns.id);
 const KEY_ID = new RegExp(BUNDLE_RULES.patterns.keyId);
 const ROUTE = new RegExp(BUNDLE_RULES.patterns.route);
 const ROOT = `${BUNDLE_RULES.routePrefix}chords`;
-const LEGACY_ID = 'practiceHistory';
+const [LEGACY_ID] = LEGACY_TOOL_IDS;
 const LEGACY_ROOT = `${BUNDLE_RULES.routePrefix}${LEGACY_ID}`;
 
 describe('the manifest id pattern', () => {
@@ -14,15 +15,19 @@ describe('the manifest id pattern', () => {
     expect(ID.test(id)).toBe(true);
   });
 
-  it.each([
-    'earTrainer',
-    'PracticeHistory',
-    'practiceHistoryX',
-    `${LEGACY_ID}\n`,
-    `x|${LEGACY_ID}`,
-  ])('rejects %j, a capitalised id not on the legacy list', (id) => {
-    expect(ID.test(id)).toBe(false);
-  });
+  it.each(['earTrainer', 'PracticeHistory', `${LEGACY_ID}X`])(
+    'rejects %j, a capitalised id not on the legacy list',
+    (id) => {
+      expect(ID.test(id)).toBe(false);
+    },
+  );
+
+  it.each([`${LEGACY_ID}\n`, `x|${LEGACY_ID}`])(
+    'rejects %j, which holds the legacy id only as part of the string',
+    (id) => {
+      expect(ID.test(id)).toBe(false);
+    },
+  );
 
   it('keeps key ids kebab-case', () => {
     expect(KEY_ID.test(LEGACY_ID)).toBe(false);

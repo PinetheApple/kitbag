@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { KEBAB_ID_PATTERN } from '@kitbag/core-plugin-api';
+import { KEBAB_ID_PATTERN, LEGACY_TOOL_IDS } from '@kitbag/core-plugin-api';
 
 import { openBackupDatabase } from './backup.test-helper';
 import { TOOL_DATA_SECTION_VERSION } from './backup-tool-data';
@@ -112,13 +112,16 @@ describe('tool data repository', () => {
     },
   );
 
-  it('refuses a write for a legacy compiled-in tool id, which keeps no tool data', async () => {
-    const practice = open().forTool('practiceHistory');
-    await expect(practice.set('k', '1')).rejects.toMatchObject(
-      refused('legacyToolId'),
-    );
-    expect(await practice.list()).toEqual([]);
-  });
+  it.each(LEGACY_TOOL_IDS)(
+    'refuses a write for the legacy compiled-in id %s, which keeps no tool data',
+    async (toolId) => {
+      const legacy = open().forTool(toolId);
+      await expect(legacy.set('k', '1')).rejects.toMatchObject(
+        refused('legacyToolId'),
+      );
+      expect(await legacy.list()).toEqual([]);
+    },
+  );
 
   it('refuses an empty tool id or key', async () => {
     const repository = open();

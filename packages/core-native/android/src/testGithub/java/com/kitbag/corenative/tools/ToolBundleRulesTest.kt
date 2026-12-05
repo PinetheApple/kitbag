@@ -41,14 +41,18 @@ class ToolBundleRulesTest {
   }
 
   @Test
-  fun `the id and route patterns admit the legacy id and no other capitalised id`() {
+  fun `the id and route patterns admit the legacy id`() {
     assertTrue(RULES.id.matches(LEGACY_ID))
     assertTrue(RULES.route.matches(RULES.routePrefix + LEGACY_ID + "/[uuid]"))
-    for (id in listOf("earTrainer", "PracticeHistory", LEGACY_ID + "X", "x|" + LEGACY_ID)) {
+    assertFalse(RULES.keyId.matches(LEGACY_ID))
+  }
+
+  @Test
+  fun `the id and route patterns refuse other capitalised ids and the legacy id inside a longer string`() {
+    for (id in listOf("earTrainer", "PracticeHistory", LEGACY_ID + "X", LEGACY_ID + "\n", "x|" + LEGACY_ID)) {
       assertFalse(id, RULES.id.matches(id))
       assertFalse(id, RULES.route.matches(RULES.routePrefix + id))
     }
-    assertFalse(RULES.keyId.matches(LEGACY_ID))
   }
 
   private companion object {

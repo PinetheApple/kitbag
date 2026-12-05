@@ -3,7 +3,7 @@ import {
   createToolDataRepository,
   ToolDataRejected,
 } from '@kitbag/core-db/src/tool-data-repository';
-import { KEBAB_ID_PATTERN, LEGACY_TOOL_IDS } from '@kitbag/core-plugin-api';
+import { LEGACY_TOOL_IDS, TOOL_ID_PATTERN } from '@kitbag/core-plugin-api';
 import { flushToolStores } from '@kitbag/core-state';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -13,6 +13,9 @@ import { hostFor } from './hostFor.ts';
 const SHARED = { engine: { reads: {} }, store: { createToolStore: vi.fn() } };
 const KEY = 'settings';
 const DEFAULTS = { root: 'A', level: 0.5 };
+
+const COMPILED_IDS: readonly string[] = Object.values(TOOL_ID);
+const LEGACY_IDS: readonly string[] = LEGACY_TOOL_IDS;
 
 function spyOpenToolData() {
   const repository = createToolDataRepository(openTestDatabase());
@@ -64,7 +67,14 @@ describe('hostFor', () => {
     expect(openToolData).toHaveBeenCalledTimes(1);
   });
 
-  it.each(Object.values(TOOL_ID).filter((id) => KEBAB_ID_PATTERN.test(id)))(
+  it.each(COMPILED_IDS)(
+    'names the compiled-in tool %s with a valid id',
+    (id) => {
+      expect(TOOL_ID_PATTERN.test(id)).toBe(true);
+    },
+  );
+
+  it.each(COMPILED_IDS.filter((id) => !LEGACY_IDS.includes(id)))(
     'gives the compiled-in tool %s its own data',
     async (toolId) => {
       const host = hostFor(toolId, SHARED, spyOpenToolData());
