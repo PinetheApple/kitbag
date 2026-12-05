@@ -2,19 +2,20 @@ import type {
   DroneSheetProps,
   Json,
   PersistedToolStore,
-  PersistedToolStoreOptions,
   ToneInstrument,
   ToolDrone,
   ToolHost,
   ToolOutputRoute,
   ToolStore,
-  ToolStoreFactory,
+  ToolData,
   ToolTone,
   ToolTuner,
 } from '@kitbag/core-plugin-api';
 import { createElement, useSyncExternalStore } from 'react';
 import { View } from 'react-native';
 import { vi } from 'vitest';
+
+import { recordingToolStoreFactory } from '@kitbag/core-state/src/toolStore/recordingToolStoreFactory.test-helper.ts';
 
 import type { IntonationState } from '../context.ts';
 import { HISTORY_KEY, type SavedHistory } from '../logic.ts';
@@ -216,90 +217,36 @@ interface Persistence {
   readonly load: Promise<void>;
 }
 
-function changedKeys<S extends object>(now: S, before: S): string[] {
-  return Object.keys(now).filter(
-    (key) => !Object.is(Reflect.get(now, key), Reflect.get(before, key)),
-  );
-}
-
-function persistTo<S extends object>(
-  store: PersistedToolStore<S>,
-  { saved, load }: Persistence,
-  key: string,
-): Promise<void> {
-  const touched = new Set<string>();
-  let loading = true;
-  const save = () => {
-    saved.set(key, JSON.parse(JSON.stringify(store.getState())) as Json);
+function heldData({ saved, load }: Persistence): ToolData {
+  return {
+    get: async <T extends Json>(key: string) => {
+      await load;
+      return (saved.get(key) ?? null) as T | null;
+    },
+    set: (key, value) => {
+      saved.set(key, value);
+      return Promise.resolve();
+    },
+    remove: (key) => {
+      saved.delete(key);
+      return Promise.resolve();
+    },
   };
-  store.subscribe((now, before) => {
-    if (!loading) save();
-    else for (const changed of changedKeys(now, before)) touched.add(changed);
-  });
-  return load.then(() => {
-    const stored = saved.get(key);
-    loading = false;
-    if (typeof stored !== 'object' || stored === null || Array.isArray(stored))
-      return;
-    const kept = Object.entries(stored).filter(
-      ([field]) => !touched.has(field),
-    );
-    store.setState(Object.fromEntries(kept) as Partial<S>);
-  });
 }
 
 export function fakeStores(persistence: Persistence) {
-  const made: ToolStore<IntonationState>[] = [];
-  const persisted = new Map<string, PersistedToolStore<object>>();
-  const factory: ToolStoreFactory = {
-    createToolStore: <S extends object>(
-      initial: S,
-      options?: PersistedToolStoreOptions,
-    ): PersistedToolStore<S> => {
-      const shared = options && persisted.get(options.persist.key);
-      if (shared) return shared as PersistedToolStore<S>;
-      let state = initial;
-      const listeners = new Set<(now: S, before: S) => void>();
-      const subscribe = (listener: (now: S, before: S) => void) => {
-        listeners.add(listener);
-        return () => {
-          listeners.delete(listener);
-        };
-      };
-      const store = Object.assign(
-        function useStore<T>(selector: (s: S) => T): T {
-          return useSyncExternalStore(subscribe, () => selector(state));
-        },
-        {
-          hydrated: Promise.resolve(),
-          getState: () => state,
-          setState: (update: Partial<S> | ((s: S) => Partial<S>)) => {
-            const before = state;
-            const patch = typeof update === 'function' ? update(state) : update;
-            state = { ...state, ...patch };
-            listeners.forEach((listener) => {
-              listener(state, before);
-            });
-          },
-          subscribe,
-        },
-      );
-      if (options === undefined) {
-        made.push(store as unknown as ToolStore<IntonationState>);
-        return store;
-      }
-      persisted.set(options.persist.key, store);
-      return Object.assign(store, {
-        hydrated: persistTo(store, persistence, options.persist.key),
-      });
+  const { factory, made, persisted } = recordingToolStoreFactory(
+    heldData(persistence),
+    (error) => {
+      throw error;
     },
-  };
+  );
   const history = () => {
     const store = persisted.get(HISTORY_KEY);
     if (store === undefined) throw new Error('no history store');
     return store as PersistedToolStore<SavedHistory>;
   };
-  return { factory, made, history };
+  return { factory, made: made as ToolStore<IntonationState>[], history };
 }
 
 export function fakeHost(

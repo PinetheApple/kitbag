@@ -4,6 +4,8 @@ import { act } from 'react';
 import { create, type ReactTestRenderer } from 'react-test-renderer';
 import { describe, expect, it } from 'vitest';
 
+import { flushToolStores } from '@kitbag/core-state/src/toolStore/toolStoreRegistry.ts';
+
 import { INITIAL_STATE, IntonationContext } from './context.ts';
 import { trainerDrone } from './drone.ts';
 import { createHistoryStore, sessionRecorder } from './historyStore.ts';
@@ -126,6 +128,7 @@ describe('saved sessions', () => {
     act(() => {
       trainer.onRecord(earSession(1));
     });
+    await flushToolStores();
     const after = await launchHome(before.fakes.saved);
     expect(after.fakes.history().getState().history).toEqual([earSession(1)]);
     expect(after.shown()).toBe(LAST_TARGET);
@@ -139,6 +142,7 @@ describe('saved sessions', () => {
     act(() => {
       first.onRecord(earSession(1, twoOfThree));
     });
+    await flushToolStores();
     const after = fakeHost(true, before.saved);
     const reopened = await openTrainer(after);
     await loaded(after);
@@ -158,6 +162,7 @@ describe('saved sessions', () => {
       await Promise.resolve();
     });
     expect(ids(fakes.history().getState().history)).toEqual(['2', '1']);
+    await flushToolStores();
     expect(savedIds(fakes)).toEqual(['2', '1']);
   });
 

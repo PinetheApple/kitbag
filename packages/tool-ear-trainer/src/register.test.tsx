@@ -33,7 +33,7 @@ describe('the Home subtext', () => {
     });
     const shown = () => renderer?.toJSON();
     expect(shown()).toBe('Name notes and chords by degree');
-    const [store] = fakes.stores.made;
+    const [store] = fakes.stores.made();
     if (store === undefined) throw new Error('no store');
     act(() => {
       store.setState({
@@ -49,7 +49,7 @@ describe('the Home subtext', () => {
 });
 
 function storeOf(fakes: ReturnType<typeof fakeHost>) {
-  const [store] = fakes.stores.made;
+  const [store] = fakes.stores.made();
   if (store === undefined) throw new Error('no store');
   return store;
 }

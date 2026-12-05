@@ -1,13 +1,10 @@
 import type {
-  Json,
-  PersistedToolStore,
   ToneConstants,
   ToneInstrument,
-  ToolData,
-  ToolStateUpdate,
   ToolTone,
 } from '@kitbag/core-plugin-api';
-import { useSyncExternalStore } from 'react';
+import { memoryToolData } from '@kitbag/core-state/src/toolStore/memoryToolData.test-helper.ts';
+import { scopedToolStoreFactory } from '@kitbag/core-state/src/toolStore/scopedToolStoreFactory.ts';
 
 import type { DroneHost } from '../logic/droneStore.ts';
 
@@ -56,49 +53,6 @@ export const CONSTANTS: ToneConstants = {
 
 export type ToneCall = readonly [string, ...number[]];
 
-function createStore<S extends object>(initial: S): PersistedToolStore<S> {
-  let state = initial;
-  const listeners = new Set<(state: S, previous: S) => void>();
-  const subscribe = (onChange: () => void) => {
-    listeners.add(onChange);
-    return () => {
-      listeners.delete(onChange);
-    };
-  };
-  const useRead = <T>(selector: (state: S) => T): T =>
-    useSyncExternalStore(subscribe, () => selector(state));
-  return Object.assign(useRead, {
-    hydrated: Promise.resolve(),
-    getState: () => state,
-    setState: (update: ToolStateUpdate<S>) => {
-      const previous = state;
-      const patch = typeof update === 'function' ? update(state) : update;
-      state = { ...state, ...patch };
-      for (const listener of listeners) listener(state, previous);
-    },
-    subscribe: (listener: (state: S, previous: S) => void) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-  });
-}
-
-function memoryData(): ToolData {
-  const saved = new Map<string, Json>();
-  return {
-    get: <T extends Json>(key: string) =>
-      Promise.resolve((saved.get(key) ?? null) as T | null),
-    set: (key, value) => {
-      saved.set(key, value);
-      return Promise.resolve();
-    },
-    remove: (key) => {
-      saved.delete(key);
-      return Promise.resolve();
-    },
-  };
-}
-
 export interface FakeHost {
   readonly host: DroneHost;
   readonly calls: ToneCall[];
@@ -116,10 +70,14 @@ export function fakeHost(): FakeHost {
   const a4Writes: number[] = [];
   let gate = NO_GATE;
   let result: number | 'reject' = OK;
-  const a4 = createStore({ hz: A4_DEFAULT });
+  const { data } = memoryToolData();
+  const store = scopedToolStoreFactory(data, (error) => {
+    throw error;
+  });
+  const a4 = store.createToolStore({ hz: A4_DEFAULT });
   const [firstInstrument] = CONSTANTS.instruments;
   if (firstInstrument === undefined) throw new Error('no instrument');
-  const shared = createStore<{ instrument: ToneInstrument }>({
+  const shared = store.createToolStore<{ instrument: ToneInstrument }>({
     instrument: firstInstrument,
   });
   const send =
@@ -157,8 +115,8 @@ export function fakeHost(): FakeHost {
     constants: CONSTANTS,
   };
   const host: DroneHost = {
-    data: memoryData(),
-    store: { createToolStore: createStore },
+    data,
+    store,
     tone,
     a4: {
       useHz: () => a4((s) => s.hz),
