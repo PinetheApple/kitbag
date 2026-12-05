@@ -1,5 +1,6 @@
 import {
   createThemedStyles,
+  DELETE_LABEL,
   EllipsizedText,
   hitBoxStyle,
   hitExtension,
@@ -30,8 +31,6 @@ const MORE_HIT_BOX = hitBoxStyle(
     right: unshared(practiceHistory.rowEnd),
   }),
 );
-
-const DELETE_LABEL = 'Delete';
 
 const useStyles = createThemedStyles((theme) => ({
   row: {
