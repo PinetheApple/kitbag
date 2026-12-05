@@ -90,6 +90,18 @@ const practice = practiceOf({
   useCustomSoundViews: () => [],
 });
 
+const HISTORY_KEYS = [
+  'deleted',
+  'dismissDeleted',
+  'failed',
+  'ready',
+  'refresh',
+  'remove',
+  'sessions',
+  'stats',
+  'undo',
+];
+
 let renderer: ReactTestRenderer | undefined;
 
 afterEach(() => {
@@ -129,6 +141,17 @@ describe('the practice history slice', () => {
     await act(() => read().history.undo());
     expect(read().history.sessions.map((s) => s.uuid)).toEqual([listing.uuid]);
     expect(read().history.deleted).toBeNull();
+  });
+
+  it('hands tools only the fields the contract names', async () => {
+    const read = probe();
+    await act(() => read().history.refresh());
+    await act(() => read().history.remove(listing.uuid));
+    const { history } = read();
+    expect(Object.keys(history).sort()).toEqual(HISTORY_KEYS);
+    expect(Object.keys(history.deleted ?? {})).toEqual(['session']);
+    expect(history.deleted?.session).toEqual(listing);
+    await act(() => read().history.undo());
   });
 
   it('keeps grouping and swipe direction under their existing preference keys', () => {

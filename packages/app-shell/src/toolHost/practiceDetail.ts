@@ -20,7 +20,7 @@ export type PracticeMetronome = BadgeLabels & {
   readonly useCustomSoundViews: () => CustomSounds;
 };
 
-function listingOf(session: SavedPracticeSession): PracticeListing {
+export function listingOf(session: SavedPracticeSession): PracticeListing {
   const { uuid, startedAt, durationSeconds, avgBpm } = session;
   const { setlistId, setlistName, songUuids } = session;
   return {
