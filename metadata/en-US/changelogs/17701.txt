@@ -1,0 +1,1 @@
+• The ⋮ actions button on Songs, practice history and recent StemDeck servers now looks the same as on every other list, and the row is highlighted while its menu is open.
