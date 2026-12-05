@@ -299,6 +299,47 @@ describe('remove and data', () => {
     expect(native.catalogue).toHaveBeenCalledTimes(2);
   });
 
+  it('reads afresh on request while a read is in flight, and the older read does not land over it', async () => {
+    const tools = store();
+    let landStale: (rows: Awaited<ReturnType<typeof list>>) => void = () =>
+      undefined;
+    list.mockReturnValueOnce(
+      new Promise((resolve) => {
+        landStale = resolve;
+      }),
+    );
+    const stale = tools.getState().refresh();
+    list.mockResolvedValueOnce([
+      { key: 'take-1', value: '"x"', updatedAt: new Date(0) },
+    ]);
+
+    await tools.getState().refresh({ fresh: true });
+    landStale([]);
+    await stale;
+
+    expect(native.catalogue).toHaveBeenCalledTimes(2);
+    expect(tools.getState().data[ID]).toEqual({ bytes: 6 + 3, items: 1 });
+  });
+
+  it('lands an older read when the fresh read started after it fails', async () => {
+    const tools = store();
+    let landOlder: (rows: Awaited<ReturnType<typeof list>>) => void = () =>
+      undefined;
+    list.mockReturnValueOnce(
+      new Promise((resolve) => {
+        landOlder = resolve;
+      }),
+    );
+    const older = tools.getState().refresh();
+    native.catalogue.mockRejectedValueOnce(new Error(KB_TOOL_REJECTION.index));
+
+    expect(await tools.getState().refresh({ fresh: true })).toBe(false);
+    landOlder([{ key: 'take-1', value: '"x"', updatedAt: new Date(0) }]);
+    await older;
+
+    expect(tools.getState().data[ID]).toEqual({ bytes: 6 + 3, items: 1 });
+  });
+
   it('keeps what it had when a refresh fails', async () => {
     const tools = store();
     await tools.getState().refresh();

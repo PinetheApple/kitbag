@@ -1,9 +1,5 @@
 import { usePlayingEdge } from '@kitbag/core-design';
-import {
-  hostStarted,
-  KITBAG_HOST_OBJECT_KEY,
-  type KitbagHostObject,
-} from '@kitbag/core-native';
+import { hostStarted, installedHostOrUndefined } from '@kitbag/core-native';
 import {
   useLiveSongPlayer,
   useLiveStemPlayer,
@@ -15,18 +11,8 @@ import {
 import { useEffect, useState } from 'react';
 import { useFrameCallback, useSharedValue } from 'react-native-reanimated';
 
-type HostGlobal = Record<
-  typeof KITBAG_HOST_OBJECT_KEY,
-  KitbagHostObject | undefined
->;
-
 const STOPPED = 0;
 const STARTED = 1;
-
-function installedHost(): KitbagHostObject | undefined {
-  'worklet';
-  return (globalThis as unknown as HostGlobal)[KITBAG_HOST_OBJECT_KEY];
-}
 
 export function useIsCurrentRow(row: LibraryRow): boolean {
   const shown = useShownSong();
@@ -48,7 +34,7 @@ export function useShownPlaying(kind: LibraryRow['kind']): boolean {
   const advancing = useAdvancing(kind);
   const countEndFrame = useShownCountEnd(kind);
   const [seed] = useState(() => {
-    const host = installedHost();
+    const host = installedHostOrUndefined();
     return host !== undefined && hostStarted(host, countEndFrame);
   });
   const countEnd = useSharedValue(countEndFrame);
@@ -58,7 +44,7 @@ export function useShownPlaying(kind: LibraryRow['kind']): boolean {
   }, [countEnd, countEndFrame]);
   useFrameCallback(() => {
     'worklet';
-    const host = installedHost();
+    const host = installedHostOrUndefined();
     if (host === undefined) return;
     const started = hostStarted(host, countEnd.value);
     const playState = started ? STARTED : STOPPED;

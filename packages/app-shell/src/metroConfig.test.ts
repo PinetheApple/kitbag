@@ -31,7 +31,6 @@ const TOOL_LISTS = ['compiledTools', 'toolManifests'];
 const requireFromApp = createRequire(join(APP, 'package.json'));
 const REACT_NATIVE = 'react-native';
 const PLATFORM = 'android';
-const GETTERS_MISSING_FROM_STAND_IN = ['AssetRegistry'];
 const GETTER = /^\s*get (\w+)\(\)/gm;
 
 const reactNativeIndex = requireFromApp.resolve(REACT_NATIVE);
@@ -79,21 +78,21 @@ function resolveInCoreNative(configFile: string, moduleName: string) {
 }
 
 describe('react-native-css stand-in for react-native', () => {
-  it('lacks only the AssetRegistry export of react-native', () => {
+  it('exports every getter of react-native', () => {
     const standIn = getterNames(standInIndex);
     const missing = [...getterNames(reactNativeIndex)].filter(
       (name) => !standIn.has(name),
     );
 
-    expect(missing).toEqual(GETTERS_MISSING_FROM_STAND_IN);
+    expect(missing).toEqual([]);
   });
 });
 
 describe('metro resolver', () => {
-  it('gives expo-asset the real react-native', () => {
+  it('gives expo-asset the react-native-css stand-in', () => {
     const origin = join(expoAssetDir, 'build', 'AssetSources.js');
 
-    expect(resolveReactNativeFrom(origin)).toBe(reactNativeIndex);
+    expect(resolveReactNativeFrom(origin)).toBe(standInIndex);
   });
 
   it('gives app code the react-native-css stand-in', () => {
@@ -122,14 +121,14 @@ describe('fdroid metro resolver', () => {
     );
   });
 
-  it('keeps the react-native stand-in rules', () => {
+  it('keeps the react-native stand-in for expo-asset', () => {
     const origin = join(expoAssetDir, 'build', 'AssetSources.js');
     const config = requireFromApp(FDROID_CONFIG) as MetroConfig;
     const context = { originModulePath: origin, resolveRequest: nodeResolve };
 
     expect(
       config.resolver.resolveRequest(context, REACT_NATIVE, PLATFORM).filePath,
-    ).toBe(reactNativeIndex);
+    ).toBe(standInIndex);
   });
 });
 

@@ -44,6 +44,7 @@ bool Engine::OpenDevice() {
     return false;
   }
   device_ready_ = true;
+  device_ever_started_ = false;
   ResolveDeviceIdReader();
   RefreshOutputDeviceId();
   return true;
@@ -64,6 +65,7 @@ bool Engine::ReopenDevice() {
 // since it only defers frees, so it leads the start and trails a failed one.
 bool Engine::StartDevice() {
   device_running_.store(true, std::memory_order_release);
+  device_ever_started_ = true;
   const bool started = ma_device_start(&device_) == MA_SUCCESS;
   if (!started) MarkStopped();
   return started;
@@ -77,7 +79,20 @@ void Engine::MarkStopped() {
 }
 
 bool Engine::StartOrReopen() {
-  return (device_ready_ && StartDevice()) || ReopenDevice();
+  return (device_ready_ && CanRestartInPlace() && StartDevice()) ||
+         ReopenDevice();
+}
+
+// Every start after the first reopens on worker-thread backends: a worker that
+// stopped itself leaves its stop event signalled and cuts the next stop short.
+bool Engine::CanRestartInPlace() const {
+  return !device_ever_started_ || !HasWorkerThread();
+}
+
+bool Engine::HasWorkerThread() const {
+  const ma_backend_callbacks& backend = device_.pContext->callbacks;
+  return backend.onDeviceRead != nullptr || backend.onDeviceWrite != nullptr ||
+         backend.onDeviceDataLoop != nullptr;
 }
 
 // Same clock: frames_rendered_ carries on, so the metronome's schedule and
@@ -96,8 +111,7 @@ void Engine::StopDevice() {
     restarting_.store(true, std::memory_order_relaxed);
     ma_device_stop(&device_);
   }
-  // ma_device_stop blocks until the callback has returned, so from here on
-  // there is no reader.
+  // ma_device_stop returns once no callback can run; see CanRestartInPlace.
   MarkStopped();
   output_device_id_.store(KB_NO_OUTPUT_DEVICE_ID, std::memory_order_relaxed);
   restarting_.store(false, std::memory_order_relaxed);

@@ -21,7 +21,7 @@
     "@types/react-dom": "~19.2.7",
     "@types/react-test-renderer": "~19.3.1",
     "lightningcss": "1.33.0",
-    "nativewind": "5.0.0-rc.1",
+    "nativewind": "5.0.0-rc.2",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",

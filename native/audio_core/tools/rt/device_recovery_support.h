@@ -9,6 +9,7 @@
 #include <thread>
 #include <vector>
 
+#include "check.h"
 #include "click_take.h"
 #include "engine.h"
 #include "rt/fake_audio_server.h"
@@ -17,6 +18,7 @@
 namespace recovery_test {
 
 using fake_server::FakeAudioServer;
+using fake_server::Threading;
 using kitbag::BeatGrid;
 using kitbag::Engine;
 using Clock = std::chrono::steady_clock;
@@ -31,9 +33,13 @@ constexpr int64_t kClickTolerance = 1;
 constexpr int kGridBeats = 64;
 constexpr double kGridBeatSec = 60.0 / kBpm;
 constexpr double kSaltSec = 1e-4;
+constexpr uint64_t kWarmFrames = kFramesPerSecond / 2;
+constexpr Ms kRecoverWithin{2000};
 
 struct Rig {
-  FakeAudioServer server{kCaptureFrames};
+  explicit Rig(Threading threading = Threading::kWorker)
+      : server(kCaptureFrames, threading) {}
+  FakeAudioServer server;
   Engine engine;
   bool ok = server.ok() && engine.Init(server.context());
 };
@@ -76,6 +82,16 @@ inline void StartClick(Engine* engine) {
   engine->metronome().StartAt(kStartFrame);
 }
 
+inline uint64_t Warm(Rig* rig, ClockWatch* clock_watch) {
+  StartClick(&rig->engine);
+  rig->engine.Start();
+  kitbag_test::Check(
+      WaitRendered(rig->engine, kWarmFrames, kRecoverWithin, clock_watch),
+      "warm: the first stream renders before any fault"
+  );
+  return rig->engine.frames_rendered();
+}
+
 inline std::vector<int64_t> ReferenceClicks(size_t frames) {
   constexpr uint32_t kBlock = fake_server::kPeriodFrames;
   Engine reference;
@@ -111,6 +127,8 @@ inline bool OnGrid(int64_t click, const std::vector<int64_t>& grid) {
   );
   return false;
 }
+
+void TestStopWaitsForCallback();
 
 inline std::unique_ptr<BeatGrid> MakeGrid(int salt) {
   auto grid = std::make_unique<BeatGrid>();
