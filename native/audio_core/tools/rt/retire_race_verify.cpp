@@ -133,11 +133,11 @@ void TestGridSwapsRaceTheCallback() {
 }  // namespace
 
 #if defined(__SANITIZE_THREAD__)
-// A grace window of rendering outlives TSan's default per-thread history, and a
-// race whose earlier access has been forgotten is dropped, not reported.
+// The racing read is a grace window of rendering old; TSan drops races whose access
+// left the history. 256 is ~36x the idle engine's need; halting keeps reports cheap.
 extern "C" __attribute__((visibility("default"))) const char*
 __tsan_default_options() {
-  return "history_size=7";
+  return "history_size=256:halt_on_error=1";
 }
 #endif
 
