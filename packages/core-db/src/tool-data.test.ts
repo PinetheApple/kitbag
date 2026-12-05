@@ -103,10 +103,19 @@ describe('tool data repository', () => {
     );
   });
 
-  it('refuses a tool id the manifest rules refuse', async () => {
-    await expect(open().forTool('a:b').set('k', '1')).rejects.toMatchObject(
-      refused('invalidToolId'),
-    );
+  it.each(['a:b', 'earTrainer', 'PracticeHistory'])(
+    'refuses %j, a tool id the manifest rules refuse',
+    async (toolId) => {
+      await expect(open().forTool(toolId).set('k', '1')).rejects.toMatchObject(
+        refused('invalidToolId'),
+      );
+    },
+  );
+
+  it('stores data for a legacy compiled-in tool id', async () => {
+    const practice = open().forTool('practiceHistory');
+    await practice.set('k', '1');
+    expect(await practice.get('k')).toBe('1');
   });
 
   it('refuses an empty tool id or key', async () => {
@@ -132,9 +141,9 @@ describe('tool data limits', () => {
     }).toMatchInlineSnapshot(`
       {
         "keyBytes": 256,
-        "toolId": "^[a-z][a-z0-9-]{1,31}$",
+        "toolId": "^(?:[a-z][a-z0-9-]{1,31}|practiceHistory)$",
         "valueBytes": 65536,
-        "version": 1,
+        "version": 2,
       }
     `);
   });

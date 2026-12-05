@@ -40,7 +40,19 @@ class ToolBundleRulesTest {
     assertTrue(RULES.filePath.matches(TestTool.ASSET))
   }
 
+  @Test
+  fun `the id and route patterns admit the legacy id and no other capitalised id`() {
+    assertTrue(RULES.id.matches(LEGACY_ID))
+    assertTrue(RULES.route.matches(RULES.routePrefix + LEGACY_ID + "/[uuid]"))
+    for (id in listOf("earTrainer", "PracticeHistory", LEGACY_ID + "X", "x|" + LEGACY_ID)) {
+      assertFalse(id, RULES.id.matches(id))
+      assertFalse(id, RULES.route.matches(RULES.routePrefix + id))
+    }
+    assertFalse(RULES.keyId.matches(LEGACY_ID))
+  }
+
   private companion object {
     const val RULES_FILE = "../../app-shell/tool-bundle-rules.json"
+    const val LEGACY_ID = "practiceHistory"
   }
 }

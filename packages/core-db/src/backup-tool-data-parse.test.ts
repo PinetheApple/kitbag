@@ -16,13 +16,30 @@ import {
   type BackupDatabase,
 } from './backup.test-helper';
 
-const VERSION_1_SECTION = {
+const CURRENT_SECTION = {
   version: TOOL_DATA_SECTION_VERSION,
   records: [
     {
       toolId: 'chords',
       key: 'favourites',
       value: '["Am7"]',
+      updatedAt: 1764237600,
+    },
+  ],
+};
+
+const FIRST_SECTION_VERSION = 1;
+const FIRST_VERSION_SECTION = {
+  ...CURRENT_SECTION,
+  version: FIRST_SECTION_VERSION,
+};
+const LEGACY_ID_SECTION = {
+  version: TOOL_DATA_SECTION_VERSION,
+  records: [
+    {
+      toolId: 'practiceHistory',
+      key: 'grouping',
+      value: '"year"',
       updatedAt: 1764237600,
     },
   ],
@@ -59,13 +76,23 @@ async function restore(target: BackupDatabase, text: string, mode: ImportMode) {
 }
 
 describe('a backup carrying toolData', () => {
-  it('reads version 1 records into the file', async () => {
+  it('reads current-version records into the file', async () => {
     const { text } = await seededExport();
     expect(
-      parseBackup(withToolData(text, VERSION_1_SECTION), TEST_BACKUP_RULES)
+      parseBackup(withToolData(text, CURRENT_SECTION), TEST_BACKUP_RULES)
         .toolData,
-    ).toEqual(VERSION_1_SECTION);
+    ).toEqual(CURRENT_SECTION);
   });
+
+  it.each([FIRST_VERSION_SECTION, LEGACY_ID_SECTION])(
+    'reads a section of version $version into the current version',
+    async (section) => {
+      const { text } = await seededExport();
+      expect(
+        parseBackup(withToolData(text, section), TEST_BACKUP_RULES).toolData,
+      ).toEqual({ ...section, version: TOOL_DATA_SECTION_VERSION });
+    },
+  );
 
   it.each(UNREADABLE_SECTIONS)(
     'parses to the same file as without it, with %s',
@@ -82,7 +109,7 @@ describe('a backup carrying toolData', () => {
     async (mode) => {
       const { source, text } = await seededExport();
       const target = openBackupDatabase();
-      await restore(target, withToolData(text, VERSION_1_SECTION), mode);
+      await restore(target, withToolData(text, CURRENT_SECTION), mode);
       expect(await records(target)).toEqual(await records(source));
     },
   );

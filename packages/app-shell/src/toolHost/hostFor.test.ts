@@ -3,6 +3,7 @@ import { createToolDataRepository } from '@kitbag/core-db/src/tool-data-reposito
 import { flushToolStores } from '@kitbag/core-state';
 import { describe, expect, it, vi } from 'vitest';
 
+import { TOOL_ID } from '../home/toolRoutes.ts';
 import { hostFor } from './hostFor.ts';
 
 const SHARED = { engine: { reads: {} }, store: { createToolStore: vi.fn() } };
@@ -59,7 +60,16 @@ describe('hostFor', () => {
     expect(openToolData).toHaveBeenCalledTimes(1);
   });
 
-  it.each([['Drone'], ['d'], ['../drone'], ['']])(
+  it.each(Object.values(TOOL_ID))(
+    'gives the compiled-in tool %s its own data',
+    async (toolId) => {
+      const host = hostFor(toolId, SHARED, spyOpenToolData());
+      await host.data.set(KEY, DEFAULTS);
+      expect(await host.data.get(KEY)).toEqual(DEFAULTS);
+    },
+  );
+
+  it.each([['Drone'], ['d'], ['../drone'], [''], ['earTrainer']])(
     'refuses the tool id %j before touching data',
     (toolId) => {
       const openToolData = spyOpenToolData();

@@ -1,7 +1,10 @@
 import type { ComponentType } from 'react';
 import type { SharedValue } from 'react-native-reanimated';
 
-export const TOOL_ID = '[a-z][a-z0-9-]{1,31}';
+export const KEBAB_ID = '[a-z][a-z0-9-]{1,31}';
+// Closed: compiled-in ids that predate the kebab rule, kept so prefs and data stay put.
+export const LEGACY_TOOL_IDS = ['practiceHistory'] as const;
+export const TOOL_ID = `(?:${KEBAB_ID}|${LEGACY_TOOL_IDS.join('|')})`;
 export const TOOL_ID_PATTERN = new RegExp(`^${TOOL_ID}$`);
 
 // A bare string so the contract does not retype the icon set core-design owns.

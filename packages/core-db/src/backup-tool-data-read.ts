@@ -1,5 +1,6 @@
 import { asArray, invalidField, reader } from './backup-reader';
 import {
+  READABLE_TOOL_DATA_SECTION_VERSIONS,
   TOOL_DATA_SECTION_VERSION,
   toolDataKey,
   type ToolDataRecord,
@@ -32,7 +33,11 @@ function readRecord(value: unknown, path: string): ToolDataRecord {
 export function readToolDataSection(
   value: unknown,
 ): ToolDataSection | undefined {
-  if (!isRecord(value) || value.version !== TOOL_DATA_SECTION_VERSION)
+  if (
+    !isRecord(value) ||
+    typeof value.version !== 'number' ||
+    !READABLE_TOOL_DATA_SECTION_VERSIONS.includes(value.version)
+  )
     return undefined;
   const path = `${SECTION_PATH}.records`;
   const seen = new Set<string>();

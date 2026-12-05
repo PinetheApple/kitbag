@@ -3,7 +3,13 @@ import { fromSeconds, loadToolDataRecords } from './backup-snapshot';
 import type { Database } from './repository';
 import { toolData } from './schema';
 
-export const TOOL_DATA_SECTION_VERSION = 1;
+const FIRST_TOOL_DATA_SECTION_VERSION = 1;
+// Version 2 admits the legacy tool ids, which a version 1 reader refuses.
+export const TOOL_DATA_SECTION_VERSION = 2;
+export const READABLE_TOOL_DATA_SECTION_VERSIONS: readonly number[] = [
+  FIRST_TOOL_DATA_SECTION_VERSION,
+  TOOL_DATA_SECTION_VERSION,
+];
 
 export interface ToolDataRecord {
   toolId: string;
