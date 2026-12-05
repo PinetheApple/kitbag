@@ -1,0 +1,2 @@
+• A song restored from a backup while its delete could still be undone now keeps its audio.
+• Settings > Tools lists the tools you used before, with the data Kitbag kept for each.
