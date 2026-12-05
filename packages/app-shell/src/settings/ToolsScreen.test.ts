@@ -46,6 +46,7 @@ import {
   STOPPED,
   TO_DOWNLOAD_LABEL,
   UPDATES_LABEL,
+  USED_BEFORE_LABEL,
   WITHDRAWN,
 } from './toolsText.ts';
 
@@ -642,5 +643,30 @@ describe('Settings, Tools when a newer Kitbag is out (5b)', () => {
     const root = await mount(KB_TOOL_DOWNLOADS.on, FDROID_BUILD);
     expect(sectionLabels(root)).not.toContain(UPDATES_LABEL);
     expect(rendered()).not.toContain(NEWER_KITBAG_TITLE);
+  });
+});
+const KEPT_TOOL = catalogueTool('kept-tool', { name: 'Kept tool' });
+
+describe('Settings, Tools with a tool the user had', () => {
+  afterEach(() => {
+    getToolsStore().setState({ storedSwitch: () => undefined });
+  });
+
+  it('lists it under You used these before, above Built in and not under To download (9d)', async () => {
+    native.catalogue.mockResolvedValue(catalogueOf(KEPT_TOOL, NOT_A_TOOL));
+    getToolsStore().setState({
+      storedSwitch: (toolId: string) =>
+        toolId === KEPT_TOOL.toolId ? true : undefined,
+    });
+    const root = await mount(KB_TOOL_DOWNLOADS.on);
+    expect(sectionLabels(root).slice(0, 2)).toEqual([
+      USED_BEFORE_LABEL,
+      BUILT_IN_LABEL,
+    ]);
+    expect(
+      root.findAll(
+        (n) => isHost(n, 'ListRow') && n.props.title === KEPT_TOOL.name,
+      ),
+    ).toHaveLength(1);
   });
 });

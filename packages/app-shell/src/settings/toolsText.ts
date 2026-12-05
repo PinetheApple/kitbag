@@ -31,6 +31,7 @@ export const LAST_ON_REASON =
 export const BUILT_IN_LABEL = 'Built in';
 export const DOWNLOADED_LABEL = 'Downloaded';
 export const TO_DOWNLOAD_LABEL = 'To download';
+export const USED_BEFORE_LABEL = 'You used these before';
 export const IN_THIS_BUILD_LABEL = 'In this build';
 export const IN_THIS_BUILD_HINT =
   'Each starts off. Turning one on is how you add it.';
