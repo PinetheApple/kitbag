@@ -45,6 +45,16 @@ describe('the snackbar after songs were skipped', () => {
     });
   });
 
+  it('opens the tool of the first song skipped when both tools are absent', () => {
+    const both: SkippedSong = {
+      reason: SKIP.absent,
+      titles: ['Way Maker', 'Promises'],
+      tools: ['Stem songs', 'Songs'],
+      kinds: ['stems', 'song'],
+    };
+    expect(skipNoticeOf(playing(both), false)?.absentKind).toBe('stems');
+  });
+
   it('offers no tool page for a deleted song', () => {
     expect(
       skipNoticeOf(gaveUp({ reason: SKIP.deleted, kind: 'song' }), true),

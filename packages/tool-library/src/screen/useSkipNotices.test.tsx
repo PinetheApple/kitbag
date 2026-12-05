@@ -1,4 +1,4 @@
-// react-test-renderer is deprecated, but it alone exposes host props with no DOM.
+// react-test-renderer is deprecated, but it mounts the hook with no DOM.
 /* eslint-disable @typescript-eslint/no-deprecated */
 import { act, createElement } from 'react';
 import { create, type ReactTestRenderer } from 'react-test-renderer';

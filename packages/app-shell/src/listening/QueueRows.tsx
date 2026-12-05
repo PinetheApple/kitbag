@@ -106,8 +106,6 @@ export function MetronomeHint() {
   return <QueueHint text={QUEUE_TEXT.metronomeHint} />;
 }
 
-export type OpenTool = OpenPlayerTool<PlayerKind>;
-
 export function AbsentHints() {
   const absent = useAbsentPlayerList();
   const queue = usePlayOrder((s) => s.queue);
@@ -235,7 +233,7 @@ interface QueuedRowProps {
   readonly index: number;
   readonly count: number;
   readonly onPlay: (song: QueuedSong) => void;
-  readonly onOpenTool: OpenTool;
+  readonly onOpenTool: OpenPlayerTool<PlayerKind>;
 }
 
 export function QueuedRow({
@@ -332,7 +330,7 @@ interface SetlistRowProps {
   readonly entry: SetlistEntry;
   readonly setlistName: string;
   readonly onOpen: (entry: SetlistEntry) => void;
-  readonly onOpenTool: OpenTool;
+  readonly onOpenTool: OpenPlayerTool<PlayerKind>;
 }
 
 export function SetlistRow({

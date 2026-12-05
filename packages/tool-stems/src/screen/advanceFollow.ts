@@ -12,7 +12,7 @@ import {
 } from '@kitbag/core-state';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-import { arrivalNotice } from '../logic/arrivalText.ts';
+import { arrivalNotice } from '../logic/arrivalNotice.ts';
 
 // A route change onto the song the store advanced to keeps the screen's hold:
 // re-acquiring would reload a song that is already open and playing.

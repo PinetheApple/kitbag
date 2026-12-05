@@ -9,7 +9,7 @@ import {
 } from '@kitbag/core-state';
 import { describe, expect, it } from 'vitest';
 
-import { arrivalNotice } from './arrivalText.ts';
+import { arrivalNotice } from './arrivalNotice.ts';
 
 const NIGHT_BUS = 8;
 const HUM = 8;
@@ -18,8 +18,6 @@ const library = {
   songs: new Map([[HUM, { title: 'Hum' }]]),
 } as never;
 const SERIAL = 1;
-const arrivalText = (arrival: Arrival, songs: typeof library) =>
-  arrivalNotice(arrival, songs, false)?.message ?? null;
 
 const playing: Arrival = {
   kind: ARRIVAL.playing,
@@ -32,83 +30,93 @@ const playing: Arrival = {
 
 describe('what the player says after an advance', () => {
   it('names the song and its place once it plays', () => {
-    expect(arrivalText(playing, library)).toBe('Playing Night Bus · 3 of 5');
+    expect(arrivalNotice(playing, library, false)?.message).toBe(
+      'Playing Night Bus · 3 of 5',
+    );
   });
 
   it('names a queued single song once it plays', () => {
     expect(
-      arrivalText(
+      arrivalNotice(
         { ...playing, song: { kind: 'song', id: HUM }, place: null },
         library,
-      ),
+        false,
+      )?.message,
     ).toBe('Playing Hum');
   });
 
   it('says nothing about a song the in-app Next played', () => {
-    expect(arrivalText({ ...playing, inApp: true }, library)).toBeNull();
+    expect(
+      arrivalNotice({ ...playing, inApp: true }, library, false),
+    ).toBeNull();
   });
 
   it('still says a skip that an in-app Next caused', () => {
     expect(
-      arrivalText(
+      arrivalNotice(
         {
           ...playing,
           inApp: true,
           skipped: { reason: SKIP.deleted, kind: 'stems' },
         },
         library,
-      ),
+        false,
+      )?.message,
     ).toBe(SKIPPED_STEM_SONG);
   });
 
   it('says nothing while the song is still opening', () => {
     expect(
-      arrivalText(
+      arrivalNotice(
         {
           kind: ARRIVAL.arriving,
           serial: SERIAL,
           song: { kind: 'stems', id: NIGHT_BUS },
         },
         library,
+        false,
       ),
     ).toBeNull();
   });
 
   it('says it skipped a deleted song when nothing plays', () => {
     expect(
-      arrivalText(
+      arrivalNotice(
         {
           kind: ARRIVAL.gaveUp,
           serial: SERIAL,
           skipped: { reason: SKIP.deleted, kind: 'stems' },
         },
         library,
-      ),
+        false,
+      )?.message,
     ).toBe(SKIPPED_STEM_SONG);
   });
 
   it('names a skipped single song as a song, not a stem song', () => {
     expect(
-      arrivalText(
+      arrivalNotice(
         {
           kind: ARRIVAL.gaveUp,
           serial: SERIAL,
           skipped: { reason: SKIP.deleted, kind: 'song' },
         },
         library,
-      ),
+        false,
+      )?.message,
     ).toBe(SKIPPED_SONG);
     expect(
-      arrivalText(
+      arrivalNotice(
         { ...playing, skipped: { reason: SKIP.unopened, kind: 'song' } },
         library,
-      ),
+        false,
+      )?.message,
     ).toBe(SKIPPED_UNOPENED_SONG);
   });
 
   it('says it skipped an unopened song once a later one plays', () => {
     expect(
-      arrivalText(
+      arrivalNotice(
         {
           kind: ARRIVAL.playing,
           serial: SERIAL,
@@ -118,7 +126,8 @@ describe('what the player says after an advance', () => {
           inApp: false,
         },
         library,
-      ),
+        false,
+      )?.message,
     ).toBe(SKIPPED_UNOPENED_STEM_SONG);
   });
 

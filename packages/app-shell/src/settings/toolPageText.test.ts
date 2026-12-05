@@ -24,6 +24,7 @@ import {
   removeBody,
   unavailableHint,
   keptBody,
+  keptCardBody,
   keptSongsBody,
   needsInstallingTitle,
 } from './toolPageText.ts';
@@ -266,6 +267,21 @@ describe('the page of a tool the user had', () => {
     );
     expect(keptSongsBody('Stem songs', 'stems', 1)).toBe(
       'Your 1 stem song and its setlist places are kept. Install Stem songs to open it again.',
+    );
+    expect(keptSongsBody('Songs', 'song', 1)).toBe(
+      'Your 1 song, its beat grid and setlist places are kept. Install Songs to open it again.',
+    );
+  });
+
+  it('counts songs only for a player tool that still has some', () => {
+    expect(keptCardBody('Stem songs', 3, { kind: 'stems', count: 6 })).toBe(
+      keptSongsBody('Stem songs', 'stems', 6),
+    );
+    expect(keptCardBody('Stem songs', 3, { kind: 'stems', count: 0 })).toBe(
+      keptBody('Stem songs', 3),
+    );
+    expect(keptCardBody('Ear trainer', 3, null)).toBe(
+      keptBody('Ear trainer', 3),
     );
   });
 });

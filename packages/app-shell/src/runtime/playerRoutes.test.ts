@@ -8,6 +8,7 @@ const nav = vi.hoisted(() => {
     focused: false,
     params,
     navigate: vi.fn(),
+    push: vi.fn(),
     topSetParams: vi.fn(),
     ownSetParams: vi.fn(),
   };
@@ -20,13 +21,18 @@ const screens = vi.hoisted(() => ({
     readonly onOpenSong?: (songId: number) => void;
     readonly renderUpNext?: (songSec: unknown) => unknown;
     readonly onOpenQueue?: () => void;
+    readonly onOpenPlayerTool?: (kind: 'song' | 'stems') => void;
   }[],
   upNext: [] as Record<string, unknown>[],
 }));
 const queueSheet = vi.hoisted(() => ({ open: vi.fn() }));
 
 vi.mock('expo-router', () => ({
-  useRouter: () => ({ navigate: nav.navigate, setParams: nav.topSetParams }),
+  useRouter: () => ({
+    navigate: nav.navigate,
+    push: nav.push,
+    setParams: nav.topSetParams,
+  }),
   useNavigation: () => ({ setParams: nav.ownSetParams }),
   useIsFocused: () => nav.focused,
   useLocalSearchParams: () => nav.params,
@@ -73,6 +79,9 @@ const ROUTES = {
 };
 const { useLibraryRoutes, VIEW_SONG } = await import('./libraryRoutes.ts');
 const { ROW_TAP } = await import('@kitbag/core-state');
+const { toolIdOfPlayer } = await import('@/home/playerTools');
+const { TOOL_PAGE_ROUTE, TOOL_PARAM } =
+  await import('@/settings/settingsRoutes');
 
 function routes() {
   let captured: ReturnType<typeof useLibraryRoutes> | undefined;
@@ -105,6 +114,15 @@ describe.each(Object.entries(ROUTES))('the %s player route', (_name, route) => {
     nav.params = { id: '4', [VIEW_SONG]: '1' };
     renderToStaticMarkup(createElement(route));
     expect(screens.props.at(-1)?.view).toBe(true);
+  });
+
+  it("opens an absent song's tool page from the screen's skip snackbar", () => {
+    renderToStaticMarkup(createElement(route));
+    screens.props.at(-1)?.onOpenPlayerTool?.('song');
+    expect(nav.push).toHaveBeenCalledExactlyOnceWith({
+      pathname: TOOL_PAGE_ROUTE,
+      params: { [TOOL_PARAM]: toolIdOfPlayer('song') },
+    });
   });
 });
 

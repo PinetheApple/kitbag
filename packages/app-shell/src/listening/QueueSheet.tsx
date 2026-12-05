@@ -14,7 +14,10 @@ import {
   upNextCountLabel,
   type Notice,
 } from '@kitbag/core-design';
-import type { QueueSheetProps as ListeningQueueSheetProps } from '@kitbag/core-plugin-api';
+import type {
+  OpenPlayerTool,
+  QueueSheetProps as ListeningQueueSheetProps,
+} from '@kitbag/core-plugin-api';
 import {
   firstPlayable,
   isPresetEntry,
@@ -53,7 +56,6 @@ import {
   PendingRow,
   QueuedRow,
   SetlistRow,
-  type OpenTool,
 } from './QueueRows.tsx';
 import {
   leaveForQueued,
@@ -70,7 +72,7 @@ interface QueueListProps {
   readonly onOpen: (entry: SetlistEntry) => void;
   readonly onClear: () => void;
   readonly onLeave: () => void;
-  readonly onOpenTool: OpenTool;
+  readonly onOpenTool: OpenPlayerTool<PlayerKind>;
 }
 
 function QueuedSection({

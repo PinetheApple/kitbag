@@ -1,6 +1,5 @@
 import {
   countLabel,
-  SONG_KIND_NOUNS,
   type FeedbackTone,
   type IconName,
   REMOVE_LABEL,
@@ -98,14 +97,23 @@ export function keptBody(name: string, items: number): string {
   return `Your ${itemCount(items)} ${one ? 'is' : 'are'} kept. Install ${name} to open ${one ? 'it' : 'them'} again.`;
 }
 
-const KEPT_WITH_SONGS: Readonly<
-  Record<PlayerKind, readonly [one: string, many: string]>
+type KeptSongsSentence = (songs: string, name: string) => string;
+
+const KEPT_SONGS_BODY: Readonly<
+  Record<PlayerKind, readonly [one: KeptSongsSentence, many: KeptSongsSentence]>
 > = {
   song: [
-    ', its beat grid and setlist places',
-    ', their beat grids and setlist places',
+    (songs, name) =>
+      `Your ${songs} song, its beat grid and setlist places are kept. Install ${name} to open it again.`,
+    (songs, name) =>
+      `Your ${songs} songs, their beat grids and setlist places are kept. Install ${name} to open them again.`,
   ],
-  stems: [' and its setlist places', ' and their setlist places'],
+  stems: [
+    (songs, name) =>
+      `Your ${songs} stem song and its setlist places are kept. Install ${name} to open it again.`,
+    (songs, name) =>
+      `Your ${songs} stem songs and their setlist places are kept. Install ${name} to open them again.`,
+  ],
 };
 
 export function keptSongsBody(
@@ -113,10 +121,23 @@ export function keptSongsBody(
   kind: PlayerKind,
   songs: number,
 ): string {
-  const one = songs === 1;
-  const [song, many] = SONG_KIND_NOUNS[kind];
-  const [withOne, withMany] = KEPT_WITH_SONGS[kind];
-  return `Your ${countLabel(songs, song, many)}${one ? withOne : withMany} are kept. Install ${name} to open ${one ? 'it' : 'them'} again.`;
+  const [one, many] = KEPT_SONGS_BODY[kind];
+  return (songs === 1 ? one : many)(String(songs), name);
+}
+
+export interface KeptSongs {
+  readonly kind: PlayerKind;
+  readonly count: number;
+}
+
+export function keptCardBody(
+  name: string,
+  items: number,
+  songs: KeptSongs | null,
+): string {
+  return songs === null || songs.count === 0
+    ? keptBody(name, items)
+    : keptSongsBody(name, songs.kind, songs.count);
 }
 
 export function dataValue(data: ToolDataUsage): string {

@@ -9,17 +9,14 @@ import {
 import {
   keptSongCount,
   useLibrarySongs,
+  type PlayerKind,
   type ToolDataUsage,
 } from '@kitbag/core-state';
 import { Text, View } from 'react-native';
 
 import { playerKindOfTool } from '@/home/playerTools';
 
-import {
-  keptBody,
-  keptSongsBody,
-  needsInstallingTitle,
-} from './toolPageText.ts';
+import { keptCardBody, needsInstallingTitle } from './toolPageText.ts';
 
 const useStyles = createThemedStyles((theme) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.chipGap },
@@ -31,27 +28,15 @@ const useStyles = createThemedStyles((theme) => ({
   title: textStyle(textRoles.bannerEmphasis),
 }));
 
-function useKeptBody(toolId: string, name: string, items: number): string {
-  const library = useLibrarySongs();
-  const kind = playerKindOfTool(toolId);
-  const songs = kind === undefined ? 0 : keptSongCount(library, kind);
-  return kind === undefined || songs === 0
-    ? keptBody(name, items)
-    : keptSongsBody(name, kind, songs);
-}
-
-export function KeptCard({
-  toolId,
+function KeptCardView({
   name,
-  data,
+  body,
 }: {
-  readonly toolId: string;
   readonly name: string;
-  readonly data: ToolDataUsage;
+  readonly body: string;
 }) {
   const styles = useStyles();
   const title = needsInstallingTitle(name);
-  const body = useKeptBody(toolId, name, data.items);
   return (
     <Card emphasis="active" activeLabel={`${title} ${body}`}>
       <View style={styles.row}>
@@ -63,4 +48,40 @@ export function KeptCard({
       </View>
     </Card>
   );
+}
+
+function KeptSongsCard({
+  kind,
+  name,
+  items,
+}: {
+  readonly kind: PlayerKind;
+  readonly name: string;
+  readonly items: number;
+}) {
+  const library = useLibrarySongs();
+  const count = keptSongCount(library, kind);
+  return (
+    <KeptCardView
+      name={name}
+      body={keptCardBody(name, items, { kind, count })}
+    />
+  );
+}
+
+export function KeptCard({
+  toolId,
+  name,
+  data,
+}: {
+  readonly toolId: string;
+  readonly name: string;
+  readonly data: ToolDataUsage;
+}) {
+  const kind = playerKindOfTool(toolId);
+  if (kind === undefined)
+    return (
+      <KeptCardView name={name} body={keptCardBody(name, data.items, null)} />
+    );
+  return <KeptSongsCard kind={kind} name={name} items={data.items} />;
 }
