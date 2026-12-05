@@ -1,6 +1,8 @@
 package com.kitbag.corenative.tools
 
+import com.kitbag.corenative.hex
 import com.kitbag.corenative.library.JsonStateFile
+import com.kitbag.corenative.unhex
 import org.json.JSONObject
 
 internal interface ToolStatusStore {

@@ -1,5 +1,6 @@
 package com.kitbag.corenative.tools
 
+import com.kitbag.corenative.hex
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream

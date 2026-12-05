@@ -39,8 +39,8 @@ class ServerProbeTest {
   private fun http(systemTrusts: Boolean = false, verifier: HostnameVerifier = sanVerifier) =
     StemDeckHttp(TlsContexts(SystemTrust(systemTrusts)), allowsPlain = { true }, defaultVerifier = verifier)
 
-  private fun serve(key: TestKey, port: Int = 0) =
-    FakeStemDeckServer(key.serverContext(), port) { _, socket -> FakeStemDeckServer.reply(socket, 200, health) }
+  private fun serve(key: TestKey) =
+    FakeStemDeckServer(key.serverContext()) { _, socket -> FakeStemDeckServer.reply(socket, 200, health) }
       .also { servers += it }
 
   @Before
@@ -59,13 +59,12 @@ class ServerProbeTest {
   fun `a changed certificate is reported on a later connection through the same cached pin`() {
     val http = http()
     val probe = ServerProbe({ http }, store)
-    val first = serve(TestKey.A)
-    val origin = first.origin
+    val server = serve(TestKey.A)
+    val origin = server.origin
     assertEquals(ServerProbe.TRUST_NEW, probe.probe(origin).trust)
     assertTrue(store.trust(origin, TestKey.A.fingerprint))
     assertEquals(ServerProbe.TRUST_PINNED, probe.probe(origin).trust)
-    first.close()
-    serve(TestKey.B, origin.port)
+    server.present(TestKey.B.serverContext())
     val changed = probe.probe(origin)
     assertEquals(ServerProbe.TRUST_CHANGED, changed.trust)
     assertEquals(TestKey.B.fingerprint, changed.fingerprint)

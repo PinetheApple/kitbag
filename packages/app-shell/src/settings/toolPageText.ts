@@ -58,6 +58,7 @@ export const INSTALLED_WITH_IT = 'installed with it';
 export const NOT_AVAILABLE = 'Not available';
 
 export const INSTALL = 'Install';
+export const INSTALL_ALL = 'Install all';
 export const DOWNLOADING = 'Downloading';
 export const CHECKING = 'Checking the signature';
 export const THEN_INSTALLING = 'Then installing';
@@ -77,6 +78,18 @@ function clauses(parts: readonly string[]): string {
 
 export function itemCount(items: number): string {
   return countLabel(items, 'item', 'items');
+}
+
+export function itemsKept(items: number): string {
+  return `${itemCount(items)} kept`;
+}
+
+export function usedBeforeSubtitle(
+  sizeBytes: number,
+  data: ToolDataUsage,
+): string {
+  const size = formatBytes(sizeBytes);
+  return data.items === 0 ? size : joined(size, itemsKept(data.items));
 }
 
 export function needsInstallingTitle(name: string): string {
@@ -100,11 +113,15 @@ export function builtForValue(hostVersionName: string): string {
 
 function installVerb(tools: number): string {
   if (tools === 1) return INSTALL;
-  return tools === PAIR ? 'Install both' : `Install all ${String(tools)}`;
+  return tools === PAIR ? 'Install both' : `${INSTALL_ALL} ${String(tools)}`;
 }
 
 export function installLabel(sizeBytes: number, tools = 1): string {
   return joined(installVerb(tools), formatBytes(sizeBytes));
+}
+
+export function installAllLabel(sizeBytes: number): string {
+  return joined(INSTALL_ALL, formatBytes(sizeBytes));
 }
 
 export function reinstallLabel(sizeBytes: number): string {

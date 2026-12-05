@@ -11,6 +11,8 @@ import {
   NO_TOOL_DATA,
   useToolCatalogue,
   useToolInstall,
+  type AbsentTool,
+  type ToolSections,
 } from '@kitbag/core-state';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Text } from 'react-native';
@@ -23,6 +25,7 @@ import {
   STARTS_ON_TOOLS,
   type BuiltTool,
 } from '../home/registry.ts';
+import { useAbsentTools } from '../home/useHomeTools.ts';
 import {
   DownloadSections,
   type ShowMessage,
@@ -43,6 +46,8 @@ import {
 } from './toolsText.ts';
 import { ToolsNote } from './ToolsNote.tsx';
 import { UpdatesSection } from './UpdatesSection.tsx';
+import { UsedBeforeSection } from './UsedBeforeSection.tsx';
+import { useInstallAbsent } from './useInstallAbsent.ts';
 import { useSwitchTool } from './useSwitchTool.ts';
 
 function BuiltInSwitch({
@@ -148,12 +153,37 @@ interface ToolGroupsProps {
   readonly showMessage: ShowMessage;
 }
 
+function withoutAbsent(
+  sections: ToolSections,
+  absent: readonly AbsentTool[],
+): ToolSections {
+  const absentIds = new Set(absent.map(({ tool }) => tool.toolId));
+  return {
+    ...sections,
+    toDownload: sections.toDownload.filter(
+      (tool) => !absentIds.has(tool.toolId),
+    ),
+  };
+}
+
 function ToolGroups({ downloadsTools, onSwitch, ...rest }: ToolGroupsProps) {
   const { sections, on: onIds } = useToolCatalogue(BUILT_TOOL_IDS);
+  const absent = useAbsentTools();
+  const { installOne, installAll } = useInstallAbsent(
+    absent,
+    rest.onOpenOptIn,
+    rest.showMessage,
+  );
   if (!downloadsTools)
     return <CompiledGroups onIds={onIds} onSwitch={onSwitch} />;
   return (
     <>
+      <UsedBeforeSection
+        tools={absent}
+        onOpen={rest.onOpenTool}
+        onInstall={installOne}
+        onInstallAll={installAll}
+      />
       <UpdatesSection />
       <SwitchGroup
         label={BUILT_IN_LABEL}
@@ -162,7 +192,7 @@ function ToolGroups({ downloadsTools, onSwitch, ...rest }: ToolGroupsProps) {
         onSwitch={onSwitch}
       />
       <DownloadSections
-        sections={sections}
+        sections={withoutAbsent(sections, absent)}
         onIds={onIds}
         onSwitch={onSwitch}
         {...rest}
