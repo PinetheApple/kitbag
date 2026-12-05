@@ -6,10 +6,7 @@ import {
 import type { LibraryConstants } from '@kitbag/core-native';
 
 import type { FileWorkTracker } from './fileWork.ts';
-import {
-  deleteHeldSongFiles,
-  deleteUnusedHeldSongFiles,
-} from './heldSongFiles.ts';
+import { deleteUnusedHeldSongFiles, songFilesInUse } from './heldSongFiles.ts';
 import { songRemovals, type Removal, type SongRemoval } from './logic.ts';
 import { requeueAndRefresh, type OutdatedGridQueue } from './outdatedGrids.ts';
 import { stemSetRemovals } from './stemBundleLogic.ts';
@@ -86,7 +83,13 @@ export function rowDeletion(
       return;
     }
     if (!undoable) {
-      await deleteHeldSongFiles(deps, song.row.id, removals, row.title);
+      await deleteUnusedHeldSongFiles(
+        deps,
+        get,
+        song.row.id,
+        removals,
+        row.title,
+      );
       return;
     }
     await dropDeletedSong();
@@ -94,17 +97,24 @@ export function rowDeletion(
       deletedSong: { title: row.title, song, removals, at: deps.now() },
     });
   };
+  const keepDeleted = async ({ song, removals, title }: DeletedLibrarySong) => {
+    await deleteUnusedHeldSongFiles(deps, get, song.row.id, removals, title);
+    await get().refresh();
+  };
   const undoDeleteSong = async () => {
     const { deletedSong } = get();
     if (deletedSong === null) return;
     set({ deletedSong: null });
     const { song, removals, title } = deletedSong;
+    if (await songFilesInUse(deps, get, removals, title)) {
+      await keepDeleted(deletedSong);
+      return;
+    }
     try {
       await deps.records().restoreSong(song);
     } catch (error) {
       warn(`restoring ${title} failed`, error);
-      await deleteUnusedHeldSongFiles(deps, get, song.row.id, removals, title);
-      await get().refresh();
+      await keepDeleted(deletedSong);
       return;
     }
     if (UNFINISHED.has(song.row.analysisStatus))

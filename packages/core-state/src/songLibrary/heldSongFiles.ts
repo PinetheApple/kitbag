@@ -54,6 +54,18 @@ async function unusedRemovals(
   }
 }
 
+export async function songFilesInUse(
+  deps: SongLibraryDeps,
+  get: Get,
+  removals: readonly SongRemoval[],
+  label: string,
+): Promise<boolean> {
+  const codes = loadCodes(deps, get);
+  if (codes === null) return false;
+  const unused = await unusedRemovals(deps, removals, codes.songsDir, label);
+  return unused !== null && unused.length < removals.length;
+}
+
 export async function deleteUnusedHeldSongFiles(
   deps: SongLibraryDeps,
   get: Get,
