@@ -261,7 +261,8 @@ are unique and `bundle.hbc` appears exactly once; `size` is the sum of `files[].
 A tool id is kebab-case, or one of the closed list of compiled-in ids that predate
 that rule (`LEGACY_TOOL_IDS` in `core-plugin-api`: `practiceHistory`), so a
 converted tool keeps its id (§9). New tools never join that list; key ids stay
-kebab-case. The length caps (id 32, name 40, summary 80, changelog 500) are placeholders sized for
+kebab-case. A legacy id carries no tool data (§7): `tool_data` stays kebab-case and
+refuses its writes with `legacyToolId`. The length caps (id 32, name 40, summary 80, changelog 500) are placeholders sized for
 the Home tile and the Get row; final values follow `design/kitbag-tools.html`.
 
 Example (sizes and the bytecode version are illustrative; version codes follow
@@ -662,9 +663,8 @@ in the `github` or `main` source sets.
 - **Access** only through `host.data`, scoped to the calling tool's id. A tool needing
   relational data later gets a reviewed migration of its own.
 - **Backups.** `BACKUP_VERSION` stays 5 and `CATEGORIES` do not change, so every file
-  restores on older apps. Tool data goes in a root key `toolData` (`{ "version": 2,
-  "records": [...] }`) that is not a category. Version 2 admits the legacy tool ids
-  (§3.1); version 1 sections still read, and a reader of version 1 only skips the section. `parseBackup` (`core-db/src/backup-parse.ts`)
+  restores on older apps. Tool data goes in a root key `toolData` (`{ "version": 1,
+  "records": [...] }`) that is not a category. `parseBackup` (`core-db/src/backup-parse.ts`)
   reads only the root keys named in `CATEGORIES` (`readCategory`) and checks only the
   listed category names (`readCategories`), so a v5 parser never looks at `toolData`.
   The rule relies on that. New readers parse `toolData` after the categories; the
@@ -825,8 +825,9 @@ Rules:
   (`app-shell/src/home/toolRoutes.ts`: `tuner`, `library`, `stems`, `sync`,
   `practiceHistory`), so `tool_enabled_<id>` (§9.3), the last-tool preference and the
   backup's `PREFERENCE_KEYS` (`core-db/src/backup-format.ts`) need no rewrite. The
-  camelCase `practiceHistory` passes the manifest, route and tool-data checks through
-  the legacy id list (§3.1); its `/t/` route is `/t/practiceHistory`.
+  camelCase `practiceHistory` passes the manifest and route checks through the legacy
+  id list (§3.1); its `/t/` route is `/t/practiceHistory`. It keeps its data in
+  core-owned tables and has no tool data.
 - **Preference keys stay.** A moved store keeps the preference keys it persists under
   today; nothing moves into `tool_data`.
 - No one loses access silently.

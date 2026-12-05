@@ -6,6 +6,7 @@ export const KEBAB_ID = '[a-z][a-z0-9-]{1,31}';
 export const LEGACY_TOOL_IDS = ['practiceHistory'] as const;
 export const TOOL_ID = `(?:${KEBAB_ID}|${LEGACY_TOOL_IDS.join('|')})`;
 export const TOOL_ID_PATTERN = new RegExp(`^${TOOL_ID}$`);
+export const KEBAB_ID_PATTERN = new RegExp(`^${KEBAB_ID}$`);
 
 // A bare string so the contract does not retype the icon set core-design owns.
 export type IconName = string;

@@ -1,5 +1,9 @@
 import { openTestDatabase } from '@kitbag/core-db/src/sqlite.test-helper';
-import { createToolDataRepository } from '@kitbag/core-db/src/tool-data-repository';
+import {
+  createToolDataRepository,
+  ToolDataRejected,
+} from '@kitbag/core-db/src/tool-data-repository';
+import { KEBAB_ID_PATTERN, LEGACY_TOOL_IDS } from '@kitbag/core-plugin-api';
 import { flushToolStores } from '@kitbag/core-state';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -60,12 +64,23 @@ describe('hostFor', () => {
     expect(openToolData).toHaveBeenCalledTimes(1);
   });
 
-  it.each(Object.values(TOOL_ID))(
+  it.each(Object.values(TOOL_ID).filter((id) => KEBAB_ID_PATTERN.test(id)))(
     'gives the compiled-in tool %s its own data',
     async (toolId) => {
       const host = hostFor(toolId, SHARED, spyOpenToolData());
       await host.data.set(KEY, DEFAULTS);
       expect(await host.data.get(KEY)).toEqual(DEFAULTS);
+    },
+  );
+
+  it.each(LEGACY_TOOL_IDS)(
+    'gives the legacy tool %s a host whose data refuses writes',
+    async (toolId) => {
+      const host = hostFor(toolId, SHARED, spyOpenToolData());
+      const write = host.data.set(KEY, DEFAULTS);
+      await expect(write).rejects.toBeInstanceOf(ToolDataRejected);
+      await expect(write).rejects.toMatchObject({ reason: 'legacyToolId' });
+      expect(await host.data.get(KEY)).toBeNull();
     },
   );
 

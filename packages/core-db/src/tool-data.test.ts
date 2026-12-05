@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { TOOL_ID_PATTERN } from '@kitbag/core-plugin-api';
+import { KEBAB_ID_PATTERN } from '@kitbag/core-plugin-api';
 
 import { openBackupDatabase } from './backup.test-helper';
 import { TOOL_DATA_SECTION_VERSION } from './backup-tool-data';
@@ -112,10 +112,12 @@ describe('tool data repository', () => {
     },
   );
 
-  it('stores data for a legacy compiled-in tool id', async () => {
+  it('refuses a write for a legacy compiled-in tool id, which keeps no tool data', async () => {
     const practice = open().forTool('practiceHistory');
-    await practice.set('k', '1');
-    expect(await practice.get('k')).toBe('1');
+    await expect(practice.set('k', '1')).rejects.toMatchObject(
+      refused('legacyToolId'),
+    );
+    expect(await practice.list()).toEqual([]);
   });
 
   it('refuses an empty tool id or key', async () => {
@@ -137,13 +139,13 @@ describe('tool data limits', () => {
       version: TOOL_DATA_SECTION_VERSION,
       valueBytes: MAX_TOOL_DATA_VALUE_BYTES,
       keyBytes: MAX_TOOL_DATA_KEY_BYTES,
-      toolId: TOOL_ID_PATTERN.source,
+      toolId: KEBAB_ID_PATTERN.source,
     }).toMatchInlineSnapshot(`
       {
         "keyBytes": 256,
-        "toolId": "^(?:[a-z][a-z0-9-]{1,31}|practiceHistory)$",
+        "toolId": "^[a-z][a-z0-9-]{1,31}$",
         "valueBytes": 65536,
-        "version": 2,
+        "version": 1,
       }
     `);
   });
