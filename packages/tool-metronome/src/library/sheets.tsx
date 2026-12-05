@@ -1,5 +1,6 @@
 import {
   Button,
+  CANCEL_LABEL,
   createThemedStyles,
   Sheet,
   SheetHint,
@@ -120,7 +121,12 @@ export function ConfirmSheet(props: ConfirmSheetProps) {
       <SheetHint>{props.body}</SheetHint>
       {props.error == null ? null : <SheetHint>{props.error}</SheetHint>}
       <View style={styles.row}>
-        <Button fill variant="ghost" label="Cancel" onPress={props.onDismiss} />
+        <Button
+          fill
+          variant="ghost"
+          label={CANCEL_LABEL}
+          onPress={props.onDismiss}
+        />
         <Button
           fill
           variant={props.destructive === true ? 'destructive' : 'primary'}

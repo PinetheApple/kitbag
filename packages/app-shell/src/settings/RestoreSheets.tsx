@@ -1,6 +1,7 @@
 import type { Conflict, Resolution, Resolutions } from '@kitbag/core-db';
 import {
   Button,
+  CLOSE_LABEL,
   createThemedStyles,
   EditDivider,
   EditRow,
@@ -23,7 +24,6 @@ import {
   REVIEW_TITLE,
   TAKE_THEIRS,
 } from './backupText.ts';
-import { CLOSE } from './settingsLabels.ts';
 
 const RESOLUTION_OPTIONS: readonly SegmentOption<Resolution>[] = [
   { value: 'mine', label: KEEP_MINE },
@@ -80,7 +80,7 @@ export function ConflictSheet(props: ConflictSheetProps) {
     <Sheet
       visible={props.visible}
       title={REVIEW_TITLE}
-      dismissLabel={CLOSE}
+      dismissLabel={CLOSE_LABEL}
       bottomInset={insets.bottom}
       scrollEnabled
       onDismiss={props.onDismiss}
@@ -126,7 +126,7 @@ export function ReplaceSheet(props: ReplaceSheetProps) {
     <Sheet
       visible={props.visible}
       title={REPLACE_TITLE}
-      dismissLabel={CLOSE}
+      dismissLabel={CLOSE_LABEL}
       bottomInset={insets.bottom}
       onShown={focusField}
       onDismiss={dismiss}

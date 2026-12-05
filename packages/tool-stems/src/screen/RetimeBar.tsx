@@ -2,9 +2,11 @@ import {
   AppBar,
   BarIconButton,
   Button,
+  CANCEL_LABEL,
   ConfirmDialog,
   createThemedStyles,
   onHardwareBack,
+  SAVE_LABEL,
   stemSections,
   type NeighbourGaps,
 } from '@kitbag/core-design';
@@ -66,7 +68,7 @@ export function RetimeBar({ onAskReset, onAskLeave }: RetimeBarProps) {
             <Button
               size="bar"
               variant="primary"
-              label="Save"
+              label={SAVE_LABEL}
               neighbourGapDp={NO_NEIGHBOUR_CONTROLS}
               onPress={save}
             />
@@ -87,7 +89,7 @@ export function ResetDialog({ onClose }: { readonly onClose: () => void }) {
     <ConfirmDialog
       title="Reset to bundle timing?"
       body="Your taps and offset for this song are dropped. Lyrics go back to the timing that came in the bundle."
-      cancelLabel="Cancel"
+      cancelLabel={CANCEL_LABEL}
       confirmLabel="Reset"
       onConfirm={confirm}
       onCancel={onClose}

@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 
+import { BACK_LABEL, CLOSE_LABEL } from '../actionLabels.ts';
 import { barBadgePlace } from '../barBadge.ts';
 import type { IconName } from '../icons.ts';
 import {
@@ -220,9 +221,9 @@ export function AppBar({
   subtitle,
   wordmark = false,
   onBack,
-  backLabel = 'Back',
+  backLabel = BACK_LABEL,
   onClose,
-  closeLabel = 'Close',
+  closeLabel = CLOSE_LABEL,
   trailing,
   actions = [],
   flush = false,

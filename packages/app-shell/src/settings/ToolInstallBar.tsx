@@ -1,9 +1,12 @@
 import {
   bodyLineHeight,
   Button,
+  CANCEL_LABEL,
   createThemedStyles,
+  DONE_LABEL,
   Icon,
   LinearProgress,
+  REMOVE_LABEL,
   space,
   textRoles,
   textStyle,
@@ -16,10 +19,8 @@ import { Text, View } from 'react-native';
 import { TURN_ON_DOWNLOADS } from './toolDownloadsText.ts';
 import { NEED_STATE, PAGE_DOCK, type ToolPageModel } from './toolPageModel.ts';
 import { formatBytesOf } from './bytes.ts';
-import { CANCEL } from './dataFolderText.ts';
 import {
   CHECKING,
-  DONE,
   downloadingLabel,
   INSTALL,
   INSTALLING,
@@ -28,7 +29,6 @@ import {
   OPEN_NOW,
   progressPercent,
   reinstallLabel,
-  REMOVE,
   THEN_INSTALLING,
   unavailableHint,
 } from './toolPageText.ts';
@@ -83,7 +83,12 @@ function Progress({
         <Text style={styles.detail}>{detail}</Text>
       </View>
       <LinearProgress percent={percent} accessibilityLabel={stage} />
-      <Button size="sheet" variant="ghost" label={CANCEL} onPress={onCancel} />
+      <Button
+        size="sheet"
+        variant="ghost"
+        label={CANCEL_LABEL}
+        onPress={onCancel}
+      />
     </>
   );
 }
@@ -207,7 +212,7 @@ function DockContent(props: ToolInstallBarProps): ReactNode {
               onPress={props.onOpen}
             />
           )}
-          <Button size="sheet" label={DONE} onPress={props.onDismiss} />
+          <Button size="sheet" label={DONE_LABEL} onPress={props.onDismiss} />
         </>
       );
     case PAGE_DOCK.retry:
@@ -223,7 +228,7 @@ function DockContent(props: ToolInstallBarProps): ReactNode {
           <Button
             size="sheet"
             variant="ghost"
-            label={CANCEL}
+            label={CANCEL_LABEL}
             onPress={props.onDismiss}
           />
         </>
@@ -241,7 +246,7 @@ function DockContent(props: ToolInstallBarProps): ReactNode {
           <Button
             size="sheet"
             icon="delete"
-            label={REMOVE}
+            label={REMOVE_LABEL}
             onPress={props.onRemove}
           />
         </>
@@ -251,7 +256,7 @@ function DockContent(props: ToolInstallBarProps): ReactNode {
         <Button
           size="sheet"
           icon="delete"
-          label={REMOVE}
+          label={REMOVE_LABEL}
           onPress={props.onRemove}
         />
       );

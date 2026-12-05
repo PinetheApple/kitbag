@@ -1,5 +1,6 @@
 import {
   Button,
+  CLOSE_LABEL,
   createThemedStyles,
   rig,
   Sheet,
@@ -18,7 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AccentLeds } from './AccentLeds.tsx';
 import { accentLabels } from './rigText.ts';
-import { CLOSE, SUBDIVISION_ACCENTS } from './settingsLabels.ts';
+import { SUBDIVISION_ACCENTS } from './settingsLabels.ts';
 
 const SUBDIVISION = 'Subdivision';
 const ALL_NORMAL = 'All normal';
@@ -91,7 +92,7 @@ export function AccentsSheet({
       visible={visible}
       title={SUBDIVISION_ACCENTS}
       titleIcon="subdivisionAccents"
-      dismissLabel={CLOSE}
+      dismissLabel={CLOSE_LABEL}
       bottomInset={insets.bottom}
       onDismiss={onDismiss}
     >

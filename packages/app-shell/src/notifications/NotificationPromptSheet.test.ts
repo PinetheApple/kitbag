@@ -23,6 +23,7 @@ vi.mock('@kitbag/core-state', () => ({
 vi.mock('@kitbag/core-design', async () => {
   const { createElement: h } = await import('react');
   return {
+    ...(await import('@kitbag/core-design/src/actionLabels.ts')),
     Button: () => null,
     createThemedStyles: () => () => ({}),
     space: {},

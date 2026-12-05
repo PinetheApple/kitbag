@@ -2,6 +2,7 @@ import {
   countLabel,
   type FeedbackTone,
   type IconName,
+  REMOVE_LABEL,
 } from '@kitbag/core-design';
 import { KB_TOOL_INSTALL_STAGE } from '@kitbag/core-native';
 import {
@@ -37,7 +38,6 @@ export const SOURCE_VALUE = 'Kitbag releases on GitHub';
 export const SIGNED_BY_VALUE = 'Kitbag';
 export const NO_DATA_YET = 'None yet';
 export const KEPT_BRINGS_BACK = 'Installing brings them back.';
-export const DELETE_DATA = 'Delete';
 export const SIZE_ON_PHONE_LABEL = 'Size on phone';
 export const PERMISSIONS_LABEL = 'Permissions';
 export const NO_PERMISSIONS = 'None';
@@ -63,8 +63,6 @@ export const CHECKING = 'Checking the signature';
 export const THEN_INSTALLING = 'Then installing';
 export const INSTALLING = 'Installing';
 export const OPEN_NOW = 'Open now';
-export const DONE = 'Done';
-export const REMOVE = 'Remove';
 export const REMOVE_AND_DELETE = 'Remove and delete';
 export const REMOVE_ANYWAY = 'Remove anyway';
 export const WARNING_LABEL = 'Warning';
@@ -295,7 +293,7 @@ export function dependentsWarning(
 
 export function removeLabel(deletingData: boolean, needed: boolean): string {
   if (deletingData) return REMOVE_AND_DELETE;
-  return needed ? REMOVE_ANYWAY : REMOVE;
+  return needed ? REMOVE_ANYWAY : REMOVE_LABEL;
 }
 
 export function deleteDataTitle(name: string): string {

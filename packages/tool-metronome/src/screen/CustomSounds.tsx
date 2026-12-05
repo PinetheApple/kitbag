@@ -3,6 +3,7 @@ import {
   Button,
   Card,
   createThemedStyles,
+  DISMISS_LABEL,
   LinearProgress,
   PickerTile,
   SectionHeader,
@@ -73,7 +74,7 @@ function NoticeCard() {
         <Text accessibilityLiveRegion="polite" style={styles.cardText}>
           {text}
         </Text>
-        <Button label="Dismiss" variant="ghost" onPress={dismiss} />
+        <Button label={DISMISS_LABEL} variant="ghost" onPress={dismiss} />
       </View>
     </Card>
   );

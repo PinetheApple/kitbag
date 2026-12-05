@@ -1,6 +1,7 @@
 // The one hint card under the strip, most blocking first. Text and an icon,
 // never colour alone (SPEC §12.6); only the mic hints carry an action.
 
+import { RETRY_LABEL } from '@kitbag/core-design';
 import { KB_TUNER_NO_STRING, KB_WRONG_STRING } from '@kitbag/core-native';
 import type { MicStatus, TunerMode, TunerState } from '@kitbag/core-state';
 
@@ -75,7 +76,7 @@ export function tunerHint(inputs: HintInputs): TunerHint | undefined {
     return {
       kind: 'micUnavailable',
       text: "Couldn't start the microphone.",
-      action: { kind: 'retryMic', label: 'Retry' },
+      action: { kind: 'retryMic', label: RETRY_LABEL },
     };
   }
   if (mic !== 'listening') return undefined;

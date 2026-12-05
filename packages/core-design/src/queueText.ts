@@ -1,4 +1,4 @@
-import { UNDO_LABEL } from './actionLabels.ts';
+import { DONE_LABEL, REMOVE_LABEL, UNDO_LABEL } from './actionLabels.ts';
 import type { NoticeContent } from './components/useNotice.ts';
 
 const HOW_TO_QUEUE = 'Use Play next or Add to queue on a song.';
@@ -18,7 +18,7 @@ export const QUEUE_TEXT = {
   nextInQueue: 'Next in queue',
   clearQueue: 'Clear queue',
   playQueue: 'Play queue',
-  done: 'Done',
+  done: DONE_LABEL,
   closeQueue: 'Close the queue',
   nothingQueued: 'Nothing queued',
   nothingQueuedReason: `${HOW_TO_QUEUE} When this song ends, playback stops.`,
@@ -29,7 +29,7 @@ export const QUEUE_TEXT = {
   repeatOne: 'Repeat one',
   afterLoopCleared: 'After the A-B loop is cleared',
   previous: 'Previous',
-  remove: 'Remove',
+  remove: REMOVE_LABEL,
   metronomeBadge: 'METRONOME',
   metronomeSong: 'Metronome song',
   metronomeHint:

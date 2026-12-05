@@ -8,6 +8,7 @@ import {
   metronome,
   metronomeSheet,
   minTouchTargetDp,
+  SAVE_LABEL,
   SheetHint,
   size,
   space,
@@ -144,7 +145,7 @@ const REVERT = {
 } as const;
 const SAVE = {
   icon: 'saveInto',
-  label: 'Save',
+  label: SAVE_LABEL,
   spoken: 'Save changes to the song',
 } as const;
 

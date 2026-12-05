@@ -1,5 +1,6 @@
 import {
   Button,
+  CLOSE_LABEL,
   createThemedStyles,
   Sheet,
   SheetHint,
@@ -12,8 +13,6 @@ import {
 import { useCallback } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
-import { CLOSE } from '@/settings/settingsLabels';
 
 const useStyles = createThemedStyles(() => ({
   actions: { flexDirection: 'row', gap: space.controlGap },
@@ -49,7 +48,7 @@ export function NotificationPromptSheet() {
     <Sheet
       visible={prompting}
       title={words.title}
-      dismissLabel={CLOSE}
+      dismissLabel={CLOSE_LABEL}
       bottomInset={insets.bottom}
       onDismiss={notNow}
     >

@@ -1,4 +1,4 @@
-import { AppBar, Button } from '@kitbag/core-design';
+import { AppBar, Button, CLOSE_LABEL } from '@kitbag/core-design';
 import {
   useStemDeck,
   type StemDeckFailure,
@@ -25,7 +25,6 @@ import {
 
 const LEAVE_HINT =
   'You can leave Kitbag. Songs keep coming in, and the notification shows how far along they are.';
-const CLOSE = 'Close';
 const CLEAR = 'Clear';
 const CLEAR_LABEL = 'Clear the unfinished import';
 const EMPTY_VIEW: StemDeckImportView = {
@@ -103,7 +102,7 @@ function StoppedActions({
           fill
           variant="ghost"
           size="target"
-          label={CLOSE}
+          label={CLOSE_LABEL}
           onPress={onBack}
         />
         {view.retryCount === 0 ? null : (

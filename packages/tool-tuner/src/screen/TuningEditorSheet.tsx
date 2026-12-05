@@ -1,8 +1,10 @@
 import {
   Button,
   createThemedStyles,
+  DELETE_LABEL,
   inset,
   radius,
+  SAVE_LABEL,
   SegmentedControl,
   Sheet,
   SheetHint,
@@ -216,14 +218,14 @@ export function TuningEditorSheet({
         </View>
         {failed ? <SheetHint>Couldn&apos;t save that change.</SheetHint> : null}
         <Button
-          label="Save"
+          label={SAVE_LABEL}
           disabled={!isSavableDraft(draft)}
           neighbourGapDp={space.sectionGap}
           onPress={handleSave}
         />
         {isNew ? null : (
           <Button
-            label="Delete"
+            label={DELETE_LABEL}
             variant="destructive"
             neighbourGapDp={space.sectionGap}
             onPress={askDelete}

@@ -13,7 +13,6 @@ export const KEY_PRIVACY_HINT = "Kitbag's backup file leaves it out.";
 export const KEY_PLACEHOLDER = 'Paste your key';
 export const SAVED_KEY_LABEL = 'Saved key';
 export const GET_A_KEY_LABEL = 'Get a key';
-export const SAVE_KEY = 'Save';
 export const REMOVE_KEY = 'Remove key';
 
 export const KEY_CREDIT = BPM_SOURCE_CREDIT.getsongbpm;

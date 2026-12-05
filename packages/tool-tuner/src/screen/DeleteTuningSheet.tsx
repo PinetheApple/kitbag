@@ -1,6 +1,8 @@
 import {
   Button,
+  CANCEL_LABEL,
   createThemedStyles,
+  DELETE_LABEL,
   Sheet,
   SheetHint,
   space,
@@ -41,8 +43,13 @@ export function DeleteTuningSheet({
     >
       <SheetHint>{deleteTuningText(stringCount)}</SheetHint>
       <View style={styles.row}>
-        <Button fill variant="ghost" label="Cancel" onPress={onCancel} />
-        <Button fill variant="destructive" label="Delete" onPress={onDelete} />
+        <Button fill variant="ghost" label={CANCEL_LABEL} onPress={onCancel} />
+        <Button
+          fill
+          variant="destructive"
+          label={DELETE_LABEL}
+          onPress={onDelete}
+        />
       </View>
     </Sheet>
   );

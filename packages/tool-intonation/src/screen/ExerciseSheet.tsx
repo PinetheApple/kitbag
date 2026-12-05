@@ -1,6 +1,7 @@
 import {
   Button,
   createThemedStyles,
+  DONE_LABEL,
   SectionHeader,
   SegmentedControl,
   Sheet,
@@ -90,7 +91,7 @@ export function ExerciseSheet({
           accessibilityLabel="Session"
           onSelect={pickLimit}
         />
-        <Button label="Done" onPress={onDismiss} />
+        <Button label={DONE_LABEL} onPress={onDismiss} />
       </View>
     </Sheet>
   );

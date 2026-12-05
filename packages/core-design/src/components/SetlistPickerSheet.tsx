@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import { CANCEL_LABEL } from '../actionLabels.ts';
 import {
   pickerSubtitle,
   type AddedToSetlist,
@@ -158,7 +159,7 @@ export function SetlistPickerSheet(props: SetlistPickerSheetProps) {
         </>
       )}
       {picker.error === null ? null : <SheetHint>{picker.error}</SheetHint>}
-      <Button variant="ghost" label="Cancel" onPress={onDismiss} />
+      <Button variant="ghost" label={CANCEL_LABEL} onPress={onDismiss} />
     </Sheet>
   );
 }

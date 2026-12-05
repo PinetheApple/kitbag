@@ -1,9 +1,12 @@
 import {
   Button,
+  CANCEL_LABEL,
   Card,
   createThemedStyles,
+  DISMISS_LABEL,
   Icon,
   LinearProgress,
+  RETRY_LABEL,
   Snackbar,
   snackbar,
   space,
@@ -90,7 +93,7 @@ function RunningCard({ song }: { readonly song: ExportSong }) {
           <Button
             variant="ghost"
             size="prompt"
-            label="Cancel"
+            label={CANCEL_LABEL}
             accessibilityLabel="Cancel the export"
             onPress={cancelExport}
           />
@@ -106,7 +109,7 @@ function DismissButton() {
     <Button
       variant="ghost"
       size="prompt"
-      label="Dismiss"
+      label={DISMISS_LABEL}
       onPress={dismissExport}
     />
   );
@@ -191,7 +194,7 @@ function RetryButton() {
     <Button
       variant="ghost"
       size="prompt"
-      label="Retry"
+      label={RETRY_LABEL}
       accessibilityLabel={
         reason === null ? 'Retry the export' : `Retry the export: ${reason}`
       }

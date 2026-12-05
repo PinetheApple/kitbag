@@ -1,2 +1,12 @@
+export const BACK_LABEL = 'Back';
+export const CANCEL_LABEL = 'Cancel';
+export const CLOSE_LABEL = 'Close';
+export const DELETE_LABEL = 'Delete';
+export const DISMISS_LABEL = 'Dismiss';
+export const DONE_LABEL = 'Done';
+export const OK_LABEL = 'OK';
+export const REMOVE_LABEL = 'Remove';
+export const RETRY_LABEL = 'Retry';
+export const SAVE_LABEL = 'Save';
 export const TRY_AGAIN_LABEL = 'Try again';
 export const UNDO_LABEL = 'Undo';

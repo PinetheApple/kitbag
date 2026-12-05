@@ -1,8 +1,10 @@
 import {
   Button,
   ButtonRow,
+  CANCEL_LABEL,
   createThemedStyles,
   rowLabel,
+  SAVE_LABEL,
   Sheet,
   stemPlayer,
   textRoles,
@@ -105,14 +107,14 @@ export function SaveSheet({ visible, bottomInset, onDismiss }: SaveSheetProps) {
             fill
             size="sheet"
             variant="ghost"
-            label="Cancel"
+            label={CANCEL_LABEL}
             onPress={onDismiss}
           />
           <Button
             fill
             size="sheet"
             variant="primary"
-            label="Save"
+            label={SAVE_LABEL}
             disabled={pending}
             onPress={save}
           />

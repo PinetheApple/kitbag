@@ -1,3 +1,4 @@
+import { DONE_LABEL } from '@kitbag/core-design';
 import {
   bpmFact,
   correctedBpm,
@@ -12,7 +13,7 @@ export const TEMPO_CORRECTION_COPY = {
   title: 'Tempo correction',
   section: 'Beat grid',
   why: 'For a beat found too slow or too fast. The meter and bar 1 are kept.',
-  done: 'Done',
+  done: DONE_LABEL,
   close: 'Close the tempo correction sheet',
   saveFailed: 'Could not save the tempo correction.',
   restored: `Back to the detected tempo. ${SAVED}`,

@@ -1,6 +1,7 @@
 import {
   Button,
   ButtonRow,
+  CANCEL_LABEL,
   createThemedStyles,
   EmptyState,
   NoticeSnackbar,
@@ -228,7 +229,7 @@ function ClearQueueSheet({
     >
       <SheetHint>{clearQueueBody(queueLength, name)}</SheetHint>
       <ButtonRow>
-        <Button fill variant="ghost" label="Cancel" onPress={onCancel} />
+        <Button fill variant="ghost" label={CANCEL_LABEL} onPress={onCancel} />
         <Button fill variant="destructive" label="Clear" onPress={clear} />
       </ButtonRow>
     </Sheet>

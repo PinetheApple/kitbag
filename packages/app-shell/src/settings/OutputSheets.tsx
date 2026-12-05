@@ -1,5 +1,6 @@
 import {
   Button,
+  CLOSE_LABEL,
   createThemedStyles,
   Sheet,
   SheetHint,
@@ -13,7 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { routeLatency } from './rigRuntime';
 import { routeRows, type RouteRowView } from './rigText.ts';
 import { RouteRow } from './RouteRow.tsx';
-import { CALIBRATE_LATENCY, CLOSE } from './settingsLabels.ts';
+import { CALIBRATE_LATENCY } from './settingsLabels.ts';
 
 const OUTPUT_TITLE = 'Output & latency';
 const OUTPUT_HINT =
@@ -75,7 +76,7 @@ export function OutputSheet({
       visible={visible}
       title={OUTPUT_TITLE}
       titleIcon="output"
-      dismissLabel={CLOSE}
+      dismissLabel={CLOSE_LABEL}
       bottomInset={insets.bottom}
       onDismiss={onDismiss}
     >
@@ -121,7 +122,7 @@ export function RouteSheet({
     <Sheet
       visible={row !== null}
       title={row?.title ?? ''}
-      dismissLabel={CLOSE}
+      dismissLabel={CLOSE_LABEL}
       bottomInset={insets.bottom}
       onDismiss={onDismiss}
     >

@@ -1,5 +1,6 @@
 // react-test-renderer is deprecated, but it alone exposes host props with no DOM.
 /* eslint-disable @typescript-eslint/no-deprecated */
+import { CANCEL_LABEL, REMOVE_LABEL } from '@kitbag/core-design';
 import type { ToolDataUsage } from '@kitbag/core-state';
 import { act, createElement, type ReactNode } from 'react';
 import {
@@ -9,11 +10,9 @@ import {
 } from 'react-test-renderer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { CANCEL } from './dataFolderText.ts';
 import {
   ALSO_DELETE_DATA,
   DELETED_FOREVER,
-  REMOVE,
   REMOVE_AND_DELETE,
   REMOVE_ANYWAY,
   removeBody,
@@ -111,7 +110,7 @@ describe('remove dialog', () => {
     expect(rendered()).toContain(removeBody(KEPT.items, false, true));
     expect(rendered()).not.toContain(DELETED_FOREVER);
     act(() => {
-      (button(root, REMOVE).props.onPress as () => void)();
+      (button(root, REMOVE_LABEL).props.onPress as () => void)();
     });
     expect(onConfirm).toHaveBeenCalledExactlyOnceWith(false);
   });
@@ -141,7 +140,7 @@ describe('remove dialog', () => {
   it('cancels without removing', () => {
     const root = mount(KEPT);
     act(() => {
-      (button(root, CANCEL).props.onPress as () => void)();
+      (button(root, CANCEL_LABEL).props.onPress as () => void)();
     });
     expect(onCancel).toHaveBeenCalledOnce();
     expect(onConfirm).not.toHaveBeenCalled();
@@ -165,7 +164,9 @@ describe('removing a tool other installed tools need', () => {
     const root = mount(KEPT);
     expect(warningCards(root)).toHaveLength(0);
     expect(
-      root.findAll((n) => isHost(n, 'Button') && n.props.label === REMOVE),
+      root.findAll(
+        (n) => isHost(n, 'Button') && n.props.label === REMOVE_LABEL,
+      ),
     ).toHaveLength(1);
   });
 

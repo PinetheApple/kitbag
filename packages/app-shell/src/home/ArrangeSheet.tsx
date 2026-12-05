@@ -2,6 +2,7 @@ import {
   bodyLineHeight,
   Button,
   createThemedStyles,
+  DONE_LABEL,
   homeArrange,
   homeArrangeText,
   Sheet,
@@ -112,7 +113,7 @@ export function ArrangeSheet({
           size="small"
           icon="confirm"
           iconSize="field"
-          label="Done"
+          label={DONE_LABEL}
           onPress={onDone}
         />
       }

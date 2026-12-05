@@ -1,3 +1,4 @@
+import { BACK_LABEL, SAVE_LABEL } from '../actionLabels.ts';
 import { meterCopy, tenthsClock } from '../meterText.ts';
 import type { SheetHintTone } from '../components/SheetHint.tsx';
 import type { SetTempoRules, TempoValue } from './rules.ts';
@@ -31,8 +32,8 @@ export const SET_TEMPO_COPY = {
   previewClick: 'Preview click',
   previewHint: 'Hear it against the song before you save.',
   beatsPerBar: meterCopy.beatsPerBar,
-  back: 'Back',
-  save: 'Save',
+  back: BACK_LABEL,
+  save: SAVE_LABEL,
   saveFailed: 'Could not save the tempo.',
   analysedKept: 'Manual tempo saved. The analysed grid is kept.',
 } as const;

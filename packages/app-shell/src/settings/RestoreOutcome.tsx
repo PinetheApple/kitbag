@@ -1,7 +1,12 @@
-import { Button, Card, createThemedStyles } from '@kitbag/core-design';
+import {
+  Button,
+  Card,
+  createThemedStyles,
+  DONE_LABEL,
+} from '@kitbag/core-design';
 import { Text, View } from 'react-native';
 
-import { DONE_LABEL, UNDO_REPLACE_LABEL } from './backupText.ts';
+import { UNDO_REPLACE_LABEL } from './backupText.ts';
 import { ACTIONS_ROW, restoreTextStyles } from './restoreStyles.ts';
 
 const useStyles = createThemedStyles((theme) => ({
