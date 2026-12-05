@@ -232,6 +232,7 @@ it('re-reads the tools and their kept data after a restore, so the absent set is
     absentTools(tools.getState().catalogue, [], {
       storedSwitch: () => undefined,
       builtBeforeTracking: [],
+      freshInstall: false,
       data: tools.getState().data,
     }).map(({ tool }) => tool.toolId);
   expect(absentIds()).toEqual([]);

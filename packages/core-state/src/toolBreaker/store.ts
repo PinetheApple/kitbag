@@ -1,6 +1,7 @@
 import type { ToolStartState } from '@kitbag/core-native';
 
 import { configuredStore } from '../configuredStore.ts';
+import { unionIds } from '../idLists.ts';
 
 export interface ToolBreakerRuntime {
   readonly startState: () => Promise<ToolStartState>;
@@ -20,13 +21,6 @@ const NO_NATIVE: ToolBreakerRuntime = {
   forgetDeaths: () => undefined,
 };
 
-function union(
-  ids: readonly string[],
-  more: readonly string[],
-): readonly string[] {
-  return [...ids, ...more.filter((id) => !ids.includes(id))];
-}
-
 function unlessReset(
   ids: readonly string[],
   reset: ReadonlySet<string>,
@@ -45,11 +39,11 @@ const breaker = configuredStore<ToolBreakerRuntime, ToolBreakerStore>(
         (start) => {
           const { stopped, diedLoading } = getState();
           setState({
-            stopped: union(
+            stopped: unionIds(
               stopped,
               unlessReset(start.stopped, resetThisSession),
             ),
-            diedLoading: union(
+            diedLoading: unionIds(
               diedLoading,
               unlessReset(start.diedLoading, resetThisSession),
             ),
@@ -65,7 +59,7 @@ const breaker = configuredStore<ToolBreakerRuntime, ToolBreakerStore>(
       diedLoading: [],
       loaded: false,
       loadCrashed: (toolId) => {
-        setState({ stopped: union(getState().stopped, [toolId]) });
+        setState({ stopped: unionIds(getState().stopped, [toolId]) });
       },
       reset: (toolId) => {
         resetThisSession.add(toolId);

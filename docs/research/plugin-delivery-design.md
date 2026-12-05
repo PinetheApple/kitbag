@@ -191,7 +191,7 @@ Kotlin parses the exact bytes it verified, never a second read. Schema (JSON Sch
   "additionalProperties": false,
   "properties": {
     "schema": { "const": 1 },
-    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,31}$" },
+    "id": { "type": "string", "pattern": "^(?:[a-z][a-z0-9-]{1,31}|practiceHistory)$" },
     "name": { "type": "string", "maxLength": 40 },
     "version": { "type": "string", "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$" },
     "icon": { "type": "string" },
@@ -233,7 +233,7 @@ Kotlin parses the exact bytes it verified, never a second read. Schema (JSON Sch
     "size": { "type": "integer", "minimum": 0 },
     "routes": {
       "type": "array", "minItems": 1,
-      "items": { "type": "string", "pattern": "^/t/[a-z][a-z0-9-]{1,31}(/[A-Za-z0-9\\[\\]._-]+)*$" }
+      "items": { "type": "string", "pattern": "^/t/(?:[a-z][a-z0-9-]{1,31}|practiceHistory)(/[A-Za-z0-9\\[\\]._-]+)*$" }
     },
     "homeTile": {
       "type": "object", "required": ["label", "route"],
@@ -242,7 +242,7 @@ Kotlin parses the exact bytes it verified, never a second read. Schema (JSON Sch
     "capabilities": { "type": "array", "items": { "type": "string" } },
     "requires": {
       "type": "array", "uniqueItems": true,
-      "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,31}$" }
+      "items": { "type": "string", "pattern": "^(?:[a-z][a-z0-9-]{1,31}|practiceHistory)$" }
     },
     "changelog": { "type": "string", "maxLength": 500 },
     "signature": {
@@ -258,7 +258,11 @@ Rules JSON Schema cannot express, checked by the loader: every route starts with
 of `routes` (a metronome extra has none, SPEC §9.1; #725 and #726 build this); every id in `requires` is installed or
 compiled in, and is not this manifest's `id`; `files` paths
 are unique and `bundle.hbc` appears exactly once; `size` is the sum of `files[].size`.
-The length caps (id 32, name 40, summary 80, changelog 500) are placeholders sized for
+A tool id is kebab-case, or one of the closed list of compiled-in ids that predate
+that rule (`LEGACY_TOOL_IDS` in `core-plugin-api`: `practiceHistory`), so a
+converted tool keeps its id (§9). New tools never join that list; key ids stay
+kebab-case. A legacy id carries no tool data (§7): `tool_data` stays kebab-case and
+refuses its writes with `legacyToolId`. The length caps (id 32, name 40, summary 80, changelog 500) are placeholders sized for
 the Home tile and the Get row; final values follow `design/kitbag-tools.html`.
 
 Example (sizes and the bytecode version are illustrative; version codes follow
@@ -820,7 +824,10 @@ Rules:
 - **Ids stay.** Converted tools keep their ids from `TOOL_ID`
   (`app-shell/src/home/toolRoutes.ts`: `tuner`, `library`, `stems`, `sync`,
   `practiceHistory`), so `tool_enabled_<id>` (§9.3), the last-tool preference and the
-  backup's `PREFERENCE_KEYS` (`core-db/src/backup-format.ts`) need no rewrite.
+  backup's `PREFERENCE_KEYS` (`core-db/src/backup-format.ts`) need no rewrite. The
+  camelCase `practiceHistory` passes the manifest and route checks through the legacy
+  id list (§3.1); its `/t/` route is `/t/practiceHistory`. It keeps its data in
+  core-owned tables and has no tool data.
 - **Preference keys stay.** A moved store keeps the preference keys it persists under
   today; nothing moves into `tool_data`.
 - No one loses access silently.
@@ -843,8 +850,9 @@ screen first.
 tool's bundled copy stays in every release from its conversion until all five
 conversions have shipped and 180 days have passed since the last one (issue 20). The
 cost is APK size for that period. A user who updates after the window from a
-pre-conversion release gets the fallback card directly; their data is untouched and
-each tool shows "Install to open" until installed.
+pre-conversion release gets no fallback card: their data is untouched, and each tool
+shows "Install to open" on Home and under "You used these before" in Settings, Tools,
+until installed.
 
 The F-Droid build is unaffected: every tool is compiled in (section 10).
 

@@ -259,7 +259,7 @@ if(KITBAG_BUILD_TOOLS)
   # the mixer load test writes its fixture with.
   add_executable(abi_verify tools/abi_verify.cpp tools/abi_test_metronome.cpp
                             tools/abi_test_grid_long.cpp tools/abi_verify_tuner.cpp
-                            tools/abi_test_engine_hold.cpp tools/abi_test_engine_stress.cpp
+                            tools/abi_test_engine_hold.cpp
                             tools/abi_test_poly.cpp tools/abi_test_subdivision_accents.cpp
                             tools/abi_test_grid_click.cpp
                             tools/abi_test_rig_click.cpp
@@ -275,6 +275,15 @@ if(KITBAG_BUILD_TOOLS)
                             tools/abi_test_cancel_epoch.cpp)
   target_include_directories(abi_verify PRIVATE src tools tools/media)
   target_link_libraries(abi_verify PRIVATE kitbag_core Threads::Threads)
+
+  add_executable(engine_stress_verify
+    tools/engine_stress_verify.cpp
+    tools/engine_stress_test.cpp
+    src/engine.cpp)
+  kitbag_core_flags(engine_stress_verify)
+  target_include_directories(engine_stress_verify PRIVATE tools)
+  target_link_libraries(engine_stress_verify PRIVATE kitbag_core_objects
+    qm_dsp signalsmith_stretch Threads::Threads ${CMAKE_DL_LIBS} m)
 
   # A6 (#11): streams a real WAV end to end through the C ABI (kb_player_load ->
   # kb_engine_render), so playback crosses the interface the app will, not the
@@ -581,6 +590,7 @@ if(KITBAG_BUILD_TOOLS)
     tools/tone/tone_test_sources.cpp
     tools/tone/tone_test_tables.cpp
     tools/tone/tone_test_zones.cpp
+    tools/tone/tone_test_piano.cpp
     tools/tone/tone_period.cpp
     src/tone/sample_player.cpp
     src/tone/tone_source.cpp

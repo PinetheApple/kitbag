@@ -7,6 +7,7 @@ readonly EXIT_OK=0
 readonly EXIT_FAILED=1
 readonly EXIT_USAGE=2
 readonly EXIT_TSAN_REPORTED=66
+readonly DEFAULT_BUILD_JOBS=2
 
 BUILD_DIR=native/audio_core/build-tsan
 
@@ -19,6 +20,8 @@ under ThreadSanitizer, then requires the first and last to pass and the second
 to report a race.
 
   --build-dir DIR  CMake build tree (default native/audio_core/build-tsan)
+
+CMAKE_BUILD_PARALLEL_LEVEL  build jobs (default 2, so a 4 GB cap holds)
 
 exit 0  the race and device recovery pass and the control is reported
 exit 1  a build failed, a verify failed, or the control went unreported
@@ -56,8 +59,9 @@ cmake -S native/audio_core -B "$BUILD_DIR" -G Ninja -DKITBAG_BUILD_TOOLS=ON \
   echo "tsan-check: configure failed" >&2
   exit "$EXIT_FAILED"
 }
-cmake --build "$BUILD_DIR" --target retire_race_verify retire_race_relaxed_tick \
-  device_recovery_verify || {
+build_jobs=${CMAKE_BUILD_PARALLEL_LEVEL:-$DEFAULT_BUILD_JOBS}
+cmake --build "$BUILD_DIR" --parallel "$build_jobs" \
+  --target retire_race_verify retire_race_relaxed_tick device_recovery_verify || {
   echo "tsan-check: build failed" >&2
   exit "$EXIT_FAILED"
 }
@@ -79,7 +83,7 @@ fi
 "$BUILD_DIR/retire_race_relaxed_tick" >/dev/null 2>&1
 control=$?
 if ((control != EXIT_TSAN_REPORTED)); then
-  echo "tsan-check: the relaxed-tick control exited $control, not $EXIT_TSAN_REPORTED; TSan no longer sees the race" >&2
+  echo "tsan-check: the relaxed-tick control exited $control, not $EXIT_TSAN_REPORTED; TSan no longer sees the race; has the callback outgrown history_size in retire_race_verify.cpp?" >&2
   exit "$EXIT_FAILED"
 fi
 echo "tsan-check: race and recovery clean, relaxed-tick control reported ($EXIT_TSAN_REPORTED)"

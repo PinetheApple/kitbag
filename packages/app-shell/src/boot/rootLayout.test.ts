@@ -128,6 +128,9 @@ vi.mock('@/runtime/songLibraryRuntime', () => ({
     root.rendered.push('library analysis');
   },
 }));
+vi.mock('@/home/absentPlayers', () => ({
+  useAbsentPlayers: () => undefined,
+}));
 vi.mock('@/notifications/NotificationPromptSheet', () => ({
   NotificationPromptSheet: () => null,
 }));
