@@ -10,6 +10,7 @@ const TOOL_DATA_MINOR = 4;
 const INSTRUMENT_MINOR = 5;
 const SCREEN_MINOR = 6;
 const OUTPUT_ROUTE_MINOR = 7;
+const PRACTICE_MINOR = 8;
 const PUBLISHED_MINORS = [
   OLDEST_MINOR,
   LISTENING_MINOR,
@@ -19,11 +20,12 @@ const PUBLISHED_MINORS = [
   INSTRUMENT_MINOR,
   SCREEN_MINOR,
   OUTPUT_ROUTE_MINOR,
+  PRACTICE_MINOR,
 ];
 
 describe('host API', () => {
-  it('is 1.7, the output route and no-sound read', () => {
-    expect(HOST_API).toEqual({ major: 1, minor: OUTPUT_ROUTE_MINOR });
+  it('is 1.8, the practice history slice', () => {
+    expect(HOST_API).toEqual({ major: 1, minor: PRACTICE_MINOR });
   });
 
   it.each(PUBLISHED_MINORS)('loads a tool built against 1.%i', (minMinor) => {
