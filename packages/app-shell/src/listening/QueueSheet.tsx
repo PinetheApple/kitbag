@@ -18,6 +18,7 @@ import {
 } from '@kitbag/core-design';
 import type { QueueSheetProps as ListeningQueueSheetProps } from '@kitbag/core-plugin-api';
 import {
+  firstPlayable,
   isPresetEntry,
   playQueuedNow,
   playQueuedSongNow,
@@ -26,6 +27,7 @@ import {
   REPEAT,
   markRepeatAllHintSeen,
   setlistWraps,
+  useAbsentKinds,
   useLibrary,
   usePlayOrder,
   useShownSong,
@@ -38,7 +40,7 @@ import {
   type QueuedSong,
   type SetlistEntry,
 } from '@kitbag/core-state';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { clearQueueBody } from './upNextText.ts';
@@ -292,11 +294,16 @@ function useQueueRowActions(props: QueueSheetProps) {
       if (left !== null) onLeftSetlist(left);
     });
   }, [leaveSetlist, onLeftSetlist]);
-  const [first] = queue;
+  const absent = useAbsentKinds();
+  const first = useMemo(
+    () => firstPlayable(queue.map(queuedSongOf), absent),
+    [queue, absent],
+  );
   const playQueue = useCallback(() => {
-    if (first !== undefined) play(queuedSongOf(first));
+    if (first !== undefined) play(first);
   }, [first, play]);
-  return { play, open, leave, closed, playQueue, queued: first !== undefined };
+  const hasPlayable = first !== undefined;
+  return { play, open, leave, closed, playQueue, hasPlayable };
 }
 
 function useRepeatAllHint(): string | undefined {
@@ -353,7 +360,7 @@ export function QueueSheet(props: QueueSheetProps) {
         notice={<NoticeSnackbar inline notice={props.notice} />}
         footer={
           <Footer
-            canPlay={idle && actions.queued}
+            canPlay={idle && actions.hasPlayable}
             onDone={dismiss}
             onPlayQueue={actions.playQueue}
           />

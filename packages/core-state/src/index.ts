@@ -500,10 +500,20 @@ export {
   type SongStep,
 } from './library/setlistPosition.ts';
 export {
+  absentPlayersStore,
+  firstPlayable,
+  isAbsentEntry,
+  isAbsentSong,
+  setAbsentPlayers,
+  type AbsentPlayer,
+} from './playOrder/absent.ts';
+export {
+  absentAhead,
   ADVANCE,
   advanceOf,
   entriesAfter,
   onStageOf,
+  passedAbsent,
   setlistWraps,
   UP_NEXT_SOURCE,
   upNext,
@@ -528,6 +538,8 @@ export {
   useSetlistSpot,
   useStage,
   useUpNext,
+  useAbsentAhead,
+  useAbsentKinds,
   useCanGoBack,
   useUpNextCount,
   useRepeatAllHintSeen,
@@ -593,9 +605,11 @@ export {
   stemSongsById,
 } from './playOrder/stemSongText.ts';
 export {
+  installToPlayText,
   queuedSongFacts,
   queuedSongTitle,
   SKIP,
+  skipsText,
   SKIPPED_SONG,
   SKIPPED_UNOPENED_SONG,
   skippedText,
@@ -1043,6 +1057,7 @@ export {
   clockParts,
   clockTime,
   formatClockSeconds,
+  listedNames,
   MINUS,
   pad,
   roundedSpeed,

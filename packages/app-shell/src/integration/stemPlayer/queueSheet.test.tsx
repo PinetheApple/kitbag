@@ -21,6 +21,7 @@ import {
   playOrderStore,
   REPEAT,
   repeatStore,
+  setAbsentPlayers,
   songLibraryStore,
   songPlayerStore,
   stemPlayerStore,
@@ -194,6 +195,19 @@ describe('the queue sheet over a list, with nothing playing', () => {
     expect(queued).toEqual([stems(TIN_ROOF)]);
     expect(sheet.routes.onOpenStemSet).not.toHaveBeenCalled();
     expect(sheet.onDismiss).toHaveBeenCalledOnce();
+  });
+
+  it('starts Play queue at the first playable song, keeping the absent one above it', async () => {
+    setAbsentPlayers([{ kind: 'song', tool: 'Songs' }]);
+    const takeOver = stemTakeOver();
+    const sheet = await openOnList(single(HUM), stems(NIGHT_BUS));
+    await sheet.press('Play queue');
+    setAbsentPlayers([]);
+    expect(takeOver).toHaveBeenCalledExactlyOnceWith(
+      NIGHT_BUS,
+      playerWaveBars.stems,
+    );
+    expect(queued).toEqual([single(HUM)]);
   });
 
   it('plays a tapped queued single song here, dropping the rows above it', async () => {

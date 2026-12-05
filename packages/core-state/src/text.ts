@@ -6,6 +6,12 @@ export { SECONDS_PER_MINUTE };
 const SPEED_DECIMALS = 2;
 const MINUTES_PER_HOUR = 60;
 const TWO_DIGITS = 2;
+const PAIR = 2;
+
+export function listedNames(names: readonly string[]): string {
+  if (names.length <= PAIR) return names.join(' and ');
+  return `${names.slice(0, -1).join(', ')}, and ${names.at(-1) ?? ''}`;
+}
 
 export function roundedSpeed(rate: number): number {
   return Number(rate.toFixed(SPEED_DECIMALS));

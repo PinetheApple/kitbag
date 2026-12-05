@@ -1,6 +1,8 @@
 import type { LibrarySongRow, QueuedSong } from '@kitbag/core-db';
 
 import { bpmFact } from '../stemPlayer/facts.ts';
+import { listedNames } from '../text.ts';
+import type { AbsentPlayer } from './absent.ts';
 import { UP_NEXT_SOURCE, type PlayerKind, type UpNext } from './order.ts';
 import {
   entryName,
@@ -9,6 +11,7 @@ import {
   SKIPPED_STEM_SONG,
   SKIPPED_UNOPENED_STEM_SONG,
   stemFacts,
+  stemSongsById,
   stemSongTitle,
   type StemSongs,
 } from './stemSongText.ts';
@@ -17,17 +20,32 @@ export const UNKNOWN_SONG = 'Song';
 export const SKIPPED_SONG = 'Skipped a song that was deleted';
 export const SKIPPED_UNOPENED_SONG = 'Skipped a song that would not open';
 
-export const SKIP = { deleted: 'deleted', unopened: 'unopened' } as const;
+export const SKIP = {
+  deleted: 'deleted',
+  unopened: 'unopened',
+  absent: 'absent',
+} as const;
 
 export type Skip = (typeof SKIP)[keyof typeof SKIP];
 
-export interface SkippedSong {
-  readonly reason: Skip;
-  readonly kind: PlayerKind;
-}
+type UnnamedSkip = Exclude<Skip, typeof SKIP.absent>;
+
+export type SkippedSong =
+  | { readonly reason: UnnamedSkip; readonly kind: PlayerKind }
+  | {
+      readonly reason: typeof SKIP.absent;
+      readonly titles: readonly string[];
+      readonly tools: readonly string[];
+    };
+
+const ONE_TOOL = 1;
+
+export const skipsText = (title: string) => `Skips ${title}`;
+
+export const installToPlayText = (tool: string) => `Install ${tool} to play`;
 
 const SKIPPED_TEXT: Readonly<
-  Record<PlayerKind, Readonly<Record<Skip, string>>>
+  Record<PlayerKind, Readonly<Record<UnnamedSkip, string>>>
 > = {
   stems: {
     [SKIP.deleted]: SKIPPED_STEM_SONG,
@@ -39,8 +57,13 @@ const SKIPPED_TEXT: Readonly<
   },
 };
 
-export function skippedText({ reason, kind }: SkippedSong): string {
-  return SKIPPED_TEXT[kind][reason];
+export function skippedText(skipped: SkippedSong): string {
+  if (skipped.reason === SKIP.absent) {
+    const { titles, tools } = skipped;
+    const verb = tools.length > ONE_TOOL ? 'are' : 'is';
+    return `Skipped ${listedNames(titles)}: ${listedNames(tools)} ${verb} not installed`;
+  }
+  return SKIPPED_TEXT[skipped.kind][skipped.reason];
 }
 
 export type SingleSongs = ReadonlyMap<number, LibrarySongRow>;
@@ -57,6 +80,22 @@ export function queuedSongTitle(
   return song.kind === 'stems'
     ? stemSongTitle(song.id, library.stems)
     : (library.songs.get(song.id)?.title ?? UNKNOWN_SONG);
+}
+
+export function absentSkipOf(
+  songs: readonly QueuedSong[],
+  library: LibrarySongs,
+  absent: readonly AbsentPlayer[],
+): SkippedSong | null {
+  const missing = songs.flatMap((song) => {
+    const player = absent.find(({ kind }) => kind === song.kind);
+    if (player === undefined) return [];
+    return [{ title: queuedSongTitle(song, library), tool: player.tool }];
+  });
+  if (missing.length === 0) return null;
+  const titles = missing.map(({ title }) => title);
+  const tools = [...new Set(missing.map(({ tool }) => tool))];
+  return { reason: SKIP.absent, titles, tools };
 }
 
 export function upNextTitle(next: UpNext, library: LibrarySongs): string {
@@ -83,4 +122,10 @@ export function singleSongsById(
     (row): row is LibrarySongRow => row.kind === 'song',
   );
   return new Map(songs.map((row) => [row.id, row]));
+}
+
+export function librarySongsOf(
+  rows: readonly { readonly kind: string }[],
+): LibrarySongs {
+  return { stems: stemSongsById(rows), songs: singleSongsById(rows) };
 }
