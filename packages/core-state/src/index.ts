@@ -490,6 +490,8 @@ export {
   type StagePosition,
   type SongStep,
 } from './library/setlistPosition.ts';
+export { stepPastAbsent } from './library/stepTarget.ts';
+export { absentSkipNow } from './playOrder/absentSkip.ts';
 export {
   absentPlayersStore,
   firstPlayable,
@@ -531,6 +533,7 @@ export {
   useUpNext,
   useAbsentAhead,
   useAbsentKinds,
+  useAbsentPlayerTools,
   useCanGoBack,
   useUpNextCount,
   useRepeatAllHintSeen,

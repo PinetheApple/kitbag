@@ -7,6 +7,7 @@ import type { PlayerKind } from './order.ts';
 export interface AbsentPlayer {
   readonly kind: PlayerKind;
   readonly tool: string;
+  readonly kept?: number;
 }
 
 export interface AbsentPlayersState {

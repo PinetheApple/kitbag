@@ -1,9 +1,12 @@
+import { isAbsentEntry, NO_ABSENT_KINDS } from '../playOrder/absent.ts';
+import type { PlayerKind } from '../playOrder/order.ts';
 import {
   activeSetlistOf,
   indexIn,
   stagePositionOf,
   steppedEntry,
   type SongStep,
+  type StagePosition,
 } from './setlistPosition.ts';
 import type { SetlistEntry } from './snapshot.ts';
 import type { LibraryState } from './store.ts';
@@ -11,6 +14,31 @@ import type { LibraryState } from './store.ts';
 export interface StepTarget {
   readonly entry: SetlistEntry;
   readonly setlistId: number;
+  readonly passed: readonly SetlistEntry[];
+}
+
+export interface PlayableStep {
+  readonly entry: SetlistEntry | undefined;
+  readonly passed: readonly SetlistEntry[];
+}
+
+export function stepPastAbsent(
+  entries: readonly SetlistEntry[],
+  position: StagePosition | null,
+  step: SongStep,
+  wraps: boolean,
+  absent: readonly PlayerKind[],
+): PlayableStep {
+  const passed: SetlistEntry[] = [];
+  let from = position;
+  for (;;) {
+    const entry = steppedEntry(entries, from, step, wraps);
+    if (entry === undefined || !isAbsentEntry(absent, entry))
+      return { entry, passed };
+    if (passed.includes(entry)) return { entry: undefined, passed };
+    passed.push(entry);
+    from = { itemId: entry.item.id };
+  }
 }
 
 type Stage = Pick<LibraryState, 'setlists' | 'entries' | 'loaded'>;
@@ -19,14 +47,21 @@ export function stepTarget(
   state: Stage,
   step: SongStep,
   wraps: boolean,
+  absent: readonly PlayerKind[] = NO_ABSENT_KINDS,
 ): StepTarget | undefined {
   const active = activeSetlistOf(state.setlists);
   if (active === undefined) return undefined;
   const setlistId = active.setlist.id;
   const entries = state.entries[setlistId] ?? [];
   const position = stagePositionOf(state.loaded, setlistId);
-  const entry = steppedEntry(entries, position, step, wraps);
-  return entry === undefined ? undefined : { entry, setlistId };
+  const { entry, passed } = stepPastAbsent(
+    entries,
+    position,
+    step,
+    wraps,
+    absent,
+  );
+  return entry === undefined ? undefined : { entry, setlistId, passed };
 }
 
 export function wasDeleted(state: Stage, target: StepTarget): boolean {

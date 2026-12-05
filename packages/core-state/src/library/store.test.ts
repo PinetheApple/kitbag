@@ -12,6 +12,7 @@ import {
 import type { createLibraryStore } from './store.ts';
 import { isPresetEntry } from './snapshot.ts';
 import { setup } from './store.test-helper.ts';
+import { setAbsentPlayers } from '../playOrder/absent.ts';
 import { cursorOf, UP_NEXT_SOURCE, upNext } from '../playOrder/order.ts';
 
 async function songsIn(
@@ -237,6 +238,24 @@ describe('library store', () => {
     const step = await library.getState().stepSong(SONG_STEP.next);
     expect(step.skipped).toBe(false);
     expect(loadedName(library)).toBe('Two');
+  });
+
+  it('steps over a stem song whose tool is not installed, both ways, and names it', async () => {
+    const { library, repos, handle, gig } = await onStage();
+    const stem = await insertStemSet(handle.db, 'Redbone');
+    await repos.setlists.addStemSet(gig, stem, 1);
+    await library.getState().refresh();
+    setAbsentPlayers([{ kind: 'stems', tool: 'Stem songs' }]);
+    try {
+      const next = await library.getState().stepSong(SONG_STEP.next);
+      expect(loadedName(library)).toBe('Two');
+      expect(next.passedAbsent).toEqual([{ kind: 'stems', id: stem }]);
+      const back = await library.getState().stepSong(SONG_STEP.previous);
+      expect(loadedName(library)).toBe('One');
+      expect(back.passedAbsent).toEqual([{ kind: 'stems', id: stem }]);
+    } finally {
+      setAbsentPlayers([]);
+    }
   });
 
   it('skips a stem song deleted since the setlist was read, and says so', async () => {

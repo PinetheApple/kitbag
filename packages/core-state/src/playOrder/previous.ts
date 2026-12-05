@@ -1,6 +1,7 @@
 import type { QueuedSong } from '@kitbag/core-db';
 
-import { adjacentEntry, SONG_STEP } from '../library/setlistPosition.ts';
+import { SONG_STEP } from '../library/setlistPosition.ts';
+import { stepPastAbsent } from '../library/stepTarget.ts';
 import {
   isPresetEntry,
   type PresetSetlistEntry,
@@ -111,9 +112,25 @@ export function backOf({
       : { kind: BACK.setlist, entry, ...leaving };
   }
   if (leftEntry === undefined || cursor === null) return null;
-  const entry = adjacentEntry(stage.entries, cursor, SONG_STEP.previous);
+  const step = stepPastAbsent(
+    stage.entries,
+    cursor,
+    SONG_STEP.previous,
+    false,
+    absent,
+  );
+  const { entry } = step;
   if (entry === undefined) return null;
-  return { kind: BACK.setlist, entry, left, requeue: null, fromHistory: false };
+  const [nearest] = step.passed;
+  const stepped = nearest === undefined ? null : songOfEntry(nearest);
+  return {
+    kind: BACK.setlist,
+    entry,
+    left,
+    requeue: null,
+    fromHistory: false,
+    ...(stepped === null ? {} : { passed: stepped }),
+  };
 }
 
 export function songOfBack(back: Back): QueuedSong | null {

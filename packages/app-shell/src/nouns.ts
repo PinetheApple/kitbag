@@ -1,8 +1,7 @@
-import { countLabel } from '@kitbag/core-design';
+import { countLabel, SONG_NOUNS, STEM_SONG_NOUNS } from '@kitbag/core-design';
 import type { LibraryView } from '@kitbag/core-state';
 
-export const SONG_NOUNS = ['song', 'songs'] as const;
-export const STEM_SONG_NOUNS = ['stem song', 'stem songs'] as const;
+export { SONG_NOUNS, STEM_SONG_NOUNS };
 export const TOOL_NOUNS = ['tool', 'tools'] as const;
 
 const VIEW_NOUNS: Readonly<Record<LibraryView, readonly [string, string]>> = {

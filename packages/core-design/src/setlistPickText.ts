@@ -1,4 +1,4 @@
-import { countLabel } from './countLabel.ts';
+import { countLabel, SONG_NOUNS, STEM_SONG_NOUNS } from './countLabel.ts';
 import type { NoticeContent } from './components/useNotice.ts';
 import { QUEUE_TEXT } from './queueText.ts';
 import { FACT_SEPARATOR } from './separator.ts';
@@ -33,9 +33,9 @@ export function addedToSetlistNotice(
 }
 
 export function pickerSubtitle(pick: SetlistPick): string {
-  const parts = [countLabel(pick.songCount, 'song', 'songs')];
+  const parts = [countLabel(pick.songCount, ...SONG_NOUNS)];
   if (pick.stemCount > 0)
-    parts.push(countLabel(pick.stemCount, 'stem song', 'stem songs'));
+    parts.push(countLabel(pick.stemCount, ...STEM_SONG_NOUNS));
   if (pick.onStage) parts.push('on stage');
   return parts.join(FACT_SEPARATOR);
 }

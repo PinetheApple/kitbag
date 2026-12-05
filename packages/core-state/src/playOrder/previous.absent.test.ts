@@ -1,10 +1,25 @@
 import { describe, expect, it } from 'vitest';
 
+import { ENTRY_KIND, type SetlistEntry } from '../library/snapshot.ts';
+
 import { HUM, NIGHT_BUS, plain, TIN_ROOF } from './heard.test-helper.ts';
 import type { OnStage } from './order.ts';
 import { BACK, backOf } from './previous.ts';
 
 const alone: OnStage = { setlistId: null, entries: [], skipped: [] };
+const SETLIST_ID = 5;
+const stemEntry = (itemId: number, stemSetId: number) =>
+  ({
+    kind: ENTRY_KIND.stem,
+    item: { id: itemId },
+    stemSetId,
+  }) as unknown as SetlistEntry;
+const metronomeEntry = (itemId: number) =>
+  ({
+    kind: ENTRY_KIND.preset,
+    item: { id: itemId },
+    preset: { id: itemId, name: 'Count-in' },
+  }) as unknown as SetlistEntry;
 
 describe('going back with a tool not installed', () => {
   it('passes over a heard song whose tool is absent and names it', () => {
@@ -42,5 +57,25 @@ describe('going back with a tool not installed', () => {
       absent: ['song'],
     });
     expect(back).not.toHaveProperty('passed');
+  });
+
+  it('falls back past an absent setlist entry to the one before it', () => {
+    const entries = [
+      metronomeEntry(1),
+      stemEntry(2, TIN_ROOF.id),
+      stemEntry(3, NIGHT_BUS.id),
+    ];
+    const back = backOf({
+      heard: [],
+      current: { song: NIGHT_BUS, setlistItemId: 3 },
+      stage: { setlistId: SETLIST_ID, entries, skipped: [] },
+      cursor: { setlistId: SETLIST_ID, itemId: 3, index: 2 },
+      absent: ['stems'],
+    });
+    expect(back).toMatchObject({
+      kind: BACK.setlist,
+      entry: entries[0],
+      passed: TIN_ROOF,
+    });
   });
 });

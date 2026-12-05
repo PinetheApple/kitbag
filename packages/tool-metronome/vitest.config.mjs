@@ -27,6 +27,7 @@ export default defineConfig({
       'src/screen/useStepSong.test.tsx',
       'src/screen/SetlistSongsSheet.test.tsx',
       'src/screen/MetronomeAppBar.test.tsx',
+      'src/screen/SkippedSongSnackbar.test.tsx',
       'src/library/songLists.test.tsx',
       'src/library/AllSongsScreen.test.tsx',
       'src/library/SetlistsScreen.test.tsx',

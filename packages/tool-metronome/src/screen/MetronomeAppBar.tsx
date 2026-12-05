@@ -24,13 +24,15 @@ import {
   REPEAT,
   SONG_STEP,
   stagePositionOf,
-  steppedEntry,
   stemSongTitle,
+  stepPastAbsent,
+  useAbsentKinds,
   useLibrary,
   useRepeatMode,
   useStemSongs,
   type ActiveSet,
   type SetlistEntry,
+  type SongStep,
 } from '@kitbag/core-state';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -274,10 +276,14 @@ function useStepTargets(context: SongContext & { readonly set: ActiveSet }) {
   const nameOf = (entry: SetlistEntry | undefined) =>
     entry === undefined ? undefined : entryName(entry, stems);
   const wraps = useRepeatMode() === REPEAT.all;
+  const absent = useAbsentKinds();
   const position = stagePositionOf(loaded, set.id);
-  const previous = steppedEntry(entries, position, SONG_STEP.previous, wraps);
-  const next = steppedEntry(entries, position, SONG_STEP.next, wraps);
-  return { previous: nameOf(previous), next: nameOf(next) };
+  const target = (step: SongStep) =>
+    nameOf(stepPastAbsent(entries, position, step, wraps, absent).entry);
+  return {
+    previous: target(SONG_STEP.previous),
+    next: target(SONG_STEP.next),
+  };
 }
 
 interface StageBarProps extends StemStepHandlers {
@@ -345,6 +351,7 @@ function StageBar({
         bottomInset={bottomInset}
         onDismiss={handleCloseList}
         onOpenStemSet={handlers.onOpenStemSet}
+        onOpenPlayerTool={handlers.onOpenPlayerTool}
       />
     </>
   );
@@ -419,6 +426,7 @@ export function MetronomeAppBar({
   onOpenSetlists,
   onOpenStemSet,
   onSkipped,
+  onOpenPlayerTool,
 }: MetronomeAppBarProps) {
   const context = useSongContext();
   const { set } = context;
@@ -430,6 +438,7 @@ export function MetronomeAppBar({
         onBack={onBack}
         onOpenStemSet={onOpenStemSet}
         onSkipped={onSkipped}
+        onOpenPlayerTool={onOpenPlayerTool}
       />
     );
   return (
