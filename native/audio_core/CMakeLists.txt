@@ -259,7 +259,7 @@ if(KITBAG_BUILD_TOOLS)
   # the mixer load test writes its fixture with.
   add_executable(abi_verify tools/abi_verify.cpp tools/abi_test_metronome.cpp
                             tools/abi_test_grid_long.cpp tools/abi_verify_tuner.cpp
-                            tools/abi_test_engine_hold.cpp tools/abi_test_engine_stress.cpp
+                            tools/abi_test_engine_hold.cpp
                             tools/abi_test_poly.cpp tools/abi_test_subdivision_accents.cpp
                             tools/abi_test_grid_click.cpp
                             tools/abi_test_rig_click.cpp
@@ -278,7 +278,7 @@ if(KITBAG_BUILD_TOOLS)
 
   add_executable(engine_stress_verify
     tools/engine_stress_verify.cpp
-    tools/abi_test_engine_stress.cpp
+    tools/engine_stress_test.cpp
     src/engine.cpp)
   kitbag_core_flags(engine_stress_verify)
   target_include_directories(engine_stress_verify PRIVATE tools)

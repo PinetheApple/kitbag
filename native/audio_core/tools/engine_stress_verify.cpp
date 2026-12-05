@@ -3,9 +3,9 @@
 #include <cstdio>
 #include <memory>
 
-#include "abi_test_engine_hold.h"
 #include "check.h"
 #include "engine.h"
+#include "engine_stress_test.h"
 #include "miniaudio.h"
 
 namespace {
@@ -24,9 +24,7 @@ void RunOnNullBackend(ma_context* context) {
   const bool opened = engine->Init(context);
   Check(opened, "stress: an engine opens on the null backend");
   if (opened) {
-    abi_test::RunEngineLifecycleStress(
-        reinterpret_cast<kb_engine*>(engine.get())
-    );
+    engine_stress::Run(reinterpret_cast<kb_engine*>(engine.get()));
   }
 }
 

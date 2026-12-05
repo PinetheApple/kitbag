@@ -1,14 +1,21 @@
 #include "kitbag_api.h"
 
+#include "engine_stress_test.h"
+
 #include <chrono>
 #include <thread>
 
 #include "abi_test_engine_hold.h"
 #include "check.h"
 
-namespace abi_test {
+namespace engine_stress {
 namespace {
 
+using abi_test::Clock;
+using abi_test::kPoll;
+using abi_test::kSeveralWatchTicks;
+using abi_test::kStopWithin;
+using abi_test::StopsWithin;
 using kitbag_test::Check;
 
 constexpr int kIterations = 2000;
@@ -85,7 +92,7 @@ void CheckSettledState(kb_engine* engine) {
 
 }  // namespace
 
-void RunEngineLifecycleStress(kb_engine* engine) {
+void Run(kb_engine* engine) {
   kb_engine_set_idle_grace_ms(engine, 0);
   std::thread metronome(HoldAndPlayMetronome, engine);
   std::thread mixer(HoldAndPlayMixer, engine);
@@ -96,4 +103,4 @@ void RunEngineLifecycleStress(kb_engine* engine) {
   CheckSettledState(engine);
 }
 
-}  // namespace abi_test
+}  // namespace engine_stress

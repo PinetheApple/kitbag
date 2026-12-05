@@ -144,7 +144,7 @@ if ((!SKIP_NATIVE)); then
   run_gate "Native core — build" "cmake --build native/audio_core/build >/dev/null"
 
   step "Native verify tools"
-  for tool in metronome_verify abi_verify engine_stress_verify beat_tracker_verify mixer_verify \
+  for tool in metronome_verify abi_verify beat_tracker_verify mixer_verify \
     player_verify seek_race_verify stream_verify stem_sync_verify \
     audio_source_verify decoder_verify analyze_verify file_audio_reader_verify \
     tuner_verify tone_verify click_soak_verify analyze_memory_verify stretch_verify mixdown_verify \
@@ -158,6 +158,7 @@ if ((!SKIP_NATIVE)); then
       FAILED+=("$tool")
     fi
   done
+  run_gate "Engine stress — null-backend lifecycle races" "timeout 300 native/audio_core/build/engine_stress_verify >/dev/null 2>&1"
 fi
 
 if ((TSAN)); then
