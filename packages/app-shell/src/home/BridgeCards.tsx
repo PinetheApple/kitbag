@@ -20,10 +20,11 @@ import {
   type AbsentTool,
   type LibrarySummary,
 } from '@kitbag/core-state';
-import { useCallback, useMemo, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
 import { toolName } from '../settings/toolsText.ts';
+import { useInstallAbsent } from '../settings/useInstallAbsent.ts';
 import {
   BRIDGE_NOTICE_TITLE,
   bridgeFallbackBody,
@@ -34,7 +35,6 @@ import {
   keptCounts,
   type NamedTool,
 } from './bridgeText.ts';
-import { installEach } from './installEach.ts';
 import { useAbsentTools } from './useHomeTools.ts';
 
 const useStyles = createThemedStyles((theme) => ({
@@ -141,17 +141,6 @@ export function BridgeFallbackCard({
   );
 }
 
-function useInstallAll(absent: readonly AbsentTool[], onOptIn: () => void) {
-  const install = useToolInstall((s) => s.install);
-  return useCallback(() => {
-    void installEach(
-      absent.map(({ tool }) => tool.toolId),
-      install,
-      onOptIn,
-    );
-  }, [absent, install, onOptIn]);
-}
-
 function useLibrarySummary(): LibrarySummary | null {
   const rows = useSongLibrary((s) => s.rows);
   const failed = useSongLibrary((s) => s.failed);
@@ -161,9 +150,11 @@ function useLibrarySummary(): LibrarySummary | null {
 export function HomeBridgeCards({
   onOptIn,
   onChoose,
+  showMessage,
 }: {
   readonly onOptIn: () => void;
   readonly onChoose: () => void;
+  readonly showMessage: (message: string) => void;
 }) {
   const notice = useToolBridge((s) => s.cards.notice);
   const fallback = useToolBridge((s) => s.cards.fallback);
@@ -184,7 +175,7 @@ export function HomeBridgeCards({
     [notice, catalogue],
   );
   const library = useLibrarySummary();
-  const installAll = useInstallAll(failed, onOptIn);
+  const { installAll } = useInstallAbsent(failed, onOptIn, showMessage);
   return (
     <>
       {installed.length === 0 ? null : (

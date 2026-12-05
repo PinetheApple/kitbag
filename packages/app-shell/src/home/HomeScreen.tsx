@@ -3,11 +3,14 @@ import {
   type AppBarAction,
   Button,
   createThemedStyles,
+  NoticeSnackbar,
   screenFrameInsets,
+  snackbar,
   space,
   ToolGrid,
   ToolRow,
   type ToolGridItem,
+  useNotice,
 } from '@kitbag/core-design';
 import {
   pausedMove,
@@ -143,6 +146,7 @@ export function HomeScreen() {
   const liveText = useLiveText(usePracticeTileText(practiceListed));
   const docked = useAnyMiniPlayerDocked();
   const queue = useQueueSheet(insets.bottom);
+  const notice = useNotice();
   const movePaused = useDataFolder((s) => pausedMove(s) !== null);
   const [arranging, setArranging] = useState(false);
   const openArrange = useCallback(() => {
@@ -262,7 +266,11 @@ export function HomeScreen() {
           }
         />
 
-        <HomeBridgeCards onOptIn={openToolDownloads} onChoose={openTools} />
+        <HomeBridgeCards
+          onOptIn={openToolDownloads}
+          onChoose={openTools}
+          showMessage={notice.showMessage}
+        />
 
         {movePaused ? <MovePausedBanner /> : resumeRow}
 
@@ -308,6 +316,10 @@ export function HomeScreen() {
         <HomeDock bottomInset={insets.bottom} onOpenQueue={queue.open} />
       ) : null}
       {queue.sheet}
+      <NoticeSnackbar
+        notice={notice}
+        bottom={insets.bottom + snackbar.aboveSheet}
+      />
     </View>
   );
 }

@@ -127,6 +127,7 @@ vi.mock('@kitbag/core-design', async (original) => {
     ...pure,
     AppBar: () => null,
     Button: () => null,
+    NoticeSnackbar: () => null,
     ToolGrid: (props: { readonly tiles: GridTile[] }) => {
       home.tiles.push(props.tiles);
       return null;

@@ -1,10 +1,11 @@
 // react-test-renderer is deprecated, but it alone exposes host props with no DOM.
 /* eslint-disable @typescript-eslint/no-deprecated */
 import { DISMISS_LABEL, OK_LABEL } from '@kitbag/core-design';
-import {
-  INSTALL_START,
-  type AbsentTool,
-  type BridgeCards,
+import { KB_TOOL_DOWNLOADS } from '@kitbag/core-native';
+import type {
+  AbsentTool,
+  BridgeCards,
+  InstallFailed,
 } from '@kitbag/core-state';
 import { act } from 'react';
 import { create, type ReactTestRenderer } from 'react-test-renderer';
@@ -30,7 +31,9 @@ const state = vi.hoisted(() => ({
   absent: [] as AbsentTool[],
   acknowledgeNotice: vi.fn(),
   dismissFallback: vi.fn(),
-  install: vi.fn(),
+  downloads: null as string | null,
+  enqueue:
+    vi.fn<(toolIds: readonly string[], onFailed?: InstallFailed) => void>(),
 }));
 
 vi.mock('@kitbag/core-state', async (original) => {
@@ -44,7 +47,9 @@ vi.mock('@kitbag/core-state', async (original) => {
         dismissFallback: state.dismissFallback,
       }),
     useToolInstall: <T,>(select: (installs: unknown) => T) =>
-      select({ catalogue: catalogue(RECORDER), install: state.install }),
+      select({ catalogue: catalogue(RECORDER), downloads: state.downloads }),
+    useInstallQueue: <T,>(select: (queue: unknown) => T) =>
+      select({ enqueue: state.enqueue }),
     useSongLibrary: <T,>(select: (library: unknown) => T) =>
       select({ rows: [], failed: false }),
   };
@@ -59,11 +64,18 @@ const { HomeBridgeCards } = await import('./BridgeCards.tsx');
 
 const onOptIn = vi.fn();
 const onChoose = vi.fn();
+const showMessage = vi.fn();
 
 function shown(): ReactTestRenderer {
   let tree: ReactTestRenderer | undefined;
   act(() => {
-    tree = create(<HomeBridgeCards onOptIn={onOptIn} onChoose={onChoose} />);
+    tree = create(
+      <HomeBridgeCards
+        onOptIn={onOptIn}
+        onChoose={onChoose}
+        showMessage={showMessage}
+      />,
+    );
   });
   if (tree === undefined) throw new Error('not mounted');
   return tree;
@@ -91,6 +103,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   state.cards = { notice: [], fallback: [], dismissed: [] };
   state.absent = [];
+  state.downloads = null;
 });
 
 describe('HomeBridgeCards', () => {
@@ -114,32 +127,33 @@ describe('HomeBridgeCards', () => {
     expect(shown().toJSON()).toBeNull();
   });
 
-  it('offers Install all, Choose and Dismiss for a failed tool still absent', async () => {
-    state.install.mockResolvedValue(INSTALL_START.optIn);
+  it('offers Install all, Choose and Dismiss for a failed tool still absent', () => {
     state.cards = { ...state.cards, fallback: ['recorder'] };
     state.absent = [{ tool: RECORDER, data: { bytes: 10, items: 2 } }];
     const tree = shown();
 
     expect(texts(tree)).toContain('1 tool needs installing');
     press(tree, 'Install · 2.0 MB');
-    await vi.waitFor(() => {
-      expect(onOptIn).toHaveBeenCalledOnce();
-    });
+    expect(onOptIn).toHaveBeenCalledOnce();
+    expect(state.enqueue).not.toHaveBeenCalled();
     press(tree, CHOOSE_LABEL);
     expect(onChoose).toHaveBeenCalledOnce();
     press(tree, DISMISS_LABEL);
     expect(state.dismissFallback).toHaveBeenCalledOnce();
   });
 
-  it('installs the failed tools when downloads are on', () => {
-    state.install.mockResolvedValue(INSTALL_START.started);
+  it('queues the failed tools when downloads are on and names one that fails', () => {
+    state.downloads = KB_TOOL_DOWNLOADS.on;
     state.cards = { ...state.cards, fallback: ['recorder'] };
     state.absent = [{ tool: RECORDER, data: { bytes: 0, items: 0 } }];
 
     press(shown(), 'Install · 2.0 MB');
 
-    expect(state.install).toHaveBeenCalledWith('recorder');
     expect(onOptIn).not.toHaveBeenCalled();
+    const [toolIds, onFailed] = state.enqueue.mock.calls[0] ?? [];
+    expect(toolIds).toEqual(['recorder']);
+    onFailed?.('recorder');
+    expect(showMessage).toHaveBeenCalledWith('Could not install Recorder.');
   });
 
   it('drops the fallback card once its tools are installed', () => {
