@@ -23,6 +23,7 @@ function history(off: readonly string[] = []): ToolUseHistory {
   return {
     storedSwitch: (toolId) => (off.includes(toolId) ? false : undefined),
     builtBeforeTracking: [TUNER, SONGS, OTHER],
+    freshInstall: false,
     data: {},
   };
 }
@@ -33,7 +34,6 @@ function launch(
 ): BridgeLaunch {
   return {
     bridged: [TUNER, SONGS],
-    upgrading: true,
     catalogue: tools,
     builtIds: BUILT,
     history: history(),
@@ -72,7 +72,10 @@ describe('tool bridge', () => {
   it('installs each bridged tool the user had from the bundled copy and queues one notice naming them', async () => {
     const { store, marks, installBundled } = setUp();
 
-    await expect(store.getState().run(launch(ABSENT))).resolves.toBe(true);
+    await expect(store.getState().run(launch(ABSENT))).resolves.toEqual({
+      installed: [TUNER, SONGS],
+      failed: [],
+    });
 
     expect(installBundled.mock.calls).toEqual([[TUNER], [SONGS]]);
     expect([...marks]).toEqual([TUNER, SONGS]);
@@ -106,9 +109,10 @@ describe('tool bridge', () => {
     const first = setUp();
     first.installBundled.mockResolvedValue(KB_TOOL_REJECTION.notBundled);
 
-    await expect(first.store.getState().run(launch(ABSENT))).resolves.toBe(
-      false,
-    );
+    await expect(first.store.getState().run(launch(ABSENT))).resolves.toEqual({
+      installed: [],
+      failed: [TUNER, SONGS],
+    });
     expect([...first.marks]).toEqual([]);
     expect(first.store.getState().cards.fallback).toEqual([TUNER, SONGS]);
 
@@ -136,13 +140,48 @@ describe('tool bridge', () => {
     });
   });
 
-  it('bridges nothing on a fresh install and marks every bridged tool done', async () => {
+  it('marks every bridged tool done when skipped on a fresh install', async () => {
     const { store, installBundled, marks } = setUp();
 
-    await store.getState().run(launch(ABSENT, { upgrading: false }));
+    store.getState().skip([TUNER, SONGS]);
+    await store.getState().run(launch(ABSENT));
 
     expect(installBundled).not.toHaveBeenCalled();
     expect([...marks]).toEqual([TUNER, SONGS]);
+  });
+
+  it('lists the tools being bridged while their installs run', async () => {
+    const { store, installBundled } = setUp();
+    let finish: (code: null) => void = () => undefined;
+    installBundled.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+
+    const running = store.getState().run(launch(ABSENT));
+    await vi.waitFor(() => {
+      expect(installBundled).toHaveBeenCalledOnce();
+    });
+    expect(store.getState().bridging).toEqual([TUNER, SONGS]);
+    finish(null);
+    await running;
+
+    expect(store.getState().bridging).toEqual([]);
+  });
+
+  it('saves the notice for a tool as soon as it is installed', async () => {
+    const { store, installBundled, saved } = setUp();
+    const noticeWhenSongsStarts: (readonly string[] | undefined)[] = [];
+    installBundled.mockImplementation((toolId) => {
+      if (toolId === SONGS) noticeWhenSongsStarts.push(saved.at(-1)?.notice);
+      return Promise.resolve(null);
+    });
+
+    await store.getState().run(launch(ABSENT));
+
+    expect(noticeWhenSongsStarts).toEqual([[TUNER]]);
   });
 
   it('marks a bridged tool done once it is seen on the phone, whoever installed it, and drops it from the fallback card', () => {

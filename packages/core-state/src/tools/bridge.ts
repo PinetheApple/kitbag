@@ -1,6 +1,7 @@
 import type { KB_TOOL_REJECTION, ToolCatalogue } from '@kitbag/core-native';
 
 import { configuredStore } from '../configuredStore.ts';
+import { unionIds, withoutIds } from '../idLists.ts';
 import { absentTools, type ToolUseHistory } from './absent.ts';
 import { findTool, isOnPhone } from './catalogue.ts';
 
@@ -32,15 +33,21 @@ export interface ToolBridgeRuntime {
 
 export interface BridgeLaunch {
   readonly bridged: readonly string[];
-  readonly upgrading: boolean;
   readonly catalogue: ToolCatalogue | null;
   readonly builtIds: readonly string[];
   readonly history: ToolUseHistory;
 }
 
+export interface BridgeOutcome {
+  readonly installed: readonly string[];
+  readonly failed: readonly string[];
+}
+
 export interface ToolBridgeStore {
   readonly cards: BridgeCards;
-  readonly run: (launch: BridgeLaunch) => Promise<boolean>;
+  readonly bridging: readonly string[];
+  readonly run: (launch: BridgeLaunch) => Promise<BridgeOutcome>;
+  readonly skip: (bridged: readonly string[]) => void;
   readonly settle: (
     bridged: readonly string[],
     catalogue: ToolCatalogue | null,
@@ -59,20 +66,6 @@ const IN_MEMORY: ToolBridgeRuntime = {
   installBundled: () => Promise.resolve(null),
 };
 
-function union(
-  kept: readonly string[],
-  added: readonly string[],
-): readonly string[] {
-  return [...kept, ...added.filter((toolId) => !kept.includes(toolId))];
-}
-
-function without(
-  from: readonly string[],
-  gone: readonly string[],
-): readonly string[] {
-  return from.filter((toolId) => !gone.includes(toolId));
-}
-
 async function installedFromBundle(
   installBundled: ToolBridgeRuntime['installBundled'],
   toolId: string,
@@ -84,11 +77,25 @@ async function installedFromBundle(
   }
 }
 
+function afterInstall(cards: BridgeCards, toolId: string): BridgeCards {
+  return {
+    ...cards,
+    notice: unionIds(cards.notice, [toolId]),
+    fallback: withoutIds(cards.fallback, [toolId]),
+  };
+}
+
+function afterFailure(cards: BridgeCards, toolId: string): BridgeCards {
+  if (cards.dismissed.includes(toolId)) return cards;
+  return { ...cards, fallback: unionIds(cards.fallback, [toolId]) };
+}
+
 const bridge = configuredStore<ToolBridgeRuntime, ToolBridgeStore>(
   'Tool bridge',
   IN_MEMORY,
   ({ persistence, installBundled }, { getState, setState }) => {
     const saveCards = (cards: BridgeCards) => {
+      if (cards === getState().cards) return;
       setState({ cards });
       persistence.saveCards(cards);
     };
@@ -105,7 +112,7 @@ const bridge = configuredStore<ToolBridgeRuntime, ToolBridgeStore>(
         if (!persistence.isDone(toolId)) persistence.markDone(toolId);
       const { cards } = getState();
       if (cards.fallback.some((toolId) => onPhone.includes(toolId)))
-        saveCards({ ...cards, fallback: without(cards.fallback, onPhone) });
+        saveCards({ ...cards, fallback: withoutIds(cards.fallback, onPhone) });
     };
 
     const due = (launch: BridgeLaunch) =>
@@ -116,36 +123,35 @@ const bridge = configuredStore<ToolBridgeRuntime, ToolBridgeStore>(
             launch.bridged.includes(toolId) && !persistence.isDone(toolId),
         );
 
-    const run = async (launch: BridgeLaunch) => {
-      if (!launch.upgrading) {
-        launch.bridged.forEach(persistence.markDone);
-        return false;
-      }
+    const bridgeOne = async (toolId: string) => {
+      const installed = await installedFromBundle(installBundled, toolId);
+      if (installed) persistence.markDone(toolId);
+      const { cards } = getState();
+      saveCards(
+        installed ? afterInstall(cards, toolId) : afterFailure(cards, toolId),
+      );
+      setState({ bridging: withoutIds(getState().bridging, [toolId]) });
+      return installed;
+    };
+
+    const run = async (launch: BridgeLaunch): Promise<BridgeOutcome> => {
       settle(launch.bridged, launch.catalogue);
+      const toolIds = due(launch);
+      setState({ bridging: toolIds });
       const installed: string[] = [];
       const failed: string[] = [];
-      for (const toolId of due(launch)) {
-        if (await installedFromBundle(installBundled, toolId)) {
-          persistence.markDone(toolId);
-          installed.push(toolId);
-        } else failed.push(toolId);
-      }
-      if (installed.length === 0 && failed.length === 0) return false;
-      const { cards } = getState();
-      saveCards({
-        ...cards,
-        notice: union(cards.notice, installed),
-        fallback: without(
-          union(cards.fallback, without(failed, cards.dismissed)),
-          installed,
-        ),
-      });
-      return installed.length > 0;
+      for (const toolId of toolIds)
+        ((await bridgeOne(toolId)) ? installed : failed).push(toolId);
+      return { installed, failed };
     };
 
     return {
       cards: persistence.loadCards(),
+      bridging: [],
       run,
+      skip: (bridged) => {
+        bridged.forEach(persistence.markDone);
+      },
       settle,
       acknowledgeNotice: () => {
         saveCards({ ...getState().cards, notice: [] });
@@ -155,7 +161,7 @@ const bridge = configuredStore<ToolBridgeRuntime, ToolBridgeStore>(
         saveCards({
           ...cards,
           fallback: [],
-          dismissed: union(cards.dismissed, cards.fallback),
+          dismissed: unionIds(cards.dismissed, cards.fallback),
         });
       },
     };

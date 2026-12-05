@@ -12,6 +12,7 @@ import type { StoredPreference } from '../runtime/storedPreference.ts';
 
 const ON = 'true';
 const OFF = 'false';
+const FRESH_INSTALL_KEY = 'tools_fresh_install';
 
 export function toolEnabledKey(toolId: string): string {
   return `tool_enabled_${toolId}`;
@@ -71,5 +72,12 @@ export function toolsPersistence(
     if (value === ON) return true;
     return value === OFF ? false : undefined;
   };
-  return { load, loadFor: offAmong, save, storedSwitch };
+  const freshInstall = () => {
+    const fact = stored(FRESH_INSTALL_KEY);
+    if (fact.read() === ON) return true;
+    if (history.existingInstall()) return false;
+    fact.write(ON);
+    return true;
+  };
+  return { load, loadFor: offAmong, save, storedSwitch, freshInstall };
 }

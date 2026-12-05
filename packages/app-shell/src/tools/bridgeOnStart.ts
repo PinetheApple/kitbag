@@ -17,7 +17,10 @@ export interface BridgeStart {
     StoreApi<Pick<ToolInstallStore, 'catalogue' | 'data' | 'refresh'>>,
     'getState' | 'subscribe'
   >;
-  readonly tools: Pick<StoreApi<Pick<ToolsStore, 'storedSwitch'>>, 'getState'>;
+  readonly tools: Pick<
+    StoreApi<Pick<ToolsStore, 'storedSwitch' | 'freshInstall'>>,
+    'getState'
+  >;
   readonly bridge: Pick<StoreApi<ToolBridgeStore>, 'getState'>;
 }
 
@@ -28,7 +31,8 @@ export async function bridgeOnStart({
   tools,
   bridge,
 }: BridgeStart): Promise<void> {
-  if (bridged.length === 0) {
+  if (bridged.length === 0 || !upgrading()) {
+    bridge.getState().skip(bridged);
     await installs.getState().refresh();
     return;
   }
@@ -38,16 +42,17 @@ export async function bridgeOnStart({
   });
   if (!(await installs.getState().refresh())) return;
   const { catalogue, data } = installs.getState();
-  const installed = await bridge.getState().run({
+  const { storedSwitch, freshInstall } = tools.getState();
+  const { installed } = await bridge.getState().run({
     bridged,
-    upgrading: upgrading(),
     catalogue,
     builtIds: BUILT_TOOL_IDS,
     history: {
-      storedSwitch: tools.getState().storedSwitch,
+      storedSwitch,
       builtBeforeTracking: TOOL_IDS_BEFORE_SWITCH_TRACKING,
+      freshInstall,
       data,
     },
   });
-  if (installed) await installs.getState().refresh();
+  if (installed.length > 0) await installs.getState().refresh();
 }

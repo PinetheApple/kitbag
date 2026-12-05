@@ -11,12 +11,14 @@ import {
   textRoles,
   textStyle,
 } from '@kitbag/core-design';
-import { KB_TOOL_DOWNLOADS } from '@kitbag/core-native';
 import {
   findTool,
+  summarize,
+  useSongLibrary,
   useToolBridge,
   useToolInstall,
   type AbsentTool,
+  type LibrarySummary,
 } from '@kitbag/core-state';
 import { useCallback, useMemo, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
@@ -29,6 +31,7 @@ import {
   bridgeNoticeBody,
   CHOOSE_LABEL,
   installAllLabel,
+  keptCounts,
   type NamedTool,
 } from './bridgeText.ts';
 import { installEach } from './installEach.ts';
@@ -95,6 +98,7 @@ export function BridgeNoticeCard({
 
 export interface BridgeFallbackCardProps {
   readonly absent: readonly AbsentTool[];
+  readonly library: LibrarySummary | null;
   readonly onInstallAll: () => void;
   readonly onChoose: () => void;
   readonly onDismiss: () => void;
@@ -102,18 +106,18 @@ export interface BridgeFallbackCardProps {
 
 export function BridgeFallbackCard({
   absent,
+  library,
   onInstallAll,
   onChoose,
   onDismiss,
 }: BridgeFallbackCardProps) {
   const bytes = absent.reduce((sum, { tool }) => sum + tool.sizeBytes, 0);
-  const items = absent.reduce((sum, { data }) => sum + data.items, 0);
   const names = absent.map(({ tool }) => toolName(tool));
   return (
     <BridgeCard
       icon="saveInto"
       title={bridgeFallbackTitle(absent.length)}
-      body={bridgeFallbackBody(names, items)}
+      body={bridgeFallbackBody(names, keptCounts(absent, library))}
     >
       <Button
         variant="primary"
@@ -139,18 +143,19 @@ export function BridgeFallbackCard({
 
 function useInstallAll(absent: readonly AbsentTool[], onOptIn: () => void) {
   const install = useToolInstall((s) => s.install);
-  const downloads = useToolInstall((s) => s.downloads);
   return useCallback(() => {
-    if (downloads !== KB_TOOL_DOWNLOADS.on) {
-      onOptIn();
-      return;
-    }
     void installEach(
       absent.map(({ tool }) => tool.toolId),
       install,
       onOptIn,
     );
-  }, [absent, downloads, install, onOptIn]);
+  }, [absent, install, onOptIn]);
+}
+
+function useLibrarySummary(): LibrarySummary | null {
+  const rows = useSongLibrary((s) => s.rows);
+  const failed = useSongLibrary((s) => s.failed);
+  return useMemo(() => (failed ? null : summarize(rows)), [rows, failed]);
 }
 
 export function HomeBridgeCards({
@@ -172,21 +177,23 @@ export function HomeBridgeCards({
   );
   const installed = useMemo(
     () =>
-      notice.map((toolId) => {
+      notice.flatMap((toolId) => {
         const tool = findTool(catalogue, toolId);
-        return { toolId, name: tool === undefined ? toolId : toolName(tool) };
+        return tool === undefined ? [] : [{ toolId, name: toolName(tool) }];
       }),
     [notice, catalogue],
   );
+  const library = useLibrarySummary();
   const installAll = useInstallAll(failed, onOptIn);
   return (
     <>
-      {installed.length === 0 || catalogue === null ? null : (
+      {installed.length === 0 ? null : (
         <BridgeNoticeCard tools={installed} onOk={acknowledgeNotice} />
       )}
       {failed.length === 0 ? null : (
         <BridgeFallbackCard
           absent={failed}
+          library={library}
           onInstallAll={installAll}
           onChoose={onChoose}
           onDismiss={dismissFallback}

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
+import { catalogueTool } from '../settings/catalogueTool.test-helper.ts';
 import {
   bridgeFallbackBody,
   bridgeFallbackTitle,
   bridgeNoticeBody,
   installAllLabel,
+  keptCounts,
 } from './bridgeText.ts';
 import { TOOL_ID } from './toolRoutes.ts';
 
@@ -46,13 +48,35 @@ describe('bridge fallback card', () => {
     expect(bridgeFallbackTitle(1)).toBe('1 tool needs installing');
   });
 
-  it('names the tools and says what is kept', () => {
-    expect(bridgeFallbackBody(['Songs', 'Tuner'], 0)).toBe(
+  it('names the tools and lists what is kept', () => {
+    expect(bridgeFallbackBody(['Songs', 'Tuner'], [])).toBe(
       'This update moved Songs and Tuner out of the app, and installing them from the update failed. Everything you made is kept.',
     );
-    expect(bridgeFallbackBody(['Recorder'], 3)).toBe(
-      'This update moved Recorder out of the app, and installing it from the update failed. Everything you made is kept: 3 items.',
+    expect(
+      bridgeFallbackBody(['Recorder'], ['34 songs', '2 items from Tuner']),
+    ).toBe(
+      'This update moved Recorder out of the app, and installing it from the update failed. Everything you made is kept: 34 songs and 2 items from Tuner.',
     );
+  });
+
+  it('counts songs and stem songs from the library, and items for the rest', () => {
+    const absent = [
+      { tool: catalogueTool(TOOL_ID.library), data: { bytes: 0, items: 0 } },
+      { tool: catalogueTool(TOOL_ID.stems), data: { bytes: 0, items: 0 } },
+      {
+        tool: catalogueTool(TOOL_ID.tuner, { name: 'Tuner' }),
+        data: { bytes: 9, items: 2 },
+      },
+      { tool: catalogueTool(TOOL_ID.sync), data: { bytes: 0, items: 0 } },
+    ];
+    const library = { songCount: 34, analyzedCount: 0, stemSongCount: 6 };
+
+    expect(keptCounts(absent, library)).toEqual([
+      '34 songs',
+      '6 stem songs',
+      '2 items from Tuner',
+    ]);
+    expect(keptCounts(absent, null)).toEqual(['2 items from Tuner']);
   });
 
   it('labels Install all with the total size', () => {

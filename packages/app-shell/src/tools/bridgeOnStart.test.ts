@@ -56,7 +56,7 @@ function setUp(
       bridged,
       upgrading: () => upgrading,
       installs,
-      tools: { getState: () => ({ storedSwitch }) },
+      tools: { getState: () => ({ storedSwitch, freshInstall: false }) },
       bridge,
     });
   return { installs, refresh, done, installBundled, bridge, start };
@@ -92,6 +92,18 @@ describe('bridgeOnStart', () => {
 
     expect(installBundled).not.toHaveBeenCalled();
     expect([...done]).toEqual([CONVERTED]);
+  });
+
+  it('remembers a fresh install even when the first catalogue read fails', async () => {
+    const first = setUp([CONVERTED]);
+    first.refresh.mockResolvedValue(false);
+    await first.start(false);
+
+    const next = setUp([CONVERTED]);
+    first.done.forEach((toolId) => next.done.add(toolId));
+    await next.start(true);
+
+    expect(next.installBundled).not.toHaveBeenCalled();
   });
 
   it('marks a bridged tool done when a later catalogue shows it installed', async () => {

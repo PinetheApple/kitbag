@@ -120,9 +120,6 @@ export function HomeScreen() {
   const lastTile = useLastTool((s) => s.tile);
   const { openSettings, openToolPage, openTools, openToolDownloads } =
     useSettingsRoutes();
-  const optIn = useCallback(() => {
-    openToolDownloads();
-  }, [openToolDownloads]);
   const isOn = useToolOn();
   const canResume = useResumeTest(isOn);
   const home = useHomeTools();
@@ -251,7 +248,7 @@ export function HomeScreen() {
           }
         />
 
-        <HomeBridgeCards onOptIn={optIn} onChoose={openTools} />
+        <HomeBridgeCards onOptIn={openToolDownloads} onChoose={openTools} />
 
         {movePaused ? <MovePausedBanner /> : resumeRow}
 

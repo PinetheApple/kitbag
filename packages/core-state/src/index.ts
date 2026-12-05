@@ -328,6 +328,7 @@ export {
   NO_BRIDGE_CARDS,
   type BridgeCards,
   type BridgeLaunch,
+  type BridgeOutcome,
   type ToolBridgePersistence,
   type ToolBridgeRuntime,
   type ToolBridgeStore,

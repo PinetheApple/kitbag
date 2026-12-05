@@ -1,8 +1,11 @@
 // react-test-renderer is deprecated, but it alone exposes host props with no DOM.
 /* eslint-disable @typescript-eslint/no-deprecated */
 import { DISMISS_LABEL, OK_LABEL } from '@kitbag/core-design';
-import { KB_TOOL_DOWNLOADS } from '@kitbag/core-native';
-import type { AbsentTool, BridgeCards } from '@kitbag/core-state';
+import {
+  INSTALL_START,
+  type AbsentTool,
+  type BridgeCards,
+} from '@kitbag/core-state';
 import { act } from 'react';
 import { create, type ReactTestRenderer } from 'react-test-renderer';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -25,7 +28,6 @@ function noCards(): BridgeCards {
 const state = vi.hoisted(() => ({
   cards: noCards(),
   absent: [] as AbsentTool[],
-  downloads: null as string | null,
   acknowledgeNotice: vi.fn(),
   dismissFallback: vi.fn(),
   install: vi.fn(),
@@ -42,11 +44,9 @@ vi.mock('@kitbag/core-state', async (original) => {
         dismissFallback: state.dismissFallback,
       }),
     useToolInstall: <T,>(select: (installs: unknown) => T) =>
-      select({
-        catalogue: catalogue(RECORDER),
-        downloads: state.downloads,
-        install: state.install,
-      }),
+      select({ catalogue: catalogue(RECORDER), install: state.install }),
+    useSongLibrary: <T,>(select: (library: unknown) => T) =>
+      select({ rows: [], failed: false }),
   };
 });
 vi.mock('./useHomeTools.ts', () => ({ useAbsentTools: () => state.absent }));
@@ -91,7 +91,6 @@ beforeEach(() => {
   vi.clearAllMocks();
   state.cards = { notice: [], fallback: [], dismissed: [] };
   state.absent = [];
-  state.downloads = null;
 });
 
 describe('HomeBridgeCards', () => {
@@ -110,14 +109,22 @@ describe('HomeBridgeCards', () => {
     expect(state.acknowledgeNotice).toHaveBeenCalledOnce();
   });
 
-  it('offers Install all, Choose and Dismiss for a failed tool still absent', () => {
+  it('skips a noticed tool missing from the catalogue', () => {
+    state.cards = { ...state.cards, notice: ['gone'] };
+    expect(shown().toJSON()).toBeNull();
+  });
+
+  it('offers Install all, Choose and Dismiss for a failed tool still absent', async () => {
+    state.install.mockResolvedValue(INSTALL_START.optIn);
     state.cards = { ...state.cards, fallback: ['recorder'] };
     state.absent = [{ tool: RECORDER, data: { bytes: 10, items: 2 } }];
     const tree = shown();
 
     expect(texts(tree)).toContain('1 tool needs installing');
     press(tree, 'Install · 2.0 MB');
-    expect(onOptIn).toHaveBeenCalledOnce();
+    await vi.waitFor(() => {
+      expect(onOptIn).toHaveBeenCalledOnce();
+    });
     press(tree, CHOOSE_LABEL);
     expect(onChoose).toHaveBeenCalledOnce();
     press(tree, DISMISS_LABEL);
@@ -125,8 +132,7 @@ describe('HomeBridgeCards', () => {
   });
 
   it('installs the failed tools when downloads are on', () => {
-    state.downloads = KB_TOOL_DOWNLOADS.on;
-    state.install.mockResolvedValue('started');
+    state.install.mockResolvedValue(INSTALL_START.started);
     state.cards = { ...state.cards, fallback: ['recorder'] };
     state.absent = [{ tool: RECORDER, data: { bytes: 0, items: 0 } }];
 
