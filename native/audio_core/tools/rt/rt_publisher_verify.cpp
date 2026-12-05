@@ -94,6 +94,13 @@ void TestStaleStoppedReadDefers() {
       publisher.retired_size() == 1,
       "stale stop: a reader started since the caller's read defers the free"
   );
+  publisher.set_after_swap_hook(nullptr, nullptr);
+  running.store(false);
+  publisher.Publish(std::make_unique<int>(3), clock, false);
+  Check(
+      publisher.retired_size() == 0,
+      "stale stop: the deferred payload is freed once the reader has stopped"
+  );
 }
 
 void TestRetireDatedAtTheSwap() {

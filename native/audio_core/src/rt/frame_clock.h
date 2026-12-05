@@ -20,9 +20,7 @@ class FrameClock {
     return clock;
   }
 
-  // seq_cst with the engine's running stores and RtPublisher's swap: read after
-  // the swap, false means no callback started since can see the old payload.
-  bool ReaderRunning() const {
+  bool reader_running() const {
     return reader_running_ != nullptr &&
            reader_running_->load(std::memory_order_seq_cst);
   }
