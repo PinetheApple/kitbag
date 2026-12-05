@@ -21,6 +21,9 @@ constexpr double kStepMargin = 1.5;
 constexpr double kTau = 6.283185307179586;
 constexpr double kCentsPerOctave = 1200.0;
 constexpr double kConcertA4Hz = 440.0;
+constexpr int32_t kPianoFundamentalFromMidi = 72;
+constexpr double kMeasureStarts[] =
+    {0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0};
 
 struct Steady {
   double step;
@@ -97,6 +100,7 @@ void RunInstrumentTests();
 void RunPadTests();
 void RunSamplePitchTests();
 void RunZoneTests();
+void RunPianoTests();
 void RunSampleSoundTests();
 void RunSampleExactTests();
 void RunSampleRejectTests();

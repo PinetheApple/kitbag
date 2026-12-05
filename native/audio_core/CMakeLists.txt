@@ -581,6 +581,7 @@ if(KITBAG_BUILD_TOOLS)
     tools/tone/tone_test_sources.cpp
     tools/tone/tone_test_tables.cpp
     tools/tone/tone_test_zones.cpp
+    tools/tone/tone_test_piano.cpp
     tools/tone/tone_period.cpp
     src/tone/sample_player.cpp
     src/tone/tone_source.cpp

@@ -16,8 +16,6 @@ using kitbag_test::Check;
 
 constexpr double kMaxCents = 5.0;
 constexpr double kCaptureSeconds = 1.6;
-constexpr double kMeasureStarts[] =
-    {0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0};
 constexpr std::array<int32_t, 4> kHarmonics = {1, 2, 3, 4};
 
 struct Instrument {
@@ -58,6 +56,17 @@ double MedianHarmonicHz(const std::vector<float>& mono, double expected_hz) {
   return (estimates[1] + estimates[2]) / 2.0;
 }
 
+double SettledHz(
+    const Instrument& instrument,
+    int32_t midi,
+    const std::vector<float>& part,
+    double want
+) {
+  const bool fundamental = instrument.timbre == KB_TONE_TIMBRE_PIANO &&
+                           midi >= kPianoFundamentalFromMidi;
+  return fundamental ? MeasureHz(part, want) : MedianHarmonicHz(part, want);
+}
+
 struct Note {
   int32_t midi;
   double fine;
@@ -85,7 +94,7 @@ double CentsOff(const Instrument& instrument, const Note& note) {
         mono.begin() + Frames(kMeasureStarts[i]),
         mono.end()
     );
-    cents[i] = CentsBetween(MedianHarmonicHz(part, want), want);
+    cents[i] = CentsBetween(SettledHz(instrument, note.midi, part, want), want);
   }
   std::sort(cents.begin(), cents.end());
   return cents[cents.size() / 2];

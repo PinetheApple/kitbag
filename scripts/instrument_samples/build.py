@@ -27,6 +27,8 @@ MEASURE_SECONDS = 1.0
 HOP_SECONDS = 0.5
 MEASURE_STARTS = (0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0)
 HARMONICS = (1, 2, 3, 4)
+FUNDAMENTAL = (1,)
+PIANO_FUNDAMENTAL_FROM_MIDI = 72
 SCAN_CENTS = 60
 SCAN_STEPS = 31
 CENTS_PER_OCTAVE = 1200
@@ -52,6 +54,7 @@ INSTRUMENTS = {
         "sfz": "UprightPianoKW-small-SFZ+FLAC-20190703/UprightPianoKW-small-20190703.sfz",
         "step": 3,
         "seconds": 3.0,
+        "fundamental_from": PIANO_FUNDAMENTAL_FROM_MIDI,
     },
     "guitar": {
         "set": "FreePats Spanish Classical Guitar (nylon), 2019-06-18",
@@ -119,14 +122,14 @@ def unrolled(x, loop_start, loop_end, seconds):
     return np.array(out[:frames])
 
 
-def measure_cents(x, root):
+def measure_cents(x, root, harmonics):
     hz = nominal_hz(root)
-    estimates = [harmonic_hz(x, k * hz) / k for k in HARMONICS]
+    estimates = [harmonic_hz(x, k * hz) / k for k in harmonics]
     return CENTS_PER_OCTAVE * np.log2(np.median(estimates) / hz)
 
 
-def settled_cents(played, root):
-    starts = [measure_cents(played[int(s * RATE):], root) for s in MEASURE_STARTS]
+def settled_cents(played, root, harmonics):
+    starts = [measure_cents(played[int(s * RATE):], root, harmonics) for s in MEASURE_STARTS]
     return float(np.median(starts))
 
 
@@ -159,27 +162,34 @@ def level(x, loop_start, loop_end, sustained):
     return float(np.sqrt(np.mean(window ** 2)))
 
 
-def sampled_zone(root, source, seconds):
+# High piano partials run sharp of whole multiples, so a harmonic median reads
+# the fundamental several cents sharp there.
+def measured_harmonics(spec, root):
+    return FUNDAMENTAL if root >= spec.get("fundamental_from", HIGH_NOTE + 1) else HARMONICS
+
+
+def sampled_zone(root, source, spec):
     x = decode(source)
     start = onset(x)
-    x = x[start:start + int(seconds * RATE)]
+    x = x[start:start + int(spec["seconds"] * RATE)]
     loop_start, loop_end, x = loops.tail_loop(x, RATE)
-    return measured(root, x, loop_start, loop_end, sustained=False)
+    return measured(root, x, loop_start, loop_end, sustained=False, harmonics=measured_harmonics(spec, root))
 
 
-def zone_cents(root, x, loop_start, loop_end, sustained):
+def zone_cents(root, x, loop_start, loop_end, sustained, harmonics):
     if sustained:
         return pitch.mean_cents(x[loop_start:loop_end], nominal_hz(root), RATE)
     played = unrolled(x, loop_start, loop_end, max(MEASURE_STARTS) + MEASURE_SECONDS + HOP_SECONDS)
-    return settled_cents(played, root)
+    return settled_cents(played, root, harmonics)
 
 
-def measured(root, x, loop_start, loop_end, sustained):
+def measured(root, x, loop_start, loop_end, sustained, harmonics=HARMONICS):
     rms = level(x, loop_start, loop_end, sustained)
     limited = loops.limit_crest(x, rms, CREST_LIMIT, RATE)
+    cents = zone_cents(root, x, loop_start, loop_end, sustained, harmonics)
     return {
         "root": root, "x": limited, "loop_start": loop_start, "loop_end": loop_end,
-        "cents": round(zone_cents(root, x, loop_start, loop_end, sustained), 3), "level": rms,
+        "cents": round(cents, 3), "level": rms,
         "crest": float(np.max(np.abs(limited))) / rms,
     }
 
@@ -204,7 +214,7 @@ def build_sfz(name, spec, work):
     roots = pick_roots(list(regions), spec["step"])
     zones = []
     for root in roots:
-        zone = sampled_zone(root, regions[root], spec["seconds"])
+        zone = sampled_zone(root, regions[root], spec)
         zone["source"] = str(regions[root].relative_to(work / name))
         zones.append(zone)
     return zones
