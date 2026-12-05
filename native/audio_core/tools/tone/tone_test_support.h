@@ -5,6 +5,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -40,6 +41,10 @@ size_t Frames(double seconds);
 
 double ExpectedHz(double a4_hz, int32_t midi, double ratio, double cents);
 double MeasureHz(const std::vector<float>& mono, double expected_hz);
+double MedianOverStarts(
+    const std::vector<float>& mono,
+    const std::function<double(const std::vector<float>&)>& measure
+);
 double CentsBetween(double hz, double reference_hz);
 void CheckPitch(
     const std::vector<float>& mono,

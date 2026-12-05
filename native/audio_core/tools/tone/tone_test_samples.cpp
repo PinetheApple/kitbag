@@ -7,6 +7,7 @@
 
 #include "check.h"
 #include "tone_test_support.h"
+#include "tuner/tuning_rules.h"
 
 namespace tone_test {
 
@@ -56,15 +57,24 @@ double MedianHarmonicHz(const std::vector<float>& mono, double expected_hz) {
   return (estimates[1] + estimates[2]) / 2.0;
 }
 
-double SettledHz(
-    const Instrument& instrument,
-    int32_t midi,
-    const std::vector<float>& part,
-    double want
-) {
-  const bool fundamental = instrument.timbre == KB_TONE_TIMBRE_PIANO &&
-                           midi >= kPianoFundamentalFromMidi;
-  return fundamental ? MeasureHz(part, want) : MedianHarmonicHz(part, want);
+int32_t PlayedRoot(int32_t timbre, int32_t midi) {
+  int32_t root = -1;
+  double best = 0.0;
+  for (const Zone& zone : Zones(timbre)) {
+    const double away = std::fabs(
+        zone.root + zone.cents / kitbag::tuning_rules::kCentsPerSemitone - midi
+    );
+    if (root < 0 || away < best) {
+      root = zone.root;
+      best = away;
+    }
+  }
+  return root;
+}
+
+bool MeasuresFundamental(int32_t timbre, int32_t midi) {
+  return timbre == KB_TONE_TIMBRE_PIANO &&
+         PlayedRoot(timbre, midi) >= kPianoFundamentalFromMidi;
 }
 
 struct Note {
@@ -74,8 +84,6 @@ struct Note {
   double a4;
 };
 
-// Recordings drift by a few cents within a note, so the pitch is the median
-// over the starts the asset pipeline calibrated with.
 double CentsOff(const Instrument& instrument, const Note& note) {
   kb_engine* engine = Loaded(instrument, kNote);
   if (engine == nullptr) return 1e9;
@@ -88,16 +96,12 @@ double CentsOff(const Instrument& instrument, const Note& note) {
   kb_engine_destroy(engine);
   const double want =
       ExpectedHz(note.a4, note.midi, 1.0, note.fine + note.detune);
-  std::array<double, std::size(kMeasureStarts)> cents{};
-  for (size_t i = 0; i < cents.size(); ++i) {
-    const std::vector<float> part(
-        mono.begin() + Frames(kMeasureStarts[i]),
-        mono.end()
-    );
-    cents[i] = CentsBetween(SettledHz(instrument, note.midi, part, want), want);
-  }
-  std::sort(cents.begin(), cents.end());
-  return cents[cents.size() / 2];
+  const bool fundamental = MeasuresFundamental(instrument.timbre, note.midi);
+  return MedianOverStarts(mono, [&](const std::vector<float>& part) {
+    const double hz =
+        fundamental ? MeasureHz(part, want) : MedianHarmonicHz(part, want);
+    return CentsBetween(hz, want);
+  });
 }
 
 void TestPitch(const Instrument& instrument) {

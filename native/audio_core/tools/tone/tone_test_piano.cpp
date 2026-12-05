@@ -33,12 +33,9 @@ FundamentalCents(const std::vector<float>& mono, size_t from, double hz) {
 }
 
 double AttackCents(const std::vector<float>& mono, double hz) {
-  std::array<double, std::size(kMeasureStarts)> cents{};
-  for (size_t i = 0; i < cents.size(); ++i) {
-    cents[i] = FundamentalCents(mono, Frames(kMeasureStarts[i]), hz);
-  }
-  std::sort(cents.begin(), cents.end());
-  return cents[cents.size() / 2];
+  return MedianOverStarts(mono, [hz](const std::vector<float>& part) {
+    return CentsBetween(MeasureHz(part, hz), hz);
+  });
 }
 
 // A loop repeats, so the fundamental's mean over one loop is the tail's pitch;

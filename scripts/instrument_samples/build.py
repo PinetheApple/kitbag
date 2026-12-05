@@ -28,6 +28,8 @@ HOP_SECONDS = 0.5
 MEASURE_STARTS = (0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0)
 HARMONICS = (1, 2, 3, 4)
 FUNDAMENTAL = (1,)
+# High piano partials run sharp of whole multiples, so a harmonic median reads
+# the fundamental several cents sharp there.
 PIANO_FUNDAMENTAL_FROM_MIDI = 72
 SCAN_CENTS = 60
 SCAN_STEPS = 31
@@ -162,10 +164,8 @@ def level(x, loop_start, loop_end, sustained):
     return float(np.sqrt(np.mean(window ** 2)))
 
 
-# High piano partials run sharp of whole multiples, so a harmonic median reads
-# the fundamental several cents sharp there.
 def measured_harmonics(spec, root):
-    return FUNDAMENTAL if root >= spec.get("fundamental_from", HIGH_NOTE + 1) else HARMONICS
+    return FUNDAMENTAL if "fundamental_from" in spec and root >= spec["fundamental_from"] else HARMONICS
 
 
 def sampled_zone(root, source, spec):
@@ -173,20 +173,14 @@ def sampled_zone(root, source, spec):
     start = onset(x)
     x = x[start:start + int(spec["seconds"] * RATE)]
     loop_start, loop_end, x = loops.tail_loop(x, RATE)
-    return measured(root, x, loop_start, loop_end, sustained=False, harmonics=measured_harmonics(spec, root))
-
-
-def zone_cents(root, x, loop_start, loop_end, sustained, harmonics):
-    if sustained:
-        return pitch.mean_cents(x[loop_start:loop_end], nominal_hz(root), RATE)
     played = unrolled(x, loop_start, loop_end, max(MEASURE_STARTS) + MEASURE_SECONDS + HOP_SECONDS)
-    return settled_cents(played, root, harmonics)
+    cents = settled_cents(played, root, measured_harmonics(spec, root))
+    return measured(root, x, loop_start, loop_end, cents, sustained=False)
 
 
-def measured(root, x, loop_start, loop_end, sustained, harmonics=HARMONICS):
+def measured(root, x, loop_start, loop_end, cents, sustained):
     rms = level(x, loop_start, loop_end, sustained)
     limited = loops.limit_crest(x, rms, CREST_LIMIT, RATE)
-    cents = zone_cents(root, x, loop_start, loop_end, sustained, harmonics)
     return {
         "root": root, "x": limited, "loop_start": loop_start, "loop_end": loop_end,
         "cents": round(cents, 3), "level": rms,
@@ -233,7 +227,8 @@ def sustained_zone(root, path):
         sys.exit(f"{path.name}: best loop seam correlates {seam:.3f}, below {MIN_SEAM}")
     if pitch.octave_above(x[loop_start:loop_end], nominal_hz(root), RATE):
         sys.exit(f"{path.name}: sounds an octave above MIDI {root}")
-    zone = measured(root, x, loop_start, loop_end, sustained=True)
+    cents = pitch.mean_cents(x[loop_start:loop_end], nominal_hz(root), RATE)
+    zone = measured(root, x, loop_start, loop_end, cents, sustained=True)
     if abs(zone["cents"]) > MAX_ZONE_CENTS:
         sys.exit(f"{path.name}: {zone['cents']} cents from MIDI {root}; wrong root?")
     zone["seam_correlation"] = round(seam, 4)
