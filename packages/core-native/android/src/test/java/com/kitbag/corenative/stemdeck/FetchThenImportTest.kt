@@ -62,7 +62,7 @@ class FetchThenImportTest {
   }
 
   private fun server(key: TestKey? = null, respond: (String, Socket) -> Unit) =
-    FakeStemDeckServer(key?.serverContext(), respond = respond).also { servers += it }
+    FakeStemDeckServer(key?.serverContext(), respond).also { servers += it }
 
   private fun zipServer(bytes: ByteArray, sendBytes: Int = bytes.size, thenWait: Long = 0, key: TestKey? = null) =
     server(key) { _, socket ->
