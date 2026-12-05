@@ -1,9 +1,8 @@
+import type { PracticeNames } from '@kitbag/core-plugin-api';
 import { useLibrary } from '@kitbag/core-state';
 import { useMemo } from 'react';
 
-import type { SessionNames } from './historyText.ts';
-
-export function useSessionNames(): SessionNames {
+export function useSessionNames(): PracticeNames {
   const presets = useLibrary((s) => s.presets);
   const setlists = useLibrary((s) => s.setlists);
   return useMemo(() => {

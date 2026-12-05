@@ -29,6 +29,7 @@
     "@kitbag/tool-intonation": "workspace:*",
     "@kitbag/tool-library": "workspace:*",
     "@kitbag/tool-metronome": "workspace:*",
+    "@kitbag/tool-practice-history": "workspace:*",
     "@kitbag/tool-stems": "workspace:*",
     "@kitbag/tool-sync": "workspace:*",
     "@kitbag/tool-tuner": "workspace:*",

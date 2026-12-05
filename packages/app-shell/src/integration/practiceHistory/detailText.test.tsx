@@ -1,16 +1,17 @@
-import type { SavedPracticeSession } from '@kitbag/core-db';
-import { describe, expect, it } from 'vitest';
-
+import type { PracticeListing } from '@kitbag/core-plugin-api';
 import {
   detailHeading,
   missingSongsText,
   repeatHint,
   summaryHint,
-} from './detailText.ts';
+} from '@kitbag/tool-practice-history/src/text/detailText.ts';
+import { describe, expect, it } from 'vitest';
+
+import { practice } from './practiceSlice.test-helper.ts';
 
 const NOW = new Date(2026, 10, 2, 20, 41);
 
-const session: SavedPracticeSession = {
+const session: PracticeListing = {
   uuid: 's',
   startedAt: new Date(2026, 10, 2, 19, 40),
   durationSeconds: 2538,
@@ -18,25 +19,28 @@ const session: SavedPracticeSession = {
   setlistId: 1,
   setlistName: 'Wedding set',
   songUuids: [],
-  log: null,
 };
 
 describe('session detail text', () => {
   it('heads the screen with the date and how long ago', () => {
-    expect(detailHeading(session.startedAt, NOW)).toEqual({
+    expect(detailHeading(practice, session.startedAt, NOW)).toEqual({
       title: 'Mon 2 Nov',
       subtitle: 'Today',
     });
-    expect(detailHeading(new Date(2026, 9, 29, 18, 30), NOW)).toEqual({
-      title: 'Thu 29 Oct',
-      subtitle: '4 days ago',
-    });
-    expect(detailHeading(new Date(2026, 8, 1), NOW).subtitle).toBeUndefined();
+    expect(detailHeading(practice, new Date(2026, 9, 29, 18, 30), NOW)).toEqual(
+      {
+        title: 'Thu 29 Oct',
+        subtitle: '4 days ago',
+      },
+    );
+    expect(
+      detailHeading(practice, new Date(2026, 8, 1), NOW).subtitle,
+    ).toBeUndefined();
   });
 
   it('sums the session under the total', () => {
     expect(
-      summaryHint(session, {
+      summaryHint(practice, session, {
         song: () => undefined,
         setlist: () => undefined,
       }),
@@ -44,20 +48,11 @@ describe('session detail text', () => {
   });
 
   it('says what Repeat loads', () => {
-    expect(
-      repeatHint({
-        kind: 'setlist',
-        load: {
-          kind: 'setlist',
-          setlistId: 1,
-          name: 'Wedding set',
-          presetId: 2,
-          itemId: 3,
-        },
-        songs: new Map(),
-      }),
-    ).toBe(
+    expect(repeatHint({ setlistName: 'Wedding set' })).toBe(
       'Loads Wedding set at song 1 with each song as played. You press Play.',
+    );
+    expect(repeatHint({ setlistName: null })).toBe(
+      'Loads the settings it started with, with no song. You press Play.',
     );
   });
 

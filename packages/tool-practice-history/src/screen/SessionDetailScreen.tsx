@@ -10,12 +10,12 @@ import {
   space,
   textStyle,
 } from '@kitbag/core-design';
-import type { SavedPracticeSession } from '@kitbag/core-db';
-import { formatClockSeconds, SESSION_LOAD } from '@kitbag/core-state';
+import type { PracticeDetail, PracticeListing } from '@kitbag/core-plugin-api';
 import { useMemo, type ReactNode } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { usePracticeHistoryTool } from '../context.ts';
+import { SESSION_PARAM } from '../manifest.ts';
 import {
   detailHeading,
   LOAD_HINT,
@@ -23,11 +23,10 @@ import {
   OLD_SESSION_NOTE,
   repeatHint,
   summaryHint,
-} from './detailText.ts';
+} from '../text/detailText.ts';
 import { OldSessionSongs } from './OldSessionSongs.tsx';
 import { DELETE_SESSION_LABEL } from './SessionActionsSheet.tsx';
 import { TimelineRows } from './TimelineRows.tsx';
-import { useSessionDetail } from './useSessionDetail.ts';
 
 const useStyles = createThemedStyles((theme) => ({
   screen: { flex: 1, backgroundColor: theme.color.bg },
@@ -119,95 +118,91 @@ function Foot({
   );
 }
 
-type Detail = ReturnType<typeof useSessionDetail>;
-
 function Body({
   detail,
   session,
 }: {
-  readonly detail: Detail;
-  readonly session: SavedPracticeSession;
+  readonly detail: PracticeDetail;
+  readonly session: PracticeListing;
 }) {
   const styles = useStyles();
+  const names = usePracticeHistoryTool().host.practice.useNames();
   if (detail.timeline !== null)
     return (
       <>
         <Section label="In the order played" aside="play time" />
-        <TimelineRows
-          entries={detail.timeline}
-          setlistSize={detail.setlistSize}
-        />
+        <TimelineRows rows={detail.timeline} />
       </>
     );
   return (
     <>
       <Section label="Songs" aside="order not recorded" />
-      <OldSessionSongs
-        songUuids={session.songUuids}
-        songTitle={detail.names.song}
-      />
+      <OldSessionSongs songUuids={session.songUuids} songTitle={names.song} />
       <Text style={styles.note}>{OLD_SESSION_NOTE}</Text>
     </>
   );
 }
 
-function Action({ detail }: { readonly detail: Detail }) {
-  if (detail.plan !== null)
+function Action({ detail }: { readonly detail: PracticeDetail }) {
+  const { repeat, load } = detail;
+  if (repeat !== null)
     return (
-      <Foot hint={repeatHint(detail.plan)}>
+      <Foot hint={repeatHint(repeat)}>
         <Button
           variant="primary"
           icon="repeat"
           label="Repeat this session"
-          onPress={detail.repeat}
+          onPress={repeat.start}
         />
       </Foot>
     );
-  if (detail.load !== null)
+  if (load !== null)
     return (
       <Foot hint={LOAD_HINT}>
         <Button
           variant="ghost"
-          icon={detail.load.kind === SESSION_LOAD.song ? 'song' : 'setlist'}
-          label={loadLabel(detail.load)}
-          onPress={detail.loadSession}
+          icon={load.isSong ? 'song' : 'setlist'}
+          label={loadLabel(load)}
+          onPress={load.start}
         />
       </Foot>
     );
   return null;
 }
 
-export interface SessionDetailScreenProps {
-  readonly uuid: string;
-  readonly onBack: () => void;
-  readonly onLoaded: () => void;
+function useRoutedDetail(onBack: () => void): PracticeDetail {
+  const { host, openMetronome } = usePracticeHistoryTool();
+  const uuid = host.navigation.useParams()[SESSION_PARAM] ?? '';
+  const routes = useMemo(
+    () => ({ onLoaded: openMetronome, onDeleted: onBack }),
+    [openMetronome, onBack],
+  );
+  return host.practice.useDetail(uuid, routes);
 }
 
-export function SessionDetailScreen({
-  uuid,
-  onBack,
-  onLoaded,
-}: SessionDetailScreenProps) {
+export function SessionDetailScreen() {
   const styles = useStyles();
-  const insets = useSafeAreaInsets();
-  const routes = useMemo(
-    () => ({ onLoaded, onDeleted: onBack }),
-    [onLoaded, onBack],
-  );
-  const detail = useSessionDetail(uuid, routes);
+  const { host } = usePracticeHistoryTool();
+  const { practice } = host;
+  const insets = host.screen.useInsets();
+  const onBack = host.screen.useBack();
+  const names = practice.useNames();
+  const detail = useRoutedDetail(onBack);
   const actions: readonly AppBarAction[] = useMemo(
     () => [
       {
         icon: 'delete',
         label: DELETE_SESSION_LABEL,
-        onPress: detail.deleteSession,
+        onPress: detail.remove,
       },
     ],
-    [detail.deleteSession],
+    [detail.remove],
   );
   const { session } = detail;
   const heading =
-    session === null ? null : detailHeading(session.startedAt, detail.now);
+    session === null
+      ? null
+      : detailHeading(practice, session.startedAt, detail.now);
   const framed = screenFrameInsets(insets);
   return (
     <View style={[styles.screen, framed]}>
@@ -226,10 +221,10 @@ export function SessionDetailScreen({
           >
             <View style={styles.summary}>
               <Text style={styles.total}>
-                {formatClockSeconds(session.durationSeconds)}
+                {practice.clock.format(session.durationSeconds)}
               </Text>
               <Text style={styles.hint}>
-                {summaryHint(session, detail.names)}
+                {summaryHint(practice, session, names)}
               </Text>
             </View>
             <Body detail={detail} session={session} />

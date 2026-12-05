@@ -6,17 +6,15 @@ import {
   size,
   textStyle,
 } from '@kitbag/core-design';
-import {
-  longestBar,
-  type GraphBar,
-  type HistoryGrouping,
-} from '@kitbag/core-state';
+import type {
+  PracticeGraphBar,
+  PracticeGrouping,
+} from '@kitbag/core-plugin-api';
 import { useCallback } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { formatDuration } from '../settings/practiceText.ts';
-import { dayMonth } from '../dates.ts';
-import { graphCaption, graphLabels } from './historyText.ts';
+import { usePracticeHistoryTool } from '../context.ts';
+import { graphCaption, graphLabels } from '../text/historyText.ts';
 
 const useStyles = createThemedStyles((theme) => ({
   card: {
@@ -66,20 +64,21 @@ function barHeight(seconds: number, most: number): number {
 }
 
 interface BarProps {
-  readonly bar: GraphBar;
+  readonly bar: PracticeGraphBar;
   readonly most: number;
   readonly onPress: (start: Date) => void;
 }
 
 function Bar({ bar, most, onPress }: BarProps) {
   const styles = useStyles();
+  const { text } = usePracticeHistoryTool().host.practice;
   const press = useCallback(() => {
     onPress(bar.start);
   }, [onPress, bar.start]);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${dayMonth(bar.start)}, ${formatDuration(bar.seconds)}`}
+      accessibilityLabel={`${text.dates.dayMonth(bar.start)}, ${text.formatDuration(bar.seconds)}`}
       disabled={bar.seconds === 0}
       style={styles.slot}
       onPress={press}
@@ -90,8 +89,8 @@ function Bar({ bar, most, onPress }: BarProps) {
 }
 
 export interface HistoryGraphProps {
-  readonly bars: readonly GraphBar[];
-  readonly grouping: HistoryGrouping;
+  readonly bars: readonly PracticeGraphBar[];
+  readonly grouping: PracticeGrouping;
   readonly onBarPress: (start: Date) => void;
 }
 
@@ -101,8 +100,9 @@ export function HistoryGraph({
   onBarPress,
 }: HistoryGraphProps) {
   const styles = useStyles();
-  const most = longestBar(bars);
-  const labels = graphLabels(bars, grouping);
+  const { practice } = usePracticeHistoryTool().host;
+  const most = practice.longestBar(bars);
+  const labels = graphLabels(practice, bars, grouping);
   return (
     <View style={styles.card}>
       <View style={styles.bars}>
@@ -129,7 +129,9 @@ export function HistoryGraph({
           </Text>
         ))}
       </View>
-      <Text style={styles.caption}>{graphCaption(bars, grouping)}</Text>
+      <Text style={styles.caption}>
+        {graphCaption(practice, bars, grouping)}
+      </Text>
     </View>
   );
 }

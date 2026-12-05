@@ -37,6 +37,9 @@ const registeredOn = vi.hoisted(() => {
   };
   return { hosts, register };
 });
+vi.mock('@kitbag/tool-practice-history', () => ({
+  register: registeredOn.register('practiceHistory'),
+}));
 vi.mock('@kitbag/tool-stems', () => ({
   register: registeredOn.register('stems'),
 }));
@@ -114,18 +117,21 @@ describe('compiledTools', () => {
     expect(compiledTools.earTrainer?.id).toBe(earTrainerManifest.id);
   });
 
-  it.each([TOOL_ID.stems, TOOL_ID.sync, TOOL_ID.tuner])(
-    'registers %s on its own host',
-    (id) => {
-      expect(registeredOn.hosts.get(id)).toBe(compiledTools.hostOf(id));
-    },
-  );
+  it.each([
+    TOOL_ID.practiceHistory,
+    TOOL_ID.stems,
+    TOOL_ID.sync,
+    TOOL_ID.tuner,
+  ])('registers %s on its own host', (id) => {
+    expect(registeredOn.hosts.get(id)).toBe(compiledTools.hostOf(id));
+  });
 
   it('lists every compiled-in tool once, by id', () => {
     expect(compiledTools.registered.map((tool) => tool.id)).toEqual([
       TOOL_ID.drone,
       earTrainerManifest.id,
       TOOL_ID.intonation,
+      TOOL_ID.practiceHistory,
       TOOL_ID.stems,
       TOOL_ID.sync,
       TOOL_ID.tuner,

@@ -7,7 +7,7 @@ import {
   themes,
   withAlpha,
 } from '@kitbag/core-design';
-import type { PracticeSessionListing } from '@kitbag/core-db';
+import type { PracticeListing } from '@kitbag/core-plugin-api';
 import { act, type ReactNode } from 'react';
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import {
@@ -35,7 +35,7 @@ const { SessionRow } = await import('./SessionRow.tsx');
 
 const TITLE = 'Morning scales';
 const MORE_LABEL = `Actions for ${TITLE}`;
-const SESSION = { uuid: 's-1' } as unknown as PracticeSessionListing;
+const SESSION = { uuid: 's-1' } as unknown as PracticeListing;
 
 const ROW_TINT = withAlpha(themes.dark.color.text, libraryMix.selectedRow);
 

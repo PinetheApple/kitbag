@@ -10,15 +10,9 @@ import type {
   PracticeStretchRow,
   PracticeTimelineRow,
 } from '@kitbag/core-plugin-api';
-import type { TimelineEntry } from '@kitbag/core-state';
 import { Text, View } from 'react-native';
 
-import { TOOL_ID } from '@/home/registry';
-import { useCompiledTools } from '@/tools/compiledToolsContext';
-
-import { CLICK_ONLY } from './historyText.ts';
-import { timelineRow } from './timelineText.ts';
-import type { SetlistSize } from './useSessionDetail.ts';
+import { CLICK_ONLY } from '../text/historyText.ts';
 
 const useStyles = createThemedStyles((theme) => ({
   row: {
@@ -157,20 +151,14 @@ function Row({ row }: { readonly row: PracticeTimelineRow }) {
 }
 
 export interface TimelineRowsProps {
-  readonly entries: readonly TimelineEntry[];
-  readonly setlistSize: SetlistSize;
+  readonly rows: readonly PracticeTimelineRow[];
 }
 
-export function TimelineRows({ entries, setlistSize }: TimelineRowsProps) {
-  const { metronome } = useCompiledTools().hostOf(TOOL_ID.metronome);
-  const custom = metronome.useCustomSoundViews();
+export function TimelineRows({ rows }: TimelineRowsProps) {
   return (
     <View>
-      {entries.map((entry, index) => (
-        <Row
-          key={`${entry.kind}-${String(index)}`}
-          row={timelineRow(entry, setlistSize, custom, metronome)}
-        />
+      {rows.map((row, index) => (
+        <Row key={`${row.kind}-${String(index)}`} row={row} />
       ))}
     </View>
   );

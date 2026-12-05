@@ -2,7 +2,15 @@ import { LEGACY_TOOL_IDS } from '@kitbag/core-plugin-api';
 
 import { TOOL_MANIFESTS } from '../toolManifests.ts';
 
-const { drone, intonation, library, stems, sync, tuner } = TOOL_MANIFESTS;
+const {
+  drone,
+  intonation,
+  library,
+  practiceHistory: practice,
+  stems,
+  sync,
+  tuner,
+} = TOOL_MANIFESTS;
 const [practiceHistory] = LEGACY_TOOL_IDS;
 
 export const TOOL_ID = {
@@ -32,10 +40,7 @@ export const TOOL_ROUTES = {
   [TOOL_ID.drone]: drone.routes,
   [TOOL_ID.intonation]: intonation.routes,
   [TOOL_ID.sync]: sync.routes,
-  [TOOL_ID.practiceHistory]: {
-    home: '/practice',
-    session: '/practice/[uuid]',
-  },
+  [TOOL_ID.practiceHistory]: practice.routes,
 } as const;
 
 const ID_SEGMENT = '[id]';

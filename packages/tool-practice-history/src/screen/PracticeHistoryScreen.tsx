@@ -14,19 +14,17 @@ import {
   UNDO_LABEL,
   type SegmentOption,
 } from '@kitbag/core-design';
-import type { PracticeStats } from '@kitbag/core-db';
-import type { HistoryGrouping } from '@kitbag/core-state';
+import type { PracticeGrouping, PracticeTotals } from '@kitbag/core-plugin-api';
 import { useCallback, useMemo } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { formatPracticeSummary } from '../settings/practiceText.ts';
+import { usePracticeHistoryTool } from '../context.ts';
 import { HistoryGraph } from './HistoryGraph.tsx';
 import { HistoryList } from './HistoryList.tsx';
 import { SessionActionsSheet } from './SessionActionsSheet.tsx';
 import { usePracticeHistoryScreen } from './usePracticeHistoryScreen.ts';
 
-const GROUPING_OPTIONS: readonly SegmentOption<HistoryGrouping>[] = [
+const GROUPING_OPTIONS: readonly SegmentOption<PracticeGrouping>[] = [
   { value: 'day', label: 'Day' },
   { value: 'week', label: 'Week' },
   { value: 'month', label: 'Month' },
@@ -53,10 +51,11 @@ const useStyles = createThemedStyles((theme) => ({
   },
 }));
 
-function Totals({ stats }: { readonly stats: PracticeStats | null }) {
+function Totals({ stats }: { readonly stats: PracticeTotals | null }) {
   const styles = useStyles();
+  const { text } = usePracticeHistoryTool().host.practice;
   if (stats === null) return null;
-  const { lead, detail } = formatPracticeSummary(stats);
+  const { lead, detail } = text.formatSummary(stats);
   if (lead === null) return <Text style={styles.totals}>{detail}</Text>;
   return (
     <Text style={styles.totals}>
@@ -66,19 +65,11 @@ function Totals({ stats }: { readonly stats: PracticeStats | null }) {
   );
 }
 
-export interface PracticeHistoryScreenProps {
-  readonly onBack: () => void;
-  readonly onOpenSession: (uuid: string) => void;
-  readonly onOpenMetronome: () => void;
-}
-
-export function PracticeHistoryScreen({
-  onBack,
-  onOpenSession,
-  onOpenMetronome,
-}: PracticeHistoryScreenProps) {
+export function PracticeHistoryScreen() {
   const styles = useStyles();
-  const insets = useSafeAreaInsets();
+  const { host, openSession, openMetronome } = usePracticeHistoryTool();
+  const insets = host.screen.useInsets();
+  const onBack = host.screen.useBack();
   const model = usePracticeHistoryScreen();
   const { actions } = model;
   const frame = useMemo(
@@ -110,7 +101,7 @@ export function PracticeHistoryScreen({
           title="No sessions yet"
           reason="Play the metronome, tap End on the practice pill, then Save. The session shows up here."
           actionIcon="metronome"
-          action={{ label: 'Open metronome', onPress: onOpenMetronome }}
+          action={{ label: 'Open metronome', onPress: openMetronome }}
           option={null}
         />
       ) : (
@@ -142,7 +133,7 @@ export function PracticeHistoryScreen({
             names={model.names}
             swipe={model.swipe}
             selected={actions.target?.uuid ?? null}
-            onOpen={onOpenSession}
+            onOpen={openSession}
             onActions={actions.onActions}
             onDelete={actions.onDelete}
             onLayoutGroup={model.onLayoutGroup}
@@ -163,7 +154,7 @@ export function PracticeHistoryScreen({
         target={actions.target}
         title={model.targetTitle}
         bottomInset={insets.bottom}
-        onOpen={onOpenSession}
+        onOpen={openSession}
         onDelete={actions.onDelete}
         onDismiss={actions.closeActions}
       />

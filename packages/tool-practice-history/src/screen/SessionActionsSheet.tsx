@@ -1,5 +1,5 @@
 import { Button, createThemedStyles, Sheet, space } from '@kitbag/core-design';
-import type { PracticeSessionListing } from '@kitbag/core-db';
+import type { PracticeListing } from '@kitbag/core-plugin-api';
 import { useCallback } from 'react';
 import { View } from 'react-native';
 
@@ -10,11 +10,11 @@ const useStyles = createThemedStyles(() => ({
 }));
 
 export interface SessionActionsSheetProps {
-  readonly target: PracticeSessionListing | null;
+  readonly target: PracticeListing | null;
   readonly title: string;
   readonly bottomInset: number;
   readonly onOpen: (uuid: string) => void;
-  readonly onDelete: (session: PracticeSessionListing) => Promise<boolean>;
+  readonly onDelete: (session: PracticeListing) => Promise<boolean>;
   readonly onDismiss: () => void;
 }
 

@@ -4,6 +4,8 @@ import { register as registerDrone } from '@kitbag/tool-drone';
 import { manifest as droneManifest } from '@kitbag/tool-drone/manifest';
 import { register as registerIntonation } from '@kitbag/tool-intonation';
 import { manifest as intonationManifest } from '@kitbag/tool-intonation/manifest';
+import { register as registerPracticeHistory } from '@kitbag/tool-practice-history';
+import { manifest as practiceHistoryManifest } from '@kitbag/tool-practice-history/manifest';
 import { register as registerStems } from '@kitbag/tool-stems';
 import { manifest as stemsManifest } from '@kitbag/tool-stems/manifest';
 import { register as registerSync } from '@kitbag/tool-sync';
@@ -17,6 +19,7 @@ import { assembleCompiledTools } from './compiledToolsAssembly.ts';
 const registrations: CompiledRegistrations = {
   drone: [droneManifest.id, registerDrone],
   intonation: [intonationManifest.id, registerIntonation],
+  practiceHistory: [practiceHistoryManifest.id, registerPracticeHistory],
   stems: [stemsManifest.id, registerStems],
   sync: [syncManifest.id, registerSync],
   tuner: [tunerManifest.id, registerTuner],

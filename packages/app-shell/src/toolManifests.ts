@@ -4,6 +4,7 @@ import { manifest as drone } from '@kitbag/tool-drone/manifest';
 import { manifest as earTrainer } from '@kitbag/tool-ear-trainer/manifest';
 import { manifest as intonation } from '@kitbag/tool-intonation/manifest';
 import { manifest as library } from '@kitbag/tool-library/manifest';
+import { manifest as practiceHistory } from '@kitbag/tool-practice-history/manifest';
 import { manifest as stems } from '@kitbag/tool-stems/manifest';
 import { manifest as sync } from '@kitbag/tool-sync/manifest';
 import { manifest as tuner } from '@kitbag/tool-tuner/manifest';
@@ -13,6 +14,7 @@ export type ToolManifests = Readonly<{
   earTrainer?: typeof earTrainer;
   intonation: typeof intonation;
   library: typeof library;
+  practiceHistory: typeof practiceHistory;
   stems: typeof stems;
   sync: typeof sync;
   tuner: typeof tuner;
@@ -23,6 +25,7 @@ export const TOOL_MANIFESTS: ToolManifests = {
   earTrainer,
   intonation,
   library,
+  practiceHistory,
   stems,
   sync,
   tuner,

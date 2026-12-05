@@ -10,8 +10,8 @@ import {
 } from '@kitbag/core-design';
 import { View } from 'react-native';
 
-import { missingSongsText } from './detailText.ts';
-import type { SongTitle } from './historyText.ts';
+import { missingSongsText } from '../text/detailText.ts';
+import type { SongTitle } from '../text/historyText.ts';
 
 const useStyles = createThemedStyles((theme) => ({
   list: { marginHorizontal: -space.screenInset },

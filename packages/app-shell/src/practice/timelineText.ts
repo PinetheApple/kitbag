@@ -23,7 +23,6 @@ import {
 } from '@kitbag/core-state';
 
 import { SEPARATOR } from '../settings/separator.ts';
-import { bpmText } from './historyText.ts';
 import type { SetlistSize } from './useSessionDetail.ts';
 
 export type CustomSounds = Parameters<typeof soundChipLabel>[1];
@@ -38,6 +37,10 @@ const RAMP_UNIT_WORDS: Readonly<Record<number, readonly [string, string]>> = {
   [KB_RAMP_UNIT.KB_RAMP_SECONDS]: ['second', 'seconds'],
   [KB_RAMP_UNIT.KB_RAMP_MINUTES]: ['minute', 'minutes'],
 };
+
+function bpmText(bpm: number): string {
+  return `${String(Math.round(bpm))} BPM`;
+}
 
 export function playClock(ms: number): string {
   return formatClockSeconds(ms / MS_PER_SECOND);

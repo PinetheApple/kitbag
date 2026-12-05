@@ -5,23 +5,20 @@ import {
   space,
   textStyle,
 } from '@kitbag/core-design';
-import type { PracticeSessionListing } from '@kitbag/core-db';
 import type {
-  HistoryGroup,
-  HistoryGrouping,
-  SwipeDirection,
-} from '@kitbag/core-state';
+  PracticeGroup,
+  PracticeGrouping,
+  PracticeListing,
+  PracticeNames,
+  PracticeSwipeDirection,
+} from '@kitbag/core-plugin-api';
 import { useCallback } from 'react';
-import { Text, View, type LayoutChangeEvent } from 'react-native';
+import { Text, View } from 'react-native';
 
-import {
-  groupLabel,
-  groupTotal,
-  sessionLength,
-  sessionRowText,
-  type SessionNames,
-} from './historyText.ts';
+import { usePracticeHistoryTool } from '../context.ts';
+import { groupLabel, groupTotal, sessionRowText } from '../text/historyText.ts';
 import { SessionRow } from './SessionRow.tsx';
+import type { LayoutHandler } from './usePracticeHistoryScreen.ts';
 
 const useStyles = createThemedStyles((theme) => ({
   section: {
@@ -43,16 +40,16 @@ const useStyles = createThemedStyles((theme) => ({
 
 export interface HistoryRowHandlers {
   readonly onOpen: (uuid: string) => void;
-  readonly onActions: (session: PracticeSessionListing) => void;
-  readonly onDelete: (session: PracticeSessionListing) => Promise<boolean>;
+  readonly onActions: (session: PracticeListing) => void;
+  readonly onDelete: (session: PracticeListing) => Promise<boolean>;
 }
 
 interface GroupProps extends HistoryRowHandlers {
-  readonly group: HistoryGroup;
-  readonly grouping: HistoryGrouping;
+  readonly group: PracticeGroup;
+  readonly grouping: PracticeGrouping;
   readonly now: Date;
-  readonly names: SessionNames;
-  readonly swipe: SwipeDirection;
+  readonly names: PracticeNames;
+  readonly swipe: PracticeSwipeDirection;
   readonly selected: string | null;
   readonly onLayoutGroup: (start: Date, y: number) => void;
 }
@@ -68,8 +65,9 @@ function Group({
   ...handlers
 }: GroupProps) {
   const styles = useStyles();
-  const layout = useCallback(
-    (event: LayoutChangeEvent) => {
+  const { practice } = usePracticeHistoryTool().host;
+  const layout: LayoutHandler = useCallback(
+    (event) => {
       onLayoutGroup(group.start, event.nativeEvent.layout.y);
     },
     [onLayoutGroup, group.start],
@@ -78,16 +76,18 @@ function Group({
     <View onLayout={layout}>
       <View style={styles.section}>
         <Text accessibilityRole="header" style={styles.label}>
-          {groupLabel(group.start, grouping, now)}
+          {groupLabel(practice, group.start, grouping, now)}
         </Text>
-        <Text style={styles.total}>{groupTotal(group, grouping)}</Text>
+        <Text style={styles.total}>
+          {groupTotal(practice, group, grouping)}
+        </Text>
       </View>
       {group.sessions.map((session) => (
         <SessionRow
           key={session.uuid}
           session={session}
-          text={sessionRowText(session, grouping, now, names)}
-          length={sessionLength(session)}
+          text={sessionRowText(practice, session, grouping, now, names)}
+          length={practice.clock.format(session.durationSeconds)}
           selected={selected === session.uuid}
           swipe={swipe}
           {...handlers}
@@ -98,14 +98,14 @@ function Group({
 }
 
 export interface HistoryListProps extends HistoryRowHandlers {
-  readonly groups: readonly HistoryGroup[];
-  readonly grouping: HistoryGrouping;
+  readonly groups: readonly PracticeGroup[];
+  readonly grouping: PracticeGrouping;
   readonly now: Date;
-  readonly names: SessionNames;
-  readonly swipe: SwipeDirection;
+  readonly names: PracticeNames;
+  readonly swipe: PracticeSwipeDirection;
   readonly selected: string | null;
   readonly onLayoutGroup: (start: Date, y: number) => void;
-  readonly onLayout: (event: LayoutChangeEvent) => void;
+  readonly onLayout: LayoutHandler;
 }
 
 export function HistoryList({ groups, onLayout, ...rest }: HistoryListProps) {

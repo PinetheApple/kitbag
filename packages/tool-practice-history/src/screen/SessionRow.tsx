@@ -18,12 +18,14 @@ import {
   RowMore,
   unshared,
 } from '@kitbag/core-design';
-import type { PracticeSessionListing } from '@kitbag/core-db';
-import type { SwipeDirection } from '@kitbag/core-state';
+import type {
+  PracticeListing,
+  PracticeSwipeDirection,
+} from '@kitbag/core-plugin-api';
 import { useCallback } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import type { RowText } from './historyText.ts';
+import type { RowText } from '../text/historyText.ts';
 
 const MORE_HIT_BOX = hitBoxStyle(
   hitExtension(practiceHistory.moreWidth, minTouchTargetDp, {
@@ -69,14 +71,14 @@ const useStyles = createThemedStyles((theme) => ({
 }));
 
 export interface SessionRowProps {
-  readonly session: PracticeSessionListing;
+  readonly session: PracticeListing;
   readonly text: RowText;
   readonly length: string;
   readonly selected: boolean;
-  readonly swipe: SwipeDirection;
+  readonly swipe: PracticeSwipeDirection;
   readonly onOpen: (uuid: string) => void;
-  readonly onActions: (session: PracticeSessionListing) => void;
-  readonly onDelete: (session: PracticeSessionListing) => Promise<boolean>;
+  readonly onActions: (session: PracticeListing) => void;
+  readonly onDelete: (session: PracticeListing) => Promise<boolean>;
 }
 
 export function SessionRow({
