@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react';
+import type { ComponentType, EffectCallback } from 'react';
 import type { SharedValue } from 'react-native-reanimated';
 
 export const KEBAB_ID = '[a-z][a-z0-9-]{1,31}';
@@ -351,6 +351,15 @@ export interface ToolScreen {
   readonly useBack: () => () => void;
 }
 
+export type ToolRouteParams = Readonly<Record<string, string>>;
+
+export interface ToolNavigation {
+  readonly open: (path: string, params?: ToolRouteParams) => void;
+  readonly openTool: (id: string) => void;
+  readonly useParams: () => Readonly<Partial<Record<string, string>>>;
+  readonly useFocus: (effect: EffectCallback) => void;
+}
+
 export interface ToolHaptics {
   readonly confirm: () => void;
   readonly reject: () => void;
@@ -529,6 +538,7 @@ export interface ToolHost<Listening = ToolListening> {
   readonly outputRoute: ToolOutputRoute;
   readonly drone?: ToolDrone;
   readonly screen: ToolScreen;
+  readonly navigation: ToolNavigation;
   readonly useDroneAbsent: () => DroneAbsent | null;
 }
 

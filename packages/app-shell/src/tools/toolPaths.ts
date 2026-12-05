@@ -8,6 +8,7 @@ import type {
   PluginScreen,
   RouteDescriptor,
   ToolPlugin,
+  ToolRouteParams,
 } from '@kitbag/core-plugin-api';
 
 import {
@@ -17,6 +18,7 @@ import {
 
 const SEPARATOR = '/';
 const PARAM_SEGMENT = new RegExp(`^${ROUTE_PARAM_SEGMENT}$`);
+const PARAM_NAME = /^\[(?<name>[^\]]+)\]$/u;
 const NOT_FOUND = -1;
 const A_FIRST = -1;
 const B_FIRST = 1;
@@ -102,16 +104,43 @@ export function routesDeclared(
   );
 }
 
-export function screenFor(
+export interface RouteMatch {
+  readonly screen: PluginScreen;
+  readonly params: ToolRouteParams;
+}
+
+function paramsOf(
+  pattern: readonly string[],
+  segments: readonly string[],
+): ToolRouteParams {
+  return Object.fromEntries(
+    pattern.flatMap((part, at) => {
+      const name = PARAM_NAME.exec(part)?.groups?.name;
+      return name === undefined ? [] : [[name, segments[at] ?? '']];
+    }),
+  );
+}
+
+export function routeFor(
   plugin: ToolPlugin,
   segments: readonly string[],
-): PluginScreen | undefined {
-  return plugin.routes
+): RouteMatch | undefined {
+  const match = plugin.routes
     .flatMap(({ path, screen }): Match[] => {
       const pattern = ownSegments(plugin.id, path);
       return pattern !== undefined && matches(pattern, segments)
         ? [{ screen, pattern }]
         : [];
     })
-    .sort(staticFirst)[0]?.screen;
+    .sort(staticFirst)[0];
+  return match === undefined
+    ? undefined
+    : { screen: match.screen, params: paramsOf(match.pattern, segments) };
+}
+
+export function screenFor(
+  plugin: ToolPlugin,
+  segments: readonly string[],
+): PluginScreen | undefined {
+  return routeFor(plugin, segments)?.screen;
 }

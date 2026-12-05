@@ -30,9 +30,10 @@ import { ToolFailureScreen } from './ToolFailureScreen.tsx';
 import {
   findDownloadedTool,
   installedManifestOf,
+  routeFor,
   routesDeclared,
-  screenFor,
 } from './toolPaths.ts';
+import { ToolParamsContext } from './toolParams.ts';
 import { useToolLoad } from './useToolLoad.ts';
 
 interface ToolRouteParams {
@@ -154,21 +155,23 @@ function HomeSubtextKeeper({
 }
 
 function CompiledToolRoute({ plugin }: { readonly plugin: ToolPlugin }) {
-  const screen = screenFor(plugin, useRouteSegments());
+  const route = routeFor(plugin, useRouteSegments());
   const markUsed = useLastTool((s) => s.markUsed);
-  const shown = screen !== undefined;
+  const shown = route !== undefined;
   useEffect(() => {
     if (shown) markUsed(plugin.id);
   }, [plugin.id, shown, markUsed]);
 
-  if (screen === undefined) return <HomeRedirect />;
+  if (route === undefined) return <HomeRedirect />;
   return (
-    <ToolErrorBoundary
-      key={plugin.id}
-      toolId={plugin.id}
-      screen={screen}
-      name={plugin.name}
-    />
+    <ToolParamsContext.Provider value={route.params}>
+      <ToolErrorBoundary
+        key={plugin.id}
+        toolId={plugin.id}
+        screen={route.screen}
+        name={plugin.name}
+      />
+    </ToolParamsContext.Provider>
   );
 }
 
@@ -187,12 +190,13 @@ function DownloadedToolRoute({ id }: { readonly id: string }) {
     manifest !== undefined && shownFailure === null,
     tools,
   );
-  const screen =
+  const route =
     result?.ok === true &&
     manifest !== undefined &&
     routesDeclared(result.plugin, manifest.routes)
-      ? screenFor(result.plugin, segments)
+      ? routeFor(result.plugin, segments)
       : undefined;
+  const screen = route?.screen;
   const failure = shownFailure ?? loadFailure(result);
   const absent = useAbsentTools().some(({ tool }) => tool.toolId === id);
   useLoadEnded(id, result, screen !== undefined);
@@ -210,19 +214,21 @@ function DownloadedToolRoute({ id }: { readonly id: string }) {
     return <ToolFailureScreen toolId={id} failure={failure} />;
   if (manifest === undefined) return <HomeRedirect />;
   if (result === undefined) return null;
-  if (screen === undefined) return <HomeRedirect />;
+  if (route === undefined) return <HomeRedirect />;
   const plugin = result.ok ? result.plugin : undefined;
   return (
-    <ToolErrorBoundary key={id} toolId={id} screen={screen}>
-      {plugin?.useHomeSubtext === undefined ? null : (
-        <HomeSubtextKeeper
-          key={pluginKey(plugin)}
-          toolId={id}
-          useHomeSubtext={plugin.useHomeSubtext}
-          hydrated={tools.hostOf(id).store.hydrated}
-        />
-      )}
-    </ToolErrorBoundary>
+    <ToolParamsContext.Provider value={route.params}>
+      <ToolErrorBoundary key={id} toolId={id} screen={route.screen}>
+        {plugin?.useHomeSubtext === undefined ? null : (
+          <HomeSubtextKeeper
+            key={pluginKey(plugin)}
+            toolId={id}
+            useHomeSubtext={plugin.useHomeSubtext}
+            hydrated={tools.hostOf(id).store.hydrated}
+          />
+        )}
+      </ToolErrorBoundary>
+    </ToolParamsContext.Provider>
   );
 }
 

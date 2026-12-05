@@ -21,6 +21,7 @@ export const toolHost: Omit<
   | 'useDroneAbsent'
   | 'outputRoute'
   | 'practice'
+  | 'navigation'
 > = {
   engine: {
     reads: {

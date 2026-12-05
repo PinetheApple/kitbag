@@ -12,6 +12,7 @@ const SCREEN_MINOR = 6;
 const OUTPUT_ROUTE_MINOR = 7;
 const PRACTICE_MINOR = 8;
 const PRACTICE_DETAIL_MINOR = 9;
+const NAVIGATION_MINOR = 10;
 const PUBLISHED_MINORS = [
   OLDEST_MINOR,
   LISTENING_MINOR,
@@ -23,11 +24,12 @@ const PUBLISHED_MINORS = [
   OUTPUT_ROUTE_MINOR,
   PRACTICE_MINOR,
   PRACTICE_DETAIL_MINOR,
+  NAVIGATION_MINOR,
 ];
 
 describe('host API', () => {
-  it('is 1.9, the practice session detail', () => {
-    expect(HOST_API).toEqual({ major: 1, minor: PRACTICE_DETAIL_MINOR });
+  it('is 1.10, tool navigation', () => {
+    expect(HOST_API).toEqual({ major: 1, minor: NAVIGATION_MINOR });
   });
 
   it.each(PUBLISHED_MINORS)('loads a tool built against 1.%i', (minMinor) => {

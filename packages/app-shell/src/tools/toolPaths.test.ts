@@ -11,6 +11,7 @@ import { TOOL_ROUTE_PREFIX } from '@/toolHost/bundleContract';
 import {
   findDownloadedTool,
   installedManifestOf,
+  routeFor,
   routesDeclared,
   screenFor,
 } from './toolPaths.ts';
@@ -73,6 +74,18 @@ describe('screenFor', () => {
       expect(screenFor(plugin(routes), ['a', 'b', 'b'])).toBe(Scale);
     },
   );
+});
+
+describe('routeFor', () => {
+  it('names each [param] segment by the value in the path', () => {
+    expect(routeFor(CHORDS, ['scale', 'c-major'])?.params).toEqual({
+      id: 'c-major',
+    });
+  });
+
+  it('gives a static route no params', () => {
+    expect(routeFor(CHORDS, ['scale', 'new'])?.params).toEqual({});
+  });
 });
 
 describe('routesDeclared', () => {

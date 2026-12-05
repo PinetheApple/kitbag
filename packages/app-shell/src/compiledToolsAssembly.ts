@@ -1,4 +1,8 @@
-import type { ToolDrone, ToolPlugin } from '@kitbag/core-plugin-api';
+import type {
+  ToolDrone,
+  ToolNavigation,
+  ToolPlugin,
+} from '@kitbag/core-plugin-api';
 import { polyRatioLabel } from '@kitbag/core-state';
 import { countInLabel, useCustomSoundViews } from '@kitbag/tool-metronome';
 
@@ -8,6 +12,7 @@ import { useDroneAbsent } from '@/runtime/useTrainerDrone';
 import { routeLatency } from '@/settings/rigRuntime';
 import { attachDrone } from '@/toolHost/droneSlot';
 import { hostFor, type ScopedToolHost } from '@/toolHost/hostFor';
+import { navigationFor } from '@/toolHost/navigation';
 import { outputRouteOf } from '@/toolHost/outputRoute';
 import { practiceOf } from '@/toolHost/practice';
 import { screen } from '@/toolHost/screen';
@@ -27,6 +32,7 @@ const shared = {
 };
 
 export type CompiledToolHost = ScopedToolHost<typeof shared> & {
+  readonly navigation: ToolNavigation;
   readonly drone?: ToolDrone;
 };
 
@@ -55,7 +61,10 @@ const hosts = new Map<string, CompiledToolHost>();
 function hostOf(toolId: string): CompiledToolHost {
   const cached = hosts.get(toolId);
   if (cached) return cached;
-  const built = attachDrone(hostFor(toolId, shared));
+  const built = attachDrone({
+    ...hostFor(toolId, shared),
+    navigation: navigationFor(toolId),
+  });
   hosts.set(toolId, built);
   return built;
 }

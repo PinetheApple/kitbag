@@ -1,15 +1,14 @@
 import { KEBAB_ID, TOOL_ID as ID } from '@kitbag/core-plugin-api';
 
 import {
-  ROUTE_PARAM_SEGMENT,
+  PATH_SEGMENT,
+  ROUTE_SEGMENT,
   TOOL_PERMISSIONS,
   TOOL_ROUTE_PREFIX,
 } from '../toolHost/bundleContract.ts';
 import { HOST_API } from '../toolHost/hostApi.ts';
 import { RELEASE_SOURCE } from '../toolHost/releaseSource.ts';
 
-const PATH_SEGMENT = '[A-Za-z0-9_-][A-Za-z0-9._-]*';
-const ROUTE_SEGMENT = `(${PATH_SEGMENT}|${ROUTE_PARAM_SEGMENT})`;
 const TOOL_ROLE = 'tools';
 const REVOCATION_ROLE = 'revocation';
 const STATUS = {
