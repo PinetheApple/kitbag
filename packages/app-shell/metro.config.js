@@ -19,7 +19,7 @@ const blockedModules = new Set([
   '@expo-google-fonts/material-symbols',
 ]);
 const baseResolveRequest = config.resolver.resolveRequest;
-const blockingResolveRequest = (context, moduleName, platform) => {
+config.resolver.resolveRequest = (context, moduleName, platform) => {
   if (blockedModules.has(moduleName)) {
     return { type: 'empty' };
   }
@@ -27,17 +27,5 @@ const blockingResolveRequest = (context, moduleName, platform) => {
     ? baseResolveRequest(context, moduleName, platform)
     : context.resolveRequest(context, moduleName, platform);
 };
-config.resolver.resolveRequest = blockingResolveRequest;
 
-const nativewindConfig = withNativewind(config);
-const classNameResolveRequest = nativewindConfig.resolver.resolveRequest;
-const expoAssetDir = `${path.sep}node_modules${path.sep}expo-asset${path.sep}`;
-// react-native-css 3.1.0-rc.1 swaps 'react-native' for a shim that lacks RN 0.88's
-// AssetRegistry, which expo-asset imports to load every font and image asset.
-nativewindConfig.resolver.resolveRequest = (context, moduleName, platform) =>
-  moduleName === 'react-native' &&
-  context.originModulePath.includes(expoAssetDir)
-    ? blockingResolveRequest(context, moduleName, platform)
-    : classNameResolveRequest(context, moduleName, platform);
-
-module.exports = nativewindConfig;
+module.exports = withNativewind(config);
