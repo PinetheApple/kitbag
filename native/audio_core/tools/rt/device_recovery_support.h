@@ -112,6 +112,8 @@ inline bool OnGrid(int64_t click, const std::vector<int64_t>& grid) {
   return false;
 }
 
+void TestStopAfterSelfStop();
+
 inline std::unique_ptr<BeatGrid> MakeGrid(int salt) {
   auto grid = std::make_unique<BeatGrid>();
   for (int i = 0; i < kGridBeats; ++i) {

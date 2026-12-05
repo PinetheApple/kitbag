@@ -40,6 +40,15 @@ class FakeAudioServer {
   void set_wide(bool wide) {
     wide_.store(wide);
   }
+  void set_slow_write(bool slow) {
+    slow_write_.store(slow);
+  }
+  bool blocked_in_write() const {
+    return blocked_in_write_.load();
+  }
+  bool streaming() const {
+    return streaming_.load();
+  }
   int inits() const {
     return inits_.load();
   }
@@ -79,6 +88,8 @@ class FakeAudioServer {
   static ma_result OnDeviceUninit(ma_device* device);
   static ma_result OnDataLoop(ma_device* device);
   bool StreamDead() const;
+  void Stream(ma_device* device);
+  void BlockInWrite();
   void Pull(ma_device* device, uint32_t frames);
 
   ma_context context_{};
@@ -89,6 +100,9 @@ class FakeAudioServer {
   std::atomic<bool> wide_{false};
   std::atomic<bool> freeze_dead_{false};
   std::atomic<bool> drop_{false};
+  std::atomic<bool> slow_write_{false};
+  std::atomic<bool> blocked_in_write_{false};
+  std::atomic<bool> streaming_{false};
   std::atomic<int> inits_{0};
   std::atomic<int> starts_{0};
   std::atomic<uint64_t> next_frame_{0};

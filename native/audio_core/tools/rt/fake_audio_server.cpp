@@ -18,6 +18,7 @@ constexpr int64_t kSpeedup = 5;
 constexpr int64_t kNsPerSecond = 1000000000;
 constexpr std::chrono::milliseconds kFrozenPoll{1};
 constexpr int kPullsBeforeStartReturns = 4;
+constexpr std::chrono::milliseconds kSlowWrite{200};
 
 }  // namespace
 
@@ -125,21 +126,35 @@ bool FakeAudioServer::StreamDead() const {
 
 ma_result FakeAudioServer::OnDataLoop(ma_device* device) {
   FakeAudioServer* self = Self(device);
+  self->streaming_.store(true);
+  self->Stream(device);
+  self->streaming_.store(false);
+  return MA_SUCCESS;
+}
+
+void FakeAudioServer::Stream(ma_device* device) {
   const uint32_t period = device->playback.internalPeriodSizeInFrames;
   const std::chrono::nanoseconds pace{
       static_cast<int64_t>(period) * kNsPerSecond / (kRate * kSpeedup)
   };
   while (ma_device_get_state(device) == ma_device_state_started) {
-    if (self->drop_.exchange(false)) return MA_SUCCESS;
-    if (self->StreamDead()) {
-      if (!self->freeze_dead_.load()) return MA_SUCCESS;
+    if (drop_.exchange(false)) return;
+    if (StreamDead()) {
+      if (!freeze_dead_.load()) return;
       std::this_thread::sleep_for(kFrozenPoll);
       continue;
     }
-    self->Pull(device, period);
+    if (slow_write_.load()) BlockInWrite();
+    Pull(device, period);
     std::this_thread::sleep_for(pace);
   }
-  return MA_SUCCESS;
+}
+
+// A blocking write: a stop requested now still sees one more callback.
+void FakeAudioServer::BlockInWrite() {
+  blocked_in_write_.store(true);
+  std::this_thread::sleep_for(kSlowWrite);
+  blocked_in_write_.store(false);
 }
 
 // Frames miniaudio already holds were rendered ahead, so the pull starts that

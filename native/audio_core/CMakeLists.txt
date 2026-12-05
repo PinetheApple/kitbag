@@ -681,6 +681,7 @@ if(KITBAG_BUILD_TOOLS)
 
   add_executable(device_recovery_verify
     tools/rt/device_recovery_verify.cpp
+    tools/rt/device_recovery_test_stop.cpp
     tools/rt/fake_audio_server.cpp
     src/engine.cpp)
   kitbag_core_flags(device_recovery_verify)

@@ -31,7 +31,7 @@ using recovery_test::StartClick;
 using recovery_test::WaitFor;
 using recovery_test::WaitRendered;
 
-constexpr int kExpectedChecks = 40;
+constexpr int kExpectedChecks = 44;
 constexpr uint64_t kWarmFrames = kFramesPerSecond / 2;
 constexpr int kKillCycles = 40;
 constexpr Ms kRecoverWithin{2000};
@@ -258,7 +258,10 @@ void TestDroppedStreamRestarts() {
       ),
       "control: a stream stopped with the server alive restarts"
   );
-  Check(rig.server.inits() == 1, "control: and needs no new stream");
+  Check(
+      rig.server.inits() == 2,
+      "control: a worker-thread stream that stopped itself is replaced"
+  );
   rig.engine.Stop();
 }
 
@@ -352,6 +355,7 @@ int main() {
   TestDroppedStreamRestarts();
   TestPublishDuringRecovery();
   TestFailedReopenDrainsTone();
+  recovery_test::TestStopAfterSelfStop();
   if (kitbag_test::g_checks != kExpectedChecks) {
     std::fprintf(
         stderr,
