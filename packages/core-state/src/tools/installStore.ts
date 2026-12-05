@@ -38,7 +38,9 @@ export interface ToolInstallStore {
   readonly catalogue: ToolCatalogue | null;
   readonly data: ToolDataUsageById;
   readonly jobs: Readonly<Record<string, ToolJob>>;
-  readonly refresh: () => Promise<boolean>;
+  readonly refresh: (options?: {
+    readonly fresh?: boolean;
+  }) => Promise<boolean>;
   readonly turnOnFromOptIn: (toolId?: string) => Promise<InstallStart | null>;
   readonly turnOff: () => Promise<void>;
   readonly install: (toolId: string) => Promise<InstallStart>;
@@ -166,7 +168,9 @@ function init(
     setState({ jobs: withoutJob(getState().jobs, toolId) });
   };
 
+  let latestRead = 0;
   const readCatalogue = async () => {
+    const read = ++latestRead;
     try {
       const [downloads, catalogue] = await Promise.all([
         native.downloads(),
@@ -181,7 +185,8 @@ function init(
             ] as const,
         ),
       );
-      setState({ downloads, catalogue, data: Object.fromEntries(usage) });
+      if (read === latestRead)
+        setState({ downloads, catalogue, data: Object.fromEntries(usage) });
       return true;
     } catch {
       return false;
@@ -197,7 +202,8 @@ function init(
     });
     return read;
   };
-  const refresh = () => reading ?? readAgain();
+  const refresh = (options?: { readonly fresh?: boolean }) =>
+    (options?.fresh === true ? null : reading) ?? readAgain();
 
   const finish = (update: ToolInstallUpdate) => {
     if (update.stage === KB_TOOL_INSTALL_STAGE.cancelled) {

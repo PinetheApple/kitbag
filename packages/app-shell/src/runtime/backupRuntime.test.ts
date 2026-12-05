@@ -1,6 +1,10 @@
 import type { ClickSoundRepository } from '@kitbag/core-db';
+import type { ToolData } from '@kitbag/core-db';
 import {
+  absentTools,
   configureClickSounds,
+  configureToolInstall,
+  getToolInstallStore,
   configureStandaloneMetronomePersistence,
   createMetronomeStore,
   flushStandaloneMetronomePersistence,
@@ -29,6 +33,8 @@ import {
   KB_TONE_TIMBRE,
 } from '@kitbag/core-native';
 import { expect, it, vi } from 'vitest';
+
+import { catalogue, catalogueTool } from '@/settings/catalogueTool.test-helper';
 
 const service = vi.hoisted(() => ({ plan: vi.fn() }));
 const engine = vi.hoisted(() => ({
@@ -82,6 +88,23 @@ configureClickSounds({
   listFiles: vi.fn(),
   clearPartials: vi.fn(),
   now: vi.fn(),
+});
+
+const KEPT_TOOL = 'recorder';
+const toolRows = vi.fn<ToolData['list']>().mockResolvedValue([]);
+configureToolInstall({
+  native: {
+    downloads: vi.fn(),
+    setDownloads: vi.fn(),
+    catalogue: () => Promise.resolve(catalogue(catalogueTool(KEPT_TOOL))),
+    install: vi.fn(),
+    cancel: vi.fn(),
+    remove: vi.fn(),
+    onUpdate: () => () => undefined,
+  },
+  toolData: {
+    forTool: () => ({ list: toolRows }) as unknown as ToolData,
+  },
 });
 
 await import('./backupRuntime.ts');
@@ -197,6 +220,26 @@ it('stores a pending route latency change before a restore applies', async () =>
   await getBackup().beforeRestore();
 
   expect(rig.flush).toHaveBeenCalledOnce();
+});
+
+it('re-derives the absent tools from restored data, as no switch is restored', async () => {
+  stubRefreshes();
+  const tools = getToolInstallStore();
+  await tools.getState().refresh();
+  const absentIds = () =>
+    absentTools(tools.getState().catalogue, [], {
+      storedSwitch: () => undefined,
+      builtBeforeTracking: [],
+      data: tools.getState().data,
+    }).map(({ tool }) => tool.toolId);
+  expect(absentIds()).toEqual([]);
+  toolRows.mockResolvedValue([
+    { key: 'take-1', value: '"x"', updatedAt: new Date(0) },
+  ]);
+
+  await getBackup().afterRestore(NO_SOUND_CHANGES);
+
+  expect(absentIds()).toEqual([KEPT_TOOL]);
 });
 
 it('restores through the app database', () => {
