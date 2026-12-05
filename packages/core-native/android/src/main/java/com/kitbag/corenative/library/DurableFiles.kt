@@ -1,5 +1,6 @@
 package com.kitbag.corenative.library
 
+import com.kitbag.corenative.hex
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -44,12 +45,12 @@ object DurableFiles {
 
   fun partOf(target: File) = File(target.parentFile, LibraryPaths.HIDDEN_PREFIX + target.name + PART_SUFFIX)
 
-  fun sha256(bytes: ByteArray): String = hex(digest().apply { update(bytes) })
+  fun sha256(bytes: ByteArray): String = hex(digest().digest(bytes))
 
   fun sha256(file: File, interrupted: () -> Boolean = { false }): String {
     val digest = digest()
     file.inputStream().use { input -> pump(input, null, digest, interrupted) }
-    return hex(digest)
+    return hex(digest.digest())
   }
 
   fun copyAndHash(source: File, target: File, interrupted: () -> Boolean = { false }): String {
@@ -69,7 +70,7 @@ object DurableFiles {
     } finally {
       part.delete()
     }
-    return hex(digest)
+    return hex(digest.digest())
   }
 
   fun move(source: File, target: File, rename: (File, File) -> Boolean = File::renameTo) {
@@ -85,8 +86,6 @@ object DurableFiles {
   }
 
   private fun digest(): MessageDigest = MessageDigest.getInstance(DIGEST_ALGORITHM)
-
-  private fun hex(digest: MessageDigest): String = digest.digest().joinToString("") { "%02x".format(it) }
 
   private fun pump(input: InputStream, output: OutputStream?, digest: MessageDigest, interrupted: () -> Boolean) {
     val buffer = ByteArray(BUFFER_BYTES)
