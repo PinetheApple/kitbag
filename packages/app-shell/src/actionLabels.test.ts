@@ -14,7 +14,6 @@ const LABEL_LITERAL = new RegExp(
 );
 
 const LABEL_DEFINITIONS: Readonly<Record<string, readonly string[]>> = {
-  'app-shell/src/practice/SessionRow.tsx': ['Delete'],
   'core-design/src/actionLabels.ts': LABELS,
   'tool-intonation/src/screen/SingCards.tsx': ['Done'],
   'tool-stems/src/screen/ExportNotice.tsx': ['Done'],
