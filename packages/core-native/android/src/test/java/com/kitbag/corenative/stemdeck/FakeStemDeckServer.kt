@@ -46,7 +46,7 @@ class FakeStemDeckServer(
     }
   }
 
-  // Swaps the certificate on the listening port; a fresh context shares no session to resume.
+  // A fresh context shares no session to resume.
   fun present(tls: SSLContext) {
     check(scheme == ServerOrigin.HTTPS) { "A plain server cannot present a certificate" }
     context = tls
