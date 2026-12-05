@@ -6,6 +6,7 @@ import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.WritableMap
 import com.kitbag.corenative.library.JsonStateFile
+import com.kitbag.corenative.tools.AssetBundledToolSource
 import com.kitbag.corenative.tools.AssetToolIndexSource
 import com.kitbag.corenative.tools.BytecodeHandOff
 import com.kitbag.corenative.tools.FileToolStatusStore
@@ -98,6 +99,7 @@ class KitbagToolsModule(reactContext: ReactApplicationContext) : NativeKitbagToo
       hostRuntime = ToolRuntime.host,
       state = state,
       downloader = ToolDownloader(SystemToolConnector),
+      bundled = AssetBundledToolSource(reactContext.assets::open),
       space = ToolSpace { reactContext.noBackupFilesDir.usableSpace },
     )
   }
@@ -206,6 +208,11 @@ class KitbagToolsModule(reactContext: ReactApplicationContext) : NativeKitbagToo
       ownJobs -= job
       promise.reject(ToolRejection.CANCELLED.code, TORN_DOWN, error)
     }
+  }
+
+  override fun installBundledTool(toolId: String, promise: Promise) = submit(Installs.executor, promise) {
+    installer.installBundled(toolId)
+    null
   }
 
   override fun cancelToolInstall(toolId: String) {
