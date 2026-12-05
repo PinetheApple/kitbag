@@ -41,7 +41,8 @@ class RtPublisher {
   }
 
   // nullptr publishes "no payload". `rt_reader_active` must be true whenever
-  // the callback can run; false frees every retired payload at once.
+  // the callback can run; false frees every retired payload at once, unless
+  // the clock says a callback has started since.
   void
   Publish(std::unique_ptr<T> payload, FrameClock clock, bool rt_reader_active) {
     Collect(clock.Now());
@@ -57,7 +58,7 @@ class RtPublisher {
     if (previous != nullptr) {
       retired_.push_back({std::unique_ptr<Node>(previous), retired_at});
     }
-    if (!rt_reader_active) {
+    if (!rt_reader_active && !clock.ReaderRunning()) {
       ReclaimAll();
     }
   }
