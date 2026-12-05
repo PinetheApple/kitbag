@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { TOOL_ID_PATTERN } from '@kitbag/core-plugin-api';
+import { KEBAB_ID_PATTERN, LEGACY_TOOL_IDS } from '@kitbag/core-plugin-api';
 
 import { openBackupDatabase } from './backup.test-helper';
 import { TOOL_DATA_SECTION_VERSION } from './backup-tool-data';
@@ -103,11 +103,25 @@ describe('tool data repository', () => {
     );
   });
 
-  it('refuses a tool id the manifest rules refuse', async () => {
-    await expect(open().forTool('a:b').set('k', '1')).rejects.toMatchObject(
-      refused('invalidToolId'),
-    );
-  });
+  it.each(['a:b', 'earTrainer', 'PracticeHistory'])(
+    'refuses %j, a tool id the manifest rules refuse',
+    async (toolId) => {
+      await expect(open().forTool(toolId).set('k', '1')).rejects.toMatchObject(
+        refused('invalidToolId'),
+      );
+    },
+  );
+
+  it.each(LEGACY_TOOL_IDS)(
+    'refuses a write for the legacy compiled-in id %s, which keeps no tool data',
+    async (toolId) => {
+      const legacy = open().forTool(toolId);
+      await expect(legacy.set('k', '1')).rejects.toMatchObject(
+        refused('legacyToolId'),
+      );
+      expect(await legacy.list()).toEqual([]);
+    },
+  );
 
   it('refuses an empty tool id or key', async () => {
     const repository = open();
@@ -128,7 +142,7 @@ describe('tool data limits', () => {
       version: TOOL_DATA_SECTION_VERSION,
       valueBytes: MAX_TOOL_DATA_VALUE_BYTES,
       keyBytes: MAX_TOOL_DATA_KEY_BYTES,
-      toolId: TOOL_ID_PATTERN.source,
+      toolId: KEBAB_ID_PATTERN.source,
     }).toMatchInlineSnapshot(`
       {
         "keyBytes": 256,

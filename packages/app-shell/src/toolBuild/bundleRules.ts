@@ -1,4 +1,4 @@
-import { TOOL_ID as ID } from '@kitbag/core-plugin-api';
+import { KEBAB_ID, TOOL_ID as ID } from '@kitbag/core-plugin-api';
 
 import {
   ROUTE_PARAM_SEGMENT,
@@ -42,7 +42,7 @@ export const BUNDLE_RULES = {
   },
   patterns: {
     id: `^${ID}$`,
-    keyId: `^${ID}$`,
+    keyId: `^${KEBAB_ID}$`,
     semver: '^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$',
     sha256: '^[0-9a-f]{64}$',
     filePath: `^(bundle\\.hbc|assets(/${PATH_SEGMENT})+)$`,
