@@ -1,7 +1,6 @@
 import {
   Button,
   ButtonRow,
-  CANCEL_LABEL,
   createThemedStyles,
   EmptyState,
   NoticeSnackbar,
@@ -11,7 +10,6 @@ import {
   repeatAllHint,
   SectionHeader,
   Sheet,
-  SheetHint,
   space,
   upNextCountLabel,
   type Notice,
@@ -19,9 +17,7 @@ import {
 import type { QueueSheetProps as ListeningQueueSheetProps } from '@kitbag/core-plugin-api';
 import {
   firstPlayable,
-  isAbsentEntry,
   isPresetEntry,
-  keptSongCount,
   playQueuedNow,
   playQueuedSongNow,
   stopForMetronome,
@@ -30,9 +26,7 @@ import {
   markRepeatAllHintSeen,
   setlistWraps,
   useAbsentKinds,
-  useAbsentPlayerList,
   useLibrary,
-  useLibrarySongs,
   usePlayOrder,
   useShownSong,
   useRepeatAllHintSeen,
@@ -50,13 +44,13 @@ import { View } from 'react-native';
 
 import { toolIdOfPlayer } from '../home/playerTools.ts';
 import { useSettingsRoutes } from '../settings/settingsRoutes.ts';
-import { absentQueueHint, clearQueueBody } from './upNextText.ts';
+import { ClearQueueSheet } from './ClearQueueSheet.tsx';
 import { RepeatChip } from './RepeatChip.tsx';
 import {
+  AbsentHints,
   MetronomeHint,
   NowPlaying,
   PendingRow,
-  QueueHint,
   QueuedRow,
   SetlistRow,
   type OpenTool,
@@ -168,28 +162,6 @@ function SetlistSection({
   );
 }
 
-function AbsentHints() {
-  const absent = useAbsentPlayerList();
-  const queue = usePlayOrder((s) => s.queue);
-  const { setlist: later } = useUpcoming();
-  const library = useLibrarySongs();
-  const shown = useMemo(
-    () =>
-      absent.filter(
-        ({ kind }) =>
-          queue.some((entry) => queuedSongOf(entry).kind === kind) ||
-          later.some((entry) => isAbsentEntry([kind], entry)),
-      ),
-    [absent, queue, later],
-  );
-  return shown.map((player) => (
-    <QueueHint
-      key={player.kind}
-      text={absentQueueHint(player, keptSongCount(library, player.kind))}
-    />
-  ));
-}
-
 function QueueList(props: QueueListProps) {
   const upNextCount = useUpNextCount();
   const playsAgain = useRepeatMode() !== REPEAT.off;
@@ -246,40 +218,6 @@ function Footer({ canPlay, onDone, onPlayQueue }: FooterProps) {
         onPress={onPlayQueue}
       />
     </ButtonRow>
-  );
-}
-
-interface ClearQueueSheetProps {
-  readonly visible: boolean;
-  readonly bottomInset: number;
-  readonly onCancel: () => void;
-}
-
-function ClearQueueSheet({
-  visible,
-  bottomInset,
-  onCancel,
-}: ClearQueueSheetProps) {
-  const queueLength = usePlayOrder((s) => s.queue.length);
-  const clearQueue = usePlayOrder((s) => s.clearQueue);
-  const { name } = useStage();
-  const clear = useCallback(() => {
-    void clearQueue().finally(onCancel);
-  }, [clearQueue, onCancel]);
-  return (
-    <Sheet
-      visible={visible}
-      title="Clear the queue?"
-      dismissLabel="Keep the queue"
-      bottomInset={bottomInset}
-      onDismiss={onCancel}
-    >
-      <SheetHint>{clearQueueBody(queueLength, name)}</SheetHint>
-      <ButtonRow>
-        <Button fill variant="ghost" label={CANCEL_LABEL} onPress={onCancel} />
-        <Button fill variant="destructive" label="Clear" onPress={clear} />
-      </ButtonRow>
-    </Sheet>
   );
 }
 

@@ -26,6 +26,7 @@ import {
   setAbsentPlayers,
   songLibraryStore,
   songPlayerStore,
+  STEMS_BADGE,
   stemPlayerStore,
   useLibrary,
   type QueuedSong,
@@ -469,7 +470,7 @@ describe('the queue sheet with a tool not installed', () => {
     setAbsentPlayers([{ kind: 'song', tool: 'Songs' }]);
     const takeOver = vi.spyOn(songPlayerStore.getState(), 'takeOver');
     const sheet = await openOnList(stems(NIGHT_BUS), single(HUM));
-    await sheet.press('2. Hum, Install Songs to play');
+    await sheet.press('2. Hum, queued. Install Songs to play');
     expect(sheet.onDismiss).toHaveBeenCalledOnce();
     expect(settings.openToolPage).not.toHaveBeenCalled();
     await sheet.close();
@@ -491,6 +492,21 @@ describe('the queue sheet with a tool not installed', () => {
     expect(settings.openToolPage).toHaveBeenCalledExactlyOnceWith(
       toolIdOfPlayer('stems'),
     );
+  });
+
+  it('shows no hint for an absent tool with no rows here', async () => {
+    setAbsentPlayers([{ kind: 'song', tool: 'Songs' }]);
+    const sheet = await openOnList(stems(NIGHT_BUS));
+    expect(
+      sheet.texts().some((text) => text.startsWith('Songs is not installed')),
+    ).toBe(false);
+  });
+
+  it('keeps the STEMS badge on an absent queued stem song', async () => {
+    setAbsentPlayers([{ kind: 'stems', tool: 'Stem songs' }]);
+    const sheet = await openOnList(stems(NIGHT_BUS));
+    expect(sheet.has('Install Stem songs to play')).toBe(true);
+    expect(sheet.has(STEMS_BADGE)).toBe(true);
   });
 
   it('stacks one hint per absent tool', async () => {

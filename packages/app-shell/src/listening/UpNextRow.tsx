@@ -99,7 +99,7 @@ function useUpNextRowText(): UpNextRowText | null {
   const repeatsOne = useRepeatMode() === REPEAT.one;
   const playing = useShownSong();
   const loopHeld = useShownLoopHeld();
-  const passed = useAbsentAhead();
+  const skipped = useAbsentAhead();
   if (upNext === undefined) return null;
   const next = upNextText(upNext, {
     queueLength,
@@ -109,8 +109,8 @@ function useUpNextRowText(): UpNextRowText | null {
   });
   if (repeatsOne && playing !== null)
     return { shown: repeatedText(playing, library, loopHeld), next };
-  if (passed === null) return { shown: next, next };
-  const source = skipsText(queuedSongTitle(passed, library));
+  if (skipped === null) return { shown: next, next };
+  const source = skipsText(queuedSongTitle(skipped, library));
   return { shown: { ...next, source }, next };
 }
 

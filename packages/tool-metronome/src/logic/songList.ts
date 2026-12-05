@@ -1,8 +1,13 @@
-import { countLabel, SONG_KIND_NOUNS, SONG_NOUNS } from '@kitbag/core-design';
 import {
+  countLabel,
+  installKeptClause,
+  needsInstallRowLabel,
+  SONG_NOUNS,
+} from '@kitbag/core-design';
+import {
+  absentPlayerOfEntry,
   entryName,
   installToPlayText,
-  isAbsentEntry,
   isPresetEntry,
   type AbsentPlayer,
   type ActiveSet,
@@ -35,13 +40,16 @@ export function absentEntriesHint(
   { kind, tool }: AbsentPlayer,
   kept: number,
 ): string {
-  const [one, many] = SONG_KIND_NOUNS[kind];
-  return `${tool} is not installed: Previous, Next and the end of a song skip its entries. Tap one to install ${tool}. ${countLabel(kept, one, many)} kept.`;
+  return `${tool} is not installed: Previous, Next and the end of a song skip its entries. ${installKeptClause(tool, kind, kept)}`;
 }
 
 export function songRowSpoken(row: SongListRow): string {
   if (row.absent !== null)
-    return `${row.number}. ${row.name}, ${installToPlayText(row.absent.tool)}`;
+    return needsInstallRowLabel(
+      row.number,
+      row.name,
+      installToPlayText(row.absent.tool),
+    );
   const tempo = row.bpm === null ? TEMPO_FROM_SONG : `${row.bpm} BPM`;
   const detail = row.stemSetId === null ? tempo : STEM_SONG_SPOKEN;
   return `${row.number}. ${row.name}, ${detail}`;
@@ -72,7 +80,7 @@ export function songListRows(
       name: entryName(entry, stems),
       bpm: bpm === null ? null : String(Math.round(bpm)),
       now: entry.item.id === loadedItemId,
-      absent: absent.find(({ kind }) => isAbsentEntry([kind], entry)) ?? null,
+      absent: absentPlayerOfEntry(absent, entry) ?? null,
     };
   });
 }

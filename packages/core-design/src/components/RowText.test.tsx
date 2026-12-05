@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ellipsisPaintSize } from '../oneLineFit.ts';
-import { rowLineHeight, textRoles } from '../roles.ts';
+import { opacity, rowLineHeight, textRoles } from '../roles.ts';
 import { themes } from '../theme.ts';
 import { ThemeProvider } from '../ThemeProvider.tsx';
 import { dataNodes } from './dataNodes.test-helper.ts';
@@ -39,6 +39,9 @@ vi.mock('react-native', async (importOriginal) => {
 vi.mock('./IconGlyph.tsx', () => ({ IconGlyph: () => null }));
 
 const { RowText } = await import('./ListRow.tsx');
+const { PlainListRow } = await import('./PlainListRow.tsx');
+
+const noop = () => undefined;
 
 function textNodes(fontScale: number, bodyLines = false) {
   screen.fontScale = fontScale;
@@ -89,5 +92,44 @@ describe('RowText', () => {
     const [, title, , subtitle] = textNodes(2, true);
     expect(title?.style?.lineHeight).toBe(rowLineHeight.title);
     expect(subtitle?.style?.lineHeight).toBe(rowLineHeight.subtitle);
+  });
+});
+
+describe('a row whose tool needs installing', () => {
+  const render = (row: ReactNode) => {
+    screen.fontScale = 1;
+    return dataNodes(
+      renderToStaticMarkup(<ThemeProvider mode="dark">{row}</ThemeProvider>),
+    );
+  };
+
+  it('dims the title and draws the subtitle in warning ink', () => {
+    const [title, subtitle] = render(
+      <RowText title="Hum" subtitle="Install Songs to play" needsInstall />,
+    );
+    expect(title?.style?.opacity).toBe(opacity.upcoming);
+    expect(subtitle?.style?.color).toBe(themes.dark.feedback.warning.ink);
+  });
+
+  it('keeps the plain look otherwise', () => {
+    const [title, subtitle] = render(
+      <RowText title="Hum" subtitle="Songs · 3:20" />,
+    );
+    expect(title?.style?.opacity).toBeUndefined();
+    expect(subtitle?.style?.color).toBe(themes.dark.color.text2);
+  });
+
+  it('passes the look through a plain list row', () => {
+    const [title, subtitle] = render(
+      <PlainListRow
+        title="Hum"
+        subtitle="Install Songs to play"
+        needsInstall
+        accessibilityLabel="Hum"
+        onPress={noop}
+      />,
+    );
+    expect(title?.style?.opacity).toBe(opacity.upcoming);
+    expect(subtitle?.style?.color).toBe(themes.dark.feedback.warning.ink);
   });
 });

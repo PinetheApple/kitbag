@@ -1,7 +1,7 @@
 import {
   countLabel,
   FACT_SEPARATOR,
-  SONG_KIND_NOUNS,
+  installKeptClause,
   placeLabel,
   QUEUE_TEXT,
   signatureLabel,
@@ -116,8 +116,16 @@ export function clearQueueBody(queueLength: number, setlistName: string) {
 }
 
 export function absentQueueHint({ kind, tool }: AbsentPlayer, kept: number) {
-  const [one, many] = SONG_KIND_NOUNS[kind];
-  return `${tool} is not installed, so its songs are skipped when they come up. Tap one to install ${tool}. ${countLabel(kept, one, many)} kept.`;
+  return `${tool} is not installed, so its songs are skipped when they come up. ${installKeptClause(tool, kind, kept)}`;
+}
+
+export function setlistRowLabel(
+  title: string,
+  setlistName: string,
+  install: string | null,
+): string {
+  const label = `${title}, from ${setlistName}`;
+  return install === null ? label : `${label}, ${install}`;
 }
 
 export function absentSetlistSubtitle(setlistName: string, tool: string) {

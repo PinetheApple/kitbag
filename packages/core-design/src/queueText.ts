@@ -1,4 +1,5 @@
 import { DONE_LABEL, REMOVE_LABEL, UNDO_LABEL } from './actionLabels.ts';
+import { countLabel, SONG_KIND_NOUNS } from './countLabel.ts';
 import type { NoticeContent } from './components/useNotice.ts';
 
 const HOW_TO_QUEUE = 'Use Play next or Add to queue on a song.';
@@ -60,16 +61,31 @@ export function queueKeyLabel(count: number): string {
     : `${QUEUE_TEXT.queue}, ${String(count)} up next`;
 }
 
-export function queuedRowLabel(position: number, title: string): string {
-  return `${String(position)}. ${title}, queued. Plays it now`;
+const PLAYS_IT_NOW = 'Plays it now';
+
+export function queuedRowLabel(
+  position: number,
+  title: string,
+  then = PLAYS_IT_NOW,
+): string {
+  return `${String(position)}. ${title}, queued. ${then}`;
 }
 
 export function needsInstallRowLabel(
-  position: number,
+  position: string,
   title: string,
   install: string,
 ): string {
-  return `${String(position)}. ${title}, ${install}`;
+  return `${position}. ${title}, ${install}`;
+}
+
+export function installKeptClause(
+  tool: string,
+  kind: keyof typeof SONG_KIND_NOUNS,
+  kept: number,
+): string {
+  const [one, many] = SONG_KIND_NOUNS[kind];
+  return `Tap one to install ${tool}. ${countLabel(kept, one, many)} kept.`;
 }
 
 export function removeFromQueueLabel(title: string): string {
