@@ -1,5 +1,4 @@
-import type { ClickSoundRepository } from '@kitbag/core-db';
-import type { ToolData } from '@kitbag/core-db';
+import type { ClickSoundRepository, ToolData } from '@kitbag/core-db';
 import {
   absentTools,
   configureClickSounds,
@@ -32,7 +31,7 @@ import {
   KB_TONE_PICKER_TIMBRES,
   KB_TONE_TIMBRE,
 } from '@kitbag/core-native';
-import { expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 
 import { catalogue, catalogueTool } from '@/settings/catalogueTool.test-helper';
 
@@ -91,7 +90,10 @@ configureClickSounds({
 });
 
 const KEPT_TOOL = 'recorder';
-const toolRows = vi.fn<ToolData['list']>().mockResolvedValue([]);
+const toolRows = vi.fn<ToolData['list']>();
+beforeEach(() => {
+  toolRows.mockResolvedValue([]);
+});
 configureToolInstall({
   native: {
     downloads: vi.fn(),
@@ -222,7 +224,7 @@ it('stores a pending route latency change before a restore applies', async () =>
   expect(rig.flush).toHaveBeenCalledOnce();
 });
 
-it('re-derives the absent tools from restored data, as no switch is restored', async () => {
+it('re-reads the tools and their kept data after a restore, so the absent set is derived again', async () => {
   stubRefreshes();
   const tools = getToolInstallStore();
   await tools.getState().refresh();

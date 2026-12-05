@@ -36,19 +36,21 @@ describe('routing a route of a tool that left the app', () => {
     ['/ear-trainer', '/t/ear-trainer'],
     ['kitbag://ear-trainer', '/t/ear-trainer'],
     ['exp+kitbag://ear-trainer', '/t/ear-trainer'],
-    ['/ear-trainer/session?degree=5', '/t/ear-trainer/session?degree=5'],
+    ['kitbag:///ear-trainer', '/t/ear-trainer'],
     ['kitbag://ear-trainer?degree=5', '/t/ear-trainer?degree=5'],
   ])('sends %s to %s', (path, routed) => {
     expect(redirectSystemPath({ path, initial: true })).toBe(routed);
     expect(redirectSystemPath({ path, initial: false })).toBe(routed);
   });
 
-  it.each(['/ear-trainers', '/t/ear-trainer', '/metronome'])(
-    'leaves %s alone',
-    (path) => {
-      expect(redirectSystemPath({ path, initial: true })).toBe(path);
-    },
-  );
+  it.each([
+    '/ear-trainers',
+    '/ear-trainer/session',
+    '/t/ear-trainer',
+    '/metronome',
+  ])('leaves %s alone', (path) => {
+    expect(redirectSystemPath({ path, initial: true })).toBe(path);
+  });
 
   it('names only tools that exist, by routes no screen serves any more', () => {
     const toolIds = Object.values(TOOL_MANIFESTS).map(
@@ -57,10 +59,10 @@ describe('routing a route of a tool that left the app', () => {
     const liveRoots = Object.values(TOOL_ROUTES).flatMap((group) =>
       Object.values(group).map((route) => route.split('/')[1]),
     );
-    for (const [segment, toolId] of Object.entries(RETIRED_TOOL_ROUTES)) {
+    for (const toolId of RETIRED_TOOL_ROUTES) {
       expect(toolIds).toContain(toolId);
-      expect(liveRoots).not.toContain(segment);
-      expect(`/${segment}`.startsWith(TOOL_ROUTE_PREFIX)).toBe(false);
+      expect(liveRoots).not.toContain(toolId);
+      expect(`/${toolId}`.startsWith(TOOL_ROUTE_PREFIX)).toBe(false);
     }
   });
 });

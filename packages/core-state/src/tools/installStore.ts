@@ -168,9 +168,10 @@ function init(
     setState({ jobs: withoutJob(getState().jobs, toolId) });
   };
 
-  let latestRead = 0;
+  let started = 0;
+  let landed = 0;
   const readCatalogue = async () => {
-    const read = ++latestRead;
+    const read = ++started;
     try {
       const [downloads, catalogue] = await Promise.all([
         native.downloads(),
@@ -185,8 +186,10 @@ function init(
             ] as const,
         ),
       );
-      if (read === latestRead)
+      if (read > landed) {
+        landed = read;
         setState({ downloads, catalogue, data: Object.fromEntries(usage) });
+      }
       return true;
     } catch {
       return false;
@@ -202,7 +205,7 @@ function init(
     });
     return read;
   };
-  const refresh = (options?: { readonly fresh?: boolean }) =>
+  const refresh: ToolInstallStore['refresh'] = (options) =>
     (options?.fresh === true ? null : reading) ?? readAgain();
 
   const finish = (update: ToolInstallUpdate) => {
