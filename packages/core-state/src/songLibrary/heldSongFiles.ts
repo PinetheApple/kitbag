@@ -11,7 +11,7 @@ import type { SongFileRecord } from './runtime.ts';
 import type { SongLibraryDeps } from './store.ts';
 import { deleteLeftovers, loadCodes, warn, type Get } from './storeSupport.ts';
 
-export async function deleteHeldSongFiles(
+async function deleteHeldSongFiles(
   deps: SongLibraryDeps,
   songId: number,
   removals: readonly Removal[],
@@ -52,18 +52,6 @@ async function unusedRemovals(
     warn(`files of ${label} not finished`, error);
     return null;
   }
-}
-
-export async function songFilesInUse(
-  deps: SongLibraryDeps,
-  get: Get,
-  removals: readonly SongRemoval[],
-  label: string,
-): Promise<boolean> {
-  const codes = loadCodes(deps, get);
-  if (codes === null) return false;
-  const unused = await unusedRemovals(deps, removals, codes.songsDir, label);
-  return unused !== null && unused.length < removals.length;
 }
 
 export async function deleteUnusedHeldSongFiles(

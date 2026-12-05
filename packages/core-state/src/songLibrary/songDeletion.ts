@@ -6,7 +6,7 @@ import {
 import type { LibraryConstants } from '@kitbag/core-native';
 
 import type { FileWorkTracker } from './fileWork.ts';
-import { deleteUnusedHeldSongFiles, songFilesInUse } from './heldSongFiles.ts';
+import { deleteUnusedHeldSongFiles } from './heldSongFiles.ts';
 import { songRemovals, type Removal, type SongRemoval } from './logic.ts';
 import { requeueAndRefresh, type OutdatedGridQueue } from './outdatedGrids.ts';
 import { stemSetRemovals } from './stemBundleLogic.ts';
@@ -53,6 +53,18 @@ async function deleteRecord(
   return { removals: songRemovals(song.row, codes?.songsDir ?? null), song };
 }
 
+async function restored(
+  deps: SongLibraryDeps,
+  { song, title }: DeletedLibrarySong,
+): Promise<boolean> {
+  try {
+    return (await deps.records().restoreSong(song)).restored;
+  } catch (error) {
+    warn(`restoring ${title} failed`, error);
+    return false;
+  }
+}
+
 export function rowDeletion(
   deps: SongLibraryDeps,
   set: SetState,
@@ -97,7 +109,11 @@ export function rowDeletion(
       deletedSong: { title: row.title, song, removals, at: deps.now() },
     });
   };
-  const keepDeleted = async ({ song, removals, title }: DeletedLibrarySong) => {
+  const finishDelete = async ({
+    song,
+    removals,
+    title,
+  }: DeletedLibrarySong) => {
     await deleteUnusedHeldSongFiles(deps, get, song.row.id, removals, title);
     await get().refresh();
   };
@@ -105,16 +121,9 @@ export function rowDeletion(
     const { deletedSong } = get();
     if (deletedSong === null) return;
     set({ deletedSong: null });
-    const { song, removals, title } = deletedSong;
-    if (await songFilesInUse(deps, get, removals, title)) {
-      await keepDeleted(deletedSong);
-      return;
-    }
-    try {
-      await deps.records().restoreSong(song);
-    } catch (error) {
-      warn(`restoring ${title} failed`, error);
-      await keepDeleted(deletedSong);
+    const { song } = deletedSong;
+    if (!(await restored(deps, deletedSong))) {
+      await finishDelete(deletedSong);
       return;
     }
     if (UNFINISHED.has(song.row.analysisStatus))

@@ -1,4 +1,12 @@
-import { and, eq, inArray, isNull } from 'drizzle-orm';
+import {
+  and,
+  eq,
+  getTableColumns,
+  inArray,
+  isNull,
+  notExists,
+  sql,
+} from 'drizzle-orm';
 
 import { holdSongFiles, releaseSongFiles } from './held-song-files';
 import {
@@ -34,9 +42,33 @@ export async function deleteSong(
   return { row, presetIds: presets.map((preset) => preset.id), queued };
 }
 
-export async function restoreSong(db: Database, deleted: DeletedSong) {
+type SongRow = DeletedSong['row'];
+
+// One statement decides, since op-sqlite transactions are not atomic on device.
+function insertUnlessBack(db: Database, row: SongRow) {
+  const values = Object.entries(getTableColumns(songs)).map(([key, column]) =>
+    sql.param(row[key as keyof SongRow], column),
+  );
+  const same = db
+    .select({ id: songs.id })
+    .from(songs)
+    .where(and(eq(songs.uuid, row.uuid), eq(songs.filePath, row.filePath)));
+  return db
+    .insert(songs)
+    .select(sql`select ${sql.join(values, sql`, `)} where ${notExists(same)}`)
+    .returning({ id: songs.id });
+}
+
+export async function restoreSong(
+  db: Database,
+  deleted: DeletedSong,
+): Promise<{ restored: boolean }> {
   const { row, presetIds, queued } = deleted;
-  await db.insert(songs).values(row);
+  const inserted = await insertUnlessBack(db, row);
+  if (inserted.length === 0) {
+    await releaseSongFiles(db, row.id);
+    return { restored: false };
+  }
   if (presetIds.length > 0)
     await db
       .update(songPresets)
@@ -49,4 +81,5 @@ export async function restoreSong(db: Database, deleted: DeletedSong) {
       );
   if (queued !== null) await restoreQueueEntry(db, queued);
   await releaseSongFiles(db, row.id);
+  return { restored: true };
 }

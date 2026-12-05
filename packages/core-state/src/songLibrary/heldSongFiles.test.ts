@@ -101,7 +101,7 @@ describe('files of a deleted song', () => {
     let undoing = Promise.resolve();
     vi.spyOn(env.records, 'restoreSong').mockImplementation(async (song) => {
       await read;
-      await restore(song);
+      return restore(song);
     });
     vi.spyOn(env.records, 'listHeldSongFiles').mockImplementation(async () => {
       const held = await listHeld();
@@ -207,6 +207,30 @@ describe('files of a deleted song', () => {
     expect(env.files.deleteSongFolder).not.toHaveBeenCalled();
     expect(env.files.deleteLibraryFile).not.toHaveBeenCalled();
     expect(await env.records.listHeldSongFiles()).toEqual([]);
+  });
+
+  it('come back with their row when Undo is tapped while another song shares them', async () => {
+    const env = setup();
+    const row = await importOne(env.store);
+    await addSong(env, 'other', SONG_PATH);
+    await env.store.getState().deleteRowWithUndo(row);
+    await env.store.getState().undoDeleteSong();
+    expect(await env.records.listSongFiles()).toHaveLength(2);
+    expect(env.store.getState().rows).toContainEqual(row);
+    expect(await env.records.listHeldSongFiles()).toEqual([]);
+  });
+
+  it('stay on disk, and stay held, when the Library cannot be read on a delete without Undo', async () => {
+    const env = setup();
+    const row = await importOne(env.store);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(env.records, 'listSongFiles').mockRejectedValueOnce(
+      new Error('locked'),
+    );
+    await env.store.getState().deleteRow(row);
+    expect(env.files.deleteSongFolder).not.toHaveBeenCalled();
+    expect(env.files.deleteLibraryFile).not.toHaveBeenCalled();
+    expect(await env.records.listHeldSongFiles()).toHaveLength(1);
   });
 
   it('are forgotten once Undo is dismissed and the folder is gone', async () => {
