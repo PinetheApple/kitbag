@@ -1,16 +1,19 @@
 import {
   countLabel,
   FACT_SEPARATOR,
+  installKeptClause,
   placeLabel,
   QUEUE_TEXT,
   signatureLabel,
 } from '@kitbag/core-design';
 import {
   BPM_UNIT,
+  installToPlayText,
   isPresetEntry,
   stemFacts,
   UP_NEXT_SOURCE,
   upNextTitle,
+  type AbsentPlayer,
   type OnStage,
   type QueuedSong,
   type PresetSetlistEntry,
@@ -110,4 +113,21 @@ export function clearQueueBody(queueLength: number, setlistName: string) {
   return setlistName === ''
     ? leave
     : `${leave} ${setlistName} carries on after this song.`;
+}
+
+export function absentQueueHint({ kind, tool }: AbsentPlayer, kept: number) {
+  return `${tool} is not installed, so its songs are skipped when they come up. ${installKeptClause(tool, kind, kept)}`;
+}
+
+export function setlistRowLabel(
+  title: string,
+  setlistName: string,
+  install: string | null,
+): string {
+  const label = `${title}, from ${setlistName}`;
+  return install === null ? label : `${label}, ${install}`;
+}
+
+export function absentSetlistSubtitle(setlistName: string, tool: string) {
+  return [setlistName, installToPlayText(tool)].join(FACT_SEPARATOR);
 }

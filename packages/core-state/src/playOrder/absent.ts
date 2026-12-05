@@ -53,6 +53,21 @@ export function isAbsentEntry(
   return song !== null && isAbsentSong(absent, song);
 }
 
+export function absentPlayerOfSong(
+  absent: readonly AbsentPlayer[],
+  song: QueuedSong,
+): AbsentPlayer | undefined {
+  return absent.find(({ kind }) => kind === song.kind);
+}
+
+export function absentPlayerOfEntry(
+  absent: readonly AbsentPlayer[],
+  entry: SetlistEntry,
+): AbsentPlayer | undefined {
+  const song = songOfEntry(entry);
+  return song === null ? undefined : absentPlayerOfSong(absent, song);
+}
+
 export function firstPlayable(
   songs: readonly QueuedSong[],
   absent: readonly PlayerKind[],

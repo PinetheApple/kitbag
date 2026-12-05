@@ -3,6 +3,7 @@ import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import type { IconName } from '../icons.ts';
 import {
+  opacity,
   radius,
   rowLineHeight,
   size,
@@ -80,6 +81,7 @@ const useStyles = createThemedStyles((theme) => ({
   subtitle: { ...textStyle(textRoles.rowSubtitle), color: theme.color.text2 },
   bodyLinesTitle: { lineHeight: rowLineHeight.title },
   bodyLinesSubtitle: { lineHeight: rowLineHeight.subtitle },
+  needsInstall: { opacity: opacity.upcoming },
   liveLine: { flexDirection: 'row', alignItems: 'center', gap: space.chipGap },
 }));
 
@@ -87,7 +89,10 @@ export interface RowTextProps {
   readonly title: string;
   readonly subtitle?: string | undefined;
   readonly liveDot?: boolean | undefined;
+  readonly needsInstall?: boolean | undefined;
 }
+
+const NEEDS_INSTALL_TONE: FeedbackTone = 'warning';
 
 function useToneInk(tone: FeedbackTone | undefined) {
   const theme = useTheme();
@@ -101,9 +106,10 @@ export function RowText({
   title,
   subtitle,
   liveDot = false,
+  needsInstall = false,
   bodyLines = false,
   below,
-  subtitleTone,
+  subtitleTone = needsInstall ? NEEDS_INSTALL_TONE : undefined,
 }: RowTextProps & {
   readonly bodyLines?: boolean;
   readonly below?: ReactNode;
@@ -126,7 +132,11 @@ export function RowText({
   return (
     <View style={styles.body}>
       <EllipsizedText
-        style={[styles.title, bodyLines && styles.bodyLinesTitle]}
+        style={[
+          styles.title,
+          bodyLines && styles.bodyLinesTitle,
+          needsInstall && styles.needsInstall,
+        ]}
       >
         {title}
       </EllipsizedText>

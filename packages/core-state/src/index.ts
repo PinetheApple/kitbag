@@ -515,6 +515,8 @@ export {
 export { stepPastAbsent } from './library/stepTarget.ts';
 export { absentSkipNow } from './playOrder/absentSkip.ts';
 export {
+  absentPlayerOfEntry,
+  absentPlayerOfSong,
   absentPlayersStore,
   firstPlayable,
   isAbsentEntry,

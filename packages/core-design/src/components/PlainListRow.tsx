@@ -42,6 +42,7 @@ export const usePlainRowStyles = createThemedStyles((theme) => ({
 export interface PlainListRowProps {
   readonly title: string;
   readonly subtitle?: string;
+  readonly needsInstall?: boolean;
   readonly badges?: ReactNode;
   readonly trailing?: ReactNode;
   readonly active?: boolean;
@@ -66,6 +67,7 @@ export function RowPress(props: PlainListRowProps) {
       <RowTextWithBadges
         title={props.title}
         subtitle={props.subtitle}
+        needsInstall={props.needsInstall}
         badges={props.badges}
       />
       {props.trailing}
