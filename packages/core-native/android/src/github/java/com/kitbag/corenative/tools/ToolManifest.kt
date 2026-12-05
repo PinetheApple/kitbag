@@ -105,12 +105,7 @@ internal class ToolManifestParser(private val rules: ToolBundleRules) {
   }
 
   fun signingKeyId(manifest: JSONObject): String {
-    val signature = manifest.optJSONObject(SIGNATURE)
-    val ok = signature != null &&
-      signature.opt(ALG) == rules.signatureAlg &&
-      isText(signature.opt(KEY_ID), rules.keyId)
-    if (!ok) reject(ToolRejection.MANIFEST, "signature must be { alg: ${rules.signatureAlg}, keyId }")
-    return signature!!.getString(KEY_ID)
+    return ToolSignature.keyId(manifest.opt(SIGNATURE), rules) { reject(ToolRejection.MANIFEST, ToolSignature.shape(rules)) }
   }
 
   fun validate(m: JSONObject): ToolManifest {
@@ -290,7 +285,5 @@ internal class ToolManifestParser(private val rules: ToolBundleRules) {
     const val PATH = "path"
     const val SHA256 = "sha256"
     const val SIGNATURE = "signature"
-    const val ALG = "alg"
-    const val KEY_ID = "keyId"
   }
 }

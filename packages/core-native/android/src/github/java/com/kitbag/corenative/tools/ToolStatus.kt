@@ -41,17 +41,11 @@ internal class ToolStatusParser(private val rules: ToolBundleRules) {
     if (json.opt(rules.statusSchemaField) != rules.statusSchemaVersion) fail("is not schema ${rules.statusSchemaVersion}")
     return ToolStatus(
       issuedAtMs = issuedAt(json.opt(rules.statusIssuedAtField)) ?: fail("has no UTC ${rules.statusIssuedAtField}"),
-      signerKeyId = signingKeyId(json.opt(rules.statusSignatureField)),
+      signerKeyId = ToolSignature.keyId(json.opt(rules.statusSignatureField), rules, ::fail),
       revokedKeys = list(json, rules.statusRevokedKeysField) { text(it, rules.keyId) }.toSet(),
       revokedTools = list(json, rules.statusRevokedToolsField, ::revokedTool),
       disabledTools = list(json, rules.statusDisabledToolsField) { text(it, rules.id) }.toSet(),
     )
-  }
-
-  private fun signingKeyId(value: Any?): String {
-    val signature = value as? JSONObject
-    if (signature == null || signature.opt(ALG) != rules.signatureAlg) fail("signature must be { alg: ${rules.signatureAlg}, keyId }")
-    return text(signature.opt(KEY_ID), rules.keyId) ?: fail("signature has no keyId")
   }
 
   private fun revokedTool(value: Any?): RevokedToolBuild? {
@@ -88,8 +82,6 @@ internal class ToolStatusParser(private val rules: ToolBundleRules) {
   private companion object {
     const val ISSUED_AT_FORMAT = "yyyy-MM-dd'T'HH:mm:ss'Z'"
     const val UTC = "UTC"
-    const val ALG = "alg"
-    const val KEY_ID = "keyId"
   }
 }
 
