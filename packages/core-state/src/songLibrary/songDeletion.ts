@@ -6,8 +6,11 @@ import {
 import type { LibraryConstants } from '@kitbag/core-native';
 
 import type { FileWorkTracker } from './fileWork.ts';
-import { deleteHeldSongFiles } from './heldSongFiles.ts';
-import { songRemovals, type Removal } from './logic.ts';
+import {
+  deleteHeldSongFiles,
+  deleteUnusedHeldSongFiles,
+} from './heldSongFiles.ts';
+import { songRemovals, type Removal, type SongRemoval } from './logic.ts';
 import { requeueAndRefresh, type OutdatedGridQueue } from './outdatedGrids.ts';
 import { stemSetRemovals } from './stemBundleLogic.ts';
 import type { SongLibraryDeps } from './store.ts';
@@ -22,14 +25,13 @@ import {
 export interface DeletedLibrarySong {
   readonly title: string;
   readonly song: DeletedSong;
-  readonly removals: readonly Removal[];
+  readonly removals: readonly SongRemoval[];
   readonly at: number;
 }
 
-interface DeletedRecord {
-  readonly removals: Removal[];
-  readonly song?: DeletedSong;
-}
+type DeletedRecord =
+  | { readonly removals: Removal[]; readonly song?: undefined }
+  | { readonly removals: SongRemoval[]; readonly song: DeletedSong };
 
 const UNFINISHED: ReadonlySet<string> = new Set([
   ANALYSIS_STATUS.pending,
@@ -66,7 +68,7 @@ export function rowDeletion(
     if (deletedSong === null) return;
     set({ deletedSong: null });
     const { removals, title, song } = deletedSong;
-    await deleteHeldSongFiles(deps, song.row.id, removals, title);
+    await deleteUnusedHeldSongFiles(deps, get, song.row.id, removals, title);
   };
   const remove = async (row: LibraryRow, undoable: boolean) => {
     let deleted: DeletedRecord;
@@ -101,7 +103,7 @@ export function rowDeletion(
       await deps.records().restoreSong(song);
     } catch (error) {
       warn(`restoring ${title} failed`, error);
-      await deleteHeldSongFiles(deps, song.row.id, removals, title);
+      await deleteUnusedHeldSongFiles(deps, get, song.row.id, removals, title);
       await get().refresh();
       return;
     }

@@ -38,6 +38,13 @@ async function killedBeforeFilesWent(env: Env, uuid: string, filePath: string) {
   await env.records.deleteSong(await addSong(env, uuid, filePath));
 }
 
+async function replaceRestores(env: Env) {
+  const deleted = env.store.getState().deletedSong;
+  if (deleted === null) throw new Error('no Undo offered');
+  const { uuid, filePath, id } = deleted.song.row;
+  expect(await addSong(env, uuid, filePath)).not.toBe(id);
+}
+
 describe('files of a deleted song', () => {
   it('are removed at the next start when the app died during Undo', async () => {
     const env = setup();
@@ -136,6 +143,45 @@ describe('files of a deleted song', () => {
     await after.store.getState().start();
     expect(after.files.deleteSongFolder.mock.calls).toEqual([['gone']]);
     expect(await env.records.listHeldSongFiles()).toEqual([]);
+  });
+
+  it('stay on disk when the Undo closes after a Replace restored their row', async () => {
+    const env = setup();
+    const row = await importOne(env.store);
+    await env.store.getState().deleteRowWithUndo(row);
+    await replaceRestores(env);
+    await env.store.getState().dismissDeletedSong();
+    expect(env.files.deleteSongFolder).not.toHaveBeenCalled();
+    expect(env.files.deleteLibraryFile).not.toHaveBeenCalled();
+    expect(await env.records.listHeldSongFiles()).toEqual([]);
+  });
+
+  it('stay on disk, and stay held, when the Library cannot be read as Undo closes', async () => {
+    const env = setup();
+    const row = await importOne(env.store);
+    await env.store.getState().deleteRowWithUndo(row);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(env.records, 'listSongFiles').mockRejectedValueOnce(
+      new Error('locked'),
+    );
+    await env.store.getState().dismissDeletedSong();
+    expect(env.files.deleteSongFolder).not.toHaveBeenCalled();
+    expect(env.files.deleteLibraryFile).not.toHaveBeenCalled();
+    expect(await env.records.listHeldSongFiles()).toHaveLength(1);
+  });
+
+  it("stay on disk when Undo's restore fails while a restored row points at them", async () => {
+    const env = setup();
+    const row = await importOne(env.store);
+    await env.store.getState().deleteRowWithUndo(row);
+    await replaceRestores(env);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(env.records, 'restoreSong').mockRejectedValueOnce(
+      new Error('taken'),
+    );
+    await env.store.getState().undoDeleteSong();
+    expect(env.files.deleteSongFolder).not.toHaveBeenCalled();
+    expect(env.files.deleteLibraryFile).not.toHaveBeenCalled();
   });
 
   it('are forgotten once Undo is dismissed and the folder is gone', async () => {

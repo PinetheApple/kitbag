@@ -39,6 +39,34 @@ function inUse(removal: SongRemoval, paths: Set<string>, songsDir: string) {
   return [...paths].some((path) => path.startsWith(folder));
 }
 
+async function unusedRemovals(
+  deps: SongLibraryDeps,
+  removals: readonly SongRemoval[],
+  songsDir: string,
+  label: string,
+): Promise<SongRemoval[] | null> {
+  try {
+    const paths = pathsInUse(await deps.records().listSongFiles());
+    return removals.filter((removal) => !inUse(removal, paths, songsDir));
+  } catch (error) {
+    warn(`files of ${label} not finished`, error);
+    return null;
+  }
+}
+
+export async function deleteUnusedHeldSongFiles(
+  deps: SongLibraryDeps,
+  get: Get,
+  songId: number,
+  removals: readonly SongRemoval[],
+  label: string,
+): Promise<void> {
+  const codes = loadCodes(deps, get);
+  if (codes === null) return;
+  const unused = await unusedRemovals(deps, removals, codes.songsDir, label);
+  if (unused !== null) await deleteHeldSongFiles(deps, songId, unused, label);
+}
+
 export async function finishHeldSongDeletions(
   deps: SongLibraryDeps,
   get: Get,
@@ -49,27 +77,23 @@ export async function finishHeldSongDeletions(
   const mark = fileWork.idleMark();
   const codes = loadCodes(deps, get);
   if (mark === null || codes === null) return;
-  const records = deps.records();
   let held: readonly HeldSongFiles[];
   try {
-    held = await records.listHeldSongFiles();
+    held = await deps.records().listHeldSongFiles();
   } catch (error) {
     warn('deleted song files not finished', error);
     return;
   }
   for (const files of held) {
     if (files.songId === get().deletedSong?.song.row.id) continue;
-    let paths: Set<string>;
-    try {
-      paths = pathsInUse(await records.listSongFiles());
-    } catch (error) {
-      warn('deleted song files not finished', error);
-      return;
-    }
-    if (!fileWork.stillIdleSince(mark)) return;
-    const removals = songRemovals(files, codes.songsDir).filter(
-      (removal) => !inUse(removal, paths, codes.songsDir),
+    const label = 'a deleted song';
+    const removals = await unusedRemovals(
+      deps,
+      songRemovals(files, codes.songsDir),
+      codes.songsDir,
+      label,
     );
-    await deleteHeldSongFiles(deps, files.songId, removals, 'a deleted song');
+    if (removals === null || !fileWork.stillIdleSince(mark)) return;
+    await deleteHeldSongFiles(deps, files.songId, removals, label);
   }
 }
