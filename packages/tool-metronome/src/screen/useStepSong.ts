@@ -1,3 +1,4 @@
+import type { OpenPlayerTool } from '@kitbag/core-plugin-api';
 import {
   isPresetEntry,
   useLibrary,
@@ -13,7 +14,7 @@ export interface StemStepHandlers {
   readonly onOpenStemSet?: ((stemSetId: number) => void) | undefined;
   readonly onSkipped?:
     ((passedAbsent: readonly QueuedSong[]) => void) | undefined;
-  readonly onOpenPlayerTool?: ((kind: PlayerKind) => void) | undefined;
+  readonly onOpenPlayerTool?: OpenPlayerTool<PlayerKind> | undefined;
 }
 
 export function useStepSong({ onOpenStemSet, onSkipped }: StemStepHandlers) {

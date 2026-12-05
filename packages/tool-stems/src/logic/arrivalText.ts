@@ -2,22 +2,25 @@ import { FACT_SEPARATOR, placeLabel, PLAYING } from '@kitbag/core-design';
 import {
   ARRIVAL,
   queuedSongTitle,
-  skippedText,
+  skipNoticeOf,
   type Arrival,
   type LibrarySongs,
+  type SkipNotice,
 } from '@kitbag/core-state';
 
-export function arrivalText(
+export function arrivalNotice(
   arrival: Arrival,
   library: LibrarySongs,
-): string | null {
-  if (arrival.kind === ARRIVAL.arriving || arrival.kind === ARRIVAL.metronome)
-    return null;
-  if (arrival.kind === ARRIVAL.gaveUp) return skippedText(arrival.skipped);
-  const { skipped, song, place } = arrival;
-  if (skipped !== null) return skippedText(skipped);
-  if (arrival.inApp) return null;
+  repeatAll: boolean,
+): SkipNotice | null {
+  const skip = skipNoticeOf(arrival, repeatAll);
+  if (skip !== null) return skip;
+  if (arrival.kind !== ARRIVAL.playing || arrival.inApp) return null;
+  const { song, place } = arrival;
   const playing = `${PLAYING} ${queuedSongTitle(song, library)}`;
-  if (place === null) return playing;
-  return [playing, placeLabel(place.number, place.of)].join(FACT_SEPARATOR);
+  const message =
+    place === null
+      ? playing
+      : [playing, placeLabel(place.number, place.of)].join(FACT_SEPARATOR);
+  return { message, absentKind: null };
 }

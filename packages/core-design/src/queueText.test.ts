@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  openToolNotice,
   PAUSED,
   PLAYING,
   playStateLabel,
@@ -36,6 +37,26 @@ describe('the snackbar after queueing a song', () => {
   it('offers no Open where no queue sheet can be shown', () => {
     expect(queueNotice(QUEUE_VERB.playNext, TITLE, false, null)).toEqual({
       message: 'Night Bus plays next',
+    });
+  });
+});
+
+describe('the snackbar after a skip', () => {
+  it('opens the tool page of the skipped kind', () => {
+    const openTool = vi.fn();
+    const notice = openToolNotice('Skipped Promises', 'song', openTool);
+    expect(notice.message).toBe('Skipped Promises');
+    expect(notice.action?.label).toBe(QUEUE_TEXT.open);
+    notice.action?.onPress();
+    expect(openTool).toHaveBeenCalledExactlyOnceWith('song');
+  });
+
+  it('offers no Open without a kind or a way to open it', () => {
+    expect(openToolNotice('Skipped', null, vi.fn())).toEqual({
+      message: 'Skipped',
+    });
+    expect(openToolNotice('Skipped', 'song', undefined)).toEqual({
+      message: 'Skipped',
     });
   });
 });

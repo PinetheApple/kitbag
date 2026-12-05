@@ -156,6 +156,10 @@ export interface PlayOrderRoutes {
   readonly onNotice: (message: string) => void;
 }
 
+export type OpenPlayerTool<PlayerKind extends string = string> = (
+  kind: PlayerKind,
+) => void;
+
 export interface QueueSheetProps<Notice, LeftSetlist> extends PlayOrderRoutes {
   readonly visible: boolean;
   readonly bottomInset: number;

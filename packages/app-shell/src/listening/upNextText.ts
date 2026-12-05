@@ -7,6 +7,7 @@ import {
   signatureLabel,
 } from '@kitbag/core-design';
 import {
+  absentSkipsText,
   BPM_UNIT,
   installToPlayText,
   isPresetEntry,
@@ -116,7 +117,7 @@ export function clearQueueBody(queueLength: number, setlistName: string) {
 }
 
 export function absentQueueHint({ kind, tool }: AbsentPlayer, kept: number) {
-  return `${tool} is not installed, so its songs are skipped when they come up. ${installKeptClause(tool, kind, kept)}`;
+  return `${absentSkipsText([tool])} ${installKeptClause(tool, kind, kept)}`;
 }
 
 export function setlistRowLabel(

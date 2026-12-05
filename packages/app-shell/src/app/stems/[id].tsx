@@ -12,6 +12,7 @@ import {
   VIEW_SONG,
   type FollowParams,
 } from '@/runtime/libraryRoutes';
+import { useOpenPlayerTool } from '@/settings/useOpenPlayerTool';
 
 const StemPlayerScreen = compiledTools.stems.screens.player;
 
@@ -29,6 +30,7 @@ function StemPlayerRoute() {
     [VIEW_SONG]?: string;
   }>();
   const dock = useViewedPlayerDock();
+  const openPlayerTool = useOpenPlayerTool();
   const follow = useCallback(
     (stemSetId: number) => {
       navigation.setParams(followParams(stemSetId));
@@ -46,6 +48,7 @@ function StemPlayerRoute() {
       onOpenSong={routes.replaceSong}
       onOpenMetronome={routes.toMetronome}
       onOpenSetlist={routes.openSetlist}
+      onOpenPlayerTool={openPlayerTool}
       {...dock}
     />
   );

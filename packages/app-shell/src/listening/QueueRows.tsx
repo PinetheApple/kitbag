@@ -19,6 +19,7 @@ import {
   textStyle,
   usePlainRowStyles,
 } from '@kitbag/core-design';
+import type { OpenPlayerTool } from '@kitbag/core-plugin-api';
 import {
   absentPlayerOfEntry,
   absentPlayerOfSong,
@@ -105,7 +106,7 @@ export function MetronomeHint() {
   return <QueueHint text={QUEUE_TEXT.metronomeHint} />;
 }
 
-export type OpenTool = (kind: PlayerKind) => void;
+export type OpenTool = OpenPlayerTool<PlayerKind>;
 
 export function AbsentHints() {
   const absent = useAbsentPlayerList();

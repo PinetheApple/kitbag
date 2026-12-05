@@ -45,6 +45,7 @@ describe('the skip snackbar on the metronome', () => {
           reason: SKIP.absent,
           titles: ['Goodness of God'],
           tools: ['Stem songs'],
+          kinds: ['stems'],
         },
       },
     });

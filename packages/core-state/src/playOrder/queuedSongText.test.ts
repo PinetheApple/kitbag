@@ -4,6 +4,7 @@ import type { LibrarySongRow, LibraryStemSetRow } from '@kitbag/core-db';
 
 import {
   absentSkipOf,
+  absentSkipsText,
   installToPlayText,
   keptSongCount,
   SKIP,
@@ -42,6 +43,7 @@ describe('the words for songs whose tool is absent', () => {
       reason: SKIP.absent,
       titles: ['Promises'],
       tools: ['Songs'],
+      kinds: ['song'],
     });
     expect(textOf(skipped)).toBe('Skipped Promises: Songs is not installed');
   });
@@ -55,6 +57,18 @@ describe('the words for songs whose tool is absent', () => {
   it('names both tools when songs of each were skipped', () => {
     expect(textOf(absentSkipOf([promises, wayMaker], library, absent))).toBe(
       'Skipped Promises and Way Maker: Songs and Stem songs are not installed',
+    );
+  });
+
+  it('lists each absent kind once', () => {
+    expect(
+      absentSkipOf([promises, holy, wayMaker], library, absent),
+    ).toMatchObject({ kinds: ['song', 'stems'] });
+  });
+
+  it('says both tools are not installed in one hint', () => {
+    expect(absentSkipsText(['Songs', 'Stem songs'])).toBe(
+      'Songs and Stem songs are not installed, so their songs are skipped when they come up.',
     );
   });
 

@@ -1,15 +1,18 @@
-import type { PlayOrderRoutes } from '@kitbag/core-plugin-api';
+import { openToolNotice, type NoticeContent } from '@kitbag/core-design';
+import type { OpenPlayerTool, PlayOrderRoutes } from '@kitbag/core-plugin-api';
 import {
   ARRIVAL,
   arrivalStore,
+  repeatsAll,
   useLibrarySongs,
   useLiveStemPlayer,
   type Arrival,
   type MixerHold,
+  type PlayerKind,
 } from '@kitbag/core-state';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-import { arrivalText } from '../logic/arrivalText.ts';
+import { arrivalNotice } from '../logic/arrivalText.ts';
 
 // A route change onto the song the store advanced to keeps the screen's hold:
 // re-acquiring would reload a song that is already open and playing.
@@ -44,11 +47,21 @@ function follow(arrival: Arrival, setId: number, routes: PlayOrderRoutes) {
   else if (song.id !== setId) routes.onOpenStemSet(song.id);
 }
 
-export function useArrivalFollow(
-  following: boolean,
-  setId: number,
-  routes: PlayOrderRoutes,
-) {
+export interface ArrivalFollow {
+  readonly following: boolean;
+  readonly setId: number;
+  readonly routes: PlayOrderRoutes;
+  readonly show: (content: NoticeContent) => void;
+  readonly onOpenPlayerTool: OpenPlayerTool<PlayerKind> | undefined;
+}
+
+export function useArrivalFollow({
+  following,
+  setId,
+  routes,
+  show,
+  onOpenPlayerTool,
+}: ArrivalFollow) {
   const library = useLibrarySongs();
   useEffect(() => {
     if (!following) return undefined;
@@ -56,8 +69,10 @@ export function useArrivalFollow(
       if (arrival === null || arrival.serial === previous.arrival?.serial)
         return;
       follow(arrival, setId, routes);
-      const message = arrivalText(arrival, library);
-      if (message !== null) routes.onNotice(message);
+      const notice = arrivalNotice(arrival, library, repeatsAll());
+      if (notice === null) return;
+      const { message, absentKind } = notice;
+      show(openToolNotice(message, absentKind, onOpenPlayerTool));
     });
-  }, [following, setId, routes, library]);
+  }, [following, setId, routes, library, show, onOpenPlayerTool]);
 }

@@ -1,16 +1,15 @@
-import { useLastTool, type PlayerKind } from '@kitbag/core-state';
+import { useLastTool } from '@kitbag/core-state';
 import { MetronomeScreen } from '@kitbag/tool-metronome';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { toolIdOfPlayer } from '@/home/playerTools';
 import { TOOL_ID } from '@/home/registry';
 import { gated } from '@/home/ToolGate';
 import { TOOL_ROUTES } from '@/home/toolRoutes';
 import { useBackOrHome } from '@/runtime/backOrHome';
 import { useLibraryRoutes } from '@/runtime/libraryRoutes';
-import { useSettingsRoutes } from '@/settings/settingsRoutes';
+import { useOpenPlayerTool } from '@/settings/useOpenPlayerTool';
 
 // The shell, not the tool, records the visit for Home's Continue card.
 function MetronomeRoute() {
@@ -28,13 +27,7 @@ function MetronomeRoute() {
 
   const goBack = useBackOrHome();
   const routes = useLibraryRoutes();
-  const { openToolPage } = useSettingsRoutes();
-  const openPlayerTool = useCallback(
-    (kind: PlayerKind) => {
-      openToolPage(toolIdOfPlayer(kind));
-    },
-    [openToolPage],
-  );
+  const openPlayerTool = useOpenPlayerTool();
 
   return (
     <MetronomeScreen

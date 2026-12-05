@@ -19,6 +19,7 @@ import {
   VIEW_SONG,
   type FollowParams,
 } from '@/runtime/libraryRoutes';
+import { useOpenPlayerTool } from '@/settings/useOpenPlayerTool';
 
 interface SongRouteNavigation {
   readonly setParams: (params: FollowParams) => void;
@@ -62,6 +63,7 @@ function SongPlayerRoute() {
     [VIEW_SONG]?: string;
   }>();
   const dock = useViewedPlayerDock();
+  const openPlayerTool = useOpenPlayerTool();
   const follow = useCallback(
     (songId: number) => {
       navigation.setParams(followParams(songId));
@@ -83,6 +85,7 @@ function SongPlayerRoute() {
         renderUpNext={upNext.renderUpNext}
         onOpenQueue={upNext.openQueue}
         onOpenSetlist={routes.openSetlist}
+        onOpenPlayerTool={openPlayerTool}
         {...dock}
       />
       {upNext.sheet}

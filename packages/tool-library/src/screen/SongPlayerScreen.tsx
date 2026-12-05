@@ -22,7 +22,9 @@ import {
   useSongHeldFrame,
   useSongPlayer,
   useSongSource,
+  type PlayerKind,
 } from '@kitbag/core-state';
+import type { OpenPlayerTool } from '@kitbag/core-plugin-api';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 
@@ -52,6 +54,7 @@ import { SongTransport } from './SongTransport.tsx';
 import { useFollowQueueArrivals } from './useFollowQueueArrivals.ts';
 import { useLeaveOnStop } from './useLeaveOnStop.ts';
 import { useLoopHandles } from './useLoopHandles.ts';
+import { useSkipNotices } from './useSkipNotices.ts';
 import {
   useSetTempo,
   useSetTempoOpen,
@@ -77,6 +80,7 @@ export interface SongPlayerScreenProps {
   readonly renderUpNext?: RenderUpNext;
   readonly onOpenQueue: () => void;
   readonly onOpenSetlist: (setlistId: number) => void;
+  readonly onOpenPlayerTool?: OpenPlayerTool<PlayerKind> | undefined;
   readonly view?: boolean;
   readonly renderMiniPlayer?: (onOpenQueue: () => void) => ReactNode;
 }
@@ -309,6 +313,7 @@ function SongPlayerContent({
   renderUpNext,
   onOpenQueue,
   onOpenSetlist,
+  onOpenPlayerTool,
   renderMiniPlayer,
   viewing,
 }: ContentProps) {
@@ -327,6 +332,7 @@ function SongPlayerContent({
   const { leave, markLeft } = useLeaveOnStop(following, onBack, songId);
   useFollowQueueArrivals(following, follow, markLeft);
   const notice = useNotice();
+  useSkipNotices(following, notice.show, onOpenPlayerTool);
   const [menuOpen, setMenuOpen] = useState(false);
   const openMenu = useCallback(() => {
     setMenuOpen(true);

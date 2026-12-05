@@ -9,7 +9,7 @@ import {
 } from '@kitbag/core-state';
 import { describe, expect, it } from 'vitest';
 
-import { arrivalText } from './arrivalText.ts';
+import { arrivalNotice } from './arrivalText.ts';
 
 const NIGHT_BUS = 8;
 const HUM = 8;
@@ -18,6 +18,8 @@ const library = {
   songs: new Map([[HUM, { title: 'Hum' }]]),
 } as never;
 const SERIAL = 1;
+const arrivalText = (arrival: Arrival, songs: typeof library) =>
+  arrivalNotice(arrival, songs, false)?.message ?? null;
 
 const playing: Arrival = {
   kind: ARRIVAL.playing,
@@ -118,5 +120,31 @@ describe('what the player says after an advance', () => {
         library,
       ),
     ).toBe(SKIPPED_UNOPENED_STEM_SONG);
+  });
+
+  it('offers the tool page of an absent song it skipped', () => {
+    const skipped = {
+      reason: SKIP.absent,
+      titles: ['Promises'],
+      tools: ['Songs'],
+      kinds: ['song'],
+    } as const;
+    expect(arrivalNotice({ ...playing, skipped }, library, false)).toEqual({
+      message: 'Skipped Promises: Songs is not installed',
+      absentKind: 'song',
+    });
+    expect(
+      arrivalNotice(
+        { kind: ARRIVAL.gaveUp, serial: SERIAL, skipped },
+        library,
+        true,
+      )?.message,
+    ).toBe(
+      'Songs is not installed, so its songs are skipped when they come up.',
+    );
+  });
+
+  it('offers no tool page for a song it plays', () => {
+    expect(arrivalNotice(playing, library, false)?.absentKind).toBeNull();
   });
 });

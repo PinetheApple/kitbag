@@ -15,9 +15,10 @@ import {
   useLiveStemPlayer,
   useStemPlayer,
   useStemSource,
+  type PlayerKind,
   type StemPlayerStatus,
 } from '@kitbag/core-state';
-import type { MixerFrameValues } from '@kitbag/core-plugin-api';
+import type { MixerFrameValues, OpenPlayerTool } from '@kitbag/core-plugin-api';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
@@ -53,6 +54,7 @@ export interface StemPlayerScreenProps {
   readonly onOpenSong: (songId: number) => void;
   readonly onOpenMetronome: () => void;
   readonly onOpenSetlist: (setlistId: number) => void;
+  readonly onOpenPlayerTool?: OpenPlayerTool<PlayerKind> | undefined;
   readonly view?: boolean;
   readonly renderMiniPlayer?: (onOpenQueue: () => void) => ReactNode;
 }
@@ -269,6 +271,7 @@ function StemPlayerContent({
   onOpenSong,
   onOpenMetronome,
   onOpenSetlist,
+  onOpenPlayerTool,
   renderMiniPlayer,
   viewing,
 }: ContentProps) {
@@ -280,7 +283,13 @@ function StemPlayerContent({
   );
   useCarriedSkipNotice(notice.showMessage);
   const following = !viewing;
-  useArrivalFollow(following, setId, routes);
+  useArrivalFollow({
+    following,
+    setId,
+    routes,
+    show: notice.show,
+    onOpenPlayerTool,
+  });
   const ready = useStemPlayer((s) => s.status === 'ready');
   const acquireSong = useLiveStemPlayer((s) => s.acquireSong);
   const { retiming, shown, askReset, askLeave, closeAsk } =

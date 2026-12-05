@@ -19,6 +19,7 @@ const skippedHum: SkippedSong = {
   reason: SKIP.absent,
   titles: [PROMISES],
   tools: [SONGS_TOOL],
+  kinds: ['song'],
 };
 const absentSkip = () => skippedHum;
 const pastHum: SkipResult = {

@@ -4,6 +4,7 @@ import {
   readerHiding,
   space,
 } from '@kitbag/core-design';
+import type { OpenPlayerTool } from '@kitbag/core-plugin-api';
 import {
   BPM_BOUNDS,
   getPracticeSessionStore,
@@ -79,7 +80,7 @@ export interface MetronomeScreenProps {
   readonly onBack?: () => void;
   readonly onOpenSetlists?: () => void;
   readonly onOpenStemSet?: (stemSetId: number) => void;
-  readonly onOpenPlayerTool?: (kind: PlayerKind) => void;
+  readonly onOpenPlayerTool?: OpenPlayerTool<PlayerKind>;
 }
 
 export function MetronomeScreen({

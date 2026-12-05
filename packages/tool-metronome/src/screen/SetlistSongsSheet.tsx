@@ -16,6 +16,7 @@ import {
   UnsavedDot,
   useAfterSheetClosed,
 } from '@kitbag/core-design';
+import type { OpenPlayerTool } from '@kitbag/core-plugin-api';
 import {
   installToPlayText,
   keptSongCount,
@@ -201,7 +202,7 @@ export interface SetlistSongsSheetProps {
   readonly bottomInset: number;
   readonly onDismiss: () => void;
   readonly onOpenStemSet?: ((stemSetId: number) => void) | undefined;
-  readonly onOpenPlayerTool?: ((kind: PlayerKind) => void) | undefined;
+  readonly onOpenPlayerTool?: OpenPlayerTool<PlayerKind> | undefined;
 }
 
 function useAfterCloseActions(

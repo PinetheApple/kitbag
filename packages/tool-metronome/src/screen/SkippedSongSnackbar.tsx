@@ -1,4 +1,5 @@
 import { QUEUE_TEXT, Snackbar } from '@kitbag/core-design';
+import type { OpenPlayerTool } from '@kitbag/core-plugin-api';
 import {
   absentSkipNow,
   SKIPPED_STEM_SONG,
@@ -25,7 +26,7 @@ export interface SkippedSongSnackbarProps {
   readonly notice: SkippedNotice | null;
   readonly bottomInset: number;
   readonly onDone: () => void;
-  readonly onOpenPlayerTool?: ((kind: PlayerKind) => void) | undefined;
+  readonly onOpenPlayerTool?: OpenPlayerTool<PlayerKind> | undefined;
 }
 
 export function SkippedSongSnackbar({

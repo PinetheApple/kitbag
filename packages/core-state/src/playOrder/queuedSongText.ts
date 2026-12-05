@@ -36,6 +36,7 @@ export type SkippedSong =
       readonly reason: typeof SKIP.absent;
       readonly titles: readonly string[];
       readonly tools: readonly string[];
+      readonly kinds: readonly PlayerKind[];
     };
 
 const ONE_TOOL = 1;
@@ -56,6 +57,11 @@ const SKIPPED_TEXT: Readonly<
     [SKIP.unopened]: SKIPPED_UNOPENED_SONG,
   },
 };
+
+export function absentSkipsText(tools: readonly string[]): string {
+  const many = tools.length > ONE_TOOL;
+  return `${listedNames(tools)} ${many ? 'are' : 'is'} not installed, so ${many ? 'their' : 'its'} songs are skipped when they come up.`;
+}
 
 export function skippedText(skipped: SkippedSong): string {
   if (skipped.reason === SKIP.absent) {
@@ -90,12 +96,14 @@ export function absentSkipOf(
   const missing = songs.flatMap((song) => {
     const player = absent.find(({ kind }) => kind === song.kind);
     if (player === undefined) return [];
-    return [{ title: queuedSongTitle(song, library), tool: player.tool }];
+    const title = queuedSongTitle(song, library);
+    return [{ title, tool: player.tool, kind: player.kind }];
   });
   if (missing.length === 0) return null;
   const titles = missing.map(({ title }) => title);
   const tools = [...new Set(missing.map(({ tool }) => tool))];
-  return { reason: SKIP.absent, titles, tools };
+  const kinds = [...new Set(missing.map(({ kind }) => kind))];
+  return { reason: SKIP.absent, titles, tools, kinds };
 }
 
 export function upNextTitle(next: UpNext, library: LibrarySongs): string {

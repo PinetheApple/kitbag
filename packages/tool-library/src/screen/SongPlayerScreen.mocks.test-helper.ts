@@ -421,6 +421,8 @@ export async function coreStateMock(original: <T>() => Promise<T>) {
     ),
     ARRIVAL: { arriving: 'arriving' },
     arrivalStore: createStore(() => ({ arrival: null })),
+    repeatsAll: () => false,
+    skipNoticeOf: () => null,
     GRID_METERS: [3, 4],
     isGridMeter: (meter: number) => [3, 4].includes(meter),
     NO_METER_OVERRIDE: { meterBeatsPerBar: null, barOneSeconds: null },

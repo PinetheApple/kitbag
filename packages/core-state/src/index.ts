@@ -492,6 +492,7 @@ export {
 } from './library/setlistPosition.ts';
 export { stepPastAbsent } from './library/stepTarget.ts';
 export { absentSkipNow } from './playOrder/absentSkip.ts';
+export { skipNoticeOf, type SkipNotice } from './playOrder/skipNotice.ts';
 export {
   absentPlayerOfEntry,
   absentPlayerOfSong,
@@ -558,6 +559,7 @@ export {
   cycleRepeat,
   markRepeatAllHintSeen,
   REPEAT,
+  repeatsAll,
   repeatStore,
   type RepeatMode,
 } from './playOrder/repeat.ts';
@@ -601,6 +603,7 @@ export {
   stemSongsById,
 } from './playOrder/stemSongText.ts';
 export {
+  absentSkipsText,
   installToPlayText,
   keptSongCount,
   queuedSongFacts,

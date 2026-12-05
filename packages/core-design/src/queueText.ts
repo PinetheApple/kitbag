@@ -37,6 +37,18 @@ export const QUEUE_TEXT = {
     'Playback stops before a metronome song. Open loads it on the Metronome, stopped; nothing clicks until you press Play there.',
 } as const;
 
+export function openToolNotice<Kind>(
+  message: string,
+  kind: Kind | null,
+  onOpenTool: ((kind: Kind) => void) | undefined,
+): NoticeContent {
+  if (kind === null || onOpenTool === undefined) return { message };
+  const onPress = () => {
+    onOpenTool(kind);
+  };
+  return { message, action: { label: QUEUE_TEXT.open, onPress } };
+}
+
 export function nextFromLabel(setlistName: string): string {
   return `Next from: ${setlistName}`;
 }
