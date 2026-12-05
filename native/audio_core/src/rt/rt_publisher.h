@@ -41,7 +41,8 @@ class RtPublisher {
   }
 
   // nullptr publishes "no payload". `rt_reader_active` must be true whenever
-  // the callback can run; false frees every retired payload at once.
+  // the callback can run; false frees every retired payload at once, unless
+  // the clock says a callback has started since.
   void
   Publish(std::unique_ptr<T> payload, FrameClock clock, bool rt_reader_active) {
     Collect(clock.Now());
@@ -49,15 +50,15 @@ class RtPublisher {
     if (payload != nullptr) {
       node = new Node{std::move(*payload), ++generation_};
     }
-    // seq_cst with Get and the engine's clock: swap-then-read-clock against
-    // tick-then-load is store buffering, which acq_rel lets both sides miss.
+    // seq_cst with Get, the clock and the running flag: swap-then-read either
+    // against tick-or-start-then-load is store buffering, which acq_rel misses.
     Node* previous = active_.exchange(node, std::memory_order_seq_cst);
     if (after_swap_ != nullptr) after_swap_(after_swap_context_);
     const uint64_t retired_at = clock.Now();
     if (previous != nullptr) {
       retired_.push_back({std::unique_ptr<Node>(previous), retired_at});
     }
-    if (!rt_reader_active) {
+    if (!rt_reader_active && !clock.reader_running()) {
       ReclaimAll();
     }
   }
