@@ -843,8 +843,9 @@ screen first.
 tool's bundled copy stays in every release from its conversion until all five
 conversions have shipped and 180 days have passed since the last one (issue 20). The
 cost is APK size for that period. A user who updates after the window from a
-pre-conversion release gets the fallback card directly; their data is untouched and
-each tool shows "Install to open" until installed.
+pre-conversion release gets no fallback card: their data is untouched, and each tool
+shows "Install to open" on Home and under "You used these before" in Settings, Tools,
+until installed.
 
 The F-Droid build is unaffected: every tool is compiled in (section 10).
 
