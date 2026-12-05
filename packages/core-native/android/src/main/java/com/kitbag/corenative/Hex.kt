@@ -1,4 +1,4 @@
-package com.kitbag.corenative.tools
+package com.kitbag.corenative
 
 private const val HEX_RADIX = 16
 private const val HEX_DIGITS_PER_BYTE = 2

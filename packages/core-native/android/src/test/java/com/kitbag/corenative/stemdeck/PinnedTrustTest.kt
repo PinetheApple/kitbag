@@ -1,5 +1,6 @@
 package com.kitbag.corenative.stemdeck
 
+import com.kitbag.corenative.hex
 import java.security.MessageDigest
 import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
@@ -31,8 +32,7 @@ class PinnedTrustTest {
 
   @Test
   fun `a fingerprint is the SHA-256 of the certificate in lowercase hex`() {
-    val expected = MessageDigest.getInstance("SHA-256").digest(TestKey.A.certificate.encoded)
-      .joinToString("") { "%02x".format(it) }
+    val expected = hex(MessageDigest.getInstance("SHA-256").digest(TestKey.A.certificate.encoded))
     assertEquals(expected, CertFingerprint.of(TestKey.A.certificate))
     assertEquals(64, expected.length)
     assertNotEquals(TestKey.A.fingerprint, TestKey.B.fingerprint)

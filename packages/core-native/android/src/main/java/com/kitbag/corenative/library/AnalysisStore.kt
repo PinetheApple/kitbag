@@ -1,5 +1,6 @@
 package com.kitbag.corenative.library
 
+import com.kitbag.corenative.hex
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.File
@@ -69,8 +70,6 @@ class AnalysisStore(private val dir: File) {
     fun uniqueWorkName(relativePath: String) = WORK_NAME_PREFIX + relativePath
 
     fun fileStem(relativePath: String): String =
-      MessageDigest.getInstance("SHA-256")
-        .digest(relativePath.toByteArray(Charsets.UTF_8))
-        .joinToString("") { "%02x".format(it) }
+      hex(MessageDigest.getInstance("SHA-256").digest(relativePath.toByteArray(Charsets.UTF_8)))
   }
 }
