@@ -1,3 +1,5 @@
+import { createPlayQueueRepository } from '@kitbag/core-db/src/play-queue-repository';
+import { createSongPresetRepository } from '@kitbag/core-db/src/song-preset-repository';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -43,7 +45,9 @@ async function replaceRestores(env: Env) {
   const deleted = env.store.getState().deletedSong;
   if (deleted === null) throw new Error('no Undo offered');
   const { uuid, filePath, id } = deleted.song.row;
-  expect(await addSong(env, uuid, filePath)).not.toBe(id);
+  const back = await addSong(env, uuid, filePath);
+  expect(back).not.toBe(id);
+  return back;
 }
 
 describe('files of a deleted song', () => {
@@ -197,6 +201,29 @@ describe('files of a deleted song', () => {
     expect(env.files.deleteSongFolder).not.toHaveBeenCalled();
     expect(env.files.deleteLibraryFile).not.toHaveBeenCalled();
     expect(await env.records.listHeldSongFiles()).toEqual([]);
+  });
+
+  it('get their presets and queue place back when Undo is tapped after a Replace restored them', async () => {
+    const env = setup();
+    const row = await importOne(env.store);
+    const presets = createSongPresetRepository(env.handle);
+    const queue = createPlayQueueRepository(env.handle);
+    const preset = await presets.saveForLibrarySong(row.id, {
+      name: row.title,
+      bpm: 120,
+      beatsPerBar: 4,
+      subdivision: 1,
+      accents: new Uint8Array([2, 1, 1, 1]),
+      polyEnabled: false,
+      polyBeats: 0,
+      sound: 0,
+    });
+    await queue.add({ kind: 'song', id: row.id });
+    await env.store.getState().deleteRowWithUndo(row);
+    const back = await replaceRestores(env);
+    await env.store.getState().undoDeleteSong();
+    expect((await presets.get(preset.id))?.librarySongId).toBe(back);
+    expect((await queue.list()).map(({ songId }) => songId)).toEqual([back]);
   });
 
   it('stay on disk when a delete without Undo removes a row sharing them', async () => {

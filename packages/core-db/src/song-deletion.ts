@@ -44,39 +44,59 @@ export async function deleteSong(
 
 type SongRow = DeletedSong['row'];
 
+const sameSong = (db: Database, row: SongRow) =>
+  db
+    .select({ id: songs.id })
+    .from(songs)
+    .where(and(eq(songs.uuid, row.uuid), eq(songs.filePath, row.filePath)));
+
 // One statement decides, since op-sqlite transactions are not atomic on device.
 function insertUnlessBack(db: Database, row: SongRow) {
   const values = Object.entries(getTableColumns(songs)).map(([key, column]) =>
     sql.param(row[key as keyof SongRow], column),
   );
-  const same = db
-    .select({ id: songs.id })
-    .from(songs)
-    .where(and(eq(songs.uuid, row.uuid), eq(songs.filePath, row.filePath)));
   return db
     .insert(songs)
-    .select(sql`select ${sql.join(values, sql`, `)} where ${notExists(same)}`)
+    .select(
+      sql`select ${sql.join(values, sql`, `)} where ${notExists(sameSong(db, row))}`,
+    )
     .returning({ id: songs.id });
 }
 
-export async function restoreSong(
+async function relink(
   db: Database,
-  deleted: DeletedSong,
-): Promise<{ restored: boolean }> {
-  const { row, presetIds, queued } = deleted;
-  const inserted = await insertUnlessBack(db, row);
-  if (inserted.length === 0) return { restored: false };
+  songId: number,
+  { presetIds, queued }: DeletedSong,
+) {
   if (presetIds.length > 0)
     await db
       .update(songPresets)
-      .set({ librarySongId: row.id })
+      .set({ librarySongId: songId })
       .where(
         and(
           inArray(songPresets.id, [...presetIds]),
           isNull(songPresets.librarySongId),
         ),
       );
-  if (queued !== null) await restoreQueueEntry(db, queued);
+  if (queued === null) return;
+  if ((await locateQueueEntry(db, { kind: 'song', id: songId })) !== null)
+    return;
+  await restoreQueueEntry(db, {
+    ...queued,
+    entry: { ...queued.entry, songId },
+  });
+}
+
+export async function restoreSong(
+  db: Database,
+  deleted: DeletedSong,
+): Promise<{ restored: boolean }> {
+  const { row } = deleted;
+  const inserted = await insertUnlessBack(db, row);
+  const [target] =
+    inserted.length > 0 ? inserted : await sameSong(db, row).limit(1);
+  if (target !== undefined) await relink(db, target.id, deleted);
+  if (inserted.length === 0) return { restored: false };
   await releaseSongFiles(db, row.id);
   return { restored: true };
 }
