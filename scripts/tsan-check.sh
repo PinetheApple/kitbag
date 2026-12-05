@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # The retire race under ThreadSanitizer, and its negative control: the same
 # race with a relaxed frame tick must be reported, or the gate has gone blind.
-# Device recovery runs too: stop, restart and reopen against a fake server.
 set -uo pipefail
 
 readonly EXIT_OK=0
@@ -21,7 +20,7 @@ to report a race.
 
   --build-dir DIR  CMake build tree (default native/audio_core/build-tsan)
 
-exit 0  the race passes and the control is reported
+exit 0  the race and device recovery pass and the control is reported
 exit 1  a build failed, a verify failed, or the control went unreported
 exit 2  usage error
 USAGE

@@ -44,7 +44,7 @@ bool Engine::OpenDevice() {
     return false;
   }
   device_ready_ = true;
-  device_started_ = false;
+  device_ever_started_ = false;
   ResolveDeviceIdReader();
   RefreshOutputDeviceId();
   return true;
@@ -65,7 +65,7 @@ bool Engine::ReopenDevice() {
 // since it only defers frees, so it leads the start and trails a failed one.
 bool Engine::StartDevice() {
   device_running_.store(true, std::memory_order_release);
-  device_started_ = true;
+  device_ever_started_ = true;
   const bool started = ma_device_start(&device_) == MA_SUCCESS;
   if (!started) MarkStopped();
   return started;
@@ -78,12 +78,15 @@ void Engine::MarkStopped() {
   tone_.ApplyCommands();
 }
 
-// A worker thread that stops by itself leaves its stop event signalled, and the
-// next ma_device_stop returns on it while the callback runs; a new device has none.
 bool Engine::StartOrReopen() {
-  const bool reusable =
-      device_ready_ && !(device_started_ && HasWorkerThread());
-  return (reusable && StartDevice()) || ReopenDevice();
+  return (device_ready_ && CanRestartInPlace() && StartDevice()) ||
+         ReopenDevice();
+}
+
+// Every start after the first reopens on worker-thread backends: a worker that
+// stopped itself leaves its stop event signalled and cuts the next stop short.
+bool Engine::CanRestartInPlace() const {
+  return !device_ever_started_ || !HasWorkerThread();
 }
 
 bool Engine::HasWorkerThread() const {
@@ -108,8 +111,7 @@ void Engine::StopDevice() {
     restarting_.store(true, std::memory_order_relaxed);
     ma_device_stop(&device_);
   }
-  // ma_device_stop returns once no callback can run: StartOrReopen never starts
-  // a worker-thread device twice, so no leftover stop signal cuts its wait short.
+  // ma_device_stop returns once no callback can run; see CanRestartInPlace.
   MarkStopped();
   output_device_id_.store(KB_NO_OUTPUT_DEVICE_ID, std::memory_order_relaxed);
   restarting_.store(false, std::memory_order_relaxed);

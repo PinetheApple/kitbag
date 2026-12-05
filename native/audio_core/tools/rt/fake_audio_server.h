@@ -4,6 +4,7 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <thread>
 #include <vector>
 
 #include "miniaudio.h"
@@ -13,11 +14,15 @@ namespace fake_server {
 constexpr uint32_t kPeriodFrames = 256;
 constexpr uint32_t kWidePeriodFrames = 7 * kPeriodFrames;
 
+// kWorker runs miniaudio's worker thread, like PulseAudio and ALSA; kAsync
+// streams on a thread the backend owns, like AAudio.
+enum class Threading { kWorker, kAsync };
+
 // A miniaudio custom backend standing in for the platform audio server: a
 // stream opened under one server generation cannot start under the next.
 class FakeAudioServer {
  public:
-  explicit FakeAudioServer(size_t capture_frames);
+  FakeAudioServer(size_t capture_frames, Threading threading);
   ~FakeAudioServer();
 
   FakeAudioServer(const FakeAudioServer&) = delete;
@@ -87,13 +92,18 @@ class FakeAudioServer {
   static ma_result OnDeviceStop(ma_device* device);
   static ma_result OnDeviceUninit(ma_device* device);
   static ma_result OnDataLoop(ma_device* device);
+  static bool Live(ma_device* device);
   bool StreamDead() const;
+  void RunStream(ma_device* device);
   void Stream(ma_device* device);
+  void JoinStream();
   void BlockInWrite();
   void Pull(ma_device* device, uint32_t frames);
 
   ma_context context_{};
   bool ok_ = false;
+  Threading threading_;
+  std::thread stream_thread_;
   std::atomic<int> generation_{1};
   std::atomic<int> stream_generation_{0};
   std::atomic<bool> down_{false};
