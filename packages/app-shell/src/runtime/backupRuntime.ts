@@ -3,6 +3,7 @@ import { pickBackup, saveBackup, shareBackup } from '@kitbag/core-native';
 import {
   clickSoundStore,
   configureBackup,
+  getToolInstallStore,
   getToolSubtextStore,
   libraryStore,
   releaseStaleSounds,
@@ -36,6 +37,7 @@ export async function refreshAfterRestore(report: ApplyReport): Promise<void> {
     clickSoundStore.getState().sync(),
     reloadRigSettings(),
     reloadInstrumentStore().catch(() => undefined),
+    getToolInstallStore().getState().refresh({ fresh: true }),
   ]);
 }
 
