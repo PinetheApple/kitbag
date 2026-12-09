@@ -48,10 +48,6 @@ export function introStepMs(leadMs: number, step: number): number {
   return leadMs + step * INTRO_STEP_MS;
 }
 
-export function introLastNoteEndMs(leadMs: number, steps: number): number {
-  return introStepMs(leadMs, steps - 1) + INTRO_NOTE_MS;
-}
-
 export function introEndMs(leadMs: number, steps: number): number {
   return introStepMs(leadMs, steps) + AFTER_INTRO_MS;
 }
