@@ -1,0 +1,1 @@
+• Ear trainer: tapping an answer right as the next question starts no longer replaces the question with the tapped note.
