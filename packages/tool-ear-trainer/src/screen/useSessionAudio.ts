@@ -7,7 +7,7 @@ import type { EarSettings, Reference } from '../logic/settings.ts';
 import { rootNear, tonicPitchClass } from './pitch.ts';
 import { DRONE_LEAD_MS, questionSounds, type Cue } from './sounds.ts';
 import { useLatest } from './useLatest.ts';
-import { useToneSequence } from './useToneSequence.ts';
+import { useToneSequence, type OnSound } from './useToneSequence.ts';
 
 export interface SessionAudio {
   readonly begin: (reference: Reference, key: Key) => number;
@@ -15,6 +15,7 @@ export interface SessionAudio {
     settings: EarSettings,
     degrees: readonly Degree[],
     cue: Cue,
+    onSound?: OnSound,
   ) => void;
   readonly stop: () => void;
 }
@@ -41,11 +42,17 @@ export function useSessionAudio(
   );
 
   const sound = useCallback(
-    (settings: EarSettings, degrees: readonly Degree[], cue: Cue) => {
+    (
+      settings: EarSettings,
+      degrees: readonly Degree[],
+      cue: Cue,
+      onSound?: OnSound,
+    ) => {
       const { key, kind } = settings;
       sequence.play(
         rootNear(key, latestDrone.current.rootMidi),
         questionSounds(key, kind, degrees, tone.constants.voicings, cue),
+        onSound,
       );
     },
     [sequence, latestDrone, tone],
