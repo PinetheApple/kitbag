@@ -1,0 +1,1 @@
+• Ear trainer: the question no longer plays over the end of the intro when the phone is briefly busy.
