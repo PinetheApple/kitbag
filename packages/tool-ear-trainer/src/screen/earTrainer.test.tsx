@@ -41,6 +41,7 @@ const WRONG_ANSWERS = 2;
 const LAST_WEEK = { right: 21, asked: 25 };
 const DAYS_BEFORE = 3;
 const RIGHT_LABEL = '5, E';
+const SECOND_LABEL = '2, B';
 const STRINGS = 7;
 const GUITAR = 6;
 const INSTRUMENT_HINT =
@@ -67,6 +68,24 @@ async function begin(screen: Screen) {
 async function startAndListen(screen: Screen) {
   await begin(screen);
   await flush(DRONE_LEAD_MS);
+}
+
+async function rightThenRoot(): Promise<Screen> {
+  const screen = await mount();
+  await startAndListen(screen);
+  await screen.press(RIGHT_LABEL);
+  pick(PICK_ROOT);
+  return screen;
+}
+
+function tapFromLastRender(screen: Screen, label: string): () => void {
+  return screen.byLabel(label).props.onPress as () => void;
+}
+
+function scoredAgainstRoot(screen: Screen, before: number) {
+  expect(screen.haptics.reject).toHaveBeenCalledOnce();
+  expect(screen.intervals().slice(before)).toEqual([SECOND, UNISON]);
+  expect(screen.has('1 of 2')).toBe(true);
 }
 
 beforeEach(() => {
@@ -156,6 +175,31 @@ describe('Ear trainer', () => {
     expect(screen.has('QUESTION 2 · LISTEN')).toBe(true);
     await flush(NOTE_MS);
     expect(screen.intervals().slice(before)).toEqual([UNISON]);
+  });
+
+  it('scores a tap that lands before the screen re-renders the auto-advanced question', async () => {
+    const screen = await rightThenRoot();
+    const tap = tapFromLastRender(screen, SECOND_LABEL);
+    const before = screen.intervals().length;
+    act(() => {
+      vi.advanceTimersByTime(AUTO_ADVANCE_MS);
+      tap();
+    });
+    await flush(NOTE_MS + REPLAY_GAP_MS);
+    scoredAgainstRoot(screen, before);
+  });
+
+  it('scores a tap from a stale render after the next question has sounded', async () => {
+    const screen = await rightThenRoot();
+    const tap = tapFromLastRender(screen, SECOND_LABEL);
+    await flush(AUTO_ADVANCE_MS + NOTE_MS);
+    const before = screen.intervals().length;
+    expect(screen.intervals().at(-1)).toBe(UNISON);
+    await act(async () => {
+      tap();
+      await vi.advanceTimersByTimeAsync(NOTE_MS + REPLAY_GAP_MS);
+    });
+    scoredAgainstRoot(screen, before);
   });
 
   it('rejects a wrong answer, reveals the right one and replays both', async () => {

@@ -69,8 +69,7 @@ export interface EarQuizOptions {
 export interface EarQuiz {
   readonly state: QuizState;
   readonly start: () => void;
-  readonly answer: (degree: Degree) => void;
-  readonly audition: (degree: Degree) => void;
+  readonly pressDegree: (degree: Degree) => void;
   readonly next: () => void;
   readonly hearAgain: () => void;
   readonly skipIntro: () => void;
@@ -317,6 +316,14 @@ export function useEarQuiz(options: EarQuizOptions): EarQuiz {
     [latest, audio],
   );
 
+  const pressDegree = useCallback(
+    (degree: Degree) => {
+      if (run.current.state.session.phase === 'asking') answer(degree);
+      else audition(degree);
+    },
+    [answer, audition],
+  );
+
   const hearAgain = useCallback(() => {
     const now = run.current.state.session;
     if (!isLive(now) || run.current.state.introRun !== null) return;
@@ -358,8 +365,7 @@ export function useEarQuiz(options: EarQuizOptions): EarQuiz {
   return {
     state,
     start,
-    answer,
-    audition,
+    pressDegree,
     next,
     hearAgain,
     skipIntro,
