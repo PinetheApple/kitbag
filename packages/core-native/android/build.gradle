@@ -112,5 +112,5 @@ dependencies {
   implementation "androidx.camera:camera-view:$camerax"
   testImplementation "junit:junit:4.13.2"
   // android.jar stubs org.json to throw; the bundle parsers need the real one under test.
-  testImplementation "org.json:json:20260814"
+  testImplementation "org.json:json:20261213"
 }
