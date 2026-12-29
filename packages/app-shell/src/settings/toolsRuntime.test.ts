@@ -93,6 +93,33 @@ beforeEach(() => {
 });
 
 describe('toolsRuntime', () => {
+  it('hides a downloaded bundle that shares an id with any compiled-in tool', async () => {
+    await import('./toolsRuntime.ts');
+    const { getToolInstallStore } = await import('@kitbag/core-state');
+    const { BUILT_TOOL_IDS, HOME_TOOL_IDS } = await import('@/home/registry');
+    const { findDownloadedTool } = await import('@/tools/toolPaths');
+    const shadowing = HOME_TOOL_IDS.map((toolId) =>
+      catalogueTool(toolId, {
+        installedVersion: '1.0.2',
+        installedManifest: installedManifest(),
+      }),
+    );
+
+    land({ ...CATALOGUE, tools: [...CATALOGUE.tools, ...shadowing] });
+
+    await vi.waitFor(() => {
+      expect(getToolInstallStore().getState().catalogue).not.toBeNull();
+    });
+    const catalogue = getToolInstallStore().getState().catalogue ?? CATALOGUE;
+    expect(catalogue.tools.map(({ toolId }) => toolId)).toEqual([
+      DOWNLOADED_ID,
+    ]);
+    for (const toolId of HOME_TOOL_IDS)
+      expect(
+        findDownloadedTool(catalogue, BUILT_TOOL_IDS, toolId),
+      ).toBeUndefined();
+  });
+
   it('has the stored off switches loaded when the catalogue lands', async () => {
     stored.set(toolEnabledKey(DOWNLOADED_ID), SWITCHED_OFF);
     await import('./toolsRuntime.ts');

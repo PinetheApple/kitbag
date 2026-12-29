@@ -1,4 +1,4 @@
-import { TOOL_ID_PATTERN } from '@kitbag/core-plugin-api';
+import { KEBAB_ID_PATTERN, TOOL_ID_PATTERN } from '@kitbag/core-plugin-api';
 import { and, asc, eq } from 'drizzle-orm';
 
 import type { Database, DatabaseHandle } from './repository';
@@ -13,7 +13,12 @@ export const MAX_TOOL_DATA_KEY_BYTES = 256;
 export type ToolDataRow = typeof toolData.$inferSelect;
 export type ToolDataEntry = Omit<ToolDataRow, 'toolId'>;
 export type ToolDataRejection =
-  'emptyId' | 'invalidToolId' | 'keyTooLong' | 'invalidJson' | 'tooLarge';
+  | 'emptyId'
+  | 'invalidToolId'
+  | 'legacyToolId'
+  | 'keyTooLong'
+  | 'invalidJson'
+  | 'tooLarge';
 
 export class ToolDataRejected extends Error {
   constructor(readonly reason: ToolDataRejection) {
@@ -54,8 +59,10 @@ export function checkToolDataWrite(
   value: string,
 ): void {
   if (toolId === '' || key === '') throw new ToolDataRejected('emptyId');
-  if (!TOOL_ID_PATTERN.test(toolId))
-    throw new ToolDataRejected('invalidToolId');
+  if (!KEBAB_ID_PATTERN.test(toolId))
+    throw new ToolDataRejected(
+      TOOL_ID_PATTERN.test(toolId) ? 'legacyToolId' : 'invalidToolId',
+    );
   if (utf8ByteLength(key) > MAX_TOOL_DATA_KEY_BYTES)
     throw new ToolDataRejected('keyTooLong');
   if (utf8ByteLength(value) > MAX_TOOL_DATA_VALUE_BYTES)
