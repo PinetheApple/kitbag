@@ -94,7 +94,6 @@ export function EarTrainerScreen({
   const shown = session.phase === 'idle' ? settings : session.settings;
   const idleReference = referenceOf(settings, drone);
   const reference = session.phase === 'idle' ? idleReference : state.reference;
-  const onDegree = session.phase === 'asking' ? quiz.answer : quiz.audition;
 
   const openSheet = useCallback(() => {
     if (!live && state.result === null) setSheetOpen(true);
@@ -176,7 +175,7 @@ export function EarTrainerScreen({
         <AnswerPad
           cells={padViews(session, shown, introRun)}
           hearAgain={hearAgainState(session, introRun)}
-          onDegree={onDegree}
+          onDegree={quiz.pressDegree}
           onHearAgain={quiz.hearAgain}
         />
       </ScrollView>

@@ -9,6 +9,7 @@ import { routeLatency } from '@/settings/rigRuntime';
 import { attachDrone } from '@/toolHost/droneSlot';
 import { hostFor, type ScopedToolHost } from '@/toolHost/hostFor';
 import { outputRouteOf } from '@/toolHost/outputRoute';
+import { practiceOf } from '@/toolHost/practice';
 import { screen } from '@/toolHost/screen';
 import { toolHost } from '@/toolHost/toolHost';
 import { withProvidedDrone } from '@/tools/providedDrone';
@@ -19,6 +20,7 @@ const shared = {
   ...toolHost,
   listening,
   metronome,
+  practice: practiceOf(metronome),
   screen,
   useDroneAbsent,
   outputRoute: outputRouteOf(routeLatency),

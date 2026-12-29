@@ -64,7 +64,7 @@ bool Engine::ReopenDevice() {
 // The callback can run before ma_device_start returns. True is the safe side,
 // since it only defers frees, so it leads the start and trails a failed one.
 bool Engine::StartDevice() {
-  device_running_.store(true, std::memory_order_release);
+  device_running_.store(true, std::memory_order_seq_cst);
   device_ever_started_ = true;
   const bool started = ma_device_start(&device_) == MA_SUCCESS;
   if (!started) MarkStopped();
@@ -74,7 +74,7 @@ bool Engine::StartDevice() {
 // Every drop of the running flag hands the tone ring to the control thread, so
 // no command waits for a setter or a start to be drained.
 void Engine::MarkStopped() {
-  device_running_.store(false, std::memory_order_release);
+  device_running_.store(false, std::memory_order_seq_cst);
   tone_.ApplyCommands();
 }
 

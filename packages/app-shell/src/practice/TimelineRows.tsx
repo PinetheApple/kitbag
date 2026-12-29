@@ -6,26 +6,19 @@ import {
   radius,
   textStyle,
 } from '@kitbag/core-design';
-import {
-  TIMELINE_ENTRY,
-  type TimelineEntry,
-  type TimelineStretch,
-} from '@kitbag/core-state';
+import type {
+  PracticeStretchRow,
+  PracticeTimelineRow,
+} from '@kitbag/core-plugin-api';
+import type { TimelineEntry } from '@kitbag/core-state';
 import { Text, View } from 'react-native';
 
 import { TOOL_ID } from '@/home/registry';
 import { useCompiledTools } from '@/tools/compiledToolsContext';
 
 import { CLICK_ONLY } from './historyText.ts';
-import {
-  pauseText,
-  playClock,
-  positionText,
-  stretchBadges,
-  type BadgeLabels,
-  type CustomSounds,
-  stretchFacts,
-} from './timelineText.ts';
+import { timelineRow } from './timelineText.ts';
+import type { SetlistSize } from './useSessionDetail.ts';
 
 const useStyles = createThemedStyles((theme) => ({
   row: {
@@ -104,28 +97,11 @@ const useStyles = createThemedStyles((theme) => ({
   },
 }));
 
-export type SetlistSize = (setlistUuid: string) => number | undefined;
-
-function StretchRow({
-  entry,
-  setlistSize,
-  custom,
-  labels,
-}: {
-  readonly entry: TimelineStretch;
-  readonly setlistSize: SetlistSize;
-  readonly custom: CustomSounds;
-  readonly labels: BadgeLabels;
-}) {
+function StretchRow({ row }: { readonly row: PracticeStretchRow }) {
   const styles = useStyles();
-  const { song, setlist } = entry.stretch;
-  const place =
-    setlist === null
-      ? null
-      : positionText(setlist.position, setlistSize(setlist.uuid));
   return (
     <View style={styles.row}>
-      <Text style={styles.time}>{playClock(entry.atMs)}</Text>
+      <Text style={styles.time}>{row.time}</Text>
       <View style={styles.rail}>
         <View style={styles.line} />
         <View style={styles.dot} />
@@ -133,14 +109,16 @@ function StretchRow({
       <View style={styles.body}>
         <View style={styles.heading}>
           <Text numberOfLines={1} style={styles.title}>
-            {song?.title ?? CLICK_ONLY}
+            {row.title ?? CLICK_ONLY}
           </Text>
-          {place === null ? null : <Text style={styles.place}>{place}</Text>}
+          {row.place === null ? null : (
+            <Text style={styles.place}>{row.place}</Text>
+          )}
         </View>
-        <Text style={styles.facts}>{stretchFacts(entry, custom)}</Text>
-        <Badges labels={stretchBadges(entry, labels)} />
+        <Text style={styles.facts}>{row.facts}</Text>
+        <Badges labels={row.badges} />
       </View>
-      <Text style={styles.length}>{playClock(entry.playedMs)}</Text>
+      <Text style={styles.length}>{row.length}</Text>
     </View>
   );
 }
@@ -157,7 +135,7 @@ function Badges({ labels }: { readonly labels: readonly string[] }) {
   );
 }
 
-function PauseRow({ ms }: { readonly ms: number }) {
+function PauseRow({ text }: { readonly text: string }) {
   const styles = useStyles();
   return (
     <View style={[styles.row, styles.pauseRow]}>
@@ -165,8 +143,16 @@ function PauseRow({ ms }: { readonly ms: number }) {
       <View style={styles.rail}>
         <View style={styles.dashed} />
       </View>
-      <Text style={styles.pause}>{pauseText(ms)}</Text>
+      <Text style={styles.pause}>{text}</Text>
     </View>
+  );
+}
+
+function Row({ row }: { readonly row: PracticeTimelineRow }) {
+  return row.kind === 'pause' ? (
+    <PauseRow text={row.text} />
+  ) : (
+    <StretchRow row={row} />
   );
 }
 
@@ -180,19 +166,12 @@ export function TimelineRows({ entries, setlistSize }: TimelineRowsProps) {
   const custom = metronome.useCustomSoundViews();
   return (
     <View>
-      {entries.map((entry, index) =>
-        entry.kind === TIMELINE_ENTRY.pause ? (
-          <PauseRow key={`pause-${String(index)}`} ms={entry.ms} />
-        ) : (
-          <StretchRow
-            key={`stretch-${String(entry.atMs)}`}
-            entry={entry}
-            setlistSize={setlistSize}
-            custom={custom}
-            labels={metronome}
-          />
-        ),
-      )}
+      {entries.map((entry, index) => (
+        <Row
+          key={`${entry.kind}-${String(index)}`}
+          row={timelineRow(entry, setlistSize, custom, metronome)}
+        />
+      ))}
     </View>
   );
 }

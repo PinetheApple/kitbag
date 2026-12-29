@@ -7,18 +7,24 @@ import {
 } from '@kitbag/core-db';
 import { countLabel, subdivisionName } from '@kitbag/core-design';
 import { KB_COUNT_IN_OFF, KB_RAMP_UNIT } from '@kitbag/core-native';
-import type { ToolMetronome } from '@kitbag/core-plugin-api';
+import type {
+  PracticeTimelineRow,
+  ToolMetronome,
+} from '@kitbag/core-plugin-api';
 import {
   effectivePolyAgainst,
   formatClockSeconds,
   isCountInBars,
   perAccentSoundsOf,
   soundChipLabel,
+  TIMELINE_ENTRY,
+  type TimelineEntry,
   type TimelineStretch,
 } from '@kitbag/core-state';
 
 import { SEPARATOR } from '../settings/separator.ts';
 import { bpmText } from './historyText.ts';
+import type { SetlistSize } from './useSessionDetail.ts';
 
 export type CustomSounds = Parameters<typeof soundChipLabel>[1];
 
@@ -135,4 +141,27 @@ export function stretchBadges(
     ...muteBadge(settings),
     ...polyBadge(settings, labels.polyRatioLabel),
   ];
+}
+
+export function timelineRow(
+  entry: TimelineEntry,
+  setlistSize: SetlistSize,
+  custom: CustomSounds,
+  labels: BadgeLabels,
+): PracticeTimelineRow {
+  if (entry.kind === TIMELINE_ENTRY.pause)
+    return { kind: entry.kind, text: pauseText(entry.ms) };
+  const { song, setlist } = entry.stretch;
+  return {
+    kind: entry.kind,
+    time: playClock(entry.atMs),
+    title: song?.title ?? null,
+    place:
+      setlist === null
+        ? null
+        : positionText(setlist.position, setlistSize(setlist.uuid)),
+    facts: stretchFacts(entry, custom),
+    badges: stretchBadges(entry, labels),
+    length: playClock(entry.playedMs),
+  };
 }

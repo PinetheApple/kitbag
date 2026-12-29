@@ -1,15 +1,11 @@
 import type { PracticeStats } from '@kitbag/core-db';
+import type { PracticeSummaryText } from '@kitbag/core-plugin-api';
 import { countLabel } from '@kitbag/core-design';
 import { clockParts, SECONDS_PER_MINUTE } from '@kitbag/core-state';
 
 import { SEPARATOR } from './separator.ts';
 
 const EMPTY_PRACTICE = 'No sessions yet';
-
-export interface PracticeSummary {
-  readonly lead: string | null;
-  readonly detail: string;
-}
 
 export function formatDuration(totalSeconds: number): string {
   const wholeMinutes = Math.round(totalSeconds / SECONDS_PER_MINUTE);
@@ -23,7 +19,7 @@ export function formatPracticeSummary({
   sessions,
   totalSeconds,
   avgBpm,
-}: PracticeStats): PracticeSummary {
+}: PracticeStats): PracticeSummaryText {
   if (sessions === 0) return { lead: null, detail: EMPTY_PRACTICE };
   const parts = [formatDuration(totalSeconds)];
   if (avgBpm !== null) parts.push(`avg ${String(Math.round(avgBpm))} BPM`);

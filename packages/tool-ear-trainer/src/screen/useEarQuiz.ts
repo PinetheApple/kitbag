@@ -29,12 +29,7 @@ import {
 } from '../logic/settings.ts';
 import { summarize, type SessionSummary } from '../logic/summary.ts';
 import { isLive } from './phase.ts';
-import {
-  introEndMs,
-  introLastNoteEndMs,
-  introStepMs,
-  type Cue,
-} from './sounds.ts';
+import { INTRO_NOTE_MS, type Cue } from './sounds.ts';
 import { useLatest } from './useLatest.ts';
 import { useSessionAudio } from './useSessionAudio.ts';
 
@@ -69,8 +64,7 @@ export interface EarQuizOptions {
 export interface EarQuiz {
   readonly state: QuizState;
   readonly start: () => void;
-  readonly answer: (degree: Degree) => void;
-  readonly audition: (degree: Degree) => void;
+  readonly pressDegree: (degree: Degree) => void;
   readonly next: () => void;
   readonly hearAgain: () => void;
   readonly skipIntro: () => void;
@@ -84,7 +78,7 @@ interface Run {
   state: QuizState;
   startedAt: number;
   autoNext: Timer | null;
-  introTimers: Timer[];
+  introEnd: Timer | null;
   leadEndsAtMs: number;
 }
 
@@ -116,40 +110,11 @@ function idleState(settings: EarSettings, drone: TrainerDrone): QuizState {
   };
 }
 
-function scheduleIntroSteps(
-  steps: readonly IntroStep[],
-  leadMs: number,
-  show: (at: number | null) => void,
-): Timer[] {
-  return [
-    ...steps.map((_step, at) =>
-      setTimeout(
-        () => {
-          show(at);
-        },
-        introStepMs(leadMs, at),
-      ),
-    ),
-    setTimeout(
-      () => {
-        show(steps.length);
-      },
-      introLastNoteEndMs(leadMs, steps.length),
-    ),
-    setTimeout(
-      () => {
-        show(null);
-      },
-      introEndMs(leadMs, steps.length),
-    ),
-  ];
-}
-
 function clearTimers(box: Run): void {
   if (box.autoNext !== null) clearTimeout(box.autoNext);
   box.autoNext = null;
-  for (const timer of box.introTimers) clearTimeout(timer);
-  box.introTimers = [];
+  if (box.introEnd !== null) clearTimeout(box.introEnd);
+  box.introEnd = null;
 }
 
 export function useEarQuiz(options: EarQuizOptions): EarQuiz {
@@ -161,7 +126,7 @@ export function useEarQuiz(options: EarQuizOptions): EarQuiz {
     state,
     startedAt: 0,
     autoNext: null,
-    introTimers: [],
+    introEnd: null,
     leadEndsAtMs: 0,
   });
   const audio = useSessionAudio(options.tone, options.drone);
@@ -233,10 +198,24 @@ export function useEarQuiz(options: EarQuizOptions): EarQuiz {
       };
       const box = run.current;
       box.leadEndsAtMs = Date.now() + cue.leadMs;
-      box.introTimers = scheduleIntroSteps(steps, cue.leadMs, (at) => {
+      const show = (at: number | null) => {
         const introRun = at === null ? null : { kind, steps, at };
         commit({ ...run.current.state, introRun });
-      });
+      };
+      const afterIntro = steps.length;
+      const onSound = (at: number) => {
+        if (at === afterIntro) {
+          stopTimers();
+          show(null);
+          return;
+        }
+        if (at > afterIntro) return;
+        show(at);
+        if (at !== afterIntro - 1) return;
+        box.introEnd = setTimeout(() => {
+          show(afterIntro);
+        }, INTRO_NOTE_MS);
+      };
       commit({
         session,
         reference,
@@ -244,7 +223,7 @@ export function useEarQuiz(options: EarQuizOptions): EarQuiz {
         introRun: { kind, steps, at: BEFORE_FIRST_STEP },
       });
       if (session.question !== null) {
-        audio.sound(session.settings, [session.question], cue);
+        audio.sound(session.settings, [session.question], cue, onSound);
       }
     },
     [stopTimers, commit, audio],
@@ -317,6 +296,14 @@ export function useEarQuiz(options: EarQuizOptions): EarQuiz {
     [latest, audio],
   );
 
+  const pressDegree = useCallback(
+    (degree: Degree) => {
+      if (run.current.state.session.phase === 'asking') answer(degree);
+      else audition(degree);
+    },
+    [answer, audition],
+  );
+
   const hearAgain = useCallback(() => {
     const now = run.current.state.session;
     if (!isLive(now) || run.current.state.introRun !== null) return;
@@ -358,8 +345,7 @@ export function useEarQuiz(options: EarQuizOptions): EarQuiz {
   return {
     state,
     start,
-    answer,
-    audition,
+    pressDegree,
     next,
     hearAgain,
     skipIntro,
