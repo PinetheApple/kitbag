@@ -103,7 +103,7 @@ class Engine {
     return frame_clock().Now();
   }
   FrameClock frame_clock() const {
-    return FrameClock::Reading(frames_rendered_);
+    return FrameClock::Reading(frames_rendered_, &device_running_);
   }
   bool ReadRenderClock(ClockPair* out) const {
     return render_clock_.Read(out);

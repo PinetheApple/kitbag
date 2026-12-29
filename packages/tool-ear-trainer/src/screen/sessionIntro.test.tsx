@@ -7,17 +7,18 @@ import {
   flush,
   mount,
   NOTE_VOICE,
+  OK,
   unmountScreen,
   VOICINGS,
 } from './earTrainer.test-helper.tsx';
 import {
   AFTER_CADENCE_MS,
+  AFTER_INTRO_MS,
   CADENCE_STEP_MS,
   DRONE_LEAD_MS,
   INTRO_NOTE_MS,
   INTRO_STEP_MS,
   introEndMs,
-  introLastNoteEndMs,
   NOTE_MS,
 } from './sounds.ts';
 
@@ -34,6 +35,8 @@ const DEGREES_UP = [0, 2, 4, 5, 7, 9, 0];
 const CADENCE = [0, 5, 7, 0];
 const ALL_DEGREE_STEPS = 8;
 const PLAYED_BEFORE_SKIP = 2;
+const NATIVE_STALL_MS = 1500;
+const LAST_INTRO_TO_QUESTION_MS = INTRO_STEP_MS + AFTER_INTRO_MS;
 const CADENCE_THEN_QUESTION_MS =
   CADENCE.length * CADENCE_STEP_MS + AFTER_CADENCE_MS;
 
@@ -60,6 +63,27 @@ function sounding(screen: Screen): string[] {
   return ['1, A', '2, B', '3, C♯', '4, D', '5, E', '6, F♯', '7, G♯'].filter(
     (label) => screen.mark(label) === 'sounding',
   );
+}
+
+function stallOnPlay(screen: Screen, stalledCall: number): number[] {
+  const soundedAt: number[] = [];
+  let native = Promise.resolve();
+  let calls = 0;
+  screen.tone.play.mockImplementation(() => {
+    const stall = calls++ === stalledCall ? NATIVE_STALL_MS : 0;
+    native = native.then(() =>
+      stall === 0
+        ? undefined
+        : new Promise<void>((resolve) => {
+            setTimeout(resolve, stall);
+          }),
+    );
+    return native.then(() => {
+      soundedAt.push(Date.now());
+      return OK;
+    });
+  });
+  return soundedAt;
 }
 
 function checked(screen: Screen, label: string): boolean {
@@ -103,7 +127,7 @@ describe('Ear trainer session intro', () => {
     expect(screen.byLabel('3, sounding')).toBeDefined();
     expect(screen.byLabel('4, ahead')).toBeDefined();
     expect(screen.disabled('3, C♯')).toBe(true);
-    const lastNoteEnds = introLastNoteEndMs(DRONE_LEAD_MS, DEGREES_UP.length);
+    const lastNoteEnds = stepAt(DEGREES_UP.length - 1) + INTRO_NOTE_MS;
     await flush(lastNoteEnds - 1 - stepAt(2));
     expect(sounding(screen)).toEqual(['1, A']);
     await flush(1);
@@ -115,6 +139,44 @@ describe('Ear trainer session intro', () => {
     expect(sounding(screen)).toEqual([]);
     expect(screen.disabled('Hear again')).toBe(false);
     expect(screen.disabled('3, C♯')).toBe(false);
+  });
+
+  it('keeps the full gap before the question when the native thread stalls on the last intro note', async () => {
+    const screen = await mount(withIntro('degrees'));
+    const lastIntro = DEGREES_UP.length - 1;
+    const soundedAt = stallOnPlay(screen, lastIntro);
+    await screen.press('Start');
+    const start = Date.now();
+    await flush(
+      introEndMs(DRONE_LEAD_MS, DEGREES_UP.length) + NATIVE_STALL_MS + NOTE_MS,
+    );
+    expect(soundedAt).toHaveLength(DEGREES_UP.length + 1);
+    const [lastIntroAt = start, questionAt = start] =
+      soundedAt.slice(lastIntro);
+    expect(lastIntroAt - start).toBe(stepAt(lastIntro) + NATIVE_STALL_MS);
+    expect(questionAt - lastIntroAt).toBe(LAST_INTRO_TO_QUESTION_MS);
+  });
+
+  it('keeps the intro on screen until a stalled intro has finished', async () => {
+    const screen = await mount(withIntro('degrees'));
+    stallOnPlay(screen, DEGREES_UP.length - 1);
+    await screen.press('Start');
+    await flush(
+      introEndMs(DRONE_LEAD_MS, DEGREES_UP.length) + NATIVE_STALL_MS - 1,
+    );
+    expect(screen.has('Hear the key')).toBe(true);
+    await flush(1);
+    expect(screen.has('QUESTION 1 · LISTEN')).toBe(true);
+  });
+
+  it('drops the rest of the intro when it is skipped while an intro note is stalled', async () => {
+    const screen = await mount(withIntro('degrees'));
+    stallOnPlay(screen, 0);
+    await screen.press('Start');
+    await flush(stepAt(0));
+    await screen.press('Skip intro');
+    await flush(introEndMs(DRONE_LEAD_MS, DEGREES_UP.length) + NATIVE_STALL_MS);
+    expect(screen.intervals()).toEqual([DEGREES_UP[0], FOURTH]);
   });
 
   it('ignores pad taps during the intro and still plays the question', async () => {
