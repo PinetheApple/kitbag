@@ -1,7 +1,6 @@
 import {
   Button,
   ButtonRow,
-  CANCEL_LABEL,
   createThemedStyles,
   EmptyState,
   NoticeSnackbar,
@@ -11,7 +10,6 @@ import {
   repeatAllHint,
   SectionHeader,
   Sheet,
-  SheetHint,
   space,
   upNextCountLabel,
   type Notice,
@@ -37,20 +35,25 @@ import {
   useUpcoming,
   useUpNextCount,
   type LeftSetlist,
+  type PlayerKind,
   type QueuedSong,
   type SetlistEntry,
 } from '@kitbag/core-state';
 import { useCallback, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { clearQueueBody } from './upNextText.ts';
+import { toolIdOfPlayer } from '../home/playerTools.ts';
+import { useSettingsRoutes } from '../settings/settingsRoutes.ts';
+import { ClearQueueSheet } from './ClearQueueSheet.tsx';
 import { RepeatChip } from './RepeatChip.tsx';
 import {
+  AbsentHints,
   MetronomeHint,
   NowPlaying,
   PendingRow,
   QueuedRow,
   SetlistRow,
+  type OpenTool,
 } from './QueueRows.tsx';
 import {
   leaveForQueued,
@@ -67,12 +70,14 @@ interface QueueListProps {
   readonly onOpen: (entry: SetlistEntry) => void;
   readonly onClear: () => void;
   readonly onLeave: () => void;
+  readonly onOpenTool: OpenTool;
 }
 
 function QueuedSection({
   onPlay,
   onClear,
-}: Pick<QueueListProps, 'onPlay' | 'onClear'>) {
+  onOpenTool,
+}: Pick<QueueListProps, 'onPlay' | 'onClear' | 'onOpenTool'>) {
   const styles = useStyles();
   const queue = usePlayOrder((s) => s.queue);
   const { pending } = useUpcoming();
@@ -100,6 +105,7 @@ function QueuedSection({
             index={index}
             count={queue.length}
             onPlay={onPlay}
+            onOpenTool={onOpenTool}
           />
         ))}
         {pending.map((song) => (
@@ -117,7 +123,8 @@ function QueuedSection({
 function SetlistSection({
   onOpen,
   onLeave,
-}: Pick<QueueListProps, 'onOpen' | 'onLeave'>) {
+  onOpenTool,
+}: Pick<QueueListProps, 'onOpen' | 'onLeave' | 'onOpenTool'>) {
   const styles = useStyles();
   const { stage, name } = useStage();
   const { setlist: later } = useUpcoming();
@@ -145,6 +152,7 @@ function SetlistSection({
               entry={entry}
               setlistName={name}
               onOpen={onOpen}
+              onOpenTool={onOpenTool}
             />
           ))}
         </View>
@@ -159,8 +167,17 @@ function QueueList(props: QueueListProps) {
   const playsAgain = useRepeatMode() !== REPEAT.off;
   return (
     <>
-      <QueuedSection onPlay={props.onPlay} onClear={props.onClear} />
-      <SetlistSection onOpen={props.onOpen} onLeave={props.onLeave} />
+      <QueuedSection
+        onPlay={props.onPlay}
+        onClear={props.onClear}
+        onOpenTool={props.onOpenTool}
+      />
+      <SetlistSection
+        onOpen={props.onOpen}
+        onLeave={props.onLeave}
+        onOpenTool={props.onOpenTool}
+      />
+      <AbsentHints />
       {upNextCount === 0 ? (
         <EmptyState
           icon="queue"
@@ -201,40 +218,6 @@ function Footer({ canPlay, onDone, onPlayQueue }: FooterProps) {
         onPress={onPlayQueue}
       />
     </ButtonRow>
-  );
-}
-
-interface ClearQueueSheetProps {
-  readonly visible: boolean;
-  readonly bottomInset: number;
-  readonly onCancel: () => void;
-}
-
-function ClearQueueSheet({
-  visible,
-  bottomInset,
-  onCancel,
-}: ClearQueueSheetProps) {
-  const queueLength = usePlayOrder((s) => s.queue.length);
-  const clearQueue = usePlayOrder((s) => s.clearQueue);
-  const { name } = useStage();
-  const clear = useCallback(() => {
-    void clearQueue().finally(onCancel);
-  }, [clearQueue, onCancel]);
-  return (
-    <Sheet
-      visible={visible}
-      title="Clear the queue?"
-      dismissLabel="Keep the queue"
-      bottomInset={bottomInset}
-      onDismiss={onCancel}
-    >
-      <SheetHint>{clearQueueBody(queueLength, name)}</SheetHint>
-      <ButtonRow>
-        <Button fill variant="ghost" label={CANCEL_LABEL} onPress={onCancel} />
-        <Button fill variant="destructive" label="Clear" onPress={clear} />
-      </ButtonRow>
-    </Sheet>
   );
 }
 
@@ -281,13 +264,23 @@ function useQueuePlay(props: QueueSheetProps) {
     },
     [startHere, openEntry, exit, onDismiss],
   );
-  return { play, open, closed: exit.closed };
+  const { openToolPage } = useSettingsRoutes();
+  const openTool = useCallback(
+    (kind: PlayerKind) => {
+      exit.after(() => {
+        openToolPage(toolIdOfPlayer(kind));
+      });
+      onDismiss();
+    },
+    [exit, openToolPage, onDismiss],
+  );
+  return { play, open, openTool, closed: exit.closed };
 }
 
 function useQueueRowActions(props: QueueSheetProps) {
   const queue = usePlayOrder((s) => s.queue);
   const leaveSetlist = useLibrary((s) => s.leaveSetlist);
-  const { play, open, closed } = useQueuePlay(props);
+  const { play, open, openTool, closed } = useQueuePlay(props);
   const { onLeftSetlist } = props;
   const leave = useCallback(() => {
     void leaveSetlist().then((left) => {
@@ -303,7 +296,7 @@ function useQueueRowActions(props: QueueSheetProps) {
     if (first !== undefined) play(first);
   }, [first, play]);
   const hasPlayable = first !== undefined;
-  return { play, open, leave, closed, playQueue, hasPlayable };
+  return { play, open, openTool, leave, closed, playQueue, hasPlayable };
 }
 
 function useRepeatAllHint(): string | undefined {
@@ -372,6 +365,7 @@ export function QueueSheet(props: QueueSheetProps) {
           onOpen={actions.open}
           onClear={askClear}
           onLeave={actions.leave}
+          onOpenTool={actions.openTool}
         />
       </Sheet>
       <ClearQueueSheet

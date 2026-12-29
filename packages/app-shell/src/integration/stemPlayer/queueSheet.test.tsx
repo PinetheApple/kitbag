@@ -5,6 +5,7 @@ import {
   Button,
   DragListRow,
   iconSizes,
+  opacity,
   playerWaveBars,
   queueSheet,
   screenBar,
@@ -17,6 +18,7 @@ import {
 } from '@kitbag/core-design';
 import {
   configurePlayOrder,
+  ENTRY_KIND,
   libraryStore,
   playOrderStore,
   REPEAT,
@@ -24,6 +26,7 @@ import {
   setAbsentPlayers,
   songLibraryStore,
   songPlayerStore,
+  STEMS_BADGE,
   stemPlayerStore,
   useLibrary,
   type QueuedSong,
@@ -54,6 +57,13 @@ import {
   stems,
 } from './playQueue.test-helper.ts';
 import { QueueSheet, type QueueSheetProps } from '@/listening/QueueSheet.tsx';
+import { toolIdOfPlayer } from '@/home/playerTools';
+
+const settings = vi.hoisted(() => ({ openToolPage: vi.fn() }));
+vi.mock('@/settings/settingsRoutes', async (original) => ({
+  ...(await original<Record<string, unknown>>()),
+  useSettingsRoutes: () => settings,
+}));
 
 const NIGHT_BUS = 21;
 const TIN_ROOF = 22;
@@ -100,19 +110,20 @@ async function openOnList(...songs: QueuedSong[]) {
     onNotice: vi.fn(),
   };
   const onDismiss = vi.fn();
-  const renderer = create(
+  const tree = (visible: boolean) => (
     <ThemeProvider mode="dark">
       <SheetHost topInset={0}>
         <SheetUnderTest
           {...routes}
           playsInPlace
-          visible
+          visible={visible}
           bottomInset={0}
           onDismiss={onDismiss}
         />
       </SheetHost>
-    </ThemeProvider>,
+    </ThemeProvider>
   );
+  const renderer = create(tree(true));
   mounted = renderer;
   await flush();
   const byLabel = (label: string): ReactTestInstance =>
@@ -129,10 +140,17 @@ async function openOnList(...songs: QueuedSong[]) {
     await flush();
   };
   const has = (text: string) => textsOf(renderer).includes(text);
+  const close = async () => {
+    act(() => {
+      renderer.update(tree(false));
+    });
+    await flush();
+  };
   return {
     renderer,
     routes,
     onDismiss,
+    close,
     press,
     has,
     texts: () => textsOf(renderer),
@@ -396,5 +414,109 @@ describe('the Repeat all hint in the queue sheet', () => {
     repeatStore.setState({ mode: REPEAT.all, allHintSeen: true });
     const sheet = await openOnList(stems(NIGHT_BUS));
     expect(sheet.has(repeatAllHint(null))).toBe(false);
+  });
+});
+
+describe('the queue sheet with a tool not installed', () => {
+  const STEM_ITEM = 32;
+  const SONGS_HINT =
+    'Songs is not installed, so its songs are skipped when they come up. Tap one to install Songs. 1 song kept.';
+  const STEMS_HINT =
+    'Stem songs is not installed, so its songs are skipped when they come up. Tap one to install Stem songs. 2 stem songs kept.';
+
+  afterEach(() => {
+    setAbsentPlayers([]);
+    settings.openToolPage.mockClear();
+  });
+
+  function stemEntryOnStage() {
+    libraryStore.setState({
+      session: { setlistId: GIG, skipped: [] },
+      setlists: [
+        {
+          setlist: { id: GIG, name: 'Gig', active: true },
+          songCount: 1,
+          rampCount: 0,
+        },
+      ] as never,
+      entries: {
+        [GIG]: [
+          {
+            kind: ENTRY_KIND.stem,
+            item: { id: STEM_ITEM },
+            stemSetId: TIN_ROOF,
+          },
+        ] as never,
+      },
+      refresh: () => Promise.resolve(),
+    });
+  }
+
+  it('keeps an absent queued song in place, says how to play it and why', async () => {
+    setAbsentPlayers([{ kind: 'song', tool: 'Songs' }]);
+    const sheet = await openOnList(stems(NIGHT_BUS), single(HUM));
+    expect(sheet.has('Install Songs to play')).toBe(true);
+    expect(sheet.has(SONGS_HINT)).toBe(true);
+    const [title] = sheet.renderer.root.findAll(
+      (node) =>
+        node.type === ('Text' as never) && node.props.children === 'Hum',
+    );
+    expect(
+      StyleSheet.flatten(title?.props.style as never) as { opacity?: number },
+    ).toMatchObject({ opacity: opacity.upcoming });
+  });
+
+  it('opens the tool page once the sheet closes when an absent song is tapped', async () => {
+    setAbsentPlayers([{ kind: 'song', tool: 'Songs' }]);
+    const takeOver = vi.spyOn(songPlayerStore.getState(), 'takeOver');
+    const sheet = await openOnList(stems(NIGHT_BUS), single(HUM));
+    await sheet.press('2. Hum, queued. Install Songs to play');
+    expect(sheet.onDismiss).toHaveBeenCalledOnce();
+    expect(settings.openToolPage).not.toHaveBeenCalled();
+    await sheet.close();
+    expect(settings.openToolPage).toHaveBeenCalledExactlyOnceWith(
+      toolIdOfPlayer('song'),
+    );
+    expect(takeOver).not.toHaveBeenCalled();
+    expect(queued).toEqual([stems(NIGHT_BUS), single(HUM)]);
+  });
+
+  it('marks an absent setlist entry and opens its tool page when tapped', async () => {
+    setAbsentPlayers([{ kind: 'stems', tool: 'Stem songs' }]);
+    stemEntryOnStage();
+    const sheet = await openOnList();
+    expect(sheet.has('Gig · Install Stem songs to play')).toBe(true);
+    expect(sheet.has(STEMS_HINT)).toBe(true);
+    await sheet.press('Tin Roof, from Gig, Install Stem songs to play');
+    await sheet.close();
+    expect(settings.openToolPage).toHaveBeenCalledExactlyOnceWith(
+      toolIdOfPlayer('stems'),
+    );
+  });
+
+  it('shows no hint for an absent tool with no rows here', async () => {
+    setAbsentPlayers([{ kind: 'song', tool: 'Songs' }]);
+    const sheet = await openOnList(stems(NIGHT_BUS));
+    expect(
+      sheet.texts().some((text) => text.startsWith('Songs is not installed')),
+    ).toBe(false);
+  });
+
+  it('keeps the STEMS badge on an absent queued stem song', async () => {
+    setAbsentPlayers([{ kind: 'stems', tool: 'Stem songs' }]);
+    const sheet = await openOnList(stems(NIGHT_BUS));
+    expect(sheet.has('Install Stem songs to play')).toBe(true);
+    expect(sheet.has(STEMS_BADGE)).toBe(true);
+  });
+
+  it('stacks one hint per absent tool', async () => {
+    setAbsentPlayers([
+      { kind: 'song', tool: 'Songs' },
+      { kind: 'stems', tool: 'Stem songs' },
+    ]);
+    stemEntryOnStage();
+    const sheet = await openOnList(single(HUM));
+    expect(sheet.has(SONGS_HINT)).toBe(true);
+    expect(sheet.has(STEMS_HINT)).toBe(true);
   });
 });

@@ -14,6 +14,7 @@ import {
   PREVIOUS_RESTARTS_AFTER_SECONDS,
   REPEAT,
   repeatStore,
+  setAbsentPlayers,
   songLibraryStore,
   startAutoAdvance,
 } from '@kitbag/core-state';
@@ -23,9 +24,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { display } from '@kitbag/core-state/src/testing/reactNativeHosts.ts';
 import {
   fakeQueue,
+  hum,
+  HUM,
   metronomeEntryOnStage,
   queued,
   setQueued,
+  single,
   stemRow,
   stems,
   withQueue,
@@ -291,5 +295,25 @@ describe('Previous beside Up next', () => {
     expect(p.routes.onOpenStemSet).toHaveBeenCalledWith(NIGHT_BUS);
     expect(queued).toEqual([stems(SET_ID)]);
     expect(heardStore.getState().heard).toEqual([plain(stems(NIGHT_BUS))]);
+  });
+});
+
+describe('the Up next row with a tool not installed', () => {
+  afterEach(() => {
+    setAbsentPlayers([]);
+  });
+
+  it('names the next song that plays and the absent one it skips', async () => {
+    songLibraryStore.setState({
+      rows: [
+        stemRow(NIGHT_BUS, 'Night Bus'),
+        stemRow(TIN_ROOF, 'Tin Roof'),
+        hum,
+      ],
+    });
+    setAbsentPlayers([{ kind: 'song', tool: 'Songs' }]);
+    const p = await withQueue(single(HUM), TIN_ROOF);
+    expect(p.has('Tin Roof')).toBe(true);
+    expect(p.has('Skips Hum')).toBe(true);
   });
 });

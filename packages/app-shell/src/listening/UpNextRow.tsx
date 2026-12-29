@@ -16,7 +16,10 @@ import {
 } from '@kitbag/core-design';
 import {
   PREVIOUS_RESTARTS_AFTER_SECONDS,
+  queuedSongTitle,
   REPEAT,
+  skipsText,
+  useAbsentAhead,
   useCanGoBack,
   usePlayOrder,
   useLibrarySongs,
@@ -96,6 +99,7 @@ function useUpNextRowText(): UpNextRowText | null {
   const repeatsOne = useRepeatMode() === REPEAT.one;
   const playing = useShownSong();
   const loopHeld = useShownLoopHeld();
+  const skipped = useAbsentAhead();
   if (upNext === undefined) return null;
   const next = upNextText(upNext, {
     queueLength,
@@ -105,7 +109,9 @@ function useUpNextRowText(): UpNextRowText | null {
   });
   if (repeatsOne && playing !== null)
     return { shown: repeatedText(playing, library, loopHeld), next };
-  return { shown: next, next };
+  if (skipped === null) return { shown: next, next };
+  const source = skipsText(queuedSongTitle(skipped, library));
+  return { shown: { ...next, source }, next };
 }
 
 function NextKey({
