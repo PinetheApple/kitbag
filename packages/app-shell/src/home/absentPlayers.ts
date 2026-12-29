@@ -6,22 +6,39 @@ import {
 } from '@kitbag/core-state';
 import { useEffect } from 'react';
 
-import { TOOL_ID } from './toolRoutes.ts';
+import {
+  isPlayerKind,
+  playerKindOfTool,
+  toolNameOfPlayer,
+} from './playerTools.ts';
 import { useAbsentTools } from './useHomeTools.ts';
 import { toolName } from '../settings/toolsText.ts';
 
-const PLAYER_KIND_OF_TOOL: ReadonlyMap<string, PlayerKind> = new Map([
-  [TOOL_ID.library, 'song'],
-  [TOOL_ID.stems, 'stems'],
-]);
+const KIND_SEPARATOR = ',';
+
+let devAbsentKinds: readonly PlayerKind[] = [];
+
+export function setDevAbsentKinds(kinds: string): void {
+  devAbsentKinds = kinds.split(KIND_SEPARATOR).filter(isPlayerKind);
+}
+
+function withDevKinds(players: readonly AbsentPlayer[]) {
+  if (!__DEV__) return players;
+  const added = devAbsentKinds
+    .filter((kind) => !players.some((player) => player.kind === kind))
+    .map((kind) => ({ kind, tool: toolNameOfPlayer(kind) }));
+  return [...players, ...added];
+}
 
 export function absentPlayers(
   absent: readonly AbsentTool[],
 ): readonly AbsentPlayer[] {
-  return absent.flatMap(({ tool }) => {
-    const kind = PLAYER_KIND_OF_TOOL.get(tool.toolId);
-    return kind === undefined ? [] : [{ kind, tool: toolName(tool) }];
-  });
+  return withDevKinds(
+    absent.flatMap(({ tool }) => {
+      const kind = playerKindOfTool(tool.toolId);
+      return kind === undefined ? [] : [{ kind, tool: toolName(tool) }];
+    }),
+  );
 }
 
 export function useAbsentPlayers(): void {

@@ -25,6 +25,7 @@ const DOWNLOADED_TOOL_ROUTES = [
 
 const SHELL_ROUTES: readonly string[] = [
   '/',
+  '/dev/absent',
   '/gate',
   '/settings',
   '/settings/attributions',

@@ -129,3 +129,12 @@ export function librarySongsOf(
 ): LibrarySongs {
   return { stems: stemSongsById(rows), songs: singleSongsById(rows) };
 }
+
+const LIBRARY_OF_KIND: Readonly<Record<PlayerKind, keyof LibrarySongs>> = {
+  song: 'songs',
+  stems: 'stems',
+};
+
+export function keptSongCount(library: LibrarySongs, kind: PlayerKind): number {
+  return library[LIBRARY_OF_KIND[kind]].size;
+}

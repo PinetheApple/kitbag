@@ -51,6 +51,7 @@ describe('stepping from the metronome app bar', () => {
     fake.stepSong.mockResolvedValue({
       entry: { kind: 'stem', item: { id: 2 }, stemSetId: NIGHT_BUS },
       skipped: false,
+      passedAbsent: [],
     });
     await stepOnce();
     expect(fake.stop).toHaveBeenCalledOnce();
@@ -64,6 +65,7 @@ describe('stepping from the metronome app bar', () => {
     fake.stepSong.mockResolvedValue({
       entry: { kind: 'stem', item: { id: 2 }, stemSetId: NIGHT_BUS },
       skipped: true,
+      passedAbsent: [],
     });
     await stepOnce();
     expect(fake.carrySkip).toHaveBeenCalledWith(true);
@@ -74,11 +76,24 @@ describe('stepping from the metronome app bar', () => {
     fake.stepSong.mockResolvedValue({
       entry: entry(3, 'Ballad'),
       skipped: true,
+      passedAbsent: [],
     });
     await stepOnce();
-    expect(onSkipped).toHaveBeenCalledOnce();
+    expect(onSkipped).toHaveBeenCalledExactlyOnceWith([]);
     expect(fake.carrySkip).not.toHaveBeenCalled();
     expect(fake.stop).not.toHaveBeenCalled();
+    expect(onOpenStemSet).not.toHaveBeenCalled();
+  });
+
+  it('names the songs it stepped over whose tool is not installed', async () => {
+    const passedAbsent = [{ kind: 'stems', id: NIGHT_BUS }];
+    fake.stepSong.mockResolvedValue({
+      entry: entry(3, 'Ballad'),
+      skipped: false,
+      passedAbsent,
+    });
+    await stepOnce();
+    expect(onSkipped).toHaveBeenCalledExactlyOnceWith(passedAbsent);
     expect(onOpenStemSet).not.toHaveBeenCalled();
   });
 });

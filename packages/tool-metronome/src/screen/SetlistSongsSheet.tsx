@@ -4,6 +4,7 @@ import {
   createThemedStyles,
   metronomeSheet,
   metronome,
+  opacity,
   Sheet,
   SheetHint,
   size,
@@ -16,16 +17,21 @@ import {
   useAfterSheetClosed,
 } from '@kitbag/core-design';
 import {
+  installToPlayText,
+  keptSongCount,
   STEMS_BADGE,
+  useAbsentPlayerList,
   useLibrary,
-  useStemSongs,
+  useLibrarySongs,
   type ActiveSet,
+  type PlayerKind,
   type SetlistEntry,
 } from '@kitbag/core-state';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import {
+  absentEntriesHint,
   songListHint,
   songListRows,
   songRowSpoken,
@@ -91,6 +97,17 @@ const useStyles = createThemedStyles((theme) => ({
     color: theme.color.text,
   },
   nameNow: textStyle(textRoles.menuRowNow),
+  absentLines: {
+    flexShrink: 1,
+    minWidth: 0,
+  },
+  absentName: {
+    opacity: opacity.upcoming,
+  },
+  installLine: {
+    ...textStyle(textRoles.rowSubtitle),
+    color: theme.color.amberInk,
+  },
   bpm: {
     ...textStyle(textRoles.setlistSongMeta),
     color: theme.color.text2,
@@ -101,6 +118,22 @@ interface SongRowProps {
   readonly row: SongListRow;
   readonly onPick: (row: SongListRow) => void;
   readonly onSaveError: ErrorSetter;
+}
+
+function AbsentName({
+  name,
+  tool,
+}: {
+  readonly name: string;
+  readonly tool: string;
+}) {
+  const styles = useStyles();
+  return (
+    <View style={styles.absentLines}>
+      <Text style={[styles.name, styles.absentName]}>{name}</Text>
+      <Text style={styles.installLine}>{installToPlayText(tool)}</Text>
+    </View>
+  );
 }
 
 function SongRow({
@@ -127,12 +160,16 @@ function SongRow({
         {row.number}
       </Text>
       <View style={styles.nameLine}>
-        <Text
-          style={[styles.name, row.now && styles.nameNow]}
-          numberOfLines={unsaved ? UNSAVED_NAME_LINES : undefined}
-        >
-          {row.name}
-        </Text>
+        {row.absent === null ? (
+          <Text
+            style={[styles.name, row.now && styles.nameNow]}
+            numberOfLines={unsaved ? UNSAVED_NAME_LINES : undefined}
+          >
+            {row.name}
+          </Text>
+        ) : (
+          <AbsentName name={row.name} tool={row.absent.tool} />
+        )}
         {unsaved ? <UnsavedDot /> : null}
       </View>
       <View style={styles.trail}>
@@ -164,12 +201,14 @@ export interface SetlistSongsSheetProps {
   readonly bottomInset: number;
   readonly onDismiss: () => void;
   readonly onOpenStemSet?: ((stemSetId: number) => void) | undefined;
+  readonly onOpenPlayerTool?: ((kind: PlayerKind) => void) | undefined;
 }
 
-function useStemPick(
+function useAfterCloseActions(
   setlistId: number,
-  onOpenStemSet: SetlistSongsSheetProps['onOpenStemSet'],
   visible: boolean,
+  onOpenStemSet: SetlistSongsSheetProps['onOpenStemSet'],
+  onOpenPlayerTool: SetlistSongsSheetProps['onOpenPlayerTool'],
 ) {
   const openStemEntry = useLibrary((s) => s.openStemEntry);
   const openStemPlayer = useOpenStemPlayer(onOpenStemSet);
@@ -187,7 +226,15 @@ function useStemPick(
     },
     [openStemEntry, setlistId, after, openStemPlayer],
   );
-  return { pick, closed };
+  const openTool = useCallback(
+    (kind: PlayerKind) => {
+      after(() => {
+        onOpenPlayerTool?.(kind);
+      });
+    },
+    [after, onOpenPlayerTool],
+  );
+  return { pick, closed, openTool };
 }
 
 export function SetlistSongsSheet({
@@ -196,27 +243,40 @@ export function SetlistSongsSheet({
   bottomInset,
   onDismiss,
   onOpenStemSet,
+  onOpenPlayerTool,
 }: SetlistSongsSheetProps) {
   const sheetStyles = useSheetStyles();
   const entries = useLibrary((s) => s.entries[set.id] ?? NO_ENTRIES);
   const loadedItemId = useLibrary((s) => s.loaded?.itemId ?? null);
   const loadSong = useLibrary((s) => s.loadSong);
   const leaveSetlist = useLibrary((s) => s.leaveSetlist);
-  const stems = useStemSongs();
-  const stemPick = useStemPick(set.id, onOpenStemSet, visible);
+  const library = useLibrarySongs();
+  const { stems } = library;
+  const absent = useAbsentPlayerList();
+  const actions = useAfterCloseActions(
+    set.id,
+    visible,
+    onOpenStemSet,
+    onOpenPlayerTool,
+  );
   const [saveError, setSaveError] = useState<string | null>(null);
   const rows = useMemo(
-    () => songListRows(entries, loadedItemId, stems),
-    [entries, loadedItemId, stems],
+    () => songListRows(entries, loadedItemId, stems, absent),
+    [entries, loadedItemId, stems, absent],
   );
   const hasStems = rows.some((row) => row.stemSetId !== null);
+  const absentHere = useMemo(
+    () => absent.filter((player) => rows.some((row) => row.absent === player)),
+    [absent, rows],
+  );
   const handlePick = useCallback(
     (row: SongListRow) => {
       onDismiss();
-      if (row.presetId === null) stemPick.pick(row);
+      if (row.absent !== null) actions.openTool(row.absent.kind);
+      else if (row.presetId === null) actions.pick(row);
       else void loadSong(row.presetId, row.itemId, set.id);
     },
-    [onDismiss, loadSong, set.id, stemPick],
+    [onDismiss, loadSong, set.id, actions],
   );
   const handleLeave = useCallback(() => {
     onDismiss();
@@ -230,7 +290,7 @@ export function SetlistSongsSheet({
       dismissLabel="Close song list"
       bottomInset={bottomInset}
       onDismiss={onDismiss}
-      onClosed={stemPick.closed}
+      onClosed={actions.closed}
     >
       <Text style={sheetStyles.songHint}>{songListHint(set)}</Text>
       <View>
@@ -253,7 +313,14 @@ export function SetlistSongsSheet({
           ),
         )}
       </View>
-      {hasStems ? <SheetHint>{STEM_SONG_HINT}</SheetHint> : null}
+      {absentHere.map((player) => (
+        <SheetHint key={player.kind}>
+          {absentEntriesHint(player, keptSongCount(library, player.kind))}
+        </SheetHint>
+      ))}
+      {hasStems && absentHere.length === 0 ? (
+        <SheetHint>{STEM_SONG_HINT}</SheetHint>
+      ) : null}
       {saveError === null ? null : <SheetHint>{saveError}</SheetHint>}
       <Button
         variant="ghost"

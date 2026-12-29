@@ -1,11 +1,19 @@
-import { isPresetEntry, useLibrary, type SongStep } from '@kitbag/core-state';
+import {
+  isPresetEntry,
+  useLibrary,
+  type PlayerKind,
+  type QueuedSong,
+  type SongStep,
+} from '@kitbag/core-state';
 import { useCallback } from 'react';
 
 import { useOpenStemPlayer } from './useOpenStemPlayer.ts';
 
 export interface StemStepHandlers {
   readonly onOpenStemSet?: ((stemSetId: number) => void) | undefined;
-  readonly onSkipped?: (() => void) | undefined;
+  readonly onSkipped?:
+    ((passedAbsent: readonly QueuedSong[]) => void) | undefined;
+  readonly onOpenPlayerTool?: ((kind: PlayerKind) => void) | undefined;
 }
 
 export function useStepSong({ onOpenStemSet, onSkipped }: StemStepHandlers) {
@@ -14,9 +22,9 @@ export function useStepSong({ onOpenStemSet, onSkipped }: StemStepHandlers) {
   const openStemPlayer = useOpenStemPlayer(onOpenStemSet);
   return useCallback(
     async (step: SongStep) => {
-      const { entry, skipped } = await stepSong(step);
+      const { entry, skipped, passedAbsent } = await stepSong(step);
       if (entry === undefined || isPresetEntry(entry)) {
-        if (skipped) onSkipped?.();
+        if (skipped || passedAbsent.length > 0) onSkipped?.(passedAbsent);
         return;
       }
       if (skipped) carrySkip(true);

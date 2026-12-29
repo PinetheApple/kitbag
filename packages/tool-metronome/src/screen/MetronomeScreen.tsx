@@ -12,6 +12,7 @@ import {
   useHoldEngine,
   useMetronome,
   useSwipeHint,
+  type PlayerKind,
 } from '@kitbag/core-state';
 import {
   useCallback,
@@ -78,6 +79,7 @@ export interface MetronomeScreenProps {
   readonly onBack?: () => void;
   readonly onOpenSetlists?: () => void;
   readonly onOpenStemSet?: (stemSetId: number) => void;
+  readonly onOpenPlayerTool?: (kind: PlayerKind) => void;
 }
 
 export function MetronomeScreen({
@@ -85,6 +87,7 @@ export function MetronomeScreen({
   onBack,
   onOpenSetlists,
   onOpenStemSet,
+  onOpenPlayerTool,
 }: MetronomeScreenProps) {
   const skipped = useSkippedNotice();
   useHoldEngine();
@@ -279,6 +282,7 @@ export function MetronomeScreen({
             onOpenSetlists={onOpenSetlists}
             onOpenStemSet={onOpenStemSet}
             onSkipped={skipped.show}
+            onOpenPlayerTool={onOpenPlayerTool}
           />
           <View
             testID="tempo-block"
@@ -382,9 +386,10 @@ export function MetronomeScreen({
           <EndedSetlistSnackbar bottomInset={insets.bottom} />
           <MetronomeStartFailed bottomInset={insets.bottom} />
           <SkippedSongSnackbar
-            shownAt={skipped.shownAt}
+            notice={skipped.notice}
             bottomInset={insets.bottom}
             onDone={skipped.hide}
+            onOpenPlayerTool={onOpenPlayerTool}
           />
         </View>
         {hintShown ? (

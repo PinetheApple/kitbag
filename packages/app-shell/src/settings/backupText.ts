@@ -8,7 +8,7 @@ import {
   type ImportMode,
   type ImportPlan,
 } from '@kitbag/core-db';
-import { countLabel } from '@kitbag/core-design';
+import { countLabel, STEM_SONG_NOUNS } from '@kitbag/core-design';
 import {
   clockTime,
   DEFAULT_SOUND_NAME,
@@ -18,7 +18,6 @@ import {
 } from '@kitbag/core-state';
 
 import { dayMonth } from '../dates.ts';
-import { STEM_SONG_NOUNS } from '../nouns.ts';
 import { formatBytes } from './bytes.ts';
 import { SEPARATOR } from './separator.ts';
 

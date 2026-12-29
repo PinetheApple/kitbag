@@ -10,10 +10,12 @@ const SETLIST_ID = 4;
 const NIGHT_BUS = 9;
 const STEM_ITEM = 2;
 const UNTIMED_ITEM = 3;
+const KEPT_ONLY = 10;
 
 const fake = vi.hoisted(() => ({
   openStemEntry: vi.fn(() => Promise.resolve(true)),
   stop: vi.fn(),
+  absent: [] as unknown[],
 }));
 
 vi.mock('react-native', () => ({
@@ -31,8 +33,13 @@ vi.mock('@kitbag/core-design', async (original) => ({
 }));
 vi.mock('@kitbag/core-state', async (original) => ({
   ...(await original<Record<string, unknown>>()),
-  useStemSongs: () =>
-    new Map([[NIGHT_BUS, { id: NIGHT_BUS, title: 'Night Bus' }]]),
+  useLibrarySongs: () => ({
+    songs: new Map(),
+    stems: new Map([
+      [NIGHT_BUS, { id: NIGHT_BUS, title: 'Night Bus' }],
+      [KEPT_ONLY, { id: KEPT_ONLY, title: 'Hum' }],
+    ]),
+  }),
   useLibrary: (select: (state: unknown) => unknown) =>
     select({
       loaded: null,
@@ -49,6 +56,7 @@ vi.mock('@kitbag/core-state', async (original) => ({
     }),
   useMetronome: (select: (state: unknown) => unknown) =>
     select({ stop: fake.stop }),
+  useAbsentPlayerList: () => fake.absent,
 }));
 vi.mock('./sheetStyles.ts', () => ({ useSheetStyles: () => ({}) }));
 vi.mock('./UnsavedChanges.tsx', () => ({
@@ -61,6 +69,8 @@ const { SetlistSongsSheet } = await import('./SetlistSongsSheet.tsx');
 
 const onDismiss = vi.fn();
 const onOpenStemSet = vi.fn();
+const onOpenPlayerTool = vi.fn();
+const STEMS_GONE = { kind: 'stems', tool: 'Stem songs' };
 
 function mount(): ReactTestRenderer {
   let tree: ReactTestRenderer | undefined;
@@ -72,6 +82,7 @@ function mount(): ReactTestRenderer {
         bottomInset: 0,
         onDismiss,
         onOpenStemSet,
+        onOpenPlayerTool,
       }),
     );
   });
@@ -88,7 +99,11 @@ async function press(handler: unknown): Promise<void> {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  fake.absent = [];
 });
+
+const nodeText = (node: { props: { children?: unknown } }) =>
+  node.props.children;
 
 describe('a stem row in the setlist song list', () => {
   it('stops the click and opens the stem player only once the sheet has closed', async () => {
@@ -129,5 +144,53 @@ describe('a song that saves no tempo in the setlist song list', () => {
           node.props.children === 'Tempo from the song',
       ),
     ).toHaveLength(1);
+  });
+});
+
+describe('a stem row while Stem songs is not installed', () => {
+  const absentRow = (tree: ReactTestRenderer) =>
+    tree.root.find(
+      (node) =>
+        node.type === ('Pressable' as never) &&
+        node.props.accessibilityLabel ===
+          '2. Night Bus, Install Stem songs to play',
+    );
+
+  it('keeps its place and badge and says how to play it', () => {
+    fake.absent = [STEMS_GONE];
+    const row = absentRow(mount());
+    expect(
+      row.findAll(
+        (node) =>
+          node.type === ('Text' as never) &&
+          nodeText(node) === 'Install Stem songs to play',
+      ),
+    ).toHaveLength(1);
+    expect(
+      row.findAll((node) => node.type === ('Badge' as never)),
+    ).toHaveLength(1);
+  });
+
+  it('replaces the stem song hint with why its entries are skipped', () => {
+    fake.absent = [STEMS_GONE];
+    const hints = mount()
+      .root.findAll((node) => node.type === ('SheetHint' as never))
+      .map(nodeText);
+    expect(hints).toEqual([
+      'Stem songs is not installed: Previous, Next and the end of a song skip its entries. Tap one to install Stem songs. 2 stem songs kept.',
+    ]);
+  });
+
+  it('opens the tool page once the sheet has closed, and loads nothing', async () => {
+    fake.absent = [STEMS_GONE];
+    const tree = mount();
+    await press(absentRow(tree).props.onPress);
+    expect(onDismiss).toHaveBeenCalledOnce();
+    expect(onOpenPlayerTool).not.toHaveBeenCalled();
+    const sheet = tree.root.find((node) => node.type === ('Sheet' as never));
+    await press(sheet.props.onClosed);
+    expect(onOpenPlayerTool).toHaveBeenCalledExactlyOnceWith('stems');
+    expect(fake.openStemEntry).not.toHaveBeenCalled();
+    expect(onOpenStemSet).not.toHaveBeenCalled();
   });
 });

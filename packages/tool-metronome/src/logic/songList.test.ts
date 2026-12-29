@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { entry } from './fixtures.test-helper.ts';
 import { UNKNOWN_STEM_SONG } from '@kitbag/core-state';
 import {
+  absentEntriesHint,
   songListHint,
   songListRows,
   songRowSpoken,
@@ -90,6 +91,17 @@ describe('song list sheet', () => {
   it('states the position in its hint', () => {
     expect(songListHint({ id: 2, name: 'Gig', count: 4, position: 2 })).toBe(
       'On stage · song 2 of 4 · tap a song to load it',
+    );
+  });
+});
+
+describe('the hint for setlist entries whose tool is not installed', () => {
+  it('counts the kept songs in the words of their kind', () => {
+    expect(absentEntriesHint({ kind: 'stems', tool: 'Stem songs' }, 1)).toBe(
+      'Stem songs is not installed: Previous, Next and the end of a song skip its entries. Tap one to install Stem songs. 1 stem song kept.',
+    );
+    expect(absentEntriesHint({ kind: 'song', tool: 'Songs' }, 34)).toBe(
+      'Songs is not installed: Previous, Next and the end of a song skip its entries. Tap one to install Songs. 34 songs kept.',
     );
   });
 });

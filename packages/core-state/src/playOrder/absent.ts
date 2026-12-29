@@ -41,6 +41,10 @@ export function songOfEntry(entry: SetlistEntry): QueuedSong | null {
   return isPresetEntry(entry) ? null : { kind: 'stems', id: entry.stemSetId };
 }
 
+export function songsOfEntries(entries: readonly SetlistEntry[]): QueuedSong[] {
+  return entries.flatMap((entry) => songOfEntry(entry) ?? []);
+}
+
 export function isAbsentEntry(
   absent: readonly PlayerKind[],
   entry: SetlistEntry,

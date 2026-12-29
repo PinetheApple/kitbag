@@ -1,8 +1,8 @@
-import { countLabel } from '@kitbag/core-design';
+import { countLabel, SONG_NOUNS } from '@kitbag/core-design';
 import type { DataFolderVolume } from '@kitbag/core-native';
 import type { LibraryView } from '@kitbag/core-state';
 
-import { SONG_NOUNS, viewCountLabel } from '../nouns.ts';
+import { viewCountLabel } from '../nouns.ts';
 import { formatBytes } from './bytes.ts';
 import { capitalised } from './capitalised.ts';
 import {

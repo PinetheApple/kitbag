@@ -5,6 +5,7 @@ import type { LibrarySongRow, LibraryStemSetRow } from '@kitbag/core-db';
 import {
   absentSkipOf,
   installToPlayText,
+  keptSongCount,
   SKIP,
   skippedText,
   skipsText,
@@ -65,5 +66,12 @@ describe('the words for songs whose tool is absent', () => {
   it('says what Up next skips and what a row needs', () => {
     expect(skipsText('Promises')).toBe('Skips Promises');
     expect(installToPlayText('Songs')).toBe('Install Songs to play');
+  });
+});
+
+describe('the songs kept for a tool that is not installed', () => {
+  it('counts the library songs of that kind', () => {
+    expect(keptSongCount(library, 'song')).toBe(2);
+    expect(keptSongCount(library, 'stems')).toBe(1);
   });
 });

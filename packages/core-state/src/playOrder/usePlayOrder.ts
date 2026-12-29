@@ -3,7 +3,7 @@ import { useEffect, useMemo } from 'react';
 import { useStore } from 'zustand';
 
 import { libraryStore } from '../library/store.ts';
-import { absentPlayersStore, kindsOf } from './absent.ts';
+import { absentPlayersStore, kindsOf, type AbsentPlayer } from './absent.ts';
 import type { SetlistPlace } from './autoAdvance.ts';
 import {
   absentAhead,
@@ -101,8 +101,12 @@ export function useStage(): Stage {
   }, [setlists, entries, loaded, session, mode, played, restart]);
 }
 
+export function useAbsentPlayerList(): readonly AbsentPlayer[] {
+  return useStore(absentPlayersStore, (s) => s.absent);
+}
+
 export function useAbsentKinds(): readonly PlayerKind[] {
-  const absent = useStore(absentPlayersStore, (s) => s.absent);
+  const absent = useAbsentPlayerList();
   return useMemo(() => kindsOf(absent), [absent]);
 }
 
